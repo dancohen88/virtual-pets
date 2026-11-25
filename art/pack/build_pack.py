@@ -5,7 +5,8 @@ Run from the repo root (standard library only, no installs):
     python3 art/pack/build_pack.py husky            # one pet
     python3 art/pack/build_pack.py husky --group egg=path/to/egg_husky_frames.json   # override a group
 
-Inputs: packs.json maps pet -> {group: frames-JSON, or {"json": ..., "skip": [frames]}}. Each
+Inputs: packs.json maps pet -> {group: frames-JSON, or {"json": ..., "skip": [frames]}}; the
+special group "sounds" points at sounds/device/sounds.json (made by sounds/export_device.py). Each
 frames JSON (written by the Blender scripts) lists PNG frames and an anchor pixel (the point the
 game positions the sprite by, e.g. where the egg touches the floor). A home JSON (art/homes/)
 has an "egg_ground" anchor instead: its frames (day, night, window-frame overlays) become
@@ -20,7 +21,8 @@ Output: art/packs/<pet>.pack (gitignored: a build output). Format, all little-en
                        i16 ox  i16 oy  u32 offset  u32 length }             (40 bytes each)
     data     one run-length-encoded sprite per entry
 
-(ox, oy) is the sprite's top-left corner relative to its anchor. Pixels are RGB565, the
+(ox, oy) is the sprite's top-left corner relative to its anchor. An entry with h = 0 is a
+SOUND instead ("snd/<name>"): w = sample rate, data = 16-bit signed mono PCM (2-byte aligned). Pixels are RGB565, the
 display's own 16-bit format. Each row is a sequence of ops; an op byte is (type << 6) | (n - 1):
     0 SKIP n      transparent pixels
     1 RUN n       one colour (u16) repeated n times
@@ -183,13 +185,33 @@ def load_group(group, frames_json, skip=()):
     return sprites
 
 
+def load_sounds(sounds_json):
+    if not os.path.exists(sounds_json):
+        # Generated, so missing on a fresh clone. The device falls back to simple tones.
+        print(f"  (no sounds: {sounds_json} missing; run python3 sounds/export_device.py)")
+        return []
+    with open(sounds_json) as f:
+        spec = json.load(f)
+    base = os.path.dirname(sounds_json)
+    out = []
+    for name, info in spec.items():
+        with open(os.path.join(base, info["file"]), "rb") as f:
+            pcm = f.read()
+        out.append(dict(name=f"snd/{name}", w=info["rate"], h=0, ox=0, oy=0, pcm=pcm))
+    return out
+
+
 def write_pack(path, sprites):
     sprites = sorted(sprites, key=lambda s: s["name"])
-    blobs = [b"".join(encode_row(r) for r in s["rows"]) for s in sprites]
+    blobs = [s["pcm"] if "pcm" in s else b"".join(encode_row(r) for r in s["rows"]) for s in sprites]
     offset = 12 + 40 * len(sprites)
     index = bytearray()
+    pads = []
     for s, blob in zip(sprites, blobs):
-        if decode(blob, s["w"], s["h"]) != s["rows"]:
+        pad = offset % 2  # PCM is read as 16-bit samples: keep every blob 2-byte aligned
+        offset += pad
+        pads.append(pad)
+        if "pcm" not in s and decode(blob, s["w"], s["h"]) != s["rows"]:
             raise AssertionError(f"{s['name']}: RLE round-trip mismatch")
         index += struct.pack("<24sHHhhII", s["name"].encode(), s["w"], s["h"], s["ox"], s["oy"],
                              offset, len(blob))
@@ -198,8 +220,8 @@ def write_pack(path, sprites):
     with open(path, "wb") as f:
         f.write(b"PETP" + struct.pack("<HHI", VERSION, len(sprites), 0))
         f.write(index)
-        for blob in blobs:
-            f.write(blob)
+        for pad, blob in zip(pads, blobs):
+            f.write(b"\0" * pad + blob)
     return blobs
 
 
@@ -223,15 +245,19 @@ def main():
             if not os.path.exists(path):
                 print(f"  ! {pet}: missing {rel} (run its Blender script first); skipping group '{group}'")
                 continue
-            sprites += load_group(group, path, skip)
+            sprites += load_sounds(path) if group == "sounds" else load_group(group, path, skip)
         out = os.path.join(ROOT, "art", "packs", f"{pet}.pack")
         blobs = write_pack(out, sprites)
-        raw = sum(s["w"] * s["h"] * 2 for s in sprites)
+        raw = sum(s["w"] * s["h"] * 2 for s in sprites if "pcm" not in s)
         packed = os.path.getsize(out)
-        print(f"{pet}: {len(sprites)} sprites, {packed / 1024:.1f} KB "
-              f"(raw RGB565 {raw / 1024:.1f} KB, {raw / max(1, sum(map(len, blobs))):.1f}x smaller) -> "
-              f"{os.path.relpath(out, ROOT)}")
+        img_bytes = sum(len(b) for s, b in zip(sorted(sprites, key=lambda s: s["name"]), blobs) if "pcm" not in s)
+        print(f"{pet}: {len(sprites)} entries, {packed / 1024:.1f} KB "
+              f"(images: raw RGB565 {raw / 1024:.1f} KB, {raw / max(1, img_bytes):.1f}x smaller; "
+              f"sounds {(sum(map(len, blobs)) - img_bytes) / 1024:.1f} KB) -> {os.path.relpath(out, ROOT)}")
         for s, blob in zip(sorted(sprites, key=lambda s: s["name"]), blobs):
+            if "pcm" in s:
+                print(f"    {s['name']:<22} {len(blob) // 2 * 1000 // s['w']:>5} ms sound           {len(blob) / 1024:5.1f} KB")
+                continue
             print(f"    {s['name']:<22} {s['w']:>3}x{s['h']:<3} anchor offset ({s['ox']:>4},{s['oy']:>4})  "
                   f"{len(blob) / 1024:5.1f} KB")
 

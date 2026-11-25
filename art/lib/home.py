@@ -415,6 +415,26 @@ def lamplit(c, k=0.86):
     return tuple(round(min(1.0, x * k * a + 0.04), 4) for x, a in zip(c, (1.0, 0.86, 0.70)))
 
 
+def lerp(a, b, t):
+    return tuple(round(x + (y - x) * t, 4) for x, y in zip(a, b))
+
+
+def lamp_pool(floor_day, make_floor, center=(-0.40, 0.38), outer=(2.30, 1.60), inner=(0.95, 0.68), steps=5):
+    """Soft lamplight on the night floor: `steps` concentric flat bands, each a small step from
+    its neighbours, blending hue and brightness from the room's night blue at the edge to warm
+    lamplight round the nest. Many small flat steps read as a soft glow without the banding
+    a smooth gradient gets in RGB565 (posterisation, chosen rather than suffered).
+    Centred on a multiple of the floorboard period (0.38) so the boards' lines carry through.
+    make_floor(name, colour) builds the floor material (with its board lines)."""
+    cool, warm = night(floor_day), lamplit(floor_day, 0.80)
+    for i in range(steps):
+        t = (i + 1) / steps                    # 0.2 .. 1.0, outer -> inner
+        k = i / (steps - 1)
+        radii = (outer[0] + (inner[0] - outer[0]) * k, outer[1] + (inner[1] - outer[1]) * k)
+        col = lerp(cool, warm, t ** 0.85)
+        disc(f"Pool{i}", (center[0], center[1], 0.002 + 0.0006 * i), radii, make_floor(f"Pool{i}", col))
+
+
 def window(wx, wz, ww, wh, frame_mat, ink, bars=((0.0, None), (None, 0.0)), border=0.08):
     """A window on the back wall: a frame ring of four border pieces plus glazing bars, all in
     front of the glass plane. bars: (x offset, None) = vertical bar, (None, z offset) = horizontal.
@@ -464,41 +484,86 @@ def project_rect(corners):
     return [x0, y0, math.ceil(max(xs)) - x0, math.ceil(max(ys)) - y0]
 
 
-def render_window_variant(out_dir, name, t, frame_objs):
-    """Render <name>_<t>.png (opaque) and <name>_frame_<t>.png (frame and bars only)."""
+FRONT_CUT = -0.15  # room depth: nest parts nearer the camera than this go in the front overlay
+
+
+def masked_copy(mat, cut=FRONT_CUT):
+    """A copy of `mat` that turns into a holdout (transparent, hides what's behind) wherever the
+    surface lies behind room depth `cut`: so only the nest's near rim renders, with exactly the
+    pixels it has in the background."""
+    m = mat.copy()
+    nt = m.node_tree
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    src = out.inputs["Surface"].links[0].from_socket
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    dot = nt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    nt.links.new(geo.outputs["Position"], dot.inputs[0])
+    dot.inputs[1].default_value = tuple(ROOM.f)
+    gt = nt.nodes.new("ShaderNodeMath")
+    gt.operation = "GREATER_THAN"
+    nt.links.new(dot.outputs["Value"], gt.inputs[0])
+    gt.inputs[1].default_value = cut
+    hold = nt.nodes.new("ShaderNodeHoldout")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(gt.outputs[0], mix.inputs["Fac"])
+    nt.links.new(src, mix.inputs[1])
+    nt.links.new(hold.outputs["Holdout"], mix.inputs[2])
+    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    return m
+
+
+def _render_only(path, objs, swap=None):
+    keep = {o.name for o in objs}
+    hidden, swapped = [], []
+    for o in bpy.data.objects:
+        if o.type in ("MESH", "CURVE") and o.name not in keep and not o.hide_render:
+            o.hide_render = True
+            hidden.append(o)
+    if swap:
+        for o in objs:
+            for slot in o.material_slots:
+                swapped.append((slot, slot.material))
+                slot.material = swap(slot.material)
+    tk.render(path, W, H)
+    for o in hidden:
+        o.hide_render = False
+    for slot, m in swapped:
+        slot.material = m
+
+
+def render_window_variant(out_dir, name, t, frame_objs, front_objs=()):
+    """Render <name>_<t>.png (opaque), <name>_frame_<t>.png (frame and bars only) and
+    <name>_front_<t>.png (the nest's near rim only, drawn over the egg)."""
     os.makedirs(out_dir, exist_ok=True)
     bg = tk.render(os.path.join(out_dir, f"{name}_{t}.png"), W, H)
     px = tk.load_rgba(bg)
     px[..., 3] = 1.0
     tk.save_rgba(px, bg)
-    keep = {o.name for o in frame_objs}
-    hidden = []
-    for o in bpy.data.objects:
-        if o.type in ("MESH", "CURVE") and o.name not in keep and not o.hide_render:
-            o.hide_render = True
-            hidden.append(o)
-    tk.render(os.path.join(out_dir, f"{name}_frame_{t}.png"), W, H)
-    for o in hidden:
-        o.hide_render = False
+    _render_only(os.path.join(out_dir, f"{name}_frame_{t}.png"), frame_objs)
+    if front_objs:
+        _render_only(os.path.join(out_dir, f"{name}_front_{t}.png"), front_objs, swap=masked_copy)
 
 
 def run_window_home(pet, name, build):
-    """build(t) makes the set for t in ('day', 'night') and returns (frame objects, glass corners)."""
+    """build(t) makes the set for t in ('day', 'night') and returns (frame objects, glass corners,
+    nest objects for the front overlay)."""
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = os.path.join(here, "homes", "renders", pet)
     glass = None
     for t in ("day", "night"):
         tk.clear_scene()
         stage()
-        frame_objs, corners = build(t)
-        render_window_variant(out, name, t, frame_objs)
+        frame_objs, corners, front_objs = build(t)
+        render_window_variant(out, name, t, frame_objs, front_objs)
         glass = project_rect(corners)
         print(f"[{pet}] rendered {name} {t}")
     gx, gy = egg_ground()
     with open(os.path.join(out, f"{name}.json"), "w") as f:
         json.dump({"name": name, "egg_ground": [gx, gy],
                    "frames": {"day": f"{name}_day.png", "night": f"{name}_night.png",
-                              "frame_day": f"{name}_frame_day.png", "frame_night": f"{name}_frame_night.png"},
+                              "frame_day": f"{name}_frame_day.png", "frame_night": f"{name}_frame_night.png",
+                              "front_day": f"{name}_front_day.png", "front_night": f"{name}_front_night.png"},
                    "glass": glass}, f, indent=2)
     egg_dir = os.path.join(here, "models", "renders", f"egg_{pet}")
     if os.path.exists(os.path.join(egg_dir, f"egg_{pet}_frames.json")):
@@ -510,9 +575,9 @@ NIGHT_EGG_TINT = (0.62, 0.68, 0.88)
 
 
 def window_sheet(out_dir, pet, name, egg_dir):
-    """Top row: day and night with the egg (night egg tinted as the device will), frame overlay on
-    top, glass rect outlined in magenta. Bottom row: each frame overlay alone on magenta, to check
-    the panes are transparent. Device size plus a 2x blow-up."""
+    """Top row: day and night with the egg (night egg tinted as the device will), frame overlay and
+    nest-front overlay on top, glass rect outlined in magenta. Bottom row: each frame overlay alone on magenta, to check
+    the panes are transparent, with the nest-front overlay. Device size plus a 2x blow-up."""
     meta = json.load(open(os.path.join(egg_dir, f"egg_{pet}_frames.json")))
     info = json.load(open(os.path.join(out_dir, f"{name}.json")))
     ax, ay = meta["anchor"]
@@ -544,11 +609,17 @@ def window_sheet(out_dir, pet, name, egg_dir):
         if t == "night":
             e[..., :3] *= np.array(NIGHT_EGG_TINT, dtype=np.float32)
         img = over(e, img)
+        front = top_down(os.path.join(out_dir, info["frames"]["front_" + t]))
+        img = over(front, img)
+        if t == "day":  # how much of the egg's base the rim covers, down the egg's centre columns
+            cols = range(int(gx) - 10, int(gx) + 11)
+            lips = [int(((front[:, c, 3] > 0.5) & (egg[:, c, 3] > 0.5)).sum()) for c in cols]
+            print(f"[{pet}] {name}: front rim covers {min(lips)}-{max(lips)} px of the egg's base (centre columns)")
         rx, ry, rw, rh = info["glass"]
         img[ry, rx:rx + rw, :3] = img[ry + rh - 1, rx:rx + rw, :3] = (1, 0, 1)
         img[ry:ry + rh, rx, :3] = img[ry:ry + rh, rx + rw - 1, :3] = (1, 0, 1)
         top.append(img)
-        bottom.append(over(frame, magenta))
+        bottom.append(over(front, over(frame, magenta)))
     gap = np.ones((H, 6, 4), dtype=np.float32)
     row1 = np.concatenate([top[0], gap, top[1]], axis=1)
     row2 = np.concatenate([bottom[0], gap, bottom[1]], axis=1)
