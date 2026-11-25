@@ -42,7 +42,7 @@ const char* modeLabel(Mode m) {
 App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
          Sound& sound, ImageCache& images)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
-      sound_(sound), eggView_(display, sound, images) {}
+      sound_(sound), home_(display, images), eggView_(display, sound, images, home_) {}
 
 void App::tick() {
   const InputFrame in = input_.poll();
@@ -56,6 +56,7 @@ void App::tick() {
   }
 
   life_.advanceTo(clock_.nowMs());
+  home_.update(life_.localTimeMs(), kFrameDt);  // day/night and the window's weather
 
   if (life_.stage() == LifeStage::Egg) {
     eggView_.update(life_.egg().state(), kFrameDt);

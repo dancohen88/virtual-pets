@@ -119,6 +119,7 @@ enum class ParticleKind : uint8_t {
   Sparkle,  // four-point star of lines (crack sparkles, warmth)
   Shard,    // small spinning triangle (shell fragments)
   Heart,    // two circles and a triangle (affection)
+  Streak,   // a short line trailing behind its motion (rain)
 };
 
 struct Emit {

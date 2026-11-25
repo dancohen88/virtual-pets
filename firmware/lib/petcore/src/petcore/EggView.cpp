@@ -21,7 +21,6 @@ const uint16_t kRose = rgb565(255, 128, 150);
 const uint16_t kIce = rgb565(214, 236, 255);
 const uint16_t kWarmRed = rgb565(226, 74, 64);
 const uint16_t kColdBlue = rgb565(84, 140, 226);
-const uint16_t kFloorDefault = rgb565(232, 206, 186);
 
 uint16_t darken(uint16_t c, float f) {
   const int r = static_cast<int>(static_cast<float>((c >> 11) & 31) * f);
@@ -47,17 +46,12 @@ float coldAmount(const EggState& s) {
 
 }  // namespace
 
-EggView::EggView(Display& display, Sound& sound, ImageCache& images)
-    : display_(display), sound_(sound), images_(images) {
-  // Read the layout from the art: the home's anchor is where the egg sits; the egg's own
-  // sprite gives its size and centre. Without a pack, sensible defaults.
-  if (const Image* home = images_.get("home/bg")) {
-    homeX_ = static_cast<float>(-home->ox);
-    floorY_ = -home->oy;
-    floor_ = pixelAt(home, -home->ox, -home->oy + 3, kFloorDefault);
-  } else {
-    floor_ = kFloorDefault;
-  }
+EggView::EggView(Display& display, Sound& sound, ImageCache& images, HomeView& home)
+    : display_(display), sound_(sound), images_(images), home_(home) {
+  // The home's anchor is where the egg sits; the egg's own sprite gives its size and centre.
+  homeX_ = home_.homeX();
+  floorY_ = home_.floorY();
+  floor_ = home_.floorColor();
   x_ = homeX_;
   if (const Image* egg = images_.get("egg/stage0")) {
     rx_ = static_cast<float>(egg->w) * 0.5f * 0.92f;  // a little in from the bbox (tail bump)
@@ -271,15 +265,6 @@ EggView::Pose EggView::pose(const EggState& s) const {
   return p;
 }
 
-void EggView::drawHome(int ox, int oy) {
-  if (const Image* home = images_.get("home/bg")) {
-    display_.drawImage(home->pixels.data(), home->w, home->h, static_cast<float>(ox),
-                       static_cast<float>(oy), 0.0f, 0.0f);
-  } else {
-    display_.fillRect(0, floorY_ + oy, display_.width(), display_.height() - floorY_ + 8, floor_);
-  }
-}
-
 void EggView::drawShadow(const Pose& p, int ox, int oy, float lift) {
   const float c = std::cos(p.angle * kDeg), s = std::sin(p.angle * kDeg);
   const float halfW = std::sqrt((rx_ * p.sx * c) * (rx_ * p.sx * c) + (ry_ * p.sy * s) * (ry_ * p.sy * s));
@@ -293,7 +278,7 @@ void EggView::drawEgg(const char* frame, const Pose& p, int ox, int oy, float li
   lastCx_ = p.x;
   lastCy_ = cy;
   lastLying_ = std::fabs(p.angle) > 45.0f;
-  const Image* img = images_.get(frame);
+  const Image* img = home_.lit(frame);  // darker and bluer at night
   if (!img) {
     if (std::strncmp(frame, "egg/stage", 9) != 0 && std::strncmp(frame, "egg/hatch", 9) != 0) return;
     // No asset pack (e.g. a device without its art yet): a plain inked egg.
@@ -349,7 +334,7 @@ void EggView::drawDizzyStars(const Pose& p, int ox, int oy) {
 void EggView::render(const EggState& s) {
   const Pose p = pose(s);
   const int ox = p.shakeX, oy = p.shakeY;
-  drawHome(ox, oy);
+  home_.render(ox, oy);
   drawShadow(p, ox, oy);
   char frame[16];
   std::snprintf(frame, sizeof frame, "egg/stage%d", s.cracks > 3 ? 3 : s.cracks);
@@ -482,7 +467,7 @@ void EggView::renderHatch() {
     // A gentle bob under the shell hat.
     p.angle = std::sin(static_cast<float>(f) * 0.15f) * 3.0f;
   }
-  drawHome(p.shakeX, p.shakeY);
+  home_.render(p.shakeX, p.shakeY);
   drawShadow(p, p.shakeX, p.shakeY);
   drawEgg(frame, p, p.shakeX, p.shakeY);
   particles_.render(display_, p.shakeX, p.shakeY);

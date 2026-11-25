@@ -6,6 +6,7 @@
 
 #include "petcore/Egg.h"
 #include "petcore/Fx.h"
+#include "petcore/HomeView.h"
 #include "petcore/Platform.h"
 #include "petcore/Sprites.h"
 
@@ -13,7 +14,7 @@ namespace petcore {
 
 class EggView {
  public:
-  EggView(Display& display, Sound& sound, ImageCache& images);
+  EggView(Display& display, Sound& sound, ImageCache& images, HomeView& home);
 
   // Once per frame while the egg is on screen: spots new cracks, topples, rightings and
   // shakes in the state and starts their effects; steps every spring and particle.
@@ -37,7 +38,6 @@ class EggView {
     int shakeX, shakeY;
   };
   Pose pose(const EggState& s) const;
-  void drawHome(int ox, int oy);
   void drawShadow(const Pose& p, int ox, int oy, float lift = 0.0f);
   void drawEgg(const char* frame, const Pose& p, int ox, int oy, float lift = 0.0f);
   void drawThermometer(const EggState& s, int ox, int oy);
@@ -48,8 +48,9 @@ class EggView {
   Display& display_;
   Sound& sound_;
   ImageCache& images_;
+  HomeView& home_;
 
-  // Layout, read from the art when it's there (so the egg sits in the nest).
+  // Layout, from the home's art (so the egg sits in the nest).
   int floorY_ = 206;
   float homeX_ = 160.0f;
   float rx_ = 40.0f, ry_ = 67.0f;  // egg half-width/height in px (from the stage0 sprite)

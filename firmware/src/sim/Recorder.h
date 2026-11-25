@@ -13,6 +13,9 @@
 
 #include "../m5/M5Platform.h"
 #include "petcore/EggView.h"
+#include "petcore/HomeView.h"
+#include "petcore/TimeUtil.h"
+#include "petcore/Weather.h"
 
 class SilentSound : public petcore::Sound {
  public:
@@ -27,7 +30,14 @@ class Recorder {
   void run() {
     std::string cmd = "mkdir -p '" + dir_ + "'";
     if (std::system(cmd.c_str()) != 0) return;
-    petcore::EggView view(display_, sound_, images_);
+    using petcore::Weather;
+    // The home follows a scripted clock: a clear winter day first, then other days and nights.
+    const int64_t clearDay = dayWith(Weather::Clear), rainDay = dayWith(Weather::Rain),
+                  snowDay = dayWith(Weather::Snow);
+    const int64_t noon = 12 * petcore::timeutil::kMsPerHour, night = 21 * petcore::timeutil::kMsPerHour;
+    int64_t now = clearDay + noon;
+    petcore::HomeView home(display_, images_);
+    petcore::EggView view(display_, sound_, images_, home);
     petcore::EggState s;
     const int floor = view.floorY();
 
@@ -35,6 +45,7 @@ class Recorder {
     auto beat = [&](const char* name, int frames, auto&& each, std::initializer_list<int> keep) {
       for (int f = 0; f < frames; ++f) {
         each(f);
+        home.update(now, 1.0f / 30.0f);
         view.update(s, 1.0f / 30.0f);
         frame(view, s, name, f, keep);
       }
@@ -70,6 +81,16 @@ class Recorder {
       beat(name, 10, [&](int) {}, {9});
     }
     s.warmth = 85.0f;
+    // The home through the day: rain by day, snow by night, a clear night.
+    now = rainDay + noon;
+    beat("day_rain", 60, [&](int) {}, {30, 59});
+    now = snowDay + night;
+    beat("night_snow", 60, [&](int) {}, {30, 59});
+    now = rainDay + night;
+    beat("night_rain", 45, [&](int) {}, {44});
+    now = clearDay + night;
+    beat("night_clear", 30, [&](int) {}, {29});
+    now = clearDay + noon;
     for (int c = 1; c <= 3; ++c) {
       s.cracks = c;
       char name[16];
@@ -77,6 +98,7 @@ class Recorder {
       beat(name, 30, [&](int) {}, {0, 3, 6, 10, 29});
     }
     for (int f = 0; !view.hatchDone(); ++f) {
+      home.update(now, 1.0f / 30.0f);
       view.updateHatch(1.0f / 30.0f);
       display_.beginFrame(kBg);
       view.renderHatch();
@@ -87,6 +109,13 @@ class Recorder {
   }
 
  private:
+  // Midnight of the first day from 1 Dec 2026 whose weather is `w`.
+  static int64_t dayWith(petcore::Weather w) {
+    int64_t day = petcore::timeutil::localMsFromCivil(2026, 12, 1);
+    while (petcore::weatherOn(day) != w) day += petcore::timeutil::kMsPerDay;
+    return day;
+  }
+
   static constexpr uint16_t kBg = petcore::rgb565(250, 230, 214);
 
   template <typename Keep>

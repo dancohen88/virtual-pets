@@ -112,4 +112,22 @@ const Image* ImageCache::get(const char* name) {
   return (images_[name] = std::move(img)).get();
 }
 
+const Image* ImageCache::getNight(const char* name) {
+  const std::string key = std::string(name) + "#night";
+  auto it = images_.find(key);
+  if (it != images_.end()) return it->second.get();
+  const Image* day = get(name);
+  if (!day) return nullptr;
+  auto img = std::make_unique<Image>(*day);
+  // Moonlight: everything dimmer, red and green dimmed more than blue (multipliers out of 256).
+  constexpr int kR = 150, kG = 162, kB = 215;
+  for (uint16_t& c : img->pixels) {
+    if (c == kTransparent) continue;
+    const int r = (((c >> 11) & 31) * kR) >> 8, g = (((c >> 5) & 63) * kG) >> 8, b = ((c & 31) * kB) >> 8;
+    c = static_cast<uint16_t>((r << 11) | (g << 5) | b);
+    if (c == kTransparent) c ^= 0x0020;  // never turn into the colour key
+  }
+  return (images_[key] = std::move(img)).get();
+}
+
 }  // namespace petcore

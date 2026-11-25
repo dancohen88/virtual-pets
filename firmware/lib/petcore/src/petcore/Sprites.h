@@ -53,6 +53,10 @@ class ImageCache {
   explicit ImageCache(const SpritePack* pack) : pack_(pack) {}
   bool available() const { return pack_ != nullptr && pack_->count() > 0; }
   const Image* get(const char* name);  // nullptr if the pack has no such sprite
+  // The same sprite darker and bluer, for night scenes (made once, cached alongside).
+  const Image* getNight(const char* name);
+  // A sprite's size and anchor offset without decoding it (some sprites are only a rectangle).
+  bool info(const char* name, Sprite& out) const { return available() && pack_->find(name, out); }
   void clear() { images_.clear(); }
 
  private:

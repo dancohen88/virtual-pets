@@ -41,6 +41,14 @@ constexpr float kPlumpnessLossPerHour = 0.005f;
 // the same result as 3 days of continuous play (deterministic fixed-step simulation).
 constexpr int64_t kStepMs = 60 * 1000;
 
+// --- Home: daylight and window weather (Stage 3; presentation only) ---
+// Winter daylight: the room shows its day scene 08:00-16:00 and its night scene otherwise.
+constexpr int kDaylightStartMinute = 8 * 60;
+constexpr int kDaylightEndMinute = 16 * 60;
+// Each day rolls its window weather; chances in percent (the rest is clear).
+constexpr int kRainChancePercent = 30;
+constexpr int kSnowChancePercent = 30;
+
 // --- Egg (Stage 2) ---
 // Warmth is 0..100 like the needs. It drains with the same asymmetric multipliers
 // (school, night, face-down), so being away doesn't freeze the egg.

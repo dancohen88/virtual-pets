@@ -84,6 +84,8 @@ class M5CanvasDisplay : public petcore::Display {
       }
     }
   }
+  void setClip(int x, int y, int w, int h) override { canvas_.setClipRect(x, y, w, h); }
+  void clearClip() override { canvas_.clearClipRect(); }
   void endFrame() override { canvas_.pushSprite(0, 0); }
 
   // Save the current frame as a PNG (the simulator's preview recorder uses this).

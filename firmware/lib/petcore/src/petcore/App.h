@@ -6,6 +6,7 @@
 
 #include "petcore/Clock.h"
 #include "petcore/EggView.h"
+#include "petcore/HomeView.h"
 #include "petcore/Life.h"
 #include "petcore/Platform.h"
 #include "petcore/Sprites.h"
@@ -45,6 +46,7 @@ class App {
   bool stripOpen_ = false;
   int selected_ = 0;
 
+  HomeView home_;
   EggView eggView_;
   unsigned frame_ = 0;
   int lastTouchX_ = -1, lastTouchY_ = -1;

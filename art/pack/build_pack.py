@@ -8,8 +8,9 @@ Run from the repo root (standard library only, no installs):
 Inputs: packs.json maps pet -> {group: frames-JSON, or {"json": ..., "skip": [frames]}}. Each
 frames JSON (written by the Blender scripts) lists PNG frames and an anchor pixel (the point the
 game positions the sprite by, e.g. where the egg touches the floor). A home JSON (art/homes/)
-instead names one background and its "egg_ground": that becomes sprite "home/bg", anchored where
-the egg sits. Sprites are named "<group>/<frame>", e.g. "egg/stage0", so game code never
+has an "egg_ground" anchor instead: its frames (day, night, window-frame overlays) become
+"home/<frame>" (or one "home/bg" for a single background), and its "glass" rect becomes
+"home/glass", a sprite with no pixels whose rectangle the game clips window weather to. Sprites are named "<group>/<frame>", e.g. "egg/stage0", so game code never
 mentions which pet it is.
 
 Output: art/packs/<pet>.pack (gitignored: a build output). Format, all little-endian:
@@ -155,17 +156,25 @@ def load_group(group, frames_json, skip=()):
     with open(frames_json) as f:
         spec = json.load(f)
     base = os.path.dirname(frames_json)
-    if "egg_ground" in spec:  # a home: one opaque background, anchored where the egg sits
-        spec = {"anchor": spec["egg_ground"], "frames": {"bg": spec["name"] + ".png"}}
+    glass = None
+    if "egg_ground" in spec:  # a home, anchored where the egg sits
+        glass = spec.get("glass")
+        spec = {"anchor": spec["egg_ground"], "frames": spec.get("frames", {"bg": spec["name"] + ".png"})}
     ax, ay = spec["anchor"]
     ax, ay = round(ax), round(ay)
     sprites = []
+    if glass:  # a rectangle stored as a sprite with no pixels (every row is just END)
+        gx, gy, gw, gh = (round(v) for v in glass)
+        sprites.append(dict(name=f"{group}/glass", w=gw, h=gh, ox=gx - ax, oy=gy - ay,
+                            rows=[[None] * gw for _ in range(gh)]))
     for frame, rel in spec["frames"].items():
         if frame in skip:
             continue
         w, h, rgba = read_png(os.path.join(base, rel))
         rows = to_pixels(w, h, rgba)
         l, t, r, b = crop(rows)
+        if frame in ("day", "night", "bg"):  # full-screen backgrounds keep their full frame
+            l, t, r, b = 0, 0, w, h
         cropped = [row[l:r] for row in rows[t:b]]
         name = f"{group}/{frame}"
         if len(name) >= NAME_LEN:

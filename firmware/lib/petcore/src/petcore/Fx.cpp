@@ -130,6 +130,14 @@ void Particles::render(Display& d, int offsetX, int offsetY) const {
         d.fillTriangle(px[0], py[0], px[1], py[1], px[2], py[2], c);
         break;
       }
+      case ParticleKind::Streak: {
+        // A line trailing back along the direction of travel, `size` px long per 100 px/s.
+        const float speed = std::sqrt(p.e.vx * p.e.vx + p.e.vy * p.e.vy);
+        if (speed < 1.0f) break;
+        const float len = p.e.size * speed / 100.0f;
+        d.drawLine(x, y, x - roundi(p.e.vx / speed * len), y - roundi(p.e.vy / speed * len), c);
+        break;
+      }
       case ParticleKind::Heart: {
         int r = roundi(p.e.size);
         if (r < 2) r = 2;
