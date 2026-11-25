@@ -1,7 +1,7 @@
 {
   "sausage_dog": {
     "egg": {"json": "art/models/renders/egg_sausage_dog/egg_sausage_dog_frames.json", "skip": ["shadow"]},
-    "home": "art/homes/renders/sausage_dog/cosy_corner.json"
+    "home": "art/homes/renders/sausage_dog/tartan_dusk.json"
   },
   "husky": {
     "egg": {"json": "art/models/renders/egg_husky/egg_husky_frames.json", "skip": ["shadow"]},

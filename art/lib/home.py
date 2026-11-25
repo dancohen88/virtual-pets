@@ -386,3 +386,174 @@ def run(pet, concepts):
         print("SHEET ->", contact_sheet(out, pet, names, egg_dir))
     else:
         print(f"(no egg frames in {egg_dir}: run art/models/egg_{pet}.py for the contact sheet)")
+
+
+# ------------------------------------------------- day / night window homes
+# A window home renders four layers with identical pixel positions: the opaque day and night
+# backgrounds, and for each a "frame" overlay holding only the window frame and glazing bars.
+# The device draws background -> weather particles (clipped to the glass rect) -> frame overlay,
+# so the bars sit in front of falling rain or snow. Glass panes stay plain sky in the
+# backgrounds: the weather is the device's job.
+
+NIGHT_BLUE = (0.22, 0.27, 0.46)
+LAMP_AMBER = (1.00, 0.80, 0.52)
+
+
+def lum(c):
+    return 0.30 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+
+
+def night(c, keep=0.30):
+    """Moonlit version of a day colour: mostly a single cool blue scaled by the colour's
+    lightness (so values stay ordered and readable), plus a little of its own hue."""
+    k = 0.45 + 0.80 * lum(c)
+    return tuple(round(min(1.0, (1 - keep) * b * k + keep * x * 0.50), 4) for b, x in zip(NIGHT_BLUE, c))
+
+
+def lamplit(c, k=0.78):
+    """A day colour under the warm night-light: darker than day, pushed toward amber."""
+    return tuple(round(min(1.0, x * k * a + 0.04), 4) for x, a in zip(c, (1.0, 0.86, 0.70)))
+
+
+def window(wx, wz, ww, wh, frame_mat, ink, bars=((0.0, None), (None, 0.0)), border=0.08):
+    """A window on the back wall: a frame ring of four border pieces plus glazing bars, all in
+    front of the glass plane. bars: (x offset, None) = vertical bar, (None, z offset) = horizontal.
+    Returns (frame objects incl. outline shells, glass rect corners in room coordinates).
+    Glass content goes at y in [GLASS_Y - 0.015, GLASS_Y]."""
+    objs = []
+    fy, depth = 1.94, 0.06
+    x0, x1, z0, z1 = wx - ww / 2, wx + ww / 2, wz - wh / 2, wz + wh / 2
+    pieces = [
+        ("Top", (wx, fy, z1 + border / 2), (ww + 2 * border, depth, border)),
+        ("Bottom", (wx, fy, z0 - border / 2), (ww + 2 * border, depth, border)),
+        ("Left", (x0 - border / 2, fy, wz), (border, depth, wh)),
+        ("Right", (x1 + border / 2, fy, wz), (border, depth, wh)),
+    ]
+    for i, b in enumerate(bars):
+        if b[0] is not None:
+            pieces.append((f"BarV{i}", (wx + b[0], fy + 0.01, wz), (0.05, 0.03, wh)))
+        else:
+            pieces.append((f"BarH{i}", (wx, fy + 0.01, wz + b[1]), (ww, 0.03, 0.05)))
+    for nm, at, size in pieces:
+        before = {o.name for o in bpy.data.objects}
+        box("Win" + nm, at, size, frame_mat, ink, bevel=0.01, width=0.02)
+        objs += [o for o in bpy.data.objects if o.name not in before]
+    corners = [(x0, GLASS_Y, z0), (x1, GLASS_Y, z0), (x1, GLASS_Y, z1), (x0, GLASS_Y, z1)]
+    return objs, corners
+
+
+GLASS_Y = 1.975
+
+
+def glass_panel(corners, mat, name="Glass"):
+    quad(name, corners, mat)
+
+
+def project_rect(corners):
+    """Pixel bounding box [x, y, w, h] (top-left origin) of room-coordinate points."""
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = tk.scene()
+    sc.render.resolution_x, sc.render.resolution_y = W, H
+    bpy.context.view_layer.update()
+    xs, ys = [], []
+    for c in corners:
+        v = world_to_camera_view(sc, sc.camera, ROOM.P(*c))
+        xs.append(v.x * W)
+        ys.append((1.0 - v.y) * H)
+    x0, y0 = math.floor(min(xs)), math.floor(min(ys))
+    return [x0, y0, math.ceil(max(xs)) - x0, math.ceil(max(ys)) - y0]
+
+
+def render_window_variant(out_dir, name, t, frame_objs):
+    """Render <name>_<t>.png (opaque) and <name>_frame_<t>.png (frame and bars only)."""
+    os.makedirs(out_dir, exist_ok=True)
+    bg = tk.render(os.path.join(out_dir, f"{name}_{t}.png"), W, H)
+    px = tk.load_rgba(bg)
+    px[..., 3] = 1.0
+    tk.save_rgba(px, bg)
+    keep = {o.name for o in frame_objs}
+    hidden = []
+    for o in bpy.data.objects:
+        if o.type in ("MESH", "CURVE") and o.name not in keep and not o.hide_render:
+            o.hide_render = True
+            hidden.append(o)
+    tk.render(os.path.join(out_dir, f"{name}_frame_{t}.png"), W, H)
+    for o in hidden:
+        o.hide_render = False
+
+
+def run_window_home(pet, name, build):
+    """build(t) makes the set for t in ('day', 'night') and returns (frame objects, glass corners)."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = os.path.join(here, "homes", "renders", pet)
+    glass = None
+    for t in ("day", "night"):
+        tk.clear_scene()
+        stage()
+        frame_objs, corners = build(t)
+        render_window_variant(out, name, t, frame_objs)
+        glass = project_rect(corners)
+        print(f"[{pet}] rendered {name} {t}")
+    gx, gy = egg_ground()
+    with open(os.path.join(out, f"{name}.json"), "w") as f:
+        json.dump({"name": name, "egg_ground": [gx, gy],
+                   "frames": {"day": f"{name}_day.png", "night": f"{name}_night.png",
+                              "frame_day": f"{name}_frame_day.png", "frame_night": f"{name}_frame_night.png"},
+                   "glass": glass}, f, indent=2)
+    egg_dir = os.path.join(here, "models", "renders", f"egg_{pet}")
+    if os.path.exists(os.path.join(egg_dir, f"egg_{pet}_frames.json")):
+        print("SHEET ->", window_sheet(out, pet, name, egg_dir))
+
+
+# Rough stand-in for the device's night tint on the egg, for judging the sheet only.
+NIGHT_EGG_TINT = (0.62, 0.68, 0.88)
+
+
+def window_sheet(out_dir, pet, name, egg_dir):
+    """Top row: day and night with the egg (night egg tinted as the device will), frame overlay on
+    top, glass rect outlined in magenta. Bottom row: each frame overlay alone on magenta, to check
+    the panes are transparent. Device size plus a 2x blow-up."""
+    meta = json.load(open(os.path.join(egg_dir, f"egg_{pet}_frames.json")))
+    info = json.load(open(os.path.join(out_dir, f"{name}.json")))
+    ax, ay = meta["anchor"]
+    gx, gy = info["egg_ground"]
+    x0, y0 = int(round(ax - gx)), int(round(ay - gy))
+
+    def top_down(path):
+        return tk.load_rgba(path)[::-1]
+
+    egg = top_down(os.path.join(egg_dir, meta["frames"]["stage0"]))[y0:y0 + H, x0:x0 + W]
+    shadow = top_down(os.path.join(egg_dir, meta["frames"]["shadow"]))[y0:y0 + H, x0:x0 + W]
+    magenta = np.zeros((H, W, 4), dtype=np.float32)
+    magenta[...] = (1.0, 0.0, 1.0, 1.0)
+
+    def over(top, under):
+        a = top[..., 3:4]
+        out = under.copy()
+        out[..., :3] = top[..., :3] * a + under[..., :3] * (1 - a)
+        return out
+
+    top, bottom = [], []
+    for t in ("day", "night"):
+        img = top_down(os.path.join(out_dir, info["frames"][t]))
+        frame = top_down(os.path.join(out_dir, info["frames"]["frame_" + t]))
+        sa = (shadow[..., 3:4] > 0.5).astype(np.float32)
+        img[..., :3] *= 1 - sa * (1 - SHADOW_MUL)
+        img = over(frame, img)
+        e = egg.copy()
+        if t == "night":
+            e[..., :3] *= np.array(NIGHT_EGG_TINT, dtype=np.float32)
+        img = over(e, img)
+        rx, ry, rw, rh = info["glass"]
+        img[ry, rx:rx + rw, :3] = img[ry + rh - 1, rx:rx + rw, :3] = (1, 0, 1)
+        img[ry:ry + rh, rx, :3] = img[ry:ry + rh, rx + rw - 1, :3] = (1, 0, 1)
+        top.append(img)
+        bottom.append(over(frame, magenta))
+    gap = np.ones((H, 6, 4), dtype=np.float32)
+    row1 = np.concatenate([top[0], gap, top[1]], axis=1)
+    row2 = np.concatenate([bottom[0], gap, bottom[1]], axis=1)
+    sheet = np.concatenate([row1, np.ones((6, row1.shape[1], 4), dtype=np.float32), row2], axis=0)
+    path = os.path.join(out_dir, f"{name}_daynight_sheet.png")
+    tk.save_rgba(sheet[::-1], path)
+    tk.save_rgba(tk.upscale(sheet, 2)[::-1], path.replace(".png", "_x2.png"))
+    return path.replace(".png", "_x2.png")

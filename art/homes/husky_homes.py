@@ -4,7 +4,7 @@ react to, not final art.
 Run from the project root, after art/models/egg_husky.py (for the contact sheet):
     blender --background --factory-startup --python art/homes/husky_homes.py
 
-Outputs in art/homes/renders/husky/ (same set as sausage_dog_homes.py).
+Outputs in art/homes/renders/husky/ (same set as sausage_dog_homes.py; the chosen home is\nsnowy_window, with _day/_night backgrounds, _frame_day/_frame_night overlays and a glass rect).
 
 The husky's egg is white, so nothing directly behind it may be white: floors and nests are
 mid-tone blues, teals and greys (figure-ground contrast).
@@ -50,44 +50,76 @@ def pine(name, x, y, z, h, w, mat):
     hm.quad(name, [(x - w / 2, y, z), (x + w / 2, y, z), (x, y, z + h)], mat)
 
 
-def snowy_window():
+def mushroom_lamp(t, at, cap_day, ink):
+    """A little mushroom night-light: unlit by day, glowing amber at night."""
+    x, y = at
+    stem = (0.95, 0.94, 0.92)
+    hm.cylinder("LampStem", (x, y, 0.10), 0.06, 0.20, hm.toon("LampStem", stem if t == "day" else hm.lamplit(stem)),
+                ink, width=0.02)
+    cap = hm.flat("LampCap", (1.0, 0.86, 0.58)) if t == "night" else hm.toon("LampCap", cap_day)
+    hm.blob("LampCap", (x, y, 0.20), (0.20, 0.20, 0.16), cap, ink, width=0.02, clip_below=0.0)
+
+
+def lamp_pool(floor, center=(-0.25, 0.38), inner=(1.25, 0.85), outer=(1.85, 1.25)):
+    """Two flat bands of warm lamplight on the floor round the nest, centred on a multiple of the
+    floorboard period (0.38) so the boards' lines carry through."""
+    for nm, radii, k, z in (("PoolOuter", outer, 0.62, 0.002), ("PoolInner", inner, 0.76, 0.003)):
+        hm.disc(nm, (center[0], center[1], z), radii, floorboards(nm, hm.lamplit(floor, k)))
+
+
+def snowy_window(t):
     """Cool blue room, a big window onto snowy hills and pines, a chunky teal knitted ring and a
-    well-chewed rope toy."""
-    ink = hm.tk.ink("BG_ink", INK)
+    well-chewed rope toy. Night: dark blue snowy night outside, moonlit room, a mushroom
+    night-light pooling warm light round the nest. The panes hold no snowflakes: the device
+    draws falling snow behind the glazing bars."""
+    day = t == "day"
+    N = (lambda c: c) if day else hm.night
+    L = (lambda c: c) if day else hm.lamplit
+    ink = hm.tk.ink("BG_ink", INK if day else hm.night(INK, 0.5))
     floor = (0.74, 0.70, 0.68)
-    hm.room_shell(hm.flat("Wall", (0.80, 0.86, 0.91)), floorboards("Floor", floor))
+    hm.room_shell(hm.flat("Wall", N((0.80, 0.86, 0.91))), floorboards("Floor", N(floor)))
     hm.quad("Wainscot", [(-6, 1.99, 0), (6, 1.99, 0), (6, 1.99, 0.62), (-6, 1.99, 0.62)],
-            hm.pattern("Wainscot", (0.71, 0.78, 0.85), [("X", 0.55, 0.07, (0.66, 0.73, 0.80))], lit=False))
-    hm.box("Rail", (0, 1.97, 0.64), (12, 0.06, 0.06), hm.flat("Rail", (0.92, 0.94, 0.96)), bevel=0.0)
-    # Window, left of the egg, onto a snowy evening.
+            hm.pattern("Wainscot", N((0.71, 0.78, 0.85)), [("X", 0.55, 0.07, N((0.66, 0.73, 0.80)))], lit=False))
+    hm.box("Rail", (0, 1.97, 0.64), (12, 0.06, 0.06), hm.flat("Rail", N((0.92, 0.94, 0.96))), bevel=0.0)
+    # Window, left of the egg.
     wx, wz, ww, wh = -1.30, 1.18, 1.10, 0.92
-    hm.box("WinFrame", (wx, 1.95, wz), (ww + 0.16, 0.06, wh + 0.16), hm.toon("WinFrame", (0.94, 0.95, 0.97)), ink)
-    hm.box("Sky", (wx, 1.91, wz), (ww, 0.02, wh), hm.flat("Sky", (0.66, 0.78, 0.92)), bevel=0.0)
-    hill_m = hm.flat("Hill", (0.92, 0.95, 0.99))
+    frame, glass = hm.window(wx, wz, ww, wh, hm.toon("WinFrame", N((0.94, 0.95, 0.97))), ink,
+                             bars=((0.0, None), (None, 0.08)))
+    gy = hm.GLASS_Y
     x0, x1, zb = wx - ww / 2, wx + ww / 2, wz - wh / 2
-    hill("HillA", x0, wx + 0.15, 1.895, zb, 0.36, hill_m)
-    hill("HillB", wx - 0.20, x1, 1.893, zb, 0.26, hm.flat("HillB", (0.86, 0.91, 0.97)))
-    tree = hm.flat("Pine", (0.44, 0.58, 0.64))
-    pine("PineA", wx - 0.15, 1.885, wz - 0.32, 0.42, 0.22, tree)
-    pine("PineB", wx + 0.05, 1.884, wz - 0.36, 0.32, 0.17, tree)
-    snowflakes(wx - ww / 2 + 0.05, wx + ww / 2 - 0.05, wz - 0.2, wz + wh / 2 - 0.06, 1.88, 9, seed=3)
-    bar = hm.flat("Bar", (0.94, 0.95, 0.97))
-    hm.box("BarV", (wx, 1.875, wz), (0.05, 0.02, wh), bar, bevel=0.0)
-    hm.box("BarH", (wx, 1.875, wz + 0.08), (ww, 0.02, 0.05), bar, bevel=0.0)
+    sky, hill_a, hill_b, tree = (((0.66, 0.78, 0.92), (0.92, 0.95, 0.99), (0.86, 0.91, 0.97), (0.44, 0.58, 0.64))
+                                 if day else
+                                 ((0.14, 0.18, 0.34), (0.42, 0.50, 0.68), (0.35, 0.43, 0.61), (0.15, 0.22, 0.32)))
+    hm.glass_panel(glass, hm.flat("Sky", sky))
+    if not day:
+        hm.wall_disc("Moon", (wx + 0.30, gy - 0.004, wz + 0.28), (0.09, 0.09), hm.flat("Moon", (0.94, 0.95, 0.86)))
+        star = hm.flat("Star", (0.88, 0.90, 0.98))
+        for i, (sx, sz) in enumerate(((-0.36, 0.30), (-0.12, 0.20), (0.14, 0.34))):
+            hm.wall_disc(f"Star{i}", (wx + sx, gy - 0.004, wz + sz), (0.028, 0.028), star, segs=12)
+    hill("HillA", x0, wx + 0.15, gy - 0.008, zb, 0.36, hm.flat("Hill", hill_a))
+    hill("HillB", wx - 0.20, x1, gy - 0.010, zb, 0.26, hm.flat("HillB", hill_b))
+    pm = hm.flat("Pine", tree)
+    pine("PineA", wx - 0.15, gy - 0.013, zb + 0.14, 0.42, 0.22, pm)
+    pine("PineB", wx + 0.05, gy - 0.014, zb + 0.10, 0.32, 0.17, pm)
+    # Sill with a little snow lying outside it would need an outside; inside, a plain sill.
+    hm.box("Sill", (wx, 1.88, zb - 0.12), (ww + 0.30, 0.14, 0.06), hm.toon("Sill", N((0.94, 0.95, 0.97))), ink)
+    if not day:
+        lamp_pool(floor)
     # Rope toy, front left: striped rope with two knots.
-    hm.disc("RopeShadow", (-1.35, -0.30, 0.003), (0.46, 0.15), hm.flat("RopeSh", shade(floor)))
-    hm.blob("Rope", (-1.35, -0.30, 0.07), (0.34, 0.06, 0.06), hm.pattern("Rope", (0.92, 0.88, 0.80),
-            [("X", 0.12, 0.5, (0.80, 0.42, 0.40))]), ink, yaw=-0.25, width=0.02)
-    knot = hm.toon("Knot", (0.80, 0.42, 0.40))
+    hm.disc("RopeShadow", (-1.35, -0.30, 0.004), (0.46, 0.15), hm.flat("RopeSh", shade(N(floor))))
+    hm.blob("Rope", (-1.35, -0.30, 0.07), (0.34, 0.06, 0.06), hm.pattern("Rope", L((0.92, 0.88, 0.80)),
+            [("X", 0.12, 0.5, L((0.80, 0.42, 0.40)))]), ink, yaw=-0.25, width=0.02)
+    knot = hm.toon("Knot", L((0.80, 0.42, 0.40)))
     for side in (-1, 1):
         x = -1.35 + side * 0.34 * math.cos(0.25)
         y = -0.30 - side * 0.34 * math.sin(0.25)
         hm.blob(f"Knot{side}", (x, y, 0.08), (0.09, 0.09, 0.08), knot, ink, width=0.02)
-    # Chunky knitted ring round the egg.
-    hm.disc("NestShadow", (0, 0, 0.002), (1.00, 0.80), hm.flat("NestSh", shade(floor)))
-    hm.torus("Nest", (0, 0, 0.13), 0.72, 0.22, hm.pattern("Knit", (0.46, 0.64, 0.68),
-             [("Z", 0.07, 0.35, (0.41, 0.58, 0.62))]), ink, squash=0.75, scale=(1.2, 1.0))
-    return shade(floor)
+    mushroom_lamp(t, (-1.30, 0.95), (0.52, 0.66, 0.84), ink)
+    # Chunky knitted ring round the egg (lamplit at night).
+    hm.disc("NestShadow", (0, 0, 0.004), (1.00, 0.80), hm.flat("NestSh", shade(L(N(floor)) if not day else floor)))
+    hm.torus("Nest", (0, 0, 0.13), 0.72, 0.22, hm.pattern("Knit", L((0.46, 0.64, 0.68)),
+             [("Z", 0.07, 0.35, L((0.41, 0.58, 0.62)))]), ink, squash=0.75, scale=(1.2, 1.0))
+    return frame, glass
 
 
 def igloo():
@@ -152,4 +184,6 @@ def snow_yard():
     return shade((0.44, 0.56, 0.74), 0.72)
 
 
-hm.run("husky", [("snowy_window", snowy_window), ("igloo", igloo), ("snow_yard", snow_yard)])
+hm.run("husky", [("igloo", igloo), ("snow_yard", snow_yard)])
+# The builder's pick: day and night versions plus frame overlays.
+hm.run_window_home("husky", "snowy_window", snowy_window)

@@ -111,6 +111,11 @@ _Last updated: 2026-11-25_
 - **Flash budget:** the Core2 has 16 MB; firmware uses ~0.5 MB. A pet's launch art (egg, home, baby + teen animations, face layers) is budgeted at **≤ 6 MB**, in its own data partition (set up with the device in Stage 4). Generated packs are build outputs (gitignored); finished packs go on GitHub Releases.
 - **Homes are sprites too:** `home/bg`'s anchor marks where the egg sits, so the layout comes from the art.
 
+### Homes (Stage 3)
+- **Picked:** the window homes: *tartan dusk* (sausage dog) and *snowy window* (husky). The other concepts stay in `art/homes/` as alternatives.
+- **Day and night by the clock:** the day room 08:00–16:00, the night room otherwise (winter daylight; times in `Tuning.h`). The night room is cool blue with a warm night-light pool round the nest; sprites are drawn slightly dimmer and cooler to match.
+- **Window weather, random per day:** clear, rain or snow (30% each for rain and snow), the same all day. Drawn as particles clipped to the glass, with the window frame drawn over them so the glazing bars sit in front. Costs ~100 KB of flash per pet in total (two backgrounds + frame overlays).
+
 ## Build plan (ordered stages; dates don't matter)
 
 1. **Foundations:** simulator project, core simulation with tests, time-acceleration debug mode, moodboards, base models of both dogs.

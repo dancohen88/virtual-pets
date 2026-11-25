@@ -6,12 +6,17 @@ Run from the project root, after art/models/egg_sausage_dog.py (for the contact 
 
 Outputs in art/homes/renders/sausage_dog/:
     <concept>.png / .json        320x240 background; egg ground point and egg-shadow colour
-    sausage_dog_homes_sheet(_x2).png   every concept with the stage-0 egg in place
+    sausage_dog_homes_sheet(_x2).png   those concepts with the stage-0 egg in place
+    tartan_dusk_{day,night}.png        the chosen home (opaque), day and night
+    tartan_dusk_frame_{day,night}.png  window frame + glazing bars only (in front of weather)
+    tartan_dusk.json                   egg ground point, frame files, glass rect
+    tartan_dusk_daynight_sheet(_x2).png  review: day/night with the egg, overlays on magenta
 
 Room coordinates (lib/home.py): x = screen-right, y = away from the camera, z = up; the egg
 stands at the origin. The back wall is at y = 2; keep wall props below z = 1.85 (calm top strip)
 and leave x > 1.2 at the front clear (the thermometer).
 """
+import math
 import os
 import sys
 
@@ -56,39 +61,79 @@ def cosy_corner():
     return shade(floor)
 
 
-def tartan_dusk():
-    """Ochre striped wallpaper, a dusk window with a crescent moon, a rumpled tartan blanket and a
-    suspiciously chewed slipper."""
-    ink = hm.tk.ink("BG_ink", INK)
+def mushroom_lamp(t, at, cap_day, ink):
+    """A little mushroom night-light: unlit by day, glowing amber at night."""
+    x, y = at
+    stem = (0.95, 0.92, 0.86)
+    hm.cylinder("LampStem", (x, y, 0.10), 0.06, 0.20, hm.toon("LampStem", stem if t == "day" else hm.lamplit(stem)),
+                ink, width=0.02)
+    cap = hm.flat("LampCap", (1.0, 0.86, 0.58)) if t == "night" else hm.toon("LampCap", cap_day)
+    hm.blob("LampCap", (x, y, 0.20), (0.20, 0.20, 0.16), cap, ink, width=0.02, clip_below=0.0)
+
+
+def lamp_pool(floor, center=(-0.25, 0.38), inner=(1.25, 0.85), outer=(1.85, 1.25)):
+    """Two flat bands of warm lamplight on the floor round the nest. Centred on a multiple of the
+    floorboard period (0.38) so the boards' lines line up through the pool."""
+    for nm, radii, k, z in (("PoolOuter", outer, 0.62, 0.002), ("PoolInner", inner, 0.76, 0.003)):
+        hm.disc(nm, (center[0], center[1], z), radii, floorboards(nm, hm.lamplit(floor, k)))
+
+
+def tartan(t):
+    """Ochre striped wallpaper, a window, a rumpled tartan blanket and a suspiciously chewed
+    slipper. Day: pale sky with a soft sun, a cloud and a green hill. Night: moonlit blue room, a
+    crescent moon and stars outside, a mushroom night-light pooling warm light round the nest."""
+    day = t == "day"
+    N = (lambda c: c) if day else hm.night
+    L = (lambda c: c) if day else hm.lamplit
+    ink = hm.tk.ink("BG_ink", INK if day else hm.night(INK, 0.5))
     floor = (0.74, 0.57, 0.45)
-    hm.room_shell(hm.pattern("Wall", (0.90, 0.78, 0.56), [("X", 0.50, 0.5, (0.86, 0.73, 0.51))], lit=False),
-                  floorboards("Floor", floor))
-    hm.box("Skirting", (0, 1.96, 0.07), (12, 0.08, 0.14), hm.flat("Skirt", (0.66, 0.48, 0.38)), bevel=0.0)
-    # Dusk window, upper left.
-    wx, wz = -1.35, 1.10
-    hm.box("WinFrame", (wx, 1.95, wz), (1.00, 0.06, 0.86), hm.toon("WinFrame", (0.92, 0.88, 0.80)), ink)
-    hm.box("Sky", (wx, 1.91, wz), (0.84, 0.02, 0.70), hm.flat("Sky", (0.96, 0.74, 0.62)), bevel=0.0)
-    hm.box("SkyLow", (wx, 1.905, wz - 0.22), (0.84, 0.02, 0.26), hm.flat("SkyLow", (0.98, 0.84, 0.66)), bevel=0.0)
-    hm.wall_disc("Moon", (wx + 0.18, 1.88, wz + 0.16), (0.11, 0.11), hm.flat("Moon", (1.0, 0.96, 0.82)))
-    hm.wall_disc("MoonBite", (wx + 0.23, 1.875, wz + 0.19), (0.10, 0.10), hm.flat("Sky2", (0.96, 0.74, 0.62)))
-    hm.box("BarV", (wx, 1.89, wz), (0.05, 0.02, 0.70), hm.flat("Bar", (0.92, 0.88, 0.80)), bevel=0.0)
-    hm.box("BarH", (wx, 1.89, wz), (0.84, 0.02, 0.05), hm.flat("Bar", (0.92, 0.88, 0.80)), bevel=0.0)
-    hm.box("Sill", (wx, 1.88, wz - 0.46), (1.12, 0.14, 0.06), hm.toon("Sill", (0.88, 0.82, 0.74)), ink)
+    hm.room_shell(hm.pattern("Wall", N((0.90, 0.78, 0.56)), [("X", 0.50, 0.5, N((0.86, 0.73, 0.51)))], lit=False),
+                  floorboards("Floor", N(floor)))
+    hm.box("Skirting", (0, 1.96, 0.07), (12, 0.08, 0.14), hm.flat("Skirt", N((0.66, 0.48, 0.38))), bevel=0.0)
+    # Window, upper left: frame ring and bars in front of the glass (the frame overlay).
+    wx, wz, ww, wh = -1.35, 1.10, 0.84, 0.70
+    frame, glass = hm.window(wx, wz, ww, wh, hm.toon("WinFrame", N((0.92, 0.88, 0.80))), ink)
+    gy = hm.GLASS_Y
+    x0, z0, z1 = wx - ww / 2, wz - wh / 2, wz + wh / 2
+    if day:
+        hm.glass_panel(glass, hm.flat("Sky", (0.72, 0.85, 0.96)))
+        hm.quad("SkyLow", [(x0, gy - 0.003, z0), (x0 + ww, gy - 0.003, z0), (x0 + ww, gy - 0.003, z0 + 0.24),
+                           (x0, gy - 0.003, z0 + 0.24)], hm.flat("SkyLow", (0.83, 0.91, 0.98)))
+        hm.wall_disc("Sun", (wx + 0.24, gy - 0.006, z1 - 0.15), (0.10, 0.10), hm.flat("Sun", (1.0, 0.93, 0.66)))
+        cloud = hm.flat("Cloud", (0.98, 0.99, 1.0))
+        for i, (cx, cz, r) in enumerate(((-0.20, 0.10, 0.08), (-0.10, 0.13, 0.10), (0.01, 0.10, 0.08))):
+            hm.wall_disc(f"Cloud{i}", (wx + cx, gy - 0.009, wz + cz), (r * 1.3, r), cloud)
+        hm.quad("Hill", [(x0, gy - 0.012, z0)] + [
+            (x0 + ww * i / 16, gy - 0.012, z0 + 0.10 + 0.08 * math.sin(math.pi * i / 16 * 1.4)) for i in range(17)
+        ] + [(x0 + ww, gy - 0.012, z0)], hm.flat("Hill", (0.66, 0.78, 0.58)))
+    else:
+        hm.glass_panel(glass, hm.flat("Sky", (0.18, 0.22, 0.40)))
+        hm.wall_disc("Moon", (wx + 0.18, gy - 0.006, wz + 0.16), (0.11, 0.11), hm.flat("Moon", (1.0, 0.96, 0.80)))
+        hm.wall_disc("MoonBite", (wx + 0.23, gy - 0.009, wz + 0.19), (0.10, 0.10), hm.flat("Sky2", (0.18, 0.22, 0.40)))
+        star = hm.flat("Star", (0.96, 0.94, 0.82))
+        for i, (sx, sz) in enumerate(((-0.28, 0.22), (-0.12, -0.02), (0.30, -0.10), (-0.30, 0.02))):
+            hm.wall_disc(f"Star{i}", (wx + sx, gy - 0.006, wz + sz), (0.03, 0.03), star, segs=12)
+        hm.quad("Hill", [(x0, gy - 0.012, z0)] + [
+            (x0 + ww * i / 16, gy - 0.012, z0 + 0.10 + 0.08 * math.sin(math.pi * i / 16 * 1.4)) for i in range(17)
+        ] + [(x0 + ww, gy - 0.012, z0)], hm.flat("Hill", (0.20, 0.28, 0.36)))
+    hm.box("Sill", (wx, 1.88, z0 - 0.12), (1.12, 0.14, 0.06), hm.toon("Sill", N((0.88, 0.82, 0.74))), ink)
+    if not day:
+        lamp_pool(floor)
     # The chewed slipper.
-    hm.disc("SlipShadow", (-1.35, -0.35, 0.003), (0.32, 0.16), hm.flat("SlipSh", shade(floor)))
-    hm.blob("Slipper", (-1.35, -0.35, 0.07), (0.28, 0.13, 0.08), hm.toon("Slipper", (0.56, 0.62, 0.74)), ink,
+    hm.disc("SlipShadow", (-1.35, -0.35, 0.004), (0.32, 0.16), hm.flat("SlipSh", shade(N(floor))))
+    hm.blob("Slipper", (-1.35, -0.35, 0.07), (0.28, 0.13, 0.08), hm.toon("Slipper", N((0.56, 0.62, 0.74))), ink,
             yaw=0.35, blunt=0.8)
-    hm.blob("SlipPom", (-1.08, -0.25, 0.13), (0.07, 0.07, 0.07), hm.toon("Pom", (0.95, 0.93, 0.90)), ink, width=0.02)
-    # Rumpled tartan blanket under the egg.
-    hm.blob("Blanket", (0, -0.05, 0.02), (1.35, 0.95, 0.07), hm.pattern("Tartan", (0.70, 0.36, 0.33), [
-        ("X", 0.34, 0.34, (0.42, 0.46, 0.38)),
-        ("Y", 0.34, 0.34, (0.42, 0.46, 0.38)),
-        ("X", 0.34, 0.07, (0.94, 0.84, 0.66)),
+    hm.blob("SlipPom", (-1.08, -0.25, 0.13), (0.07, 0.07, 0.07), hm.toon("Pom", N((0.95, 0.93, 0.90))), ink,
+            width=0.02)
+    mushroom_lamp(t, (-0.95, 0.85), (0.86, 0.46, 0.42), ink)
+    # Rumpled tartan blanket under the egg (lamplit at night).
+    red, green, cream = (0.70, 0.36, 0.33), (0.42, 0.46, 0.38), (0.94, 0.84, 0.66)
+    hm.blob("Blanket", (0, -0.05, 0.02), (1.35, 0.95, 0.07), hm.pattern("Tartan", L(red), [
+        ("X", 0.34, 0.34, L(green)), ("Y", 0.34, 0.34, L(green)), ("X", 0.34, 0.07, L(cream)),
     ]), ink, yaw=0.12)
-    under = (0.70, 0.36, 0.33)
-    hm.blob("Fold", (0.75, 0.55, 0.07), (0.40, 0.22, 0.07), hm.pattern("Tartan2", (0.66, 0.33, 0.31), [
-        ("X", 0.34, 0.34, (0.40, 0.44, 0.36)), ("Y", 0.34, 0.34, (0.40, 0.44, 0.36))]), ink, yaw=0.5)
-    return shade(under, 0.72)
+    hm.blob("Fold", (0.75, 0.55, 0.07), (0.40, 0.22, 0.07), hm.pattern("Tartan2", L((0.66, 0.33, 0.31)), [
+        ("X", 0.34, 0.34, L((0.40, 0.44, 0.36))), ("Y", 0.34, 0.34, L((0.40, 0.44, 0.36)))]), ink, yaw=0.5)
+    return frame, glass
 
 
 def biscuit_stash():
@@ -116,5 +161,6 @@ def biscuit_stash():
     return shade((0.95, 0.85, 0.79))
 
 
-hm.run("sausage_dog", [("cosy_corner", cosy_corner), ("tartan_dusk", tartan_dusk),
-                       ("biscuit_stash", biscuit_stash)])
+hm.run("sausage_dog", [("cosy_corner", cosy_corner), ("biscuit_stash", biscuit_stash)])
+# The builder's pick: day and night versions plus frame overlays (keeps the concept's name).
+hm.run_window_home("sausage_dog", "tartan_dusk", tartan)

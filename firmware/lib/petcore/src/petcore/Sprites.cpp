@@ -119,8 +119,9 @@ const Image* ImageCache::getNight(const char* name) {
   const Image* day = get(name);
   if (!day) return nullptr;
   auto img = std::make_unique<Image>(*day);
-  // Moonlight: everything dimmer, red and green dimmed more than blue (multipliers out of 256).
-  constexpr int kR = 150, kG = 162, kB = 215;
+  // Night in a lamp-lit room: a little dimmer and cooler, but the pet sits in the
+  // night-light's warm pool, so not moonlight-blue (multipliers out of 256).
+  constexpr int kR = 206, kG = 198, kB = 222;
   for (uint16_t& c : img->pixels) {
     if (c == kTransparent) continue;
     const int r = (((c >> 11) & 31) * kR) >> 8, g = (((c >> 5) & 63) * kG) >> 8, b = ((c & 31) * kB) >> 8;

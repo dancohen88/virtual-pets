@@ -6,7 +6,7 @@ namespace {
 
 const uint16_t kFloorDefault = rgb565(232, 206, 186);
 // Rain must contrast with the sky behind it: dark streaks on a pale day sky, pale at night.
-const uint16_t kRainDay = rgb565(104, 128, 170);
+const uint16_t kRainDay = rgb565(78, 100, 146);
 const uint16_t kRainNight = rgb565(176, 196, 232);
 const uint16_t kSnow = rgb565(255, 255, 255);
 const uint16_t kSnowNight = rgb565(222, 232, 255);
@@ -59,8 +59,8 @@ void HomeView::spawn(float dt) {
   fx::Rng& rng = drops_.rng();
   const float h = static_cast<float>(gh_ + 10);
   if (weather_ == Weather::Rain) {
-    // About one streak per 25 px of window width per frame, slanting a little in the wind.
-    const float perFrame = static_cast<float>(gw_) / 25.0f * dt * 30.0f;
+    // About one streak per 18 px of window width per frame, slanting a little in the wind.
+    const float perFrame = static_cast<float>(gw_) / 18.0f * dt * 30.0f;
     for (float n = perFrame; n > 0.0f; n -= 1.0f) {
       if (n < 1.0f && rng.unit() > n) break;
       fx::Emit e;
