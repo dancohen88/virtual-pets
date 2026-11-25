@@ -3,11 +3,16 @@
 Run from the project root:
     blender --background --factory-startup --python art/models/egg_sausage_dog.py
 
-Outputs in art/models/renders/egg_sausage_dog/:
+Outputs in art/models/renders/egg_sausage_dog/ (device frames on a padded 640x480 canvas at
+final pixel size; the pack builder crops them):
     egg_sausage_dog_stage{0..3}_sprite.png   incubation: whole, then cracks 1-3 (transparent)
     egg_sausage_dog_hatch{1..4}_sprite.png   hatch key poses: squash, pop, peek, shell hat
+    egg_sausage_dog_frost{1..3}_sprite.png   overlays drawn on top when cold (frost creeping up)
+    egg_sausage_dog_warm_sprite.png          overlay drawn on top when warm (rosy rim + cheeks)
     egg_sausage_dog_shadow.png               blob shadow as its own layer
-    egg_sausage_dog_sheet(_x2).png           stages (top row) and hatch (bottom row) on the backdrop
+    egg_sausage_dog_frames.json              frame files + anchor (ground point, top-left pixels)
+    egg_sausage_dog_sheet(_x2).png           stages / hatch / overlays on the backdrop, for review
+    egg_sausage_dog_320x240.png              stage 0 at device size, for review
 """
 import os
 import sys
