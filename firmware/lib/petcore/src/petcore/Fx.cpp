@@ -1,5 +1,7 @@
 #include "petcore/Fx.h"
 
+#include <cmath>
+
 namespace petcore {
 namespace fx {
 
@@ -32,6 +34,27 @@ Scale squash(float s) {
   if (sy < 0.2f) sy = 0.2f;  // keep it from collapsing or exploding
   if (sy > 5.0f) sy = 5.0f;
   return {1.0f / sy, sy};
+}
+
+// ------------------------------------------------------------------------ rolling contact
+float rollOffset(float rx, float ry, float angleDeg) {
+  // Body point P(t) = (rx sin t, ry cos t), t = 0 at the bottom. Turned by phi, the lowest
+  // point is where tan t = (rx / ry) tan phi.
+  const float phi = angleDeg * 3.14159265f / 180.0f;
+  const float t = std::atan2(rx * std::sin(phi), ry * std::cos(phi));
+  // Arc length from the bottom to t (Simpson's rule; the integrand is smooth).
+  constexpr int kSteps = 16;
+  const float h = t / kSteps;
+  auto speed = [&](float u) {
+    const float a = rx * std::cos(u), b = ry * std::sin(u);
+    return std::sqrt(a * a + b * b);
+  };
+  float sum = speed(0.0f) + speed(t);
+  for (int i = 1; i < kSteps; ++i) sum += speed(h * static_cast<float>(i)) * (i % 2 ? 4.0f : 2.0f);
+  const float arc = sum * h / 3.0f;
+  // Where the contact point sits, sideways from the centre, once turned.
+  const float contactX = rx * std::sin(t) * std::cos(phi) - ry * std::cos(t) * std::sin(phi);
+  return arc - contactX;
 }
 
 // ---------------------------------------------------------------------------- particles
@@ -152,6 +175,24 @@ void Particles::render(Display& d, int offsetX, int offsetY) const {
 
 void Particles::clear() {
   for (Particle& p : pool_) p.alive = false;
+}
+
+bool Particles::bounds(int& x0, int& y0, int& x1, int& y1) const {
+  bool any = false;
+  for (const Particle& p : pool_) {
+    if (!p.alive) continue;
+    // Hearts and sparkles reach ~2-3x their size from the centre; streaks trail behind.
+    const float pad = p.e.size * 3.0f + 3.0f + (p.e.kind == ParticleKind::Streak ? p.e.size * 5.0f : 0.0f);
+    const int a = static_cast<int>(p.e.x - pad), b = static_cast<int>(p.e.y - pad);
+    const int c = static_cast<int>(p.e.x + pad) + 1, d = static_cast<int>(p.e.y + pad) + 1;
+    if (!any) {
+      x0 = a, y0 = b, x1 = c, y1 = d;
+      any = true;
+    } else {
+      x0 = a < x0 ? a : x0, y0 = b < y0 ? b : y0, x1 = c > x1 ? c : x1, y1 = d > y1 ? d : y1;
+    }
+  }
+  return any;
 }
 
 int Particles::alive() const {

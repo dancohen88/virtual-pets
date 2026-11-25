@@ -42,6 +42,10 @@ HomeView::HomeView(Display& display, ImageCache& images)
 void HomeView::update(int64_t localMs, float dt) {
   night_ = !isDaylight(localMs);
   weather_ = weatherOn(localMs);
+  if (preview_ > 0) {
+    night_ = preview_ >= 3;
+    weather_ = preview_ == 1 ? Weather::Rain : (preview_ == 3 ? Weather::Clear : Weather::Snow);
+  }
   if (!hasGlass_) return;
   if (!started_) {
     // Pre-warm: run the weather for a few seconds so the window doesn't start empty.
@@ -107,6 +111,25 @@ void HomeView::render(int ox, int oy) {
                        homeX_ + static_cast<float>(frame->ox + ox),
                        static_cast<float>(floorY_ + frame->oy + oy), 0.0f, 0.0f);
   }
+}
+
+void HomeView::renderFront(int ox, int oy) {
+  if (const Image* front = images_.get(night_ ? "home/front_night" : "home/front_day")) {
+    display_.drawImage(front->pixels.data(), front->w, front->h,
+                       homeX_ + static_cast<float>(front->ox + ox),
+                       static_cast<float>(floorY_ + front->oy + oy), 0.0f, 0.0f);
+  }
+}
+
+void HomeView::addDirty(DirtyRects& d) {
+  if (!dirtySeen_ || night_ != dirtyNight_ || weather_ != dirtyWeather_) {
+    d.addFull();
+  } else if (hasGlass_ && weather_ != Weather::Clear) {
+    d.add({gx_, gy_, gw_, gh_});
+  }
+  dirtySeen_ = true;
+  dirtyNight_ = night_;
+  dirtyWeather_ = weather_;
 }
 
 }  // namespace petcore

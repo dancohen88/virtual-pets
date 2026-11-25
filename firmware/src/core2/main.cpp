@@ -14,6 +14,11 @@
 #include "petcore/Life.h"
 #include "petcore/TimeUtil.h"
 
+// The pet's art pack, generated into PackData.cpp by scripts/embed_pack.py. Declared at file
+// scope: inside the anonymous namespace below they'd get internal linkage and never link.
+extern const uint8_t kPackData[];
+extern const size_t kPackSize;
+
 namespace {
 
 // Local time from the battery-backed RTC, read once at boot, then advanced with the
@@ -126,9 +131,10 @@ M5Sound sound;
 ImuMotion motion;
 std::unique_ptr<petcore::AcceleratedClock> gameClock;
 std::unique_ptr<petcore::Life> life;
-// No asset pack on the device yet (it gets its own flash partition in Stage 4), so the egg is
-// drawn with the plain fallback shape.
-petcore::ImageCache images(nullptr);
+// The pet's art, compiled in by scripts/embed_pack.py (empty if no pack was built: then the
+// egg is drawn with the plain fallback shape).
+petcore::SpritePack pack;
+petcore::ImageCache images(&pack);
 std::unique_ptr<petcore::App> app;
 selftest::SecretKnock selfTestKnock;
 
@@ -138,13 +144,34 @@ void setup() {
   M5.begin();
   rtcClock.begin();
   display.begin();
+  Serial.begin(115200);
+  if (pack.open(kPackData, kPackSize)) {
+    Serial.printf("Asset pack: %d sprites, %u bytes\n", pack.count(), static_cast<unsigned>(kPackSize));
+  } else {
+    Serial.println("No asset pack compiled in: placeholder art");
+  }
   gameClock = std::make_unique<petcore::AcceleratedClock>(rtcClock);  // runs at x1 on the device
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
   app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images);
 }
 
 void loop() {
+  const int64_t start = esp_timer_get_time();
   app->tick();                                   // polls input, which calls M5.update()
   if (selfTestKnock.update()) selftest::run();  // tap A, C, A, C within 3 s; never returns
-  M5.delay(33);
+  const int64_t workUs = esp_timer_get_time() - start;
+
+  // Frame-time report on the serial monitor every ~3 s: how hard drawing works the ESP32.
+  static int64_t sumUs = 0, maxUs = 0;
+  static int frames = 0;
+  sumUs += workUs;
+  if (workUs > maxUs) maxUs = workUs;
+  if (++frames == 90) {
+    Serial.printf("frame work: avg %.1f ms, max %.1f ms (budget 33 ms)\n", sumUs / 90 / 1000.0,
+                  maxUs / 1000.0);
+    sumUs = maxUs = frames = 0;
+  }
+  // Sleep only what's left of the ~33 ms frame, so drawing time doesn't slow the frame rate.
+  const int left = 33 - static_cast<int>(workUs / 1000);
+  M5.delay(left > 1 ? left : 1);
 }

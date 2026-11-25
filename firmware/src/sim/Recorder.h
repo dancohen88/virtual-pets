@@ -4,6 +4,8 @@
 // Plays a scripted tour of the egg's reactions straight into EggView (no game clock, so every
 // run gives identical frames) and saves selected frames as true-size 320x240 PNGs. Used to
 // review art and juice without hardware, and to make field-guide images.
+// REGIONS=1 renders through dirty regions as the device does (only what changed is redrawn),
+// so the PNGs show what the Core2's screen would: compare with a normal run to catch region bugs.
 
 #include <M5Unified.h>
 
@@ -12,6 +14,7 @@
 #include <string>
 
 #include "../m5/M5Platform.h"
+#include "petcore/Dirty.h"
 #include "petcore/EggView.h"
 #include "petcore/HomeView.h"
 #include "petcore/TimeUtil.h"
@@ -20,6 +23,7 @@
 class SilentSound : public petcore::Sound {
  public:
   void tone(int, int) override {}
+  void play(const int16_t*, size_t, int, int, bool) override {}
 };
 
 class Recorder {
@@ -37,7 +41,9 @@ class Recorder {
     const int64_t noon = 12 * petcore::timeutil::kMsPerHour, night = 21 * petcore::timeutil::kMsPerHour;
     int64_t now = clearDay + noon;
     petcore::HomeView home(display_, images_);
-    petcore::EggView view(display_, sound_, images_, home);
+    home_ = &home;
+    petcore::SoundBank sfx(images_.pack(), sound_);
+    petcore::EggView view(display_, sfx, images_, home);
     petcore::EggState s;
     const int floor = view.floorY();
 
@@ -100,9 +106,7 @@ class Recorder {
     for (int f = 0; !view.hatchDone(); ++f) {
       home.update(now, 1.0f / 30.0f);
       view.updateHatch(1.0f / 30.0f);
-      display_.beginFrame(kBg);
-      view.renderHatch();
-      display_.endFrame();
+      draw(home, view, nullptr, [&] { view.renderHatch(); });
       if (all_ || f % 6 == 0 || f == 53 || f == 57) save("hatch", f);
     }
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
@@ -120,15 +124,30 @@ class Recorder {
 
   template <typename Keep>
   void frame(petcore::EggView& view, const petcore::EggState& s, const char* name, int f, Keep keep) {
-    display_.beginFrame(kBg);
-    view.render(s);
-    display_.endFrame();
+    draw(*home_, view, &s, [&] { view.render(s); });
     for (int k : keep) {
       if (k == f || all_) {
         save(name, f);
         return;
       }
     }
+  }
+
+  // One frame, whole or (REGIONS=1) through dirty regions with the same bookkeeping as App.
+  template <typename Render>
+  void draw(petcore::HomeView& home, petcore::EggView& view, const petcore::EggState* s, Render render) {
+    if (!regions_) {
+      display_.beginFrame(kBg);
+      render();
+      display_.endFrame();
+      return;
+    }
+    dirty_.clear();
+    if (first_) dirty_.addFull();
+    first_ = false;
+    home.addDirty(dirty_);
+    view.addDirty(s, dirty_);
+    petcore::drawDirty(display_, dirty_, kBg, render);
   }
 
   void save(const char* name, int f) {
@@ -143,4 +162,8 @@ class Recorder {
   SilentSound sound_;
   int saved_ = 0;
   bool all_ = std::getenv("RECORD_ALL") != nullptr;
+  bool regions_ = std::getenv("REGIONS") != nullptr;
+  bool first_ = true;
+  petcore::DirtyRects dirty_;
+  petcore::HomeView* home_ = nullptr;
 };

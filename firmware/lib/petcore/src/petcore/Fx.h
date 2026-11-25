@@ -91,6 +91,14 @@ struct Scale {
 };
 Scale squash(float s);
 
+// ------------------------------------------------------------------------ rolling contact
+// How far an ellipse's centre moves sideways when it rocks on its base by angleDeg (clockwise
+// = top goes right), rolling without slipping on a flat floor: the floor contact travels the
+// arc length the shell rolled through, and the centre sits off that contact point. rx, ry are
+// the semi-axes (width, height). A circle gives r * angle; an egg rocks on its curved bottom
+// rather than spinning about its middle.
+float rollOffset(float rx, float ry, float angleDeg);
+
 // ---------------------------------------------------------------------------------- rng
 // xorshift32: a tiny, fast pseudo-random generator. Same seed, same sequence.
 class Rng {
@@ -158,6 +166,8 @@ class Particles {
   void clear();
 
   int alive() const;
+  // Bounding box of the live particles, padded for their drawn size; false if there are none.
+  bool bounds(int& x0, int& y0, int& x1, int& y1) const;
   const Particle& at(int i) const { return pool_[i]; }
   Rng& rng() { return rng_; }
 

@@ -41,6 +41,11 @@ constexpr float kPlumpnessLossPerHour = 0.005f;
 // the same result as 3 days of continuous play (deterministic fixed-step simulation).
 constexpr int64_t kStepMs = 60 * 1000;
 
+// --- Egg on screen (presentation; tuned on hardware) ---
+constexpr float kTiltSmoothing = 0.25f;     // low-pass on the IMU lean: 0..1, lower = calmer
+constexpr float kEggLeanDeadZoneDeg = 3.0f; // small wobbles of the hand don't move the egg
+constexpr float kEggLeanGain = 0.75f;       // the egg leans this much of the device's tilt
+
 // --- Home: daylight and window weather (Stage 3; presentation only) ---
 // Winter daylight: the room shows its day scene 08:00-16:00 and its night scene otherwise.
 constexpr int kDaylightStartMinute = 8 * 60;
@@ -63,7 +68,7 @@ constexpr int64_t kEggWarmMsToCrack = 8LL * 60 * 60 * 1000;  // 8 h of warm time
 constexpr int64_t kEggStepMs = 1000;
 
 // Balance. Lean is the angle of gravity away from the screen's vertical axis.
-constexpr float kEggToppleDeg = 30.0f;      // lean further than this and it falls over
+constexpr float kEggToppleDeg = 35.0f;      // lean further than this and it falls over (30 felt twitchy on hardware)
 constexpr float kEggRightingDeg = 15.0f;    // tilt this far the other way and it rolls back up
 constexpr float kEggHandledTiltDeg = 5.0f;  // a tilt change this big counts as handling it
 constexpr int64_t kShakeWobbleMs = 2000;    // a shake makes it wobble dizzily, nothing more

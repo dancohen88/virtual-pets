@@ -42,7 +42,8 @@ const char* modeLabel(Mode m) {
 App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
          Sound& sound, ImageCache& images)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
-      sound_(sound), home_(display, images), eggView_(display, sound, images, home_) {}
+      sound_(sound), home_(display, images), sfx_(images.pack(), sound),
+      eggView_(display, sfx_, images, home_) {}
 
 void App::applyScreenLevel() {
   const ScreenLevel level = power_.level();
@@ -94,6 +95,7 @@ void App::tick() {
       display_.beginFrame(0x0000);
       display_.endFrame();
       blanked_ = true;
+      lastScene_ = 3;  // waking redraws everything
     }
     ++frame_;
     return;
@@ -114,7 +116,12 @@ void App::tick() {
 
 // ---------------------------------------------------------------- egg
 void App::handleEggInput(const InputFrame& in, const MotionFrame& motion) {
-  life_.tiltEgg(leanDegrees(motion));
+  // Review aid (temporary): button B cycles the home through day/night and weather.
+  if (in.b) home_.setPreview((home_.preview() + 1) % 5);
+  // Low-pass filter the tilt (exponential smoothing): hand tremor and IMU noise don't rock
+  // the egg; a deliberate tilt still arrives within a few frames.
+  smoothLean_ += (leanDegrees(motion) - smoothLean_) * tuning::kTiltSmoothing;
+  life_.tiltEgg(smoothLean_);
   if (motion.shake) life_.shakeEgg();
 
   // Rubbing the egg (moving a finger across it) warms it: at most one stroke every 5 frames.
@@ -151,13 +158,16 @@ void App::renderHeader() {
   display_.drawText(4, 4, line, kInk);
 }
 
-void App::renderEgg() {
+bool App::sceneChanged(int scene) {
+  const bool changed = scene != lastScene_;
+  lastScene_ = scene;
+  return changed;
+}
+
+void App::renderStatus() {
   const Egg& egg = life_.egg();
   const EggState& s = egg.state();
-  display_.beginFrame(kBg);
-  eggView_.render(s);
   renderHeader();
-
   // Status line: what the egg is waiting for.
   char status[80];
   switch (egg.phase()) {
@@ -182,14 +192,31 @@ void App::renderEgg() {
     }
   }
   display_.drawText(4, 16, status, kInk);
-  display_.endFrame();
+}
+
+void App::renderEgg() {
+  const EggState& s = life_.egg().state();
+  dirty_.clear();
+  if (sceneChanged(0)) dirty_.addFull();
+  home_.addDirty(dirty_);
+  eggView_.addDirty(&s, dirty_);
+  if (frame_ % 30 == 0) dirty_.add({0, 0, display_.width(), 28});  // the dev header text
+  drawDirty(display_, dirty_, kBg, [&] {
+    eggView_.render(s);
+    renderStatus();
+  });
 }
 
 void App::renderHatch() {
-  display_.beginFrame(kBg);
-  eggView_.renderHatch();
-  renderHeader();
-  display_.endFrame();
+  dirty_.clear();
+  if (sceneChanged(1)) dirty_.addFull();
+  home_.addDirty(dirty_);
+  eggView_.addDirty(nullptr, dirty_);
+  if (frame_ % 30 == 0) dirty_.add({0, 0, display_.width(), 28});
+  drawDirty(display_, dirty_, kBg, [&] {
+    eggView_.renderHatch();
+    renderHeader();
+  });
 }
 
 // ---------------------------------------------------------------- baby
@@ -250,6 +277,7 @@ int App::hitStrip(int x, int y) const {
 }
 
 void App::renderBaby() {
+  lastScene_ = 2;  // placeholder screen: whole frames
   const Simulation& sim = life_.pet();
   const PetState& pet = sim.state();
   display_.beginFrame(kBg);

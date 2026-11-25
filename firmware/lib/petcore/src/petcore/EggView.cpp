@@ -12,6 +12,14 @@ namespace {
 
 constexpr float kPi = 3.14159265f;
 constexpr float kDeg = kPi / 180.0f;
+constexpr float kSinkPx = 3.0f;    // the egg sits slightly down into its nest, not on top
+// Leaving or re-entering the nest, the egg hops clear of the rim, and swaps from behind the
+// rim to in front of it at the top of the hop, where nothing overlaps (so the swap can't pop).
+constexpr float kHopPx = 24.0f;    // just clears the rim (~18-21 px above the bowl's floor)
+constexpr float kHopRise = 0.1f;   // fraction of the topple spent rising
+constexpr float kFirstLanding = 1.0f / 2.75f;  // where easeOutBounce first touches down
+constexpr float kHomeLand = 0.6f;  // fraction of the righting roll at which it lands in the bowl
+constexpr int kWobbleFrames = 75;  // dizzy swing after a shake, ~2.5 s at 30 fps
 constexpr long kHatchTotal = 165;  // frames (~5.5 s): tremble, squash, pop, peek, shell hat, hold
 
 const uint16_t kInk = rgb565(60, 35, 20);
@@ -46,8 +54,8 @@ float coldAmount(const EggState& s) {
 
 }  // namespace
 
-EggView::EggView(Display& display, Sound& sound, ImageCache& images, HomeView& home)
-    : display_(display), sound_(sound), images_(images), home_(home) {
+EggView::EggView(Display& display, SoundBank& sfx, ImageCache& images, HomeView& home)
+    : display_(display), sfx_(sfx), images_(images), home_(home) {
   // The home's anchor is where the egg sits; the egg's own sprite gives its size and centre.
   homeX_ = home_.homeX();
   floorY_ = home_.floorY();
@@ -67,7 +75,7 @@ float EggView::centreY(float angleDeg, float sx, float sy) const {
   // resting on the floor whether it's upright, leaning, squashed or lying on its side.
   const float c = std::cos(angleDeg * kDeg), s = std::sin(angleDeg * kDeg);
   const float half = std::sqrt((ry_ * sy * c) * (ry_ * sy * c) + (rx_ * sx * s) * (rx_ * sx * s));
-  return static_cast<float>(floorY_) - half;
+  return static_cast<float>(floorY_) + kSinkPx - half;  // nestled a few px into the nest
 }
 
 // ------------------------------------------------------------------------------- update
@@ -94,9 +102,13 @@ void EggView::update(const EggState& s, float dt) {
   }
   if (s.toppled && !wasToppled_) {
     // Topple: tumble over once while rolling to the edge, bouncing as it lands.
-    roll_ = Tween{x_, side > 0 ? rightRest : leftRest, angle_.value(), side * 450.0f, 0.0f, 0.9f, true};
+    // Start from where the lean had rolled it, so the hand-off doesn't jump.
+    // It tips over onto its side (a quarter turn, not a full flip: on hardware the flip read as
+    // too boisterous for an egg).
+    roll_ = Tween{x_ + fx::rollOffset(rx_, ry_, angle_.value()), side > 0 ? rightRest : leftRest,
+                  angle_.value(), side * 90.0f, 0.0f, 0.9f, true};
     hitStop_.freeze(2);
-    shake_.add(0.35f);
+    shake_.add(0.15f);
     fx::Emit dust;
     dust.kind = fx::ParticleKind::Dot;
     dust.color = darken(floor_, 0.9f);
@@ -104,19 +116,21 @@ void EggView::update(const EggState& s, float dt) {
     dust.life = 0.45f;
     dust.drag = 3.0f;
     dust.gravity = -40.0f;
-    particles_.burst(x_, static_cast<float>(floorY_) - 2.0f, 8, 160.0f, dust, 100.0f, -90.0f);
-    sound_.tone(140, 90);
+    particles_.burst(lastCx_, static_cast<float>(floorY_) - 2.0f, 8, 160.0f, dust, 100.0f, -90.0f);
+    sfx_.play("topple", kChEffect, 1.0f, true, 140, 90);
+    lastRollT_ = 0.0f;
   } else if (!s.toppled && wasToppled_) {
     // Righted: roll back home and pop upright with an overshoot.
-    roll_ = Tween{x_, homeX_, angle_.value(), 0.0f, 0.0f, 0.55f, false};
-    sound_.tone(520, 80);
+    roll_ = Tween{x_, homeX_, angle_.value(), 0.0f, 0.0f, 0.8f, false};
+    sfx_.play("pop", kChEffect, 1.0f, true, 520, 80);
   }
   wasToppled_ = s.toppled;
   if (s.wobbleUntilMs != seenWobbleUntil_) {
     seenWobbleUntil_ = s.wobbleUntilMs;
-    wobbleFrames_ = 60;
+    wobbleFrames_ = kWobbleFrames;
     dizzyFrames_ = 80;
-    squash_.impulse(-3.0f);  // jolted tall
+    squash_.impulse(-2.4f);  // jolted tall
+    sfx_.play("dizzy", kChEffect, 1.0f, true);
   }
 
   // Hit-stop: on an impact everything holds still for a few frames, so it lands.
@@ -125,15 +139,27 @@ void EggView::update(const EggState& s, float dt) {
   // --- motion
   if (roll_.running()) {
     roll_.t = fx::clamp01(roll_.t + dt / roll_.duration);
-    const float e = roll_.bounce ? fx::easeOutBounce(roll_.t) : fx::easeOutBack(roll_.t);
+    // Toppling slides out and slows (the bounces are vertical, see pose()); righting overshoots.
+    const float e = roll_.bounce ? fx::easeOutQuad(roll_.t) : fx::easeOutBack(roll_.t);
     x_ = fx::lerp(roll_.x0, roll_.x1, e);
     angle_.snap(fx::lerp(roll_.a0, roll_.a1, roll_.bounce ? fx::easeOutQuad(roll_.t) : e));
+    if (roll_.bounce) {
+      // easeOutBounce touches down at these points: a bump for each, higher as they shrink.
+      const float contacts[3] = {1.0f / 2.75f, 2.0f / 2.75f, 2.5f / 2.75f};
+      for (int i = 0; i < 3; ++i) {
+        if (lastRollT_ < contacts[i] && roll_.t >= contacts[i]) {
+          sfx_.play("bump", kChEffect, 1.0f + 0.15f * static_cast<float>(i));
+        }
+      }
+      lastRollT_ = roll_.t;
+    }
     if (!roll_.running()) {  // landed
       if (roll_.bounce) {
         angle_.snap(90.0f * side);
-        shake_.add(0.15f);
+        shake_.add(0.05f);
       }
-      squash_.impulse(roll_.bounce ? 2.0f : 4.0f);
+      squash_.impulse(roll_.bounce ? 1.1f : 2.0f);
+      if (!roll_.bounce) sfx_.play("bump", kChEffect, 1.25f);
       fx::Emit spark;
       spark.kind = fx::ParticleKind::Sparkle;
       spark.color = kGold;
@@ -145,8 +171,10 @@ void EggView::update(const EggState& s, float dt) {
   } else {
     float target = 90.0f * side;
     if (!s.toppled) {
-      const float limit = tuning::kEggToppleDeg;
-      target = s.leanDeg > limit ? limit : (s.leanDeg < -limit ? -limit : s.leanDeg);
+      // A dead zone, then a fraction of the tilt: the egg settles into a lean rather than
+      // mirroring every movement of the hand.
+      const float mag = std::fabs(s.leanDeg) - tuning::kEggLeanDeadZoneDeg;
+      target = mag > 0.0f ? std::copysign(mag * tuning::kEggLeanGain, s.leanDeg) : 0.0f;
     }
     angle_.setTarget(target);
     angle_.step(dt);
@@ -160,33 +188,40 @@ void EggView::update(const EggState& s, float dt) {
   if (s.warmth >= tuning::kEggWarmThreshold && !s.toppled) {
     // Heartbeat: a soft double pulse (lub-dub) every 1.2 s.
     const unsigned beat = frame_ % 36;
-    if (beat == 0) squash_.impulse(1.3f);
-    if (beat == 7) squash_.impulse(0.8f);
+    if (beat == 0) {
+      squash_.impulse(1.1f);
+      sfx_.play("heartbeat", kChAmbient);
+    }
+    if (beat == 7) squash_.impulse(0.65f);
   }
   const float topY = centreY(0, 1, 1) - ry_;
   if (warm > 0.5f && frame_ % 20 == 0) {  // warmth rising off the shell
     fx::Emit e;
     e.kind = fx::ParticleKind::Heart;
     e.color = kRose;
-    e.size = 4.0f;
+    e.size = 5.0f;
     e.life = 1.1f;
     e.drag = 0.6f;
-    e.x = x_ + particles_.rng().range(-rx_, rx_);
+    e.x = lastCx_ + particles_.rng().range(-rx_, rx_);
     e.y = topY + ry_ * 0.4f;
     e.vx = particles_.rng().range(-12.0f, 12.0f);
     e.vy = -55.0f;
     particles_.emit(e);
   }
-  if (cold > 0.4f && frame_ % 12 == 0) {  // snow drifting past a cold egg
+  if (cold > 0.5f && !s.toppled && frame_ % 40 == 0) sfx_.play("shiver", kChAmbient);
+  if (cold > 0.4f && !s.toppled && frame_ % 14 == 0) {
+    // Frost glints winking on the shell. (Not snowflakes: indoors, falling snow read as a
+    // bug once the window showed real weather.)
+    fx::Rng& rng = particles_.rng();
+    const float a = rng.range(0.0f, 2.0f * kPi);
+    const float r = rng.range(0.35f, 0.85f);
     fx::Emit e;
-    e.kind = fx::ParticleKind::Dot;
+    e.kind = fx::ParticleKind::Sparkle;
     e.color = kIce;
-    e.size = 2.5f;
-    e.life = 1.6f;
-    e.x = x_ + particles_.rng().range(-rx_ * 2.0f, rx_ * 2.0f);
-    e.y = topY - 20.0f;
-    e.vx = particles_.rng().range(-10.0f, 10.0f);
-    e.vy = 40.0f;
+    e.size = rng.unit() < 0.3f ? 4.0f : 3.0f;
+    e.life = 0.5f;
+    e.x = lastCx_ + std::cos(a) * rx_ * r;
+    e.y = lastCy_ + std::sin(a) * ry_ * r;
     particles_.emit(e);
   }
   particles_.update(dt);
@@ -197,7 +232,8 @@ void EggView::update(const EggState& s, float dt) {
 
 void EggView::stroked(int x, int y, const EggState& s) {
   ++strokeCount_;
-  squash_.impulse(2.4f);
+  squash_.impulse(1.3f);
+  sfx_.play("stroke", kChStroke, particles_.rng().range(0.85f, 1.15f), true);
   // Fling warmth up and out from the side away from the finger, so it shows past the fingertip
   // (and never down into the floor).
   (void)y;
@@ -208,11 +244,11 @@ void EggView::stroked(int x, int y, const EggState& s) {
   const bool warm = s.warmth >= tuning::kEggWarmThreshold;
   e.kind = warm ? fx::ParticleKind::Heart : fx::ParticleKind::Sparkle;
   e.color = warm ? kRose : kGold;
-  e.size = 4.0f;
+  e.size = warm ? 6.5f : 5.0f;  // big enough to read past a fingertip on the real screen
   e.life = 0.7f;
   e.drag = 1.6f;
   e.gravity = -30.0f;
-  e.x = x_ + std::cos(away) * rx_;
+  e.x = lastCx_ + std::cos(away) * rx_;
   e.y = cy + std::sin(away) * ry_;
   e.vx = std::cos(away) * 150.0f;
   e.vy = std::sin(away) * 150.0f;
@@ -221,8 +257,8 @@ void EggView::stroked(int x, int y, const EggState& s) {
 
 void EggView::crackBurst(float strength) {
   hitStop_.freeze(4);
-  shake_.add(0.45f * strength);
-  squash_.impulse(4.5f * strength);
+  shake_.add(0.24f * strength);
+  squash_.impulse(2.8f * strength);
   const float cy = centreY(angle_.value(), 1, 1) - ry_ * 0.3f;
   fx::Emit shard;
   shard.kind = fx::ParticleKind::Shard;
@@ -232,15 +268,16 @@ void EggView::crackBurst(float strength) {
   shard.gravity = 650.0f;
   shard.drag = 0.4f;
   shard.spin = 9.0f;
-  particles_.burst(x_, cy, static_cast<int>(10 * strength), 280.0f, shard, 150.0f, -90.0f);
+  particles_.burst(lastCx_, cy, static_cast<int>(10 * strength), 280.0f, shard, 150.0f, -90.0f);
   fx::Emit spark;
   spark.kind = fx::ParticleKind::Sparkle;
   spark.color = kGold;
   spark.size = 5.0f;
   spark.life = 0.5f;
   spark.drag = 2.5f;
-  particles_.burst(x_, cy, static_cast<int>(8 * strength), 240.0f, spark);
-  sound_.tone(1400, 70);
+  particles_.burst(lastCx_, cy, static_cast<int>(8 * strength), 240.0f, spark);
+  sfx_.play(shownCracks_ % 2 ? "crack1" : "crack2", kChEffect, 1.0f, true, 1400, 70);
+  sfx_.play("sparkle", kChChime);
 }
 
 // ------------------------------------------------------------------------------- render
@@ -249,15 +286,38 @@ EggView::Pose EggView::pose(const EggState& s) const {
   if (!s.toppled && !roll_.running()) {
     // Trembling as it nears the tipping point: the "wobble before toppling".
     const float limit = tuning::kEggToppleDeg;
-    const float danger = fx::clamp01((std::fabs(p.angle) - 0.6f * limit) / (0.4f * limit));
-    p.angle += std::sin(static_cast<float>(frame_) * 1.9f) * 4.0f * danger;
+    const float danger = fx::clamp01((std::fabs(s.leanDeg) - 0.7f * limit) / (0.3f * limit));
+    p.angle += std::sin(static_cast<float>(frame_) * 1.9f) * 3.0f * danger;
     // Shivering when cold.
     const float cold = coldAmount(s);
     if (cold > 0.5f) p.x += ((frame_ / 2) % 2 ? 1.0f : -1.0f) * (cold > 0.8f ? 2.0f : 1.0f);
   }
-  if (wobbleFrames_ > 0) {  // dizzy after a shake
-    p.angle += std::sin(static_cast<float>(frame_) * 0.9f) * 14.0f *
-               static_cast<float>(wobbleFrames_) / 60.0f;
+  if (wobbleFrames_ > 0) {
+    // Dizzy after a shake: a slow, decaying swing. (On hardware a fast 14° looked like a twitch
+    // and 26° like too much; slower reads as woozy at a smaller size.)
+    p.angle += std::sin(static_cast<float>(frame_) * 0.38f) * 15.0f *
+               static_cast<float>(wobbleFrames_) / static_cast<float>(kWobbleFrames);
+  }
+  if (roll_.running()) {
+    if (roll_.bounce) {
+      // Toppling: up over the rim, then down and bouncing on the same curve that times the
+      // bump sounds, so each thud lands on a touchdown.
+      p.lift = kHopPx * (1.0f - fx::easeOutBounce(roll_.t)) * fx::clamp01(roll_.t / kHopRise);
+      if (roll_.t > kFirstLanding) p.lift *= 0.6f;  // the after-bounces small: it settles
+      p.inFront = roll_.t >= kHopRise;
+    } else {
+      // Righted: one hop back into the bowl.
+      const float u = fx::clamp01(roll_.t / kHomeLand);
+      p.lift = kHopPx * std::sin(kPi * u);
+      p.inFront = u < 0.5f;
+    }
+  } else {
+    p.inFront = s.toppled;
+  }
+  if (!s.toppled && !roll_.running()) {
+    // Lean, tremble and dizzy swing all rock the egg on its curved base (rolling, so the base
+    // travels with the lean) instead of spinning it about its middle.
+    p.x += fx::rollOffset(rx_, ry_, p.angle);
   }
   const fx::Scale sc = fx::squash(squash_.value());
   p.sx = sc.sx;
@@ -265,16 +325,20 @@ EggView::Pose EggView::pose(const EggState& s) const {
   return p;
 }
 
-void EggView::drawShadow(const Pose& p, int ox, int oy, float lift) {
+void EggView::drawShadow(const Pose& p, int ox, int oy) {
+  const float lift = p.lift;
   const float c = std::cos(p.angle * kDeg), s = std::sin(p.angle * kDeg);
   const float halfW = std::sqrt((rx_ * p.sx * c) * (rx_ * p.sx * c) + (ry_ * p.sy * s) * (ry_ * p.sy * s));
   const float k = fx::clamp01(1.0f - lift / 120.0f);
-  display_.shadeEllipse(static_cast<int>(p.x) + ox, floorY_ + oy, static_cast<int>(halfW * 0.95f * k),
-                        static_cast<int>(8.0f * k), 0.78f);
+  const int cx = static_cast<int>(p.x) + ox, cy = floorY_ + oy;
+  // Two layers: a soft wide shadow, and a dark contact patch right under the base. The
+  // contact shadow is what makes an object read as resting on something, not hovering.
+  display_.shadeEllipse(cx, cy, static_cast<int>(halfW * 1.05f * k), static_cast<int>(9.0f * k), 0.80f);
+  display_.shadeEllipse(cx, cy - 1, static_cast<int>(halfW * 0.55f * k), static_cast<int>(4.0f * k), 0.62f);
 }
 
-void EggView::drawEgg(const char* frame, const Pose& p, int ox, int oy, float lift) {
-  const float cy = centreY(p.angle, p.sx, p.sy) - lift;
+void EggView::drawEgg(const char* frame, const Pose& p, int ox, int oy) {
+  const float cy = centreY(p.angle, p.sx, p.sy) - p.lift;
   lastCx_ = p.x;
   lastCy_ = cy;
   lastLying_ = std::fabs(p.angle) > 45.0f;
@@ -318,7 +382,7 @@ void EggView::drawThermometer(const EggState& s, int ox, int oy) {
 
 void EggView::drawDizzyStars(const Pose& p, int ox, int oy) {
   if (dizzyFrames_ <= 0) return;
-  const float topY = centreY(p.angle, p.sx, p.sy) - ry_ - 10.0f;
+  const float topY = centreY(p.angle, p.sx, p.sy) - p.lift - ry_ - 10.0f;
   for (int i = 0; i < 3; ++i) {
     const float a = static_cast<float>(frame_) * 0.22f + static_cast<float>(i) * 2.094f;
     const int sx = static_cast<int>(p.x + std::cos(a) * rx_ * 0.9f) + ox;
@@ -335,6 +399,7 @@ void EggView::render(const EggState& s) {
   const Pose p = pose(s);
   const int ox = p.shakeX, oy = p.shakeY;
   home_.render(ox, oy);
+  if (p.inFront) home_.renderFront(ox, oy);  // out of the bowl: the rim is behind it
   drawShadow(p, ox, oy);
   char frame[16];
   std::snprintf(frame, sizeof frame, "egg/stage%d", s.cracks > 3 ? 3 : s.cracks);
@@ -351,6 +416,7 @@ void EggView::render(const EggState& s) {
     // The blush flushes with each heartbeat ("lub"), so warmth reads as life, not a UI state.
     drawEgg("egg/warm", p, ox, oy);
   }
+  if (!p.inFront) home_.renderFront(ox, oy);  // the rim in front of the egg's base: it sits *in* the nest
   particles_.render(display_, ox, oy);
   drawDizzyStars(p, ox, oy);
   drawThermometer(s, ox, oy);
@@ -389,11 +455,11 @@ void EggView::updateHatch(float dt) {
     chip.gravity = 500.0f;
     chip.spin = 8.0f;
     particles_.burst(x_, topY + ry_ * 0.6f, 2, 160.0f, chip, 120.0f);
-    sound_.tone(900 + static_cast<int>(f) * 10, 25);
   }
+  if (f == 2 || f == 22) sfx_.play("strain", kChEffect, f == 2 ? 1.0f : 1.12f, true, 900, 25);
   if (f == 40) {  // anticipation: a deep squash before the pop
     squash_.impulse(3.5f);
-    sound_.tone(300, 80);
+    sfx_.play("strain", kChEffect, 0.8f, true, 300, 80);
   }
   if (f == 52) {  // POP
     hitStop_.freeze(5);
@@ -408,11 +474,12 @@ void EggView::updateHatch(float dt) {
     particles_.burst(x_, topY + ry_ * 0.6f, 14, 330.0f, shard, 200.0f);
     particles_.burst(x_, topY + ry_ * 0.6f, 12, 280.0f, spark);
     squash_.impulse(-5.0f);
-    sound_.tone(1320, 120);
+    sfx_.play("hatch_pop", kChEffect, 1.0f, true, 1320, 120);
+    sfx_.play("sparkle", kChChime);
   }
   if (f == 78) {  // peek
     particles_.burst(x_, topY + ry_ * 0.5f, 8, 200.0f, spark);
-    sound_.tone(880, 60);
+    sfx_.play("peek", kChVoice, 1.2f, true, 880, 60);  // a baby: pitched up
   }
   if (f == 104) {  // shell hat: the big moment
     squash_.impulse(-4.5f);
@@ -426,7 +493,8 @@ void EggView::updateHatch(float dt) {
     heart.gravity = -40.0f;
     particles_.burst(x_, topY, 10, 230.0f, heart, 220.0f);
     particles_.burst(x_, topY, 16, 300.0f, spark);
-    sound_.tone(1760, 220);
+    sfx_.play("fanfare", kChEffect, 1.0f, true, 1760, 220);
+    sfx_.play("sparkle", kChChime, 1.2f);
   }
   if (f > 112 && f % 8 == 0) {  // confetti drizzle while it soaks up the applause
     fx::Emit c = spark;
@@ -444,7 +512,7 @@ void EggView::updateHatch(float dt) {
   shake_.step(dt);
 }
 
-void EggView::renderHatch() {
+EggView::Pose EggView::hatchPose(const char** frameOut) const {
   const long f = hatchFrame_ < 0 ? 0 : hatchFrame_;
   Pose p{x_, 0.0f, 1.0f, 1.0f, shake_.offsetX(), shake_.offsetY()};
   const fx::Scale sc = fx::squash(squash_.value());
@@ -467,10 +535,65 @@ void EggView::renderHatch() {
     // A gentle bob under the shell hat.
     p.angle = std::sin(static_cast<float>(f) * 0.15f) * 3.0f;
   }
+  *frameOut = frame;
+  return p;
+}
+
+void EggView::renderHatch() {
+  const char* frame;
+  const Pose p = hatchPose(&frame);
   home_.render(p.shakeX, p.shakeY);
   drawShadow(p, p.shakeX, p.shakeY);
   drawEgg(frame, p, p.shakeX, p.shakeY);
+  home_.renderFront(p.shakeX, p.shakeY);
   particles_.render(display_, p.shakeX, p.shakeY);
+}
+
+Rect EggView::eggBounds(const char* frame, const Pose& p) const {
+  const float cy = centreY(p.angle, p.sx, p.sy) - p.lift;
+  const Image* img = images_.get(frame);  // the lit (night) copy has the same geometry
+  if (!img) {
+    const float r = (rx_ > ry_ ? rx_ : ry_) * 1.2f + 4.0f;
+    return {static_cast<int>(p.x - r), static_cast<int>(cy - r), static_cast<int>(2 * r), static_cast<int>(2 * r)};
+  }
+  return transformedBounds(p.x, cy, static_cast<float>(img->w), static_cast<float>(img->h),
+                           static_cast<float>(-img->ox), static_cast<float>(-img->oy) - ry_, p.angle, p.sx,
+                           p.sy, 3);
+}
+
+void EggView::addDirty(const EggState* s, DirtyRects& d) {
+  Rect now[6];
+  int n = 0;
+  const char* frame = "egg/stage0";
+  char stage[16];
+  Pose p;
+  if (s) {
+    p = pose(*s);
+    std::snprintf(stage, sizeof stage, "egg/stage%d", s->cracks > 3 ? 3 : s->cracks);
+    frame = stage;
+  } else {
+    p = hatchPose(&frame);
+  }
+  // Screen shake moves everything: redraw it all while shaking (and once after, to settle).
+  const bool shaking = p.shakeX != 0 || p.shakeY != 0;
+  if (shaking || prevShake_) d.addFull();
+  prevShake_ = shaking;
+
+  now[n++] = eggBounds(frame, p);
+  const int halfW = static_cast<int>((rx_ > ry_ ? ry_ : rx_) * 1.6f) + 4;  // generous: lying or upright
+  now[n++] = {static_cast<int>(p.x) - halfW - 30, floorY_ - 12, 2 * halfW + 60, 22};  // shadow
+  if (dizzyFrames_ > 0) {
+    const int top = static_cast<int>(centreY(p.angle, p.sx, p.sy) - ry_) - 22;
+    now[n++] = {static_cast<int>(p.x - rx_) - 8, top, static_cast<int>(2 * rx_) + 16, 26};
+  }
+  int x0, y0, x1, y1;
+  if (particles_.bounds(x0, y0, x1, y1)) now[n++] = {x0, y0, x1 - x0, y1 - y0};
+  if (s) now[n++] = {286, 56, 34, 140};  // the thermometer's mercury eases every frame
+
+  for (int i = 0; i < prevN_; ++i) d.add(prev_[i]);
+  for (int i = 0; i < n; ++i) d.add(now[i]);
+  for (int i = 0; i < n; ++i) prev_[i] = now[i];
+  prevN_ = n;
 }
 
 bool EggView::hatchDone() const { return hatchFrame_ >= kHatchTotal; }

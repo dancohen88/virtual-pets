@@ -21,6 +21,13 @@ struct Sprite {
   size_t size = 0;
 };
 
+// A sound clip stored in the pack: 16-bit signed mono PCM, read in place.
+struct SoundClip {
+  const int16_t* pcm = nullptr;
+  size_t samples = 0;
+  int sampleRate = 0;
+};
+
 class SpritePack {
  public:
   // Check the header and index; false (and an empty pack) if anything is out of bounds.
@@ -28,6 +35,8 @@ class SpritePack {
   int count() const { return count_; }
   bool find(const char* name, Sprite& out) const;
   bool at(int index, Sprite& out, std::string* name = nullptr) const;
+  // Entries with h = 0 are sounds (w = sample rate), e.g. "snd/crack1".
+  bool findSound(const char* name, SoundClip& out) const;
 
  private:
   const uint8_t* bytes_ = nullptr;
@@ -57,6 +66,7 @@ class ImageCache {
   const Image* getNight(const char* name);
   // A sprite's size and anchor offset without decoding it (some sprites are only a rectangle).
   bool info(const char* name, Sprite& out) const { return available() && pack_->find(name, out); }
+  const SpritePack* pack() const { return pack_; }
   void clear() { images_.clear(); }
 
  private:

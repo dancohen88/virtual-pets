@@ -135,6 +135,21 @@ void test_hitstop_counts_down() {
   TEST_ASSERT_FALSE(h.frozen());
 }
 
+void test_rolling_circle_moves_r_times_angle() {
+  // A wheel of radius 30 turned 1 radian rolls 30 px along the floor.
+  TEST_ASSERT_FLOAT_WITHIN(0.05f, 30.0f, rollOffset(30, 30, 57.29578f));
+}
+
+void test_rolling_egg_rocks_toward_its_lean() {
+  // Upright: no offset. Leaning right: the centre moves right (it rolls on its base rather
+  // than its base sliding left). Mirror-symmetric.
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, rollOffset(37, 50, 0));
+  const float right = rollOffset(37, 50, 20);
+  TEST_ASSERT_TRUE(right > 5.0f);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, -right, rollOffset(37, 50, -20));
+  TEST_ASSERT_TRUE(rollOffset(37, 50, 30) > right);  // further lean, further roll
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_easing_endpoints);
@@ -147,5 +162,7 @@ int main() {
   RUN_TEST(test_burst_flies_outward);
   RUN_TEST(test_shake_decays);
   RUN_TEST(test_hitstop_counts_down);
+  RUN_TEST(test_rolling_circle_moves_r_times_angle);
+  RUN_TEST(test_rolling_egg_rocks_toward_its_lean);
   return UNITY_END();
 }

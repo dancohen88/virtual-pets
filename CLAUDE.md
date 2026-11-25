@@ -23,7 +23,7 @@ The repo is public. Committed files describe the players neutrally: "player 1 / 
 | Device | `pio run -e core2`, flash with `-t upload` (`firmware/`) |
 | Pet models | `blender --background --factory-startup --python art/models/<pet>.py` (repo root) |
 | Asset packs | `python3 art/pack/build_pack.py` (repo root) → `art/packs/<pet>.pack`; sim picks with `PET=husky` |
-| Preview frames | `RECORD=<dir> PET=husky pio run -e sim -t exec` (`firmware/`), tile with `art/pack/contact_sheet.py` |
+| Preview frames | `RECORD=<dir> PET=husky pio run -e sim -t exec` (`firmware/`), tile with `art/pack/contact_sheet.py`; add `REGIONS=1` to render through dirty regions as the device does (run it before any on-device check) |
 | Sounds | `python3 process_sounds.py` (`sounds/`); restore missing raw clips: `python3 fetch_sounds.py` |
 
 ## Architecture

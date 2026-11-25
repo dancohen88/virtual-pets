@@ -64,6 +64,16 @@ bool SpritePack::find(const char* name, Sprite& out) const {
   return false;
 }
 
+bool SpritePack::findSound(const char* name, SoundClip& out) const {
+  Sprite s;
+  if (!find(name, s) || s.h != 0 || s.w <= 0) return false;
+  if (reinterpret_cast<uintptr_t>(s.data) % 2 != 0) return false;  // the packer aligns PCM
+  out.pcm = reinterpret_cast<const int16_t*>(s.data);
+  out.samples = s.size / 2;
+  out.sampleRate = s.w;
+  return true;
+}
+
 bool decodeSprite(const Sprite& s, uint16_t* dst) {
   const uint8_t* p = s.data;
   const uint8_t* end = s.data + s.size;

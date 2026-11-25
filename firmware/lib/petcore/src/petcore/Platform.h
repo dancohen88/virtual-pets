@@ -27,7 +27,7 @@ class Display {
   virtual void drawText(int x, int y, const char* text, uint16_t color, int size = 1) = 0;
   // Draw RGB565 pixels (kTransparent = see-through) so the image point (pivotX, pivotY) lands
   // on screen point (x, y), rotated angleDeg clockwise and scaled along the image's own axes
-  // around that point. Edges are smoothed when rotated or scaled.
+  // around that point. Rotation samples the nearest pixel (no smoothing: speed matters more).
   virtual void drawImage(const uint16_t* pixels, int w, int h, float x, float y, float pivotX,
                          float pivotY, float angleDeg = 0.0f, float scaleX = 1.0f,
                          float scaleY = 1.0f) = 0;
@@ -39,6 +39,18 @@ class Display {
   virtual void clearClip() = 0;
   virtual void endFrame() = 0;  // push the finished frame to the screen
   virtual void setBrightness(uint8_t level) = 0;  // backlight 0 (off) .. 255
+
+  // Region rendering (dirty rectangles): send only parts of the screen. For each region,
+  // beginRegion clears it to `background`; draw the whole scene in screen coordinates as usual
+  // (the display offsets and clips to the region); endRegion sends it. finishRegions() after
+  // the last one. regionCapacity() is the most pixels a region may hold (0 = unsupported:
+  // use beginFrame/endFrame).
+  virtual int regionCapacity() const { return 0; }
+  virtual void beginRegion(int x, int y, int w, int h, uint16_t background) {
+    (void)x, (void)y, (void)w, (void)h, (void)background;
+  }
+  virtual void endRegion() {}
+  virtual void finishRegions() {}
 };
 
 // The colour key: image pixels of this colour (magenta) are see-through.
@@ -89,7 +101,12 @@ class Motion {
 class Sound {
  public:
   virtual ~Sound() = default;
-  virtual void tone(int frequencyHz, int durationMs) = 0;  // placeholder until clips exist
+  virtual void tone(int frequencyHz, int durationMs) = 0;
+  // Play 16-bit mono PCM (it must stay valid while playing: clips live in the asset pack).
+  // Raising sampleRate raises the pitch. `channel` picks a mixer voice (0..7) so overlapping
+  // sounds don't cut each other off; `interrupt` replaces whatever that channel is playing.
+  virtual void play(const int16_t* pcm, size_t samples, int sampleRate, int channel,
+                    bool interrupt) = 0;
 };
 
 // Save slots for the pet's state (implemented in a later stage).

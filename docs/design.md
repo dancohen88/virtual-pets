@@ -53,7 +53,7 @@ _Last updated: 2026-11-25_
   - **Prices:** treats cheap (a day's care buys a few, used up); toys a few days (permanent); skins about a week of good care (permanent, the big goal).
 - **Awards book:** **stickers** from toy play milestones (first squeak, 50 squeaks, won tug-of-war), care firsts and streaks (first bath, a week of breakfasts) and funny moments (caught 20 treats in a row, got plump, shook dry right next to you). ~24 at launch; some **secret** (silhouette until earned). A **completed page unlocks an exclusive item** you can't buy.
 - **Ignoring an alert costs nothing extra**; needs just keep draining.
-- **Egg care:** the egg must be kept **stable** and **stroked to keep it warm**. Its "down" follows real gravity (IMU): tilt and it leans; past ~30° it topples and rolls to the edge; tap or tilt to roll it upright. Toppled = cools twice as fast; never damaged. Shaking it = a dizzy wobble, purely cosmetic.
+- **Egg care:** the egg must be kept **stable** and **stroked to keep it warm**. Its "down" follows real gravity (IMU): tilt and it leans; past ~35° it topples out of its nest (30° felt twitchy on hardware); tap or tilt to roll it upright. Toppled = cools twice as fast; never damaged. Shaking it = a dizzy wobble, purely cosmetic.
 - **Egg temperature** is shown **on the egg** (frost creeping in when cold; rosy glow + gentle heartbeat wobble when warm) plus a small thermometer (**diegetic UI**).
 - **Hatching rules** (Stage 2; *defaults* filled in where the design was silent are marked and tunable in `Tuning.h`):
   1. **Incubation:** the egg accumulates *warm time* while its warmth is above a threshold. *Default:* warmth decays with the same asymmetric multipliers as needs, so nights and school don't freeze it.
@@ -106,16 +106,29 @@ _Last updated: 2026-11-25_
 
 ### Sprite storage (Stage 3)
 - **One asset pack per pet** (`art/packs/<pet>.pack`), built from the renders by [`art/pack/build_pack.py`](../art/pack/build_pack.py), which documents the format. Standard-library Python only, so no installs.
-- **Pixels are RGB565** (the display's own format), cropped to the drawn area, with a position relative to an **anchor** (e.g. where the egg touches the floor) so frames line up.
+- **Pixels are RGB565** (the display's own format), cropped to the drawn area, with a position relative to an **anchor** (e.g. where the egg touches the floor) so frames line up. For now the pack is compiled into the firmware ([`firmware/scripts/embed_pack.py`](../firmware/scripts/embed_pack.py), `PET=husky` picks the pet); the data partition comes later.
 - **Run-length encoded** per row (skip / run / literal / end-of-row ops); cel bands compress well (egg frames ~2.8× smaller). Decoded on first use into a cache (PSRAM on the device).
-- **Transparency is a colour key** (magenta) with alpha cut at 50%: the ink outlines hide the hard edge, so no alpha blending is needed. Rotated/scaled sprites are drawn with M5GFX's anti-aliased rotate-zoom.
+- **Transparency is a colour key** (magenta) with alpha cut at 50%: the ink outlines hide the hard edge, so no alpha blending is needed. Rotated/scaled sprites use M5GFX's nearest-neighbour rotate-zoom: the anti-aliased one cost ~25 ms a frame on the ESP32 against ~2 ms, and the jaggies don't show at 200 ppi.
 - **Flash budget:** the Core2 has 16 MB; firmware uses ~0.5 MB. A pet's launch art (egg, home, baby + teen animations, face layers) is budgeted at **≤ 6 MB**, in its own data partition (set up with the device in Stage 4). Generated packs are build outputs (gitignored); finished packs go on GitHub Releases.
 - **Homes are sprites too:** `home/bg`'s anchor marks where the egg sits, so the layout comes from the art.
 
 ### Homes (Stage 3)
 - **Picked:** the window homes: *tartan dusk* (sausage dog) and *snowy window* (husky). The other concepts stay in `art/homes/` as alternatives.
+- **The window** was enlarged ~25% after seeing it on the device; the **night lamp** pool blends in five soft steps (a hard-edged pool looked clunky).
+- **Nest rim in front:** each home has a `front` overlay (the nest's front rim) drawn over the egg's base, with the egg sunk 3 px and a two-layer contact shadow, so it sits *in* the nest rather than floating on it.
 - **Day and night by the clock:** the day room 08:00–16:00, the night room otherwise (winter daylight; times in `Tuning.h`). The night room is cool blue with a warm night-light pool round the nest; sprites are drawn slightly dimmer and cooler to match.
 - **Window weather, random per day:** clear, rain or snow (30% each for rain and snow), the same all day. Drawn as particles clipped to the glass, with the window frame drawn over them so the glazing bars sit in front. Costs ~100 KB of flash per pet in total (two backgrounds + frame overlays).
+
+### Egg feel (Stage 3, tuned on hardware)
+- **Tilt:** the IMU lean is smoothed (low-pass), has a 3° dead zone and moves the egg ¾ as far as the device (`Tuning.h`); "slightly too sensitive" before.
+- **Rocking, not spinning:** leaning rolls the egg on its curved base (rolling without slipping, `fx::rollOffset`), so the base travels with the lean. Turning it about its centre made the base slide the wrong way.
+- **Toppling out of the nest:** a quarter turn onto its side, hopping over the rim (24 px, just clear of it) and bouncing down to lie on the cushion in front of it; righting hops back in. The egg swaps from behind the rim to in front of it at the top of each hop, where nothing overlaps, so the swap can't be seen.
+- **Calm, not boisterous:** the juice was dialled down twice on hardware: no full flip on topple, small after-bounces, light screen shake, gentle squash, springs damped to ~0.5. The hatch keeps its big moment. Values live in `EggView.cpp` (presentation only, not gameplay).
+- **Hearts** when stroked are bigger (they must read past a fingertip).
+
+### Drawing on the device (Stage 3)
+- **Only what changed is redrawn** (dirty rectangles, `petcore/Dirty.h`): views report the boxes of whatever moved, merged and cut into strips that fit two 40 KB tiles in fast internal RAM, each sent by DMA while the next is drawn. A whole frame from PSRAM took ~100 ms; regions run at ~27 ms (30 fps).
+- **Checked before every device test:** the preview recorder's `REGIONS=1` mode draws through the same path, so its frames show what the device's screen would.
 
 ## Build plan (ordered stages; dates don't matter)
 

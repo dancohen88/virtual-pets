@@ -52,9 +52,9 @@ void test_stroking_warms_the_egg_up_to_the_maximum() {
 
 void test_egg_leans_but_only_topples_past_the_threshold() {
   Life life(Schedule{}, kSaturdayMorning);
-  life.tiltEgg(25.0f);
+  life.tiltEgg(tuning::kEggToppleDeg - 5.0f);
   TEST_ASSERT_FALSE(life.egg().state().toppled);
-  life.tiltEgg(31.0f);
+  life.tiltEgg(tuning::kEggToppleDeg + 1.0f);
   TEST_ASSERT_TRUE(life.egg().state().toppled);
   TEST_ASSERT_EQUAL_INT(1, life.egg().state().toppleSide);
 }

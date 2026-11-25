@@ -4,17 +4,19 @@
 // state and never changes it, so the simulation stays deterministic. Everything here runs on
 // real frames (~30 fps), so effects play at normal speed whatever the game-clock speed.
 
+#include "petcore/Dirty.h"
 #include "petcore/Egg.h"
 #include "petcore/Fx.h"
 #include "petcore/HomeView.h"
 #include "petcore/Platform.h"
+#include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
 
 namespace petcore {
 
 class EggView {
  public:
-  EggView(Display& display, Sound& sound, ImageCache& images, HomeView& home);
+  EggView(Display& display, SoundBank& sfx, ImageCache& images, HomeView& home);
 
   // Once per frame while the egg is on screen: spots new cracks, topples, rightings and
   // shakes in the state and starts their effects; steps every spring and particle.
@@ -24,6 +26,9 @@ class EggView {
   // Draw the scene (home, shadow, egg, effects, thermometer). The caller begins/ends the frame.
   void render(const EggState& s);
   bool hit(int x, int y) const;  // generous: a fingertip is ~80 px across
+  // The screen areas this frame changes (where things are now and where they were), for
+  // drawing only those. Call once per frame after update/updateHatch, before rendering.
+  void addDirty(const EggState* s, DirtyRects& d);  // s == nullptr: the hatch
 
   // The hatch: a timed sequence of key poses with effects. Starts on the first call.
   void updateHatch(float dt);
@@ -36,17 +41,21 @@ class EggView {
   struct Pose {
     float x, angle, sx, sy;
     int shakeX, shakeY;
+    float lift = 0.0f;     // px above its resting height (hopping out of / into the nest)
+    bool inFront = false;  // drawn in front of the nest's rim: out of the bowl, not sitting in it
   };
   Pose pose(const EggState& s) const;
-  void drawShadow(const Pose& p, int ox, int oy, float lift = 0.0f);
-  void drawEgg(const char* frame, const Pose& p, int ox, int oy, float lift = 0.0f);
+  Pose hatchPose(const char** frame) const;
+  Rect eggBounds(const char* frame, const Pose& p) const;
+  void drawShadow(const Pose& p, int ox, int oy);
+  void drawEgg(const char* frame, const Pose& p, int ox, int oy);
   void drawThermometer(const EggState& s, int ox, int oy);
   void drawDizzyStars(const Pose& p, int ox, int oy);
   void crackBurst(float strength);
   float centreY(float angleDeg, float sx, float sy) const;
 
   Display& display_;
-  Sound& sound_;
+  SoundBank& sfx_;
   ImageCache& images_;
   HomeView& home_;
 
@@ -58,8 +67,8 @@ class EggView {
   uint16_t shell_ = 0xFFFF, floor_ = 0;
 
   // Motion.
-  fx::Spring angle_{0.0f, 2.2f, 0.32f};   // lean: a loose spring, so it rocks before settling
-  fx::Spring squash_{0.0f, 4.5f, 0.28f};  // squash & stretch amount (fx::squash)
+  fx::Spring angle_{0.0f, 2.2f, 0.5f};   // lean: a loose spring, so it rocks before settling
+  fx::Spring squash_{0.0f, 4.5f, 0.45f};  // squash & stretch amount (fx::squash)
   fx::Spring mercury_{0.0f, 2.0f, 0.5f};  // thermometer level 0..1
   float x_ = 160.0f;
   // A tween (from -> to over a duration, shaped by an easing curve) for rolls and righting.
@@ -86,6 +95,10 @@ class EggView {
   long hatchFrame_ = -1;
   float lastCx_ = 160.0f, lastCy_ = 140.0f;  // where the egg was last drawn, for hit tests
   bool lastLying_ = false;
+  float lastRollT_ = 1.0f;  // to hear each bounce of a roll
+  Rect prev_[6];            // last frame's dirty boxes, to erase what moved away
+  int prevN_ = 0;
+  bool prevShake_ = false;
 };
 
 }  // namespace petcore
