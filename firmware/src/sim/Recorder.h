@@ -52,6 +52,15 @@ class Recorder {
     s.toppled = false;
     s.leanDeg = 0.0f;
     beat("righted", 35, [&](int) {}, {3, 8, 14, 34});
+    // And the other way: lean left until it falls left.
+    beat("lean_left", 40, [&](int f) { s.leanDeg = -28.0f * static_cast<float>(f) / 39.0f; }, {39});
+    s.toppled = true;
+    s.toppleSide = -1;
+    beat("topple_left", 45, [&](int) {}, {4, 8, 14, 22, 44});
+    s.toppled = false;
+    s.toppleSide = 0;
+    s.leanDeg = 0.0f;
+    beat("righted_left", 35, [&](int) {}, {3, 8, 14, 34});
     s.wobbleUntilMs = 1;  // a shake: dizzy
     beat("dizzy", 50, [&](int) {}, {4, 14, 26});
     for (float w : {40.0f, 22.0f, 6.0f}) {  // cooling: frost creeps in, shivering
