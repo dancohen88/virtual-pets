@@ -5,10 +5,12 @@ Run from the repo root (standard library only, no installs):
     python3 art/pack/build_pack.py husky            # one pet
     python3 art/pack/build_pack.py husky --group egg=path/to/egg_husky_frames.json   # override a group
 
-Inputs: packs.json maps pet -> {group: frames-JSON}. Each frames JSON (written by the Blender
-scripts) lists PNG frames and an anchor pixel (the point the game positions the sprite by,
-e.g. where the egg touches the floor). Sprites are named "<group>/<frame>", e.g. "egg/stage0",
-so game code never mentions which pet it is.
+Inputs: packs.json maps pet -> {group: frames-JSON, or {"json": ..., "skip": [frames]}}. Each
+frames JSON (written by the Blender scripts) lists PNG frames and an anchor pixel (the point the
+game positions the sprite by, e.g. where the egg touches the floor). A home JSON (art/homes/)
+instead names one background and its "egg_ground": that becomes sprite "home/bg", anchored where
+the egg sits. Sprites are named "<group>/<frame>", e.g. "egg/stage0", so game code never
+mentions which pet it is.
 
 Output: art/packs/<pet>.pack (gitignored: a build output). Format, all little-endian:
 
@@ -149,14 +151,18 @@ def decode(data, w, h):
     return rows
 
 
-def load_group(group, frames_json):
+def load_group(group, frames_json, skip=()):
     with open(frames_json) as f:
         spec = json.load(f)
     base = os.path.dirname(frames_json)
+    if "egg_ground" in spec:  # a home: one opaque background, anchored where the egg sits
+        spec = {"anchor": spec["egg_ground"], "frames": {"bg": spec["name"] + ".png"}}
     ax, ay = spec["anchor"]
     ax, ay = round(ax), round(ay)
     sprites = []
     for frame, rel in spec["frames"].items():
+        if frame in skip:
+            continue
         w, h, rgba = read_png(os.path.join(base, rel))
         rows = to_pixels(w, h, rgba)
         l, t, r, b = crop(rows)
@@ -202,12 +208,13 @@ def main():
         groups = dict(manifest[pet])
         groups.update(overrides)
         sprites = []
-        for group, rel in groups.items():
+        for group, entry in groups.items():
+            rel, skip = (entry, ()) if isinstance(entry, str) else (entry["json"], entry.get("skip", ()))
             path = rel if os.path.isabs(rel) else os.path.join(ROOT, rel)
             if not os.path.exists(path):
                 print(f"  ! {pet}: missing {rel} (run its Blender script first); skipping group '{group}'")
                 continue
-            sprites += load_group(group, path)
+            sprites += load_group(group, path, skip)
         out = os.path.join(ROOT, "art", "packs", f"{pet}.pack")
         blobs = write_pack(out, sprites)
         raw = sum(s["w"] * s["h"] * 2 for s in sprites)
