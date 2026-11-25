@@ -70,6 +70,9 @@ M5Sound sound;
 ImuMotion motion;
 std::unique_ptr<petcore::AcceleratedClock> gameClock;
 std::unique_ptr<petcore::Life> life;
+// No asset pack on the device yet (it gets its own flash partition in Stage 4), so the egg is
+// drawn with the plain fallback shape.
+petcore::ImageCache images(nullptr);
 std::unique_ptr<petcore::App> app;
 
 }  // namespace
@@ -80,7 +83,7 @@ void setup() {
   display.begin();
   gameClock = std::make_unique<petcore::AcceleratedClock>(rtcClock);  // runs at x1 on the device
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
-  app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound);
+  app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images);
 }
 
 void loop() {

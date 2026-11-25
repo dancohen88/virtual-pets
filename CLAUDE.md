@@ -22,6 +22,8 @@ The repo is public. Committed files describe the players neutrally: "player 1 / 
 | Simulator | `pio run -e sim -t exec` (`firmware/`); keys in `firmware/README.md` |
 | Device | `pio run -e core2`, flash with `-t upload` (`firmware/`) |
 | Pet models | `blender --background --factory-startup --python art/models/<pet>.py` (repo root) |
+| Asset packs | `python3 art/pack/build_pack.py` (repo root) → `art/packs/<pet>.pack`; sim picks with `PET=husky` |
+| Preview frames | `RECORD=<dir> PET=husky pio run -e sim -t exec` (`firmware/`), tile with `art/pack/contact_sheet.py` |
 | Sounds | `python3 process_sounds.py` (`sounds/`); restore missing raw clips: `python3 fetch_sounds.py` |
 
 ## Architecture
@@ -30,6 +32,8 @@ The repo is public. Committed files describe the players neutrally: "player 1 / 
 - `lib/petcore/` is the pure C++ game core. It never includes Arduino or M5 headers; it talks to hardware only through the interfaces in `petcore/Platform.h` and `petcore/Clock.h` (headers are included as `<petcore/...>`). This hardware abstraction boundary is what lets the same game run in `native` tests, the SDL simulator and on the device.
 - `src/m5/` holds the M5Unified-backed platform, shared by `sim` and `core2`; `src/sim/` and `src/core2/` are thin entry points.
 - Every gameplay number lives in `lib/petcore/src/petcore/Tuning.h`.
+- Views (`EggView`) are presentation only: they read state and run juice (`Fx.h`) on real frames, never changing the simulation.
+- Asset packs: `art/pack/build_pack.py` documents the format; `petcore/Sprites.*` decodes it, and `test_sprites` holds a golden pack from the Python encoder (a contract test: change both sides together). The M5 colour key needs byte-swapping on the plain-copy path (see `M5Platform.h`).
 - `Simulation` advances in fixed one-minute steps with carried remainders, so catch-up is deterministic however elapsed time is split; the catch-up tests compare bit-for-bit, so keep stepping deterministic. Elapsed time is monotonic (a clock going backwards counts as zero).
 
 **Art** (`art/`): scripts are the source; `renders/` folders are gitignored outputs. `art/lib/toon.py` is the shared toolkit (cel ramp, inverted-hull outlines, shape keys). `art/prototype/pup_model.py` is an older duplicate kept for the prototype scripts. EEVEE gotchas already solved in `toon.py`: keep materials opaque (EEVEE dithers semi-transparency into speckle), give outline shells `visible_shadow = False`, reset shape keys to 0 after creating them, use the Standard view transform.

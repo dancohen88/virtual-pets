@@ -1,0 +1,103 @@
+#pragma once
+// Preview recorder: RECORD=<dir> pio run -e sim -t exec
+// Plays a scripted tour of the egg's reactions straight into EggView (no game clock, so every
+// run gives identical frames) and saves selected frames as true-size 320x240 PNGs. Used to
+// review art and juice without hardware, and to make field-guide images.
+
+#include <M5Unified.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+
+#include "../m5/M5Platform.h"
+#include "petcore/EggView.h"
+
+class SilentSound : public petcore::Sound {
+ public:
+  void tone(int, int) override {}
+};
+
+class Recorder {
+ public:
+  Recorder(M5CanvasDisplay& display, petcore::ImageCache& images, std::string dir)
+      : display_(display), images_(images), dir_(std::move(dir)) {}
+
+  void run() {
+    std::string cmd = "mkdir -p '" + dir_ + "'";
+    if (std::system(cmd.c_str()) != 0) return;
+    petcore::EggView view(display_, sound_, images_);
+    petcore::EggState s;
+    const int floor = view.floorY();
+
+    // Each beat: (name, frames, setup per frame). Frames listed in `keep` are saved.
+    auto beat = [&](const char* name, int frames, auto&& each, std::initializer_list<int> keep) {
+      for (int f = 0; f < frames; ++f) {
+        each(f);
+        view.update(s, 1.0f / 30.0f);
+        frame(view, s, name, f, keep);
+      }
+    };
+
+    s.warmth = 85.0f;  // warm: heartbeat and rising hearts
+    beat("warm_idle", 45, [&](int) {}, {0, 3, 7, 30});
+    beat("stroke", 45, [&](int f) {  // a finger rubbing side to side over the egg
+      if (f % 5 == 0) view.stroked(150 + (f % 10 == 0 ? -12 : 12), floor - 70, s);
+    }, {6, 12, 20, 36});
+    beat("lean", 50, [&](int f) { s.leanDeg = 28.0f * static_cast<float>(f) / 49.0f; }, {20, 40, 46, 49});
+    s.toppled = true;
+    s.toppleSide = 1;
+    beat("topple", 45, [&](int) {}, {1, 4, 8, 14, 22, 44});
+    s.toppled = false;
+    s.leanDeg = 0.0f;
+    beat("righted", 35, [&](int) {}, {3, 8, 14, 34});
+    s.wobbleUntilMs = 1;  // a shake: dizzy
+    beat("dizzy", 50, [&](int) {}, {4, 14, 26});
+    for (float w : {40.0f, 22.0f, 6.0f}) {  // cooling: frost creeps in, shivering
+      s.warmth = w;
+      char name[24];
+      std::snprintf(name, sizeof name, "cold_%02d", static_cast<int>(w));
+      beat(name, 10, [&](int) {}, {9});
+    }
+    s.warmth = 85.0f;
+    for (int c = 1; c <= 3; ++c) {
+      s.cracks = c;
+      char name[16];
+      std::snprintf(name, sizeof name, "crack%d", c);
+      beat(name, 30, [&](int) {}, {0, 3, 6, 10, 29});
+    }
+    for (int f = 0; !view.hatchDone(); ++f) {
+      view.updateHatch(1.0f / 30.0f);
+      display_.beginFrame(kBg);
+      view.renderHatch();
+      display_.endFrame();
+      if (f % 6 == 0 || f == 53 || f == 57) save("hatch", f);
+    }
+    std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
+  }
+
+ private:
+  static constexpr uint16_t kBg = petcore::rgb565(250, 230, 214);
+
+  template <typename Keep>
+  void frame(petcore::EggView& view, const petcore::EggState& s, const char* name, int f, Keep keep) {
+    display_.beginFrame(kBg);
+    view.render(s);
+    display_.endFrame();
+    for (int k : keep) {
+      if (k == f) save(name, f);
+    }
+  }
+
+  void save(const char* name, int f) {
+    char path[512];
+    std::snprintf(path, sizeof path, "%s/%03d_%s_%03d.png", dir_.c_str(), saved_, name, f);
+    if (display_.savePng(path)) ++saved_;
+  }
+
+  M5CanvasDisplay& display_;
+  petcore::ImageCache& images_;
+  std::string dir_;
+  SilentSound sound_;
+  int saved_ = 0;
+};

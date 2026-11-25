@@ -2,7 +2,7 @@
 
 Record of the design decisions for two virtual pets on M5Stack Core2 hardware. The design interview is complete (2026-11-23). Remaining details are settled inside the build stage that needs them, and recorded here when they are.
 
-_Last updated: 2026-11-23_
+_Last updated: 2026-11-25_
 
 ## The project
 
@@ -93,6 +93,24 @@ _Last updated: 2026-11-23_
 - **Character over smoothness → limited animation:** strong key poses, holds, 8–12 fps, exaggerated squash & stretch and anticipation.
 - **Style chosen: cel-shaded with ink outlines** (toon shading in EEVEE, inverted-hull outlines). Flat colour bands also compress well for flash storage. Exploration in [`art/prototype/style_tests.py`](../art/prototype/style_tests.py).
 
+### Screen budget (Stage 3)
+- **The screen is tiny:** 2.0" at 320×240 ≈ 200 ppi ≈ 7.9 px/mm; the whole screen is 41 × 31 mm. A fingertip (~10 mm) covers ~80 px.
+- **Design for the hand, not the simulator.** The simulator draws each pixel 2× (`M5GFX_SCALE=2`), so on a laptop it shows the game ~3.5× larger than the device. Judge size and readability at true size.
+- **Render at final pixel size.** Sprites come out of Blender at the exact size they're drawn; the device only adds small squash/stretch and rotation (resampling softens ink lines, so no big runtime scaling).
+- **Minimum detail:** outlines ≥ 2 px; anything under ~3 px disappears.
+- **Hero size:** the egg (and later the baby) is the hero: about 55–60% of the screen height. Stage 2's egg was 88×115 px (11×15 mm), too small.
+- **Feedback must spill past the finger:** effects under a stroking finger are hidden, so squash bulges sideways and sparkles, hearts and glow fly outward.
+- **Colour is RGB565** (16-bit): smooth gradients band, so glows, frost and shadows are drawn as flat cel bands, which matches the style.
+- **Text:** the built-in font at size 1 is 1 mm tall; on-screen text is size 2+ or an icon.
+
+### Sprite storage (Stage 3)
+- **One asset pack per pet** (`art/packs/<pet>.pack`), built from the renders by [`art/pack/build_pack.py`](../art/pack/build_pack.py), which documents the format. Standard-library Python only, so no installs.
+- **Pixels are RGB565** (the display's own format), cropped to the drawn area, with a position relative to an **anchor** (e.g. where the egg touches the floor) so frames line up.
+- **Run-length encoded** per row (skip / run / literal / end-of-row ops); cel bands compress well (egg frames ~2.8× smaller). Decoded on first use into a cache (PSRAM on the device).
+- **Transparency is a colour key** (magenta) with alpha cut at 50%: the ink outlines hide the hard edge, so no alpha blending is needed. Rotated/scaled sprites are drawn with M5GFX's anti-aliased rotate-zoom.
+- **Flash budget:** the Core2 has 16 MB; firmware uses ~0.5 MB. A pet's launch art (egg, home, baby + teen animations, face layers) is budgeted at **≤ 6 MB**, in its own data partition (set up with the device in Stage 4). Generated packs are build outputs (gitignored); finished packs go on GitHub Releases.
+- **Homes are sprites too:** `home/bg`'s anchor marks where the egg sits, so the layout comes from the art.
+
 ## Build plan (ordered stages; dates don't matter)
 
 1. **Foundations:** simulator project, core simulation with tests, time-acceleration debug mode, moodboards, base models of both dogs.
@@ -134,8 +152,8 @@ Outputs in `art/prototype/renders/`: hero sprite (transparent + soft shadow), no
 
 ## Decided inside their stages
 
-- Sprite size and on-screen layout (Stage 3).
-- Storage format and flash budget (Stage 3).
+- ~~Sprite size and on-screen layout (Stage 3).~~ See *Screen budget*.
+- ~~Storage format and flash budget (Stage 3).~~ See *Sprite storage*.
 - Adult designs per pet (after moodboards; first update).
 - Palette (after moodboards).
 - Shop and awards-book screens; full sticker list (Stage 7).
