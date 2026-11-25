@@ -1,5 +1,6 @@
 #pragma once
-// Preview recorder: RECORD=<dir> pio run -e sim -t exec
+// Preview recorder: RECORD=<dir> pio run -e sim -t exec   (add RECORD_ALL=1 to keep every
+// frame, e.g. to make a video: ffmpeg -framerate 30 -pattern_type glob -i '<dir>/*.png' ...)
 // Plays a scripted tour of the egg's reactions straight into EggView (no game clock, so every
 // run gives identical frames) and saves selected frames as true-size 320x240 PNGs. Used to
 // review art and juice without hardware, and to make field-guide images.
@@ -71,7 +72,7 @@ class Recorder {
       display_.beginFrame(kBg);
       view.renderHatch();
       display_.endFrame();
-      if (f % 6 == 0 || f == 53 || f == 57) save("hatch", f);
+      if (all_ || f % 6 == 0 || f == 53 || f == 57) save("hatch", f);
     }
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
@@ -85,13 +86,16 @@ class Recorder {
     view.render(s);
     display_.endFrame();
     for (int k : keep) {
-      if (k == f) save(name, f);
+      if (k == f || all_) {
+        save(name, f);
+        return;
+      }
     }
   }
 
   void save(const char* name, int f) {
     char path[512];
-    std::snprintf(path, sizeof path, "%s/%03d_%s_%03d.png", dir_.c_str(), saved_, name, f);
+    std::snprintf(path, sizeof path, "%s/%04d_%s_%03d.png", dir_.c_str(), saved_, name, f);
     if (display_.savePng(path)) ++saved_;
   }
 
@@ -100,4 +104,5 @@ class Recorder {
   std::string dir_;
   SilentSound sound_;
   int saved_ = 0;
+  bool all_ = std::getenv("RECORD_ALL") != nullptr;
 };
