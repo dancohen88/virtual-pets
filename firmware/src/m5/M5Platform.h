@@ -4,6 +4,7 @@
 
 #include <M5Unified.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -60,6 +61,27 @@ class M5CanvasDisplay : public petcore::Display {
     } else {
       canvas_.pushImageRotateZoomWithAA(x, y, pivotX, pivotY, angleDeg, scaleX, scaleY, w, h, px,
                                         key);
+    }
+  }
+  void shadeEllipse(int cx, int cy, int rx, int ry, float factor) override {
+    // Read-modify-write straight on the canvas's pixel buffer (stored big-endian, so each
+    // pixel is byte-swapped on the way in and out).
+    auto* buf = static_cast<uint16_t*>(canvas_.getBuffer());
+    if (!buf || rx <= 0 || ry <= 0) return;
+    const int w = canvas_.width(), h = canvas_.height();
+    const int k = static_cast<int>(factor * 256.0f);
+    for (int dy = -ry; dy <= ry; ++dy) {
+      const int y = cy + dy;
+      if (y < 0 || y >= h) continue;
+      const float t = 1.0f - static_cast<float>(dy * dy) / static_cast<float>(ry * ry);
+      const int half = static_cast<int>(static_cast<float>(rx) * std::sqrt(t));
+      for (int x = std::max(0, cx - half); x <= std::min(w - 1, cx + half); ++x) {
+        uint16_t& px = buf[y * w + x];
+        const uint16_t c = static_cast<uint16_t>((px >> 8) | (px << 8));
+        const int r = ((c >> 11) * k) >> 8, g = (((c >> 5) & 63) * k) >> 8, b = ((c & 31) * k) >> 8;
+        const uint16_t d = static_cast<uint16_t>((r << 11) | (g << 5) | b);
+        px = static_cast<uint16_t>((d >> 8) | (d << 8));
+      }
     }
   }
   void endFrame() override { canvas_.pushSprite(0, 0); }

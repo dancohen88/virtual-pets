@@ -31,6 +31,9 @@ class Display {
   virtual void drawImage(const uint16_t* pixels, int w, int h, float x, float y, float pivotX,
                          float pivotY, float angleDeg = 0.0f, float scaleX = 1.0f,
                          float scaleY = 1.0f) = 0;
+  // Darken what's already drawn inside an ellipse (factor 0..1): a shadow that keeps the
+  // pattern underneath visible, which a flat colour wouldn't.
+  virtual void shadeEllipse(int cx, int cy, int rx, int ry, float factor) = 0;
   virtual void endFrame() = 0;  // push the finished frame to the screen
 };
 

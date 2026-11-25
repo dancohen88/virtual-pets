@@ -54,7 +54,7 @@ class EggView {
   float homeX_ = 160.0f;
   float rx_ = 40.0f, ry_ = 67.0f;  // egg half-width/height in px (from the stage0 sprite)
   float pivotX_ = 40.0f, pivotY_ = 67.0f;  // egg centre inside its sprite
-  uint16_t shell_ = 0xFFFF, shadow_ = 0, floor_ = 0;
+  uint16_t shell_ = 0xFFFF, floor_ = 0;
 
   // Motion.
   fx::Spring angle_{0.0f, 2.2f, 0.32f};   // lean: a loose spring, so it rocks before settling

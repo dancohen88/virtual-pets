@@ -58,7 +58,6 @@ EggView::EggView(Display& display, Sound& sound, ImageCache& images)
   } else {
     floor_ = kFloorDefault;
   }
-  shadow_ = darken(floor_, 0.82f);
   x_ = homeX_;
   if (const Image* egg = images_.get("egg/stage0")) {
     rx_ = static_cast<float>(egg->w) * 0.5f * 0.92f;  // a little in from the bbox (tail bump)
@@ -285,8 +284,8 @@ void EggView::drawShadow(const Pose& p, int ox, int oy, float lift) {
   const float c = std::cos(p.angle * kDeg), s = std::sin(p.angle * kDeg);
   const float halfW = std::sqrt((rx_ * p.sx * c) * (rx_ * p.sx * c) + (ry_ * p.sy * s) * (ry_ * p.sy * s));
   const float k = fx::clamp01(1.0f - lift / 120.0f);
-  display_.fillEllipse(static_cast<int>(p.x) + ox, floorY_ + oy, static_cast<int>(halfW * 0.95f * k),
-                       static_cast<int>(7.0f * k), shadow_);
+  display_.shadeEllipse(static_cast<int>(p.x) + ox, floorY_ + oy, static_cast<int>(halfW * 0.95f * k),
+                        static_cast<int>(8.0f * k), 0.78f);
 }
 
 void EggView::drawEgg(const char* frame, const Pose& p, int ox, int oy, float lift) {
@@ -363,7 +362,8 @@ void EggView::render(const EggState& s) {
     drawEgg("egg/frost2", p, ox, oy);
   } else if (cold > 0.15f) {
     drawEgg("egg/frost1", p, ox, oy);
-  } else if (warm > 0.3f) {
+  } else if (warm > 0.3f && !s.toppled && frame_ % 36 < 8) {
+    // The blush flushes with each heartbeat ("lub"), so warmth reads as life, not a UI state.
     drawEgg("egg/warm", p, ox, oy);
   }
   particles_.render(display_, ox, oy);
