@@ -88,15 +88,20 @@ class RtcClock : public petcore::Clock {
         setRtc(buildMs);
         rtcMs = buildMs;
         prefs.putString("build", kBuildStamp);
+        source_ = newBuild ? "set from this build's stamp" : "raised to the build time (RTC was behind)";
+      } else {
+        source_ = "kept from the RTC";
       }
       prefs.end();
     }
     offsetMs_ = rtcMs - esp_timer_get_time() / 1000;
   }
   int64_t nowMs() override { return offsetMs_ + esp_timer_get_time() / 1000; }
+  const char* source() const { return source_; }
 
  private:
   int64_t offsetMs_ = 0;
+  const char* source_ = "no RTC: build time";
 };
 
 // Gravity, shake and face-down from the accelerometer (in g). Constants in HardwareTuning.h.
@@ -145,6 +150,12 @@ void setup() {
   rtcClock.begin();
   display.begin();
   Serial.begin(115200);
+  {
+    // Boot report: lets the clock be checked over USB without watching the screen.
+    const auto dt = M5.Rtc.getDateTime();
+    Serial.printf("Clock: %04d-%02d-%02d %02d:%02d:%02d (%s)\n", dt.date.year, dt.date.month, dt.date.date,
+                  dt.time.hours, dt.time.minutes, dt.time.seconds, rtcClock.source());
+  }
   if (pack.open(kPackData, kPackSize)) {
     Serial.printf("Asset pack: %d sprites, %u bytes\n", pack.count(), static_cast<unsigned>(kPackSize));
   } else {
