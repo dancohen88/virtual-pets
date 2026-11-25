@@ -406,11 +406,11 @@ def lum(c):
 def night(c, keep=0.30):
     """Moonlit version of a day colour: mostly a single cool blue scaled by the colour's
     lightness (so values stay ordered and readable), plus a little of its own hue."""
-    k = 0.45 + 0.80 * lum(c)
-    return tuple(round(min(1.0, (1 - keep) * b * k + keep * x * 0.50), 4) for b, x in zip(NIGHT_BLUE, c))
+    k = 0.60 + 0.80 * lum(c)  # floor raised from 0.45: the first night rooms read too dark on the device
+    return tuple(round(min(1.0, (1 - keep) * b * k + keep * x * 0.62), 4) for b, x in zip(NIGHT_BLUE, c))
 
 
-def lamplit(c, k=0.78):
+def lamplit(c, k=0.86):
     """A day colour under the warm night-light: darker than day, pushed toward amber."""
     return tuple(round(min(1.0, x * k * a + 0.04), 4) for x, a in zip(c, (1.0, 0.86, 0.70)))
 
