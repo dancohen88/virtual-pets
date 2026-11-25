@@ -38,6 +38,7 @@ class Display {
   virtual void setClip(int x, int y, int w, int h) = 0;
   virtual void clearClip() = 0;
   virtual void endFrame() = 0;  // push the finished frame to the screen
+  virtual void setBrightness(uint8_t level) = 0;  // backlight 0 (off) .. 255
 };
 
 // The colour key: image pixels of this colour (magenta) are see-through.

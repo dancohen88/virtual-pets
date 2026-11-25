@@ -10,6 +10,7 @@
 #include "petcore/Life.h"
 #include "petcore/Platform.h"
 #include "petcore/Sprites.h"
+#include "petcore/ScreenPower.h"
 
 namespace petcore {
 
@@ -35,6 +36,7 @@ class App {
   void renderHatch();
   void renderBaby();
   bool hitPet(int x, int y) const;
+  void applyScreenLevel();
   int hitStrip(int x, int y) const;  // action index or -1
 
   Life& life_;
@@ -51,6 +53,10 @@ class App {
   unsigned frame_ = 0;
   int lastTouchX_ = -1, lastTouchY_ = -1;
   unsigned lastStrokeFrame_ = 0;
+  ScreenPower power_;
+  float lastLean_ = 0.0f;  // previous frame's lean, to notice being handled
+  float leanAtDark_ = 0.0f;  // lean when the screen went dark, to notice being picked up
+  bool blanked_ = false;   // screen-off frame already drawn
 };
 
 }  // namespace petcore
