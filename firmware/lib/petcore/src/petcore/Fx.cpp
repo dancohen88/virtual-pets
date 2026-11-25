@@ -1,0 +1,175 @@
+#include "petcore/Fx.h"
+
+namespace petcore {
+namespace fx {
+
+namespace {
+constexpr float kPi = 3.14159265f;
+constexpr float kMaxSubstep = 1.0f / 120.0f;  // spring integration step (stability)
+
+int roundi(float v) { return static_cast<int>(std::lround(v)); }
+}  // namespace
+
+// ------------------------------------------------------------------------------- spring
+void Spring::step(float dt) {
+  if (dt <= 0.0f) return;
+  const float omega = 2.0f * kPi * freq_;
+  const float k = omega * omega;      // stiffness
+  const float c = 2.0f * zeta_ * omega;  // damping
+  int n = static_cast<int>(std::ceil(dt / kMaxSubstep));
+  if (n < 1) n = 1;
+  const float h = dt / static_cast<float>(n);
+  for (int i = 0; i < n; ++i) {
+    // Semi-implicit Euler: update velocity first, then move with the new velocity.
+    velocity_ += (-k * (value_ - target_) - c * velocity_) * h;
+    value_ += velocity_ * h;
+  }
+}
+
+// --------------------------------------------------------------------- squash & stretch
+Scale squash(float s) {
+  float sy = 1.0f - s;
+  if (sy < 0.2f) sy = 0.2f;  // keep it from collapsing or exploding
+  if (sy > 5.0f) sy = 5.0f;
+  return {1.0f / sy, sy};
+}
+
+// ---------------------------------------------------------------------------- particles
+void Particles::emit(const Emit& e) {
+  int slot = -1;
+  float oldest = -1.0f;
+  for (int i = 0; i < kMaxParticles; ++i) {
+    if (!pool_[i].alive) {
+      slot = i;
+      break;
+    }
+    const float used = pool_[i].age / pool_[i].e.life;  // fraction of life used
+    if (used > oldest) {
+      oldest = used;
+      slot = i;
+    }
+  }
+  Particle& p = pool_[slot];
+  p.e = e;
+  if (p.e.life <= 0.0f) p.e.life = 0.01f;
+  p.age = 0.0f;
+  p.angle = rng_.range(0.0f, 2.0f * kPi);
+  p.alive = true;
+}
+
+void Particles::burst(float x, float y, int count, float speed, const Emit& tmpl, float spreadDeg,
+                      float dirDeg) {
+  for (int i = 0; i < count; ++i) {
+    const float a = (dirDeg + rng_.range(-0.5f, 0.5f) * spreadDeg) * (kPi / 180.0f);
+    const float v = speed * rng_.range(0.5f, 1.0f);
+    Emit e = tmpl;
+    e.x = x;
+    e.y = y;
+    e.vx = tmpl.vx + std::cos(a) * v;
+    e.vy = tmpl.vy + std::sin(a) * v;
+    e.life = tmpl.life * rng_.range(0.8f, 1.2f);
+    if (tmpl.spin != 0.0f) e.spin = tmpl.spin * rng_.range(-1.0f, 1.0f);
+    emit(e);
+  }
+}
+
+void Particles::update(float dt) {
+  for (Particle& p : pool_) {
+    if (!p.alive) continue;
+    p.age += dt;
+    if (p.age >= p.e.life) {
+      p.alive = false;
+      continue;
+    }
+    float keep = 1.0f - p.e.drag * dt;
+    if (keep < 0.0f) keep = 0.0f;
+    p.e.vx *= keep;
+    p.e.vy = p.e.vy * keep + p.e.gravity * dt;
+    p.e.x += p.e.vx * dt;
+    p.e.y += p.e.vy * dt;
+    p.angle += p.e.spin * dt;
+  }
+}
+
+void Particles::render(Display& d, int offsetX, int offsetY) const {
+  for (const Particle& p : pool_) {
+    if (!p.alive) continue;
+    const float f = p.age / p.e.life;
+    // Flicker out: skip alternate ~1/20 s slices near the end of life.
+    if (f > kFlickerFrom && (static_cast<int>(p.age * 20.0f) & 1)) continue;
+    const int x = roundi(p.e.x) + offsetX, y = roundi(p.e.y) + offsetY;
+    const uint16_t c = p.e.color;
+    switch (p.e.kind) {
+      case ParticleKind::Dot: {
+        int r = roundi(p.e.size * (1.0f - 0.5f * f));
+        if (r < 1) r = 1;
+        d.fillEllipse(x, y, r, r, c);
+        break;
+      }
+      case ParticleKind::Sparkle: {
+        // Grows in fast, then shrinks: a twinkle. Lines doubled so they read at 200 ppi.
+        const float grow = f < 0.2f ? f / 0.2f : 1.0f - (f - 0.2f) / 0.8f * 0.6f;
+        int r = roundi(p.e.size * 2.0f * grow);
+        if (r < 2) r = 2;
+        d.drawLine(x - r, y, x + r, y, c);
+        d.drawLine(x - r, y + 1, x + r, y + 1, c);
+        d.drawLine(x, y - r, x, y + r, c);
+        d.drawLine(x + 1, y - r, x + 1, y + r, c);
+        d.fillRect(x - 1, y - 1, 3, 3, c);  // bright core
+        break;
+      }
+      case ParticleKind::Shard: {
+        const float s = p.e.size * 1.6f;
+        int px[3], py[3];
+        for (int k = 0; k < 3; ++k) {
+          const float a = p.angle + k * 2.3f;  // uneven angles: a jagged fragment, not a neat triangle
+          const float r = k == 0 ? s : s * 0.7f;
+          px[k] = x + roundi(std::cos(a) * r);
+          py[k] = y + roundi(std::sin(a) * r);
+        }
+        d.fillTriangle(px[0], py[0], px[1], py[1], px[2], py[2], c);
+        break;
+      }
+      case ParticleKind::Heart: {
+        int r = roundi(p.e.size);
+        if (r < 2) r = 2;
+        d.fillEllipse(x - r + 1, y, r, r, c);
+        d.fillEllipse(x + r - 1, y, r, r, c);
+        d.fillTriangle(x - 2 * r + 1, y + 1, x + 2 * r - 1, y + 1, x, y + 2 * r + 1, c);
+        break;
+      }
+    }
+  }
+}
+
+void Particles::clear() {
+  for (Particle& p : pool_) p.alive = false;
+}
+
+int Particles::alive() const {
+  int n = 0;
+  for (const Particle& p : pool_) n += p.alive ? 1 : 0;
+  return n;
+}
+
+// ------------------------------------------------------------------------- screen shake
+void ScreenShake::add(float trauma) {
+  trauma_ += trauma;
+  if (trauma_ > 1.0f) trauma_ = 1.0f;
+  if (trauma_ < 0.0f) trauma_ = 0.0f;
+}
+
+void ScreenShake::step(float dt) {
+  time_ += dt;
+  trauma_ -= decay_ * dt;
+  if (trauma_ < 0.0f) trauma_ = 0.0f;
+  const float amp = maxPx_ * trauma_ * trauma_;
+  // Two sines at unrelated frequencies per axis: wobbly but smooth, never quite repeating.
+  const float nx = 0.6f * std::sin(time_ * 47.0f) + 0.4f * std::sin(time_ * 83.0f + 1.3f);
+  const float ny = 0.6f * std::sin(time_ * 53.0f + 2.1f) + 0.4f * std::sin(time_ * 71.0f + 0.4f);
+  offX_ = roundi(amp * nx);
+  offY_ = roundi(amp * ny);
+}
+
+}  // namespace fx
+}  // namespace petcore
