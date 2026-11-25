@@ -1,0 +1,224 @@
+"""Build each pet's asset pack: Blender renders -> one binary file the firmware reads.
+
+Run from the repo root (standard library only, no installs):
+    python3 art/pack/build_pack.py                  # every pet in packs.json
+    python3 art/pack/build_pack.py husky            # one pet
+    python3 art/pack/build_pack.py husky --group egg=path/to/egg_husky_frames.json   # override a group
+
+Inputs: packs.json maps pet -> {group: frames-JSON}. Each frames JSON (written by the Blender
+scripts) lists PNG frames and an anchor pixel (the point the game positions the sprite by,
+e.g. where the egg touches the floor). Sprites are named "<group>/<frame>", e.g. "egg/stage0",
+so game code never mentions which pet it is.
+
+Output: art/packs/<pet>.pack (gitignored: a build output). Format, all little-endian:
+
+    header   "PETP"  u16 version=1  u16 count  u32 reserved=0              (12 bytes)
+    index    count x { char name[24] (NUL-padded)  u16 w  u16 h
+                       i16 ox  i16 oy  u32 offset  u32 length }             (40 bytes each)
+    data     one run-length-encoded sprite per entry
+
+(ox, oy) is the sprite's top-left corner relative to its anchor. Pixels are RGB565, the
+display's own 16-bit format. Each row is a sequence of ops; an op byte is (type << 6) | (n - 1):
+    0 SKIP n      transparent pixels
+    1 RUN n       one colour (u16) repeated n times
+    2 LITERAL n   n colours (u16 each) follow
+    3 END         rest of the row is transparent (n unused)
+Alpha is cut at 50%: the ink outlines hide the hard edge, so no blending is needed.
+"""
+import argparse
+import json
+import os
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+from png import read_png  # noqa: E402
+
+VERSION = 1
+NAME_LEN = 24
+TRANSPARENT = 0xF81F  # magenta: the colour key. Real pixels of this exact colour are nudged.
+SKIP, RUN, LITERAL, END = 0, 1, 2, 3
+MAX_N = 64
+ALPHA_CUT = 128
+
+
+def rgb565(r, g, b):
+    c = ((r * 31 + 127) // 255) << 11 | ((g * 63 + 127) // 255) << 5 | ((b * 31 + 127) // 255)
+    return c ^ 0x0020 if c == TRANSPARENT else c  # flip a green bit: invisible, keeps the key free
+
+
+def to_pixels(w, h, rgba):
+    """RGBA bytes -> list of rows of RGB565 values or None (transparent)."""
+    rows = []
+    for y in range(h):
+        row = []
+        o = y * w * 4
+        for x in range(w):
+            i = o + x * 4
+            row.append(rgb565(rgba[i], rgba[i + 1], rgba[i + 2]) if rgba[i + 3] >= ALPHA_CUT else None)
+        rows.append(row)
+    return rows
+
+
+def crop(rows):
+    """Bounding box of the opaque pixels: (left, top, right, bottom), exclusive right/bottom."""
+    ys = [y for y, r in enumerate(rows) if any(p is not None for p in r)]
+    if not ys:
+        return 0, 0, 1, 1
+    xs = [x for r in rows for x, p in enumerate(r) if p is not None]
+    return min(xs), ys[0], max(xs) + 1, ys[-1] + 1
+
+
+def op(kind, n):
+    return bytes([(kind << 6) | (n - 1)])
+
+
+def encode_row(row):
+    out = bytearray()
+    x, w = 0, len(row)
+    literal = []
+
+    def flush():
+        while literal:
+            chunk = literal[:MAX_N]
+            del literal[:MAX_N]
+            out.extend(op(LITERAL, len(chunk)))
+            for c in chunk:
+                out.extend(struct.pack("<H", c))
+
+    while x < w:
+        if row[x] is None:
+            flush()
+            end = x
+            while end < w and row[end] is None:
+                end += 1
+            if end == w:
+                out.extend(op(END, 1))
+                return bytes(out)
+            n = end - x
+            while n > 0:
+                k = min(n, MAX_N)
+                out.extend(op(SKIP, k))
+                n -= k
+            x = end
+            continue
+        c = row[x]
+        end = x
+        while end < w and row[end] == c:
+            end += 1
+        n = end - x
+        if n >= 3:  # a run of 3+ beats storing the colours literally
+            flush()
+            while n > 0:
+                k = min(n, MAX_N)
+                out.extend(op(RUN, k))
+                out.extend(struct.pack("<H", c))
+                n -= k
+        else:
+            literal.extend(row[x:end])
+        x = end
+    flush()
+    return bytes(out)
+
+
+def decode(data, w, h):
+    """Python mirror of the firmware decoder, used to verify every sprite round-trips."""
+    rows, i = [], 0
+    for _ in range(h):
+        row = []
+        while len(row) < w:
+            b = data[i]
+            i += 1
+            kind, n = b >> 6, (b & 63) + 1
+            if kind == SKIP:
+                row.extend([None] * n)
+            elif kind == RUN:
+                (c,) = struct.unpack_from("<H", data, i)
+                i += 2
+                row.extend([c] * n)
+            elif kind == LITERAL:
+                row.extend(struct.unpack_from(f"<{n}H", data, i))
+                i += 2 * n
+            else:
+                row.extend([None] * (w - len(row)))
+        if len(row) != w:
+            raise ValueError("row overran its width")
+        rows.append(row)
+    return rows
+
+
+def load_group(group, frames_json):
+    with open(frames_json) as f:
+        spec = json.load(f)
+    base = os.path.dirname(frames_json)
+    ax, ay = spec["anchor"]
+    ax, ay = round(ax), round(ay)
+    sprites = []
+    for frame, rel in spec["frames"].items():
+        w, h, rgba = read_png(os.path.join(base, rel))
+        rows = to_pixels(w, h, rgba)
+        l, t, r, b = crop(rows)
+        cropped = [row[l:r] for row in rows[t:b]]
+        name = f"{group}/{frame}"
+        if len(name) >= NAME_LEN:
+            raise ValueError(f"sprite name too long (max {NAME_LEN - 1}): {name}")
+        sprites.append(dict(name=name, w=r - l, h=b - t, ox=l - ax, oy=t - ay, rows=cropped))
+    return sprites
+
+
+def write_pack(path, sprites):
+    sprites = sorted(sprites, key=lambda s: s["name"])
+    blobs = [b"".join(encode_row(r) for r in s["rows"]) for s in sprites]
+    offset = 12 + 40 * len(sprites)
+    index = bytearray()
+    for s, blob in zip(sprites, blobs):
+        if decode(blob, s["w"], s["h"]) != s["rows"]:
+            raise AssertionError(f"{s['name']}: RLE round-trip mismatch")
+        index += struct.pack("<24sHHhhII", s["name"].encode(), s["w"], s["h"], s["ox"], s["oy"],
+                             offset, len(blob))
+        offset += len(blob)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(b"PETP" + struct.pack("<HHI", VERSION, len(sprites), 0))
+        f.write(index)
+        for blob in blobs:
+            f.write(blob)
+    return blobs
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("pets", nargs="*", help="pets to build (default: all in packs.json)")
+    ap.add_argument("--group", action="append", default=[], metavar="GROUP=FRAMES_JSON",
+                    help="use this frames JSON for a group instead of the manifest's")
+    args = ap.parse_args()
+
+    with open(os.path.join(HERE, "packs.json")) as f:
+        manifest = json.load(f)
+    overrides = dict(g.split("=", 1) for g in args.group)
+    for pet in args.pets or list(manifest):
+        groups = dict(manifest[pet])
+        groups.update(overrides)
+        sprites = []
+        for group, rel in groups.items():
+            path = rel if os.path.isabs(rel) else os.path.join(ROOT, rel)
+            if not os.path.exists(path):
+                print(f"  ! {pet}: missing {rel} (run its Blender script first); skipping group '{group}'")
+                continue
+            sprites += load_group(group, path)
+        out = os.path.join(ROOT, "art", "packs", f"{pet}.pack")
+        blobs = write_pack(out, sprites)
+        raw = sum(s["w"] * s["h"] * 2 for s in sprites)
+        packed = os.path.getsize(out)
+        print(f"{pet}: {len(sprites)} sprites, {packed / 1024:.1f} KB "
+              f"(raw RGB565 {raw / 1024:.1f} KB, {raw / max(1, sum(map(len, blobs))):.1f}x smaller) -> "
+              f"{os.path.relpath(out, ROOT)}")
+        for s, blob in zip(sorted(sprites, key=lambda s: s["name"]), blobs):
+            print(f"    {s['name']:<22} {s['w']:>3}x{s['h']:<3} anchor offset ({s['ox']:>4},{s['oy']:>4})  "
+                  f"{len(blob) / 1024:5.1f} KB")
+
+
+if __name__ == "__main__":
+    main()

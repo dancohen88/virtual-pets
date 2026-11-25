@@ -25,8 +25,17 @@ class Display {
   virtual void fillTriangle(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t color) = 0;
   virtual void drawLine(int x0, int y0, int x1, int y1, uint16_t color) = 0;
   virtual void drawText(int x, int y, const char* text, uint16_t color, int size = 1) = 0;
+  // Draw RGB565 pixels (kTransparent = see-through) so the image point (pivotX, pivotY) lands
+  // on screen point (x, y), rotated angleDeg clockwise and scaled along the image's own axes
+  // around that point. Edges are smoothed when rotated or scaled.
+  virtual void drawImage(const uint16_t* pixels, int w, int h, float x, float y, float pivotX,
+                         float pivotY, float angleDeg = 0.0f, float scaleX = 1.0f,
+                         float scaleY = 1.0f) = 0;
   virtual void endFrame() = 0;  // push the finished frame to the screen
 };
+
+// The colour key: image pixels of this colour (magenta) are see-through.
+constexpr uint16_t kTransparent = 0xF81F;
 
 // One frame's worth of input. Buttons are the Core2's three touch buttons under the screen.
 struct InputFrame {

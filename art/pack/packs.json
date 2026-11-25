@@ -1,0 +1,8 @@
+{
+  "sausage_dog": {
+    "egg": "art/models/renders/egg_sausage_dog/egg_sausage_dog_frames.json"
+  },
+  "husky": {
+    "egg": "art/models/renders/egg_husky/egg_husky_frames.json"
+  }
+}
