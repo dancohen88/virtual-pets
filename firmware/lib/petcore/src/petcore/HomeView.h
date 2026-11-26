@@ -23,9 +23,6 @@ class HomeView {
   HomeView(Display& display, ImageCache& images);
 
   void update(int64_t localMs, float dt);
-  // Review aid: 0 = follow the clock; 1..4 = day rain, day snow, night clear, night snow.
-  void setPreview(int preview) { preview_ = preview; }
-  int preview() const { return preview_; }
   void render(int ox, int oy);       // the whole room (the caller draws the pet on top)
   void renderFront(int ox, int oy);  // the nest's front rim, drawn over the pet's base
   // What changed since the last call: the window while weather falls; everything if the
@@ -55,7 +52,6 @@ class HomeView {
   bool night_ = false;
   Weather weather_ = Weather::Clear;
   bool started_ = false;
-  int preview_ = 0;
   bool dirtyNight_ = false;
   Weather dirtyWeather_ = Weather::Clear;
   bool dirtySeen_ = false;

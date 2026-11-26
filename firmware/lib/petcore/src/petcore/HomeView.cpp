@@ -42,10 +42,6 @@ HomeView::HomeView(Display& display, ImageCache& images)
 void HomeView::update(int64_t localMs, float dt) {
   night_ = !isDaylight(localMs);
   weather_ = weatherOn(localMs);
-  if (preview_ > 0) {
-    night_ = preview_ >= 3;
-    weather_ = preview_ == 1 ? Weather::Rain : (preview_ == 3 ? Weather::Clear : Weather::Snow);
-  }
   if (!hasGlass_) return;
   if (!started_) {
     // Pre-warm: run the weather for a few seconds so the window doesn't start empty.

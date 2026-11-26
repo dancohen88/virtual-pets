@@ -116,8 +116,6 @@ void App::tick() {
 
 // ---------------------------------------------------------------- egg
 void App::handleEggInput(const InputFrame& in, const MotionFrame& motion) {
-  // Review aid (temporary): button B cycles the home through day/night and weather.
-  if (in.b) home_.setPreview((home_.preview() + 1) % 5);
   // Low-pass filter the tilt (exponential smoothing): hand tremor and IMU noise don't rock
   // the egg; a deliberate tilt still arrives within a few frames.
   smoothLean_ += (leanDegrees(motion) - smoothLean_) * tuning::kTiltSmoothing;
