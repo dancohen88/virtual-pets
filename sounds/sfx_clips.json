@@ -1,0 +1,192 @@
+[
+ {
+  "effect": "stroke",
+  "key": "bsb-0663",
+  "title": "Rubbing hands",
+  "verdict": "maybe",
+  "start": 0.125,
+  "end": 3.869,
+  "notes": "",
+  "updated": "2026-11-26T21:12:35.049Z"
+ },
+ {
+  "effect": "stroke",
+  "key": "fs-757184",
+  "title": "Cat Purring",
+  "verdict": "pick",
+  "start": 0.813,
+  "end": 2.463,
+  "notes": "",
+  "updated": "2026-11-26T21:13:23.664Z"
+ },
+ {
+  "effect": "stroke",
+  "key": "bsb-1427",
+  "title": "Impatient finger tapping #1",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T21:11:55.389Z"
+ },
+ {
+  "effect": "topple",
+  "key": "fs-863270",
+  "title": "Spinning egg (SoundAction 292)",
+  "verdict": "pick",
+  "start": 1.9,
+  "end": 2.18,
+  "notes": "trimmed by Claude: the wobble's onset, short enough that the bounce bumps (from 0.3 s) aren't held up",
+  "updated": "2026-11-26T22:42:14.000Z"
+ },
+ {
+  "effect": "hatch_pop",
+  "key": "fs-515904",
+  "title": "EggCracking.wav",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:36:33.500Z"
+ },
+ {
+  "effect": "bump",
+  "key": "bsb-0627",
+  "title": "Cup on a table",
+  "verdict": "pick",
+  "start": 0.24,
+  "end": 0.47,
+  "notes": "trimmed by Claude: the first knock only (three play within half a second of a topple)",
+  "updated": "2026-11-26T22:42:14.000Z"
+ },
+ {
+  "effect": "pop",
+  "key": "bsb-1261",
+  "title": "Suction cup on plastic",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:34:56.909Z"
+ },
+ {
+  "effect": "pop",
+  "key": "bsb-0928",
+  "title": "Sucker",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:35:08.355Z"
+ },
+ {
+  "effect": "pop",
+  "key": "fs-17017",
+  "title": "unknown woodenish bang bang.wav",
+  "verdict": "pick",
+  "start": 0.565,
+  "end": 0.86,
+  "notes": "trimmed by Claude: the loudest single clack (the full clip is three clacks over 1.2 s, over hiss); plays as the righted egg first stands up",
+  "updated": "2026-11-26T22:48:47.000Z"
+ },
+ {
+  "effect": "strain",
+  "key": "fs-525014",
+  "title": "Crackly Egg Membrane Hatching Foley",
+  "verdict": "maybe",
+  "start": 38,
+  "end": 41.933,
+  "notes": "",
+  "updated": "2026-11-26T22:36:04.823Z"
+ },
+ {
+  "effect": "hatch_pop",
+  "key": "fs-525014",
+  "title": "Crackly Egg Membrane Hatching Foley",
+  "verdict": "reject",
+  "start": 36,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:36:41.893Z"
+ },
+ {
+  "effect": "strain",
+  "key": "fs-244491",
+  "title": "WobblyCrunch.wav",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:35:44.301Z"
+ },
+ {
+  "effect": "strain",
+  "key": "fs-401142",
+  "title": "Eggs' Crackles",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:35:51.748Z"
+ },
+ {
+  "effect": "strain",
+  "key": "bsb-3053",
+  "title": "Squeaking parquet #3",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:36:12.125Z"
+ },
+ {
+  "effect": "strain",
+  "key": "fs-656049",
+  "title": "egg hatching OWI.wav",
+  "verdict": "pick",
+  "start": 1.15,
+  "end": 1.6,
+  "notes": "trimmed by Claude: the crackle run just before the break (each strain gets 0.4-0.7 s)",
+  "updated": "2026-11-26T22:42:14.000Z"
+ },
+ {
+  "effect": "hatch_pop",
+  "key": "fs-656049",
+  "title": "egg hatching OWI.wav",
+  "verdict": "pick",
+  "start": 1.7,
+  "end": 2.1,
+  "notes": "trimmed by Claude: the loudest break, straight after strain's stretch of the same recording",
+  "updated": "2026-11-26T22:42:14.000Z"
+ },
+ {
+  "effect": "hatch_pop",
+  "key": "bsb-0050",
+  "title": "Nutcracker",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:36:57.306Z"
+ },
+ {
+  "effect": "hatch_pop",
+  "key": "fs-627669",
+  "title": "Egg_Cracked open.wav",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:37:01.267Z"
+ },
+ {
+  "effect": "hatch_pop",
+  "key": "fs-119082",
+  "title": "Egg shell; cracking_1-2.aif",
+  "verdict": "reject",
+  "start": null,
+  "end": null,
+  "notes": "",
+  "updated": "2026-11-26T22:37:12.254Z"
+ }
+]

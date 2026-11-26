@@ -1,0 +1,355 @@
+"""Synthesized sound effects for the egg's juice (standard library only).
+
+Every sound here is generated from scratch by this script (sine partials, filtered noise and
+envelopes), so it is the project's own original work, under the project's licence; no
+third-party audio is involved. export_device.py imports generate() and mixes in the recorded
+clips (egg cracks, puppy) to build the device set.
+
+Designed for the Core2's tiny ~1 W speaker, which is weak below ~300 Hz: energy sits roughly in
+400 Hz - 6 kHz, and low "thumps" are given upper harmonics so they still read.
+
+    python3 synth_sfx.py              # (from sounds/) writes preview WAVs of the synth set to a temp dir
+    python3 synth_sfx.py --variants   # ...plus the alternative takes (VARIANTS); for loudness-matched
+                                      # device copies use export_device.py --variants
+"""
+import math
+import random
+
+RATE = 16000
+TAU = 2.0 * math.pi
+
+
+# ------------------------------------------------------------------------------- helpers
+def silence(seconds):
+    return [0.0] * int(seconds * RATE)
+
+
+def mix(dst, src, at=0.0, gain=1.0):
+    """Add src into dst starting at `at` seconds, growing dst if needed."""
+    start = int(at * RATE)
+    need = start + len(src)
+    if need > len(dst):
+        dst.extend([0.0] * (need - len(dst)))
+    for i, v in enumerate(src):
+        dst[start + i] += v * gain
+    return dst
+
+
+def env_exp(n, attack, decay):
+    """Fast linear attack, exponential decay (time constants in seconds)."""
+    a = max(1, int(attack * RATE))
+    out = []
+    for i in range(n):
+        t = i / RATE
+        e = (i / a) if i < a else math.exp(-(t - attack) / decay)
+        out.append(e)
+    return out
+
+
+def tone(seconds, freq, partials=((1.0, 1.0),), attack=0.003, decay=0.1, phase_mod=None):
+    """Sum of sine partials (ratio, amplitude) with an exp envelope. freq may be a function of
+    time (seconds) for sweeps; the phase is integrated so sweeps stay smooth."""
+    n = int(seconds * RATE)
+    env = env_exp(n, attack, decay)
+    out = []
+    phase = 0.0
+    for i in range(n):
+        t = i / RATE
+        f = freq(t) if callable(freq) else freq
+        phase += TAU * f / RATE
+        v = 0.0
+        for ratio, amp in partials:
+            if f * ratio < RATE / 2 - 200:  # stay below Nyquist: no aliasing
+                v += amp * math.sin(phase * ratio)
+        out.append(v * env[i])
+    return out
+
+
+class Biquad:
+    """RBJ cookbook band-pass (constant peak gain) / low-pass filter."""
+
+    def __init__(self, kind, freq, q=0.8):
+        w = TAU * freq / RATE
+        alpha = math.sin(w) / (2 * q)
+        c = math.cos(w)
+        if kind == "bp":
+            b0, b1, b2 = alpha, 0.0, -alpha
+        else:  # low-pass
+            b0, b1, b2 = (1 - c) / 2, 1 - c, (1 - c) / 2
+        a0, a1, a2 = 1 + alpha, -2 * c, 1 - alpha
+        self.b = (b0 / a0, b1 / a0, b2 / a0)
+        self.a = (a1 / a0, a2 / a0)
+        self.x1 = self.x2 = self.y1 = self.y2 = 0.0
+
+    def __call__(self, x):
+        b0, b1, b2 = self.b
+        a1, a2 = self.a
+        y = b0 * x + b1 * self.x1 + b2 * self.x2 - a1 * self.y1 - a2 * self.y2
+        self.x2, self.x1, self.y2, self.y1 = self.x1, x, self.y1, y
+        return y
+
+
+def noise_burst(seconds, rng, center, q=0.8, attack=0.002, decay=0.03, sweep=None):
+    """Band-passed noise; `sweep(t)` (Hz) moves the band's centre over time."""
+    n = int(seconds * RATE)
+    env = env_exp(n, attack, decay)
+    out = []
+    bq = Biquad("bp", center, q)
+    for i in range(n):
+        if sweep and i % 32 == 0:  # re-tune the filter every 2 ms (keeps its state: smooth)
+            nb = Biquad("bp", sweep(i / RATE), q)
+            nb.x1, nb.x2, nb.y1, nb.y2 = bq.x1, bq.x2, bq.y1, bq.y2
+            bq = nb
+        out.append(bq(rng.uniform(-1, 1)) * env[i])
+    return out
+
+
+# ------------------------------------------------------------------------------- effects
+# Each effect's shaping numbers are keyword arguments whose defaults are the shipped take, so
+# VARIANTS below can ask for an alternative take without a second copy of the recipe.
+def stroke(rng, freq=760, length=0.11, decay=0.028, wood=0.18, thump=0.25):
+    """A muted marimba-ish "pup": a soft fundamental, a quiet 4th partial (the woody bar mode),
+    a tiny felt-mallet thump. Short and round so 5 a second never grates."""
+    s = tone(length, freq, ((1.0, 1.0), (3.9, wood), (2.0, 0.12)), attack=0.004, decay=decay)
+    mix(s, noise_burst(0.02, rng, 1800, q=0.7, decay=0.004), gain=thump)
+    return s
+
+
+def sparkle(rng, notes=(1568, 2093, 2637, 3136), step=0.05, decay=0.09, length=0.42):
+    """A quick rising twinkle: bell notes (inharmonic partials, like a small chime)."""
+    s = silence(0.0)
+    for k, f in enumerate(notes):
+        bell = tone(0.30, f, ((1.0, 1.0), (2.76, 0.35), (5.4, 0.12)), attack=0.002, decay=decay)
+        mix(s, bell, at=k * step, gain=0.8 - 0.1 * k)
+    return s[: int(length * RATE)]
+
+
+def thud(seconds, f_hi, f_lo, decay, rng, click=0.35):
+    """A cartoon thud: a falling sine with strong 2nd/3rd harmonics (so a tiny speaker still
+    hears it) and a short noise "contact"."""
+    def f(t):
+        return f_lo + (f_hi - f_lo) * math.exp(-t / 0.03)
+    # Fundamental kept light: the ear infers it from the harmonics ("missing fundamental"),
+    # which is all a tiny speaker can play anyway.
+    s = tone(seconds, f, ((1.0, 0.35), (2.0, 0.85), (3.0, 0.6), (4.0, 0.3)), attack=0.002, decay=decay)
+    mix(s, noise_burst(0.05, rng, 900, q=0.6, decay=0.012), gain=click)
+    return s
+
+
+def topple(rng, whoosh=0.34, swing=2600, airy=0.7, thud_at=0.30, thud_hi=480, thud_lo=240,
+           thud_decay=0.06):
+    """A whoosh (noise whose band sweeps up, then down) into a soft cartoon thud."""
+    s = noise_burst(whoosh, rng, 900, q=1.2, attack=0.22 * (whoosh / 0.34), decay=0.05,
+                    sweep=lambda t: 700 + swing * math.sin(math.pi * min(t / whoosh, 1.0)))
+    s = [v * airy for v in s]
+    mix(s, thud(0.18, thud_hi, thud_lo, thud_decay, rng), at=thud_at)
+    return s
+
+
+def bump(rng, f_hi=440, f_lo=250, decay=0.035, click=0.25, length=0.12):
+    """A small soft thud for each bounce of a roll."""
+    return thud(length, f_hi, f_lo, decay, rng, click=click)
+
+
+def pop(rng, lo=520, rise=760, wobble=0.05, length=0.26, decay=0.075):
+    """A cheerful pop that springs up in pitch with a little boing wobble."""
+    def f(t):
+        return (lo + rise * (1 - math.exp(-t / 0.025))) * (1 + wobble * math.sin(TAU * 24 * t) * math.exp(-t / 0.08))
+    s = tone(length, f, ((1.0, 1.0), (2.0, 0.25)), attack=0.002, decay=decay)
+    mix(s, noise_burst(0.015, rng, 2500, q=0.7, decay=0.003), gain=0.4)
+    return s
+
+
+def dizzy(rng, top=1150, drop=450, slide=0.8, length=0.82, wobble_hz=7.5, depth=0.09):
+    """A slide-whistle wobble: a pure tone sliding down while wobbling fast, comic."""
+    def f(t):
+        return (top - drop * (t / slide)) * (1 + depth * math.sin(TAU * wobble_hz * t))
+    n = int(length * RATE)
+    s = tone(length, f, ((1.0, 1.0), (2.0, 0.12)), attack=0.03, decay=10.0)
+    # Swell in, hold, fade out (a breathier whistle than a plain decay).
+    for i in range(n):
+        t = i / RATE
+        s[i] *= min(1.0, t / 0.05) * min(1.0, (length - t) / 0.15)
+    return s
+
+
+def heartbeat(rng, base=210, gap=0.16, dub=0.7, muffle=1400, decay=0.035):
+    """A soft lub-dub: two muffled thumps (low sine + harmonics through a low-pass)."""
+    s = silence(0.0)
+    for at, g in ((0.0, 1.0), (gap, dub)):
+        t = tone(0.12, lambda x: base + 70 * math.exp(-x / 0.02), ((1.0, 0.3), (2.0, 0.9), (3.0, 0.6), (4.0, 0.25)),
+                 attack=0.006, decay=decay)
+        lp = Biquad("lp", muffle, 0.7)
+        mix(s, [lp(v) for v in t], at=at, gain=g)
+    return s
+
+
+def shiver(rng, length=0.27, freqs=(2100, 2500), gap=(0.018, 0.028)):
+    """Tiny chattering ticks, like teeth: a dozen short wooden clicks, slightly irregular."""
+    s = silence(0.0)
+    t = 0.0
+    k = 0
+    while t < length:
+        f = freqs[k % 2]
+        click = tone(0.02, f * rng.uniform(0.95, 1.05), ((1.0, 1.0), (2.3, 0.3)), attack=0.0008, decay=0.004)
+        mix(s, click, at=t, gain=rng.uniform(0.6, 1.0))
+        t += rng.uniform(*gap)
+        k += 1
+    return s
+
+
+def strain(rng, length=0.36, bands=(1100, 2300), ticks=55, ticks_rise=70):
+    """A creak: an irregular train of tiny impulses ringing a resonant (wood-like) filter, its
+    pitch wandering up as the strain builds."""
+    n = int(length * RATE)
+    bq1, bq2 = Biquad("bp", bands[0], 6.0), Biquad("bp", bands[1], 5.0)
+    out = []
+    next_tick = 0
+    for i in range(n):
+        t = i / RATE
+        x = 0.0
+        if i >= next_tick:
+            x = 1.0
+            rate = ticks + ticks_rise * (t / length)  # impulses per second, rising
+            next_tick = i + int(RATE / rate * rng.uniform(0.7, 1.3))
+        y = bq1(x) + 0.6 * bq2(x)
+        out.append(y * min(1.0, t / 0.04) * min(1.0, (length - t) / 0.06))
+    return out
+
+
+def big_pop(rng, lo=380, rise=620, length=0.32, decay=0.09, burst=0.6):
+    """The synth half of the hatch pop: a bigger, lower pop with a noise burst."""
+    def f(t):
+        return lo + rise * (1 - math.exp(-t / 0.03))
+    s = tone(length, f, ((1.0, 1.0), (2.0, 0.4), (3.0, 0.15)), attack=0.002, decay=decay)
+    mix(s, noise_burst(0.05, rng, 1600, q=0.6, decay=0.015), gain=burst)
+    return s
+
+
+def fanfare(rng, notes=(523.25, 659.25, 783.99), step=0.11, chord=(1046.5, 1318.5, 1568.0),
+            chord_at=0.33, hold=0.85, length=1.22, twinkle=0.35, twinkle_at=0.40):
+    """A happy rising arpeggio (C major: C E G C) landing on a held chord, with a twinkle."""
+    def note(f, seconds, decay):
+        return tone(seconds, f, ((1.0, 1.0), (2.0, 0.22), (3.0, 0.3), (5.0, 0.08)), attack=0.006, decay=decay)
+    s = silence(0.0)
+    for k, f in enumerate(notes):
+        mix(s, note(f, 0.22, 0.09), at=k * step, gain=0.75)
+    for f in chord:  # the landing chord, held
+        mix(s, note(f, hold, 0.28 * (hold / 0.85)), at=chord_at, gain=0.5)
+    mix(s, sparkle(rng), at=twinkle_at, gain=twinkle)
+    return s[: int(length * RATE)]
+
+
+def generate(seed=7):
+    """All synthesized effects: {name: [float samples at RATE]} (unnormalized)."""
+    rng = random.Random(seed)
+    return {
+        "stroke": stroke(rng),
+        "sparkle": sparkle(rng),
+        "topple": topple(rng),
+        "bump": bump(rng),
+        "pop": pop(rng),
+        "dizzy": dizzy(rng),
+        "heartbeat": heartbeat(rng),
+        "shiver": shiver(rng),
+        "strain": strain(rng),
+        "big_pop": big_pop(rng),  # layered into hatch_pop by export_device.py
+        "fanfare": fanfare(rng),
+    }
+
+
+# ------------------------------------------------------------------------------ variants
+# Two alternative takes per effect (B and C; A is the shipped default above), for judging
+# side by side in sfx_review.html. Each is (one-line description, keyword overrides). They are
+# only written by `export_device.py --variants`, to sounds/device/variants/; the shipped set
+# never uses them until a pick is copied into the defaults above.
+VARIANTS = {
+    "stroke": {
+        "b": ("softer and lower: rounder, less woody, barely any mallet",
+              dict(freq=620, decay=0.034, wood=0.08, thump=0.12)),
+        "c": ("brighter and shorter: a crisp little tick",
+              dict(freq=940, length=0.08, decay=0.018, wood=0.28, thump=0.4)),
+    },
+    "sparkle": {
+        "b": ("three slower, lower bell notes", dict(notes=(1319, 1760, 2349), step=0.07, length=0.44)),
+        "c": ("five quick, higher notes: more glitter", dict(notes=(2093, 2637, 3136, 3520, 4186), step=0.035,
+                                                             decay=0.07, length=0.38)),
+    },
+    "topple": {
+        "b": ("short whoosh, harder thud", dict(whoosh=0.24, airy=0.55, thud_at=0.2, thud_hi=560, thud_decay=0.07)),
+        "c": ("long airy whoosh, softer thud", dict(whoosh=0.46, swing=3200, airy=0.85, thud_at=0.42,
+                                                    thud_hi=420, thud_decay=0.045)),
+    },
+    "bump": {
+        "b": ("deeper and a touch longer", dict(f_hi=380, f_lo=210, decay=0.05, length=0.15)),
+        "c": ("tighter and clickier", dict(f_hi=560, f_lo=320, decay=0.022, click=0.45, length=0.09)),
+    },
+    "pop": {
+        "b": ("bigger boing: more wobble, longer", dict(wobble=0.12, length=0.34, decay=0.11)),
+        "c": ("short clean pop, no wobble, higher", dict(lo=640, rise=900, wobble=0.0, length=0.18, decay=0.05)),
+    },
+    "dizzy": {
+        "b": ("shorter with a faster wobble", dict(slide=0.58, length=0.6, wobble_hz=11.0, depth=0.07)),
+        "c": ("slower, wider wobble sliding further down", dict(drop=600, slide=0.98, length=1.0, wobble_hz=5.0,
+                                                                 depth=0.14)),
+    },
+    "heartbeat": {
+        "b": ("softer and more muffled, a slower dub", dict(base=190, gap=0.2, dub=0.6, muffle=1000)),
+        "c": ("brighter (reads better on a tiny speaker), quicker dub", dict(base=240, gap=0.13, dub=0.8,
+                                                                             muffle=2200)),
+    },
+    "shiver": {
+        "b": ("fewer, slower, lower ticks", dict(freqs=(1700, 2000), gap=(0.03, 0.045))),
+        "c": ("faster, higher chatter", dict(length=0.3, freqs=(2600, 3100), gap=(0.012, 0.018))),
+    },
+    "strain": {
+        "b": ("lower, slower creak", dict(bands=(800, 1700), ticks=35, ticks_rise=45)),
+        "c": ("higher, tighter, faster creak", dict(length=0.3, bands=(1500, 3000), ticks=80, ticks_rise=100)),
+    },
+    # The hatch pop's synth layer; export_device.py builds hatch_pop_b/_c around these.
+    "big_pop": {
+        "b": ("a lower, longer, boomier pop", dict(lo=300, rise=520, length=0.4, decay=0.12, burst=0.8)),
+        "c": ("a brighter, snappier pop", dict(lo=480, rise=800, length=0.24, decay=0.06, burst=0.45)),
+    },
+    "fanfare": {
+        "b": ("quicker arpeggio, shorter landing", dict(step=0.08, chord_at=0.24, twinkle_at=0.3, hold=0.6,
+                                                         length=0.9)),
+        "c": ("four-note climb (C E G B) to a longer, bigger landing",
+              dict(notes=(523.25, 659.25, 783.99, 987.77), step=0.12, chord_at=0.48, twinkle_at=0.56,
+                   hold=1.0, length=1.5, twinkle=0.45)),
+    },
+}
+
+EFFECTS = {"stroke": stroke, "sparkle": sparkle, "topple": topple, "bump": bump, "pop": pop, "dizzy": dizzy,
+           "heartbeat": heartbeat, "shiver": shiver, "strain": strain, "big_pop": big_pop, "fanfare": fanfare}
+
+
+def variants(seed=11):
+    """The alternative takes: {"<name>_b": samples, ...} (unnormalized). Each take gets its own
+    seeded generator, so one take's noise never depends on which others were made."""
+    out = {}
+    for name, takes in VARIANTS.items():
+        for take, (_desc, kw) in takes.items():
+            out[f"{name}_{take}"] = EFFECTS[name](random.Random(seed), **kw)
+    return out
+
+
+if __name__ == "__main__":
+    import os
+    import struct
+    import sys
+    import tempfile
+    import wave
+
+    out = tempfile.mkdtemp(prefix="synth_sfx_")
+    sounds = generate()
+    if "--variants" in sys.argv:
+        sounds.update(variants())
+    for name, s in sounds.items():
+        peak = max(1e-9, max(abs(v) for v in s))
+        with wave.open(os.path.join(out, name + ".wav"), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(RATE)
+            w.writeframes(b"".join(struct.pack("<h", int(v / peak * 29000)) for v in s))
+    print("wrote", out)
