@@ -105,6 +105,8 @@ class Sound {
   // Play 16-bit mono PCM (it must stay valid while playing: clips live in the asset pack).
   // Raising sampleRate raises the pitch. `channel` picks a mixer voice (0..7) so overlapping
   // sounds don't cut each other off; `interrupt` replaces whatever that channel is playing.
+  // Without it the clip queues behind the current one, and is dropped if one is already
+  // queued (play never waits).
   virtual void play(const int16_t* pcm, size_t samples, int sampleRate, int channel,
                     bool interrupt) = 0;
 };

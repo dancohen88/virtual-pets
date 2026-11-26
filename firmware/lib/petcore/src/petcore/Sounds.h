@@ -10,7 +10,7 @@
 namespace petcore {
 
 enum SoundChannel : int {
-  kChStroke = 0,   // rapid, interruptible blips
+  kChStroke = 0,   // the stroke purr: each stroke queues the next, so rubbing keeps it going
   kChEffect = 1,   // cracks, topples, pops
   kChAmbient = 2,  // heartbeat, shiver
   kChChime = 3,    // sparkles layered on effects

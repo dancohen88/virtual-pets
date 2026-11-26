@@ -121,8 +121,9 @@ void EggView::update(const EggState& s, float dt) {
     lastRollT_ = 0.0f;
   } else if (!s.toppled && wasToppled_) {
     // Righted: roll back home and pop upright with an overshoot.
+    // Silent until it stands: the tock plays as it first comes upright (see the roll below).
     roll_ = Tween{x_, homeX_, angle_.value(), 0.0f, 0.0f, 0.8f, false};
-    sfx_.play("pop", kChEffect, 1.0f, true, 520, 80);
+    lastRollT_ = 0.0f;
   }
   wasToppled_ = s.toppled;
   if (s.wobbleUntilMs != seenWobbleUntil_) {
@@ -151,15 +152,21 @@ void EggView::update(const EggState& s, float dt) {
           sfx_.play("bump", kChEffect, 1.0f + 0.15f * static_cast<float>(i));
         }
       }
-      lastRollT_ = roll_.t;
+    } else {
+      // Righting: easeOutBack first reaches upright at t = 1 - c/(c+1), then overshoots and
+      // settles. The tock lands there, in sync with the egg standing up.
+      constexpr float kUprightT = 1.0f - 1.70158f / 2.70158f;
+      if (lastRollT_ < kUprightT && roll_.t >= kUprightT) {
+        sfx_.play("pop", kChEffect, 1.0f, true, 520, 80);
+      }
     }
+    lastRollT_ = roll_.t;
     if (!roll_.running()) {  // landed
       if (roll_.bounce) {
         angle_.snap(90.0f * side);
         shake_.add(0.05f);
       }
       squash_.impulse(roll_.bounce ? 1.1f : 2.0f);
-      if (!roll_.bounce) sfx_.play("bump", kChEffect, 1.25f);
       fx::Emit spark;
       spark.kind = fx::ParticleKind::Sparkle;
       spark.color = kGold;
@@ -233,7 +240,9 @@ void EggView::update(const EggState& s, float dt) {
 void EggView::stroked(int x, int y, const EggState& s) {
   ++strokeCount_;
   squash_.impulse(1.3f);
-  sfx_.play("stroke", kChStroke, particles_.rng().range(0.85f, 1.15f), true);
+  // Queue, don't restart: strokes come ~5 a second, and restarting the purr each time would
+  // stutter its first fifth of a second. Queued, it hums on while rubbing and stops soon after.
+  sfx_.play("stroke", kChStroke, particles_.rng().range(0.85f, 1.15f));
   // Fling warmth up and out from the side away from the finger, so it shows past the fingertip
   // (and never down into the floor).
   (void)y;

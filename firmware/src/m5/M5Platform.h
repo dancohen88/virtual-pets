@@ -210,6 +210,9 @@ class M5Sound : public petcore::Sound {
     M5.Speaker.tone(frequencyHz, durationMs);
   }
   void play(const int16_t* pcm, size_t samples, int sampleRate, int channel, bool interrupt) override {
+    // A channel holds the playing clip plus one queued. Queueing onto a full channel makes
+    // playRaw wait for a free slot, which would stall the frame loop: drop the clip instead.
+    if (!interrupt && M5.Speaker.isPlaying(static_cast<uint8_t>(channel)) >= 2) return;
     M5.Speaker.playRaw(pcm, samples, static_cast<uint32_t>(sampleRate), false, 1, channel, interrupt);
   }
 };
