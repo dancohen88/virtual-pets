@@ -12,7 +12,7 @@ Two virtual pets (a cheeky sausage dog, a boisterous husky) on M5Stack Core2 han
 
 ## Public repo: privacy guardrail
 
-The repo is public. Committed files describe the players neutrally: "player 1 / player 2", "the sausage dog / the husky", "launch" and "first update". Personal context (who the pets are for, ages, the real occasion) lives only in the gitignored `docs/private.md`; read it for context, never copy from it into a committed file, commit message or PR. Commits use the repo-local GitHub noreply email already configured.
+The repo is public. Committed files describe the players neutrally: "player 1 / player 2", "the sausage dog / the husky", "launch" and "first update". Personal context (who the pets are for, ages, the real occasion) lives only in the gitignored `docs/private.md`; read it for context, never copy from it into a committed file, commit message or PR. Commits use the repo-local GitHub noreply email already configured. Run the `pr-guard` agent (`.claude/agents/pr-guard.md`) before opening any pull request or first pushing a branch, and fix every FAIL before publishing.
 
 ## Commands
 
