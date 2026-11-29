@@ -4,7 +4,7 @@ dots, two soft pointy ear bumps and a fluffy tail curl.
 Run from the project root:
     blender --background --factory-startup --python art/models/egg_husky.py
 
-Outputs in art/models/renders/egg_husky/ (same set as egg_sausage_dog.py).
+Outputs in art/models/renders/egg_husky/ (same set as egg_sausage_dog.py, incl. egg_husky_frames.json).
 """
 import math
 import os

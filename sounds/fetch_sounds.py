@@ -1,10 +1,14 @@
-"""Re-download any raw sound clips listed in raw/manifest.json that are missing locally.
+"""Re-download any raw sound clips listed in the raw/ manifests that are missing locally.
 
 Usage (from the sounds/ folder):
     python3 fetch_sounds.py
 
-All clips are normally committed; this restores any that are missing (e.g. after pruning
-raw/ locally) before running process_sounds.py.
+raw/manifest.json: the pet-sound clips, normally committed; this restores any that are missing
+(e.g. after pruning raw/ locally) before running process_sounds.py.
+raw/sfx_manifest.json: recorded candidates for the egg sound effects (see make_sfx_curate.py).
+Their audio lives in raw/sfx/, which is gitignored: only the manifest is committed, and this
+script downloads the audio from each clip's "url". (Unpicked candidates stay out of the public
+repo, so a CC BY clip is only ever redistributed once it is picked and credited.)
 
 Be polite to the hosts: downloads are spaced out, and Wikimedia rate-limits aggressive clients.
 """
@@ -17,9 +21,12 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA = {"User-Agent": "VirtualPetsSoundFetcher/1.0 (hobby project; python-urllib)"}
 DELAY_SECONDS = 3
+MANIFESTS = ("manifest.json", "sfx_manifest.json")
 
 
 def source_url(clip):
+    if clip.get("url"):  # recorded explicitly (sfx_manifest.json)
+        return clip["url"]
     if clip["key"].startswith("bsb-"):
         return f"https://bigsoundbank.com/UPLOAD/mp3/{clip['key'][4:]}.mp3"
     if clip["source"] == "Wikimedia Commons":
@@ -29,7 +36,11 @@ def source_url(clip):
 
 
 def main():
-    manifest = json.load(open(os.path.join(HERE, "raw", "manifest.json"), encoding="utf-8"))
+    manifest = []
+    for name in MANIFESTS:
+        path = os.path.join(HERE, "raw", name)
+        if os.path.exists(path):
+            manifest += json.load(open(path, encoding="utf-8"))
     fetched = skipped = failed = 0
     for clip in manifest:
         dest = os.path.join(HERE, "raw", clip["file"])

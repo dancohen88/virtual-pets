@@ -1,0 +1,24 @@
+{
+  "sausage_dog": {
+    "egg": {
+      "json": "art/models/renders/egg_sausage_dog/egg_sausage_dog_frames.json",
+      "skip": [
+        "shadow"
+      ]
+    },
+    "home": "art/homes/renders/sausage_dog/tartan_dusk.json",
+    "sounds": "sounds/device/sounds.json",
+    "baby": "art/models/renders/sausage_dog/baby/sausage_dog_baby_frames.json"
+  },
+  "husky": {
+    "egg": {
+      "json": "art/models/renders/egg_husky/egg_husky_frames.json",
+      "skip": [
+        "shadow"
+      ]
+    },
+    "home": "art/homes/renders/husky/snowy_window.json",
+    "sounds": "sounds/device/sounds.json",
+    "baby": "art/models/renders/husky/baby/husky_baby_frames.json"
+  }
+}

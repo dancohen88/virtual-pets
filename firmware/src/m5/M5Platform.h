@@ -4,45 +4,179 @@
 
 #include <M5Unified.h>
 
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+#if defined(ARDUINO)
+#include <esp_heap_caps.h>
+#endif
+
 #include "petcore/Platform.h"
 
-// Draws into an off-screen canvas, then pushes the whole frame at once (double
-// buffering), so the screen never shows a half-drawn frame.
+// Draws a frame one of two ways:
+// - Whole frames (beginFrame/endFrame) into an off-screen canvas in PSRAM, pushed in one go
+//   (double buffering, so the screen never shows a half-drawn frame). Simple but slow on the
+//   Core2: PSRAM is slow and a full-screen push takes ~32 ms.
+// - Regions (beginRegion/endRegion): only the dirty rectangles, each drawn into a small tile in
+//   fast internal RAM and sent with DMA while the next tile is being drawn. Drawing calls stay
+//   in screen coordinates; this class offsets them into whichever target is active.
 class M5CanvasDisplay : public petcore::Display {
  public:
+  static constexpr int kTilePixels = 320 * 64;  // 40 KB per tile, two tiles
+
   void begin() {
     canvas_.setColorDepth(16);
     canvas_.createSprite(M5.Display.width(), M5.Display.height());
     canvas_.setFont(&fonts::Font0);
+    for (auto& buf : tileBuf_) {
+#if defined(ARDUINO)
+      buf = static_cast<uint16_t*>(heap_caps_malloc(kTilePixels * 2, MALLOC_CAP_DMA | MALLOC_CAP_8BIT));
+#else
+      buf = static_cast<uint16_t*>(std::malloc(kTilePixels * 2));
+#endif
+    }
+    tile_.setColorDepth(16);
+    tile_.setFont(&fonts::Font0);
   }
   int width() const override { return canvas_.width(); }
-  void setBrightness(uint8_t level) override { M5.Display.setBrightness(level); }
   int height() const override { return canvas_.height(); }
-  void beginFrame(uint16_t background) override { canvas_.fillScreen(background); }
+  void setBrightness(uint8_t level) override { M5.Display.setBrightness(level); }
+
+  // --- whole frames
+  void beginFrame(uint16_t background) override {
+    target_ = &canvas_;
+    ox_ = oy_ = 0;
+    canvas_.fillScreen(background);
+  }
+  void endFrame() override {
+    M5.Display.waitDMA();
+    canvas_.pushSprite(0, 0);
+  }
+
+  // --- regions
+  int regionCapacity() const override { return tileBuf_[0] && tileBuf_[1] ? kTilePixels : 0; }
+  void beginRegion(int x, int y, int w, int h, uint16_t background) override {
+    if (!writing_) {
+      M5.Display.startWrite();  // hold the bus for the whole frame so DMA pushes can overlap drawing
+      writing_ = true;
+    }
+    // This tile's previous push was two regions ago; pushImageDMA waits for the one before
+    // it, so that transfer has finished and the buffer is free to reuse.
+    tile_.setBuffer(tileBuf_[next_], w, h, 16);
+    tile_.clearClipRect();
+    target_ = &tile_;
+    ox_ = x;
+    oy_ = y;
+    tile_.fillScreen(background);
+  }
+  void endRegion() override {
+    M5.Display.pushImageDMA(ox_, oy_, tile_.width(), tile_.height(),
+                            reinterpret_cast<const lgfx::swap565_t*>(tileBuf_[next_]));
+#if !defined(ARDUINO)
+    // Simulator only: keep the whole-frame canvas a copy of what the screen shows, so the
+    // preview recorder's PNGs capture region-rendered frames exactly as the device sends them.
+    canvas_.pushImage(ox_, oy_, tile_.width(), tile_.height(),
+                      reinterpret_cast<const lgfx::swap565_t*>(tileBuf_[next_]));
+#endif
+    next_ ^= 1;
+  }
+  void finishRegions() override {
+    if (writing_) M5.Display.endWrite();  // waits for the last transfer
+    writing_ = false;
+    target_ = &canvas_;
+    ox_ = oy_ = 0;
+  }
+
+  // --- drawing (screen coordinates; offset into the active target)
   void fillRect(int x, int y, int w, int h, uint16_t color) override {
-    canvas_.fillRect(x, y, w, h, color);
+    target_->fillRect(x - ox_, y - oy_, w, h, color);
   }
   void drawRect(int x, int y, int w, int h, uint16_t color) override {
-    canvas_.drawRect(x, y, w, h, color);
+    target_->drawRect(x - ox_, y - oy_, w, h, color);
   }
   void fillEllipse(int cx, int cy, int rx, int ry, uint16_t color) override {
-    canvas_.fillEllipse(cx, cy, rx, ry, color);
+    target_->fillEllipse(cx - ox_, cy - oy_, rx, ry, color);
   }
   void fillTriangle(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t color) override {
-    canvas_.fillTriangle(x0, y0, x1, y1, x2, y2, color);
+    target_->fillTriangle(x0 - ox_, y0 - oy_, x1 - ox_, y1 - oy_, x2 - ox_, y2 - oy_, color);
   }
   void drawLine(int x0, int y0, int x1, int y1, uint16_t color) override {
-    canvas_.drawLine(x0, y0, x1, y1, color);
+    target_->drawLine(x0 - ox_, y0 - oy_, x1 - ox_, y1 - oy_, color);
   }
   void drawText(int x, int y, const char* text, uint16_t color, int size) override {
-    canvas_.setTextColor(color);
-    canvas_.setTextSize(size);
-    canvas_.drawString(text, x, y);
+    target_->setTextColor(color);
+    target_->setTextSize(size);
+    target_->drawString(text, x - ox_, y - oy_);
   }
-  void endFrame() override { canvas_.pushSprite(0, 0); }
+  void drawImage(const uint16_t* pixels, int w, int h, float x, float y, float pivotX, float pivotY,
+                 float angleDeg, float scaleX, float scaleY) override {
+    // Spell out the pixel type: M5GFX reads a bare uint16_t* as byte-swapped (the panel's
+    // wire order), but our packs store plain little-endian RGB565.
+    const auto* px = reinterpret_cast<const lgfx::rgb565_t*>(pixels);
+    // The colour key is compared after the pixels are converted to the canvas's own byte order
+    // (big-endian), so it has to be byte-swapped too. A wrong key shows as a magenta box
+    // around the sprite: the preview recorder catches it.
+    const uint32_t key = lgfx::getSwap16(petcore::kTransparent);
+    const float tx = x - static_cast<float>(ox_), ty = y - static_cast<float>(oy_);
+    if (angleDeg == 0.0f && scaleX == 1.0f && scaleY == 1.0f) {
+      // Nothing to resample: a plain copy is pixel-exact and cheapest (backgrounds, overlays).
+      target_->pushImage(static_cast<int>(std::lround(tx - pivotX)), static_cast<int>(std::lround(ty - pivotY)),
+                         w, h, px, key);
+    } else {
+      // Nearest-neighbour rotation (~2 ms for the egg). The anti-aliased version reads four
+      // source pixels per output pixel and cost ~25 ms on the ESP32, most of the frame budget.
+      target_->pushImageRotateZoom(tx, ty, pivotX, pivotY, angleDeg, scaleX, scaleY, w, h, px, key);
+    }
+  }
+  void shadeEllipse(int cx, int cy, int rx, int ry, float factor) override {
+    // Read-modify-write straight on the target's pixel buffer (stored big-endian, so each
+    // pixel is byte-swapped on the way in and out).
+    auto* buf = static_cast<uint16_t*>(target_->getBuffer());
+    if (!buf || rx <= 0 || ry <= 0) return;
+    const int w = target_->width(), h = target_->height();
+    cx -= ox_;
+    cy -= oy_;
+    const int k = static_cast<int>(factor * 256.0f);
+    for (int dy = -ry; dy <= ry; ++dy) {
+      const int y = cy + dy;
+      if (y < 0 || y >= h) continue;
+      const float t = 1.0f - static_cast<float>(dy * dy) / static_cast<float>(ry * ry);
+      const int half = static_cast<int>(static_cast<float>(rx) * std::sqrt(t));
+      for (int x = std::max(0, cx - half); x <= std::min(w - 1, cx + half); ++x) {
+        uint16_t& p = buf[y * w + x];
+        const uint16_t c = static_cast<uint16_t>((p >> 8) | (p << 8));
+        const int r = ((c >> 11) * k) >> 8, g = (((c >> 5) & 63) * k) >> 8, b = ((c & 31) * k) >> 8;
+        const uint16_t d = static_cast<uint16_t>((r << 11) | (g << 5) | b);
+        p = static_cast<uint16_t>((d >> 8) | (d << 8));
+      }
+    }
+  }
+  void setClip(int x, int y, int w, int h) override { target_->setClipRect(x - ox_, y - oy_, w, h); }
+  void clearClip() override { target_->clearClipRect(); }
+
+  // Save the current whole frame as a PNG (the simulator's preview recorder uses this).
+  bool savePng(const char* path) {
+    size_t len = 0;
+    void* png = canvas_.createPng(&len, 0, 0, canvas_.width(), canvas_.height());
+    if (!png) return false;
+    FILE* f = std::fopen(path, "wb");
+    const bool ok = f && std::fwrite(png, 1, len, f) == len;
+    if (f) std::fclose(f);
+    std::free(png);
+    return ok;
+  }
 
  private:
   M5Canvas canvas_{&M5.Display};
+  M5Canvas tile_{&M5.Display};
+  uint16_t* tileBuf_[2] = {nullptr, nullptr};
+  int next_ = 0;
+  bool writing_ = false;
+  M5Canvas* target_ = &canvas_;
+  int ox_ = 0, oy_ = 0;
 };
 
 // Buttons A/B/C are the Core2's touch buttons under the screen (arrow keys in the simulator).
@@ -74,5 +208,11 @@ class M5Sound : public petcore::Sound {
  public:
   void tone(int frequencyHz, int durationMs) override {
     M5.Speaker.tone(frequencyHz, durationMs);
+  }
+  void play(const int16_t* pcm, size_t samples, int sampleRate, int channel, bool interrupt) override {
+    // A channel holds the playing clip plus one queued. Queueing onto a full channel makes
+    // playRaw wait for a free slot, which would stall the frame loop: drop the clip instead.
+    if (!interrupt && M5.Speaker.isPlaying(static_cast<uint8_t>(channel)) >= 2) return;
+    M5.Speaker.playRaw(pcm, samples, static_cast<uint32_t>(sampleRate), false, 1, channel, interrupt);
   }
 };

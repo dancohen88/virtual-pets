@@ -1,0 +1,562 @@
+<title>Stage 3 Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: the series' field notebook on grid paper; specimen cards drawn like the pets,
+   with a thick ink outline and a flat offset shadow (the cel-shaded look). This stage adds
+   live specimens: the babies' idle loops, played from the device's own frames. */
+:root {
+  --paper: #eaf1f5;      /* husky-ice grid paper */
+  --grid: #d3e0e8;
+  --card: #fbfdfe;
+  --ink: #3b2518;        /* cocoa outline, same family as the pets' ink */
+  --muted: #5f5249;
+  --caramel: #c9732f;    /* sausage dog */
+  --slate: #4f6688;      /* husky */
+  --leaf: #3f7d4e;       /* spotted / done */
+  --shade: #cbd8e1;      /* flat cel shadow */
+  --f-display: "Fredoka", "Avenir Next Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+    --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+  --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font: 17px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.page { max-width: 980px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0; max-width: 65ch; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+code { background: var(--grid); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--slate); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible + label { outline: 3px solid var(--caramel); outline-offset: 3px; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.section { display: grid; gap: 20px; }
+.lede { color: var(--muted); font-size: 1.08rem; }
+
+/* Ink-outlined object: the one bold device on the page. */
+.inked { background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--shade); }
+
+/* Hero: two live specimens */
+.hero { display: grid; gap: 18px; }
+.specimens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.specimen { padding: 14px 16px 16px; display: grid; gap: 8px; margin: 0; min-width: 0; }
+.screen { display: grid; place-items: center; background: var(--grid); border-radius: 10px; overflow: hidden; }
+.screen img { display: block; width: 100%; height: auto; max-width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; }
+.actual .screen img { width: 320px; }
+.tag { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.tag.saus { color: var(--caramel); } .tag.husk { color: var(--slate); }
+.specimen p { font-size: 0.95rem; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { font: 600 0.9rem var(--f-display); color: var(--ink); background: transparent; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--f-mono); font-size: 0.88rem; color: var(--muted); }
+.tally b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Pipeline map */
+.map { padding: 18px; }
+.pipe { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; counter-reset: step; }
+.pipe li { position: relative; display: grid; gap: 4px; padding: 12px 14px 12px 48px; border: 2px solid var(--grid); border-radius: 12px; background: var(--paper); min-width: 0; }
+.pipe li::before { counter-increment: step; content: counter(step); position: absolute; left: 12px; top: 12px; width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--ink); background: var(--slate); color: var(--card); font: 600 0.85rem/20px var(--f-display); text-align: center; }
+.pipe strong { font-family: var(--f-display); font-weight: 500; font-size: 1.05rem; }
+.pipe span { color: var(--muted); font-size: 0.93rem; }
+.daylife { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.daylife figure { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.daylife img { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 8px; border: 2px solid var(--ink); image-rendering: pixelated; }
+.daylife figcaption { font-size: 0.85rem; color: var(--muted); }
+.row-label { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* Art direction log */
+.log { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; counter-reset: note; }
+.entry { position: relative; padding: 14px 16px 16px 56px; background: var(--card); border-radius: 12px; border: 2px solid var(--grid); display: grid; gap: 8px; }
+.entry::before { counter-increment: note; content: counter(note); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--ink); background: var(--caramel); color: var(--card); font: 600 0.9rem/22px var(--f-display); text-align: center; }
+.entry h3 { font-size: 1.1rem; }
+.entry dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.95rem; }
+.entry dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.entry dd { margin: 0; min-width: 0; }
+.shots { display: flex; flex-wrap: wrap; gap: 10px; }
+.shots figure { margin: 0; display: grid; gap: 4px; flex: 1 1 220px; min-width: 0; max-width: 100%; }
+.shots img { width: 100%; height: auto; border-radius: 8px; border: 2px solid var(--ink); }
+.shots figcaption { font-size: 0.85rem; color: var(--muted); }
+
+/* Ideas */
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.idea { padding: 16px 18px; display: grid; gap: 10px; align-content: start; }
+.idea.spotted { border-color: var(--leaf); }
+.idea dl { margin: 0; display: grid; gap: 6px; font-size: 0.95rem; }
+.idea dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.idea dd { margin: 0; min-width: 0; }
+.spot { justify-self: start; }
+.spot[aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf); color: var(--card); }
+
+/* Experiments */
+.trials { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.trial { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border-left: 4px solid var(--caramel); background: var(--card); border-radius: 0 12px 12px 0; }
+.trial input { width: 22px; height: 22px; margin-top: 3px; accent-color: var(--leaf); }
+.trial label { display: grid; gap: 4px; cursor: pointer; min-width: 0; }
+.trial label strong { font-family: var(--f-display); font-weight: 500; font-size: 1.08rem; }
+pre { margin: 4px 0 0; padding: 8px 10px; background: var(--grid); border-radius: 8px; overflow-x: auto; font: 0.85rem/1.5 var(--f-mono); }
+
+/* GitHub corner */
+.corner { padding: 20px 22px; display: grid; gap: 16px; }
+.branches { overflow-x: auto; }
+.branches svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; margin: 0; }
+.terms div { min-width: 0; }
+.terms dt { font-family: var(--f-display); font-weight: 600; }
+.terms dd { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+.quiz { display: grid; gap: 18px; }
+.q { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.q legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { font: 0.95rem var(--f-body); color: var(--ink); background: var(--paper); border: 2px solid var(--grid); border-radius: 10px; padding: 6px 12px; cursor: pointer; text-align: left; }
+.opt.right { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 16%, var(--card)); }
+.opt.wrong { border-color: var(--caramel); }
+.why { font-size: 0.93rem; color: var(--muted); }
+
+/* Sticker book */
+.book { padding: 20px; display: grid; gap: 16px; }
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+.sticker { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.sticker svg { width: 104px; height: 104px; transition: transform 0.25s ease, filter 0.25s ease; }
+.sticker.locked svg { filter: grayscale(1) opacity(0.35); }
+.sticker.got svg { transform: rotate(-4deg); }
+.sticker b { font-family: var(--f-display); font-weight: 600; }
+.sticker span { font-size: 0.85rem; color: var(--muted); }
+.progress { font-family: var(--f-mono); font-size: 0.9rem; color: var(--muted); }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .specimens { grid-template-columns: 1fr; }
+  .daylife { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body { font-size: 16px; }
+  .entry dl { grid-template-columns: 1fr; } .entry dt { padding-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="page">
+
+  <header class="hero">
+    <span class="eyebrow">Virtual Pets · Field guide · Stage 3 of 9</span>
+    <h1>Sprites, juice and two babies</h1>
+    <p class="lede">Stage 3 turned the plain Stage 2 egg into something you want to look after: Blender art packed into sprites the Core2 reads, juice that makes the egg react, a home for each pet, egg sounds, and two rigged babies with an idle loop. Most of it was art direction: you reacted, we changed it, you reacted again. Below are the live babies, then how it all fits, then what each round of feedback taught.</p>
+    <div class="specimens" id="players">
+      <figure class="specimen inked" data-pet="sd">
+        <div class="screen"><img alt="The sausage dog baby standing on its floorboards, breathing, wagging and blinking now and then" width="320" height="240"></div>
+        <span class="tag saus">Specimen · baby sausage dog</span>
+        <p>Field marks: long and low, legs barely showing, a long snout, a smug half-lidded look. One lazy wag per loop. 211×80 px on the device.</p>
+      </figure>
+      <figure class="specimen inked" data-pet="hu">
+        <div class="screen"><img alt="The husky baby standing on its floor, breathing quickly, wagging and blinking now and then" width="320" height="240"></div>
+        <span class="tag husk">Specimen · baby husky</span>
+        <p>Field marks: grey cap and white mask, pale blue eyes, tongue out. Quick puppy breaths, two busy wags per loop, ears that bounce after the head. 101×109 px.</p>
+      </figure>
+    </div>
+    <div class="controls">
+      <button class="btn" type="button" id="play" aria-pressed="true">Pause</button>
+      <button class="btn" type="button" id="actual" aria-pressed="false">Actual pixels</button>
+      <span class="why">These are the device's own frames from the simulator: 8 frames at 8 fps, a blink every 2–5 s. Even at actual pixels this is bigger than the Core2, whose 2-inch screen packs about 200 pixels per inch.</span>
+    </div>
+    <div class="tally" aria-label="Stage 3 in numbers">
+      <span><b>18</b> commits (plus 2 merges)</span>
+      <span><b>51</b> sprites and sounds per pack</span>
+      <span><b>~600 KB</b> per pet</span>
+      <span><b>14</b> sound effects</span>
+      <span><b>82</b> host tests (<b>27</b> new)</span>
+      <span><b>8</b> rounds of art direction</span>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="map-h">
+    <span class="eyebrow">How it hangs together</span>
+    <h2 id="map-h">From a Blender script to pixels in your hand</h2>
+    <p>Every picture on the device starts as a Python script that builds and renders a scene in Blender. Scripts are the source; renders and packs are build outputs that can always be regenerated.</p>
+    <div class="map inked">
+      <ol class="pipe">
+        <li><strong>Blender scripts</strong><span><code>art/models/&lt;pet&gt;.py</code> and <code>art/homes/</code> build cel-shaded scenes and render frames at the exact size they're drawn.</span></li>
+        <li><strong>Frames JSON</strong><span>Lists the PNGs and an anchor pixel: the floor point the game positions each sprite by.</span></li>
+        <li><strong>Asset pack</strong><span><code>art/pack/build_pack.py</code> turns pixels into RGB565, run-length encodes each row, and adds the sounds: <code>art/packs/&lt;pet&gt;.pack</code>.</span></li>
+        <li><strong>Into the firmware</strong><span><code>scripts/embed_pack.py</code> compiles the pack in; <code>PET=husky</code> picks the pet.</span></li>
+        <li><strong>Decode once</strong><span><code>ImageCache</code> expands a sprite on first use and keeps it (PSRAM on the device).</span></li>
+        <li><strong>Draw what changed</strong><span><code>HomeView</code>, <code>EggView</code> and <code>BabyView</code> draw; dirty regions send only the parts of the screen that changed.</span></li>
+      </ol>
+    </div>
+    <span class="row-label tag saus">A day in the life, as the device draws it</span>
+    <div class="daylife">
+      <figure><img src="img/stage-3/sd-egg.png" alt="The sausage dog's egg in its tartan bed, with a thermometer" width="320" height="240"><figcaption>The egg in its nest</figcaption></figure>
+      <figure><img src="img/stage-3/sd-pop.png" alt="The hatch pop: the shell splitting, with the bed already gone" width="320" height="240"><figcaption>The pop: the bed leaves under cover of the shake</figcaption></figure>
+      <figure><img src="img/stage-3/sd-idle-0.png" alt="The sausage dog baby awake on bare floorboards" width="320" height="240"><figcaption>Awake: no bed in the room</figcaption></figure>
+      <figure><img src="img/stage-3/sd-asleep.png" alt="At night the bed is back and the sausage dog sleeps in it" width="320" height="240"><figcaption>Bedtime: the bed comes back</figcaption></figure>
+    </div>
+    <span class="row-label tag husk">And the husky</span>
+    <div class="daylife">
+      <figure><img src="img/stage-3/hu-egg.png" alt="The husky's egg in its knitted ring" width="320" height="240"><figcaption>The egg in its nest</figcaption></figure>
+      <figure><img src="img/stage-3/hu-pop.png" alt="The husky egg's hatch pop" width="320" height="240"><figcaption>The pop</figcaption></figure>
+      <figure><img src="img/stage-3/hu-idle-0.png" alt="The husky baby awake on the bare floor" width="320" height="240"><figcaption>Awake</figcaption></figure>
+      <figure><img src="img/stage-3/hu-asleep.png" alt="At night the husky sleeps in its knitted ring" width="320" height="240"><figcaption>Bedtime</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="log-h">
+    <span class="eyebrow">Art direction log</span>
+    <h2 id="log-h">Eight rounds of "that's not quite it"</h2>
+    <p>Each entry: what you saw, why it happened, what changed. Every decision is also in <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/design.md">the design doc</a>.</p>
+    <ol class="log" id="log"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="ideas-h">
+    <span class="eyebrow">Ideas spotted in the wild</span>
+    <h2 id="ideas-h">Nine ideas living in this code</h2>
+    <p>Each has a real name you can look up. Find it in its habitat, then mark it spotted.</p>
+    <div class="ideas" id="ideas"></div>
+  </section>
+
+  <section class="section" aria-labelledby="trials-h">
+    <span class="eyebrow">Things to try</span>
+    <h2 id="trials-h">Five experiments, five minutes each</h2>
+    <p>Firmware commands run from <code>firmware/</code>; art and sound commands from the repo root. Undo any edits afterwards with <code>git restore .</code> from the repo root, then rebuild the packs (<code>python3 art/pack/build_pack.py</code>).</p>
+    <ol class="trials" id="trials"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="gh-h">
+    <span class="eyebrow">GitHub corner · skill 4 of 9</span>
+    <h2 id="gh-h">Stacked branches, and catching up with main</h2>
+    <div class="corner inked">
+      <p>Stage 3 started from <code>main</code> after Stage 2. Then the boards arrived, and Stage 4 (hardware) jumped the queue on its own branch. To try the egg on a real Core2, Stage 3 needed Stage 4's fixes, so we merged <code>stage-4-hardware</code> into <code>stage-3-sprites</code>, twice. A branch built on top of another branch that hasn't merged yet is a <strong>stacked branch</strong>.</p>
+      <div class="branches" role="img" aria-label="Diagram: main runs along the bottom. stage-4-hardware branches off it and later merges back as pull request 17. stage-3-sprites branches off main earlier and twice merges in stage-4-hardware, so the newest commit it shares with main is Stage 4's last commit.">
+        <svg viewBox="0 0 640 200">
+          <g font-family="JetBrains Mono, monospace" font-size="12" fill="var(--muted)">
+            <text x="8" y="174">main</text>
+            <text x="8" y="104">stage-4</text>
+            <text x="8" y="40">stage-3</text>
+          </g>
+          <path d="M70 170 H630" stroke="var(--ink)" stroke-width="4" fill="none" />
+          <path d="M150 170 C170 170 170 100 190 100 H470 C490 100 500 170 520 170" stroke="var(--slate)" stroke-width="4" fill="none" />
+          <path d="M100 170 C120 170 120 36 140 36 H630" stroke="var(--caramel)" stroke-width="4" fill="none" />
+          <path d="M300 100 C320 100 320 36 340 36" stroke="var(--slate)" stroke-width="3" stroke-dasharray="6 5" fill="none" />
+          <path d="M470 100 C490 100 490 36 510 36" stroke="var(--slate)" stroke-width="3" stroke-dasharray="6 5" fill="none" />
+          <g stroke="var(--ink)" stroke-width="3">
+            <circle cx="100" cy="170" r="7" fill="var(--card)" />
+            <circle cx="150" cy="170" r="7" fill="var(--card)" />
+            <circle cx="520" cy="170" r="9" fill="var(--leaf)" />
+            <circle cx="230" cy="100" r="7" fill="var(--slate)" />
+            <circle cx="300" cy="100" r="7" fill="var(--slate)" />
+            <circle cx="470" cy="100" r="9" fill="var(--slate)" />
+            <circle cx="190" cy="36" r="7" fill="var(--caramel)" />
+            <circle cx="260" cy="36" r="7" fill="var(--caramel)" />
+            <circle cx="340" cy="36" r="8" fill="var(--card)" />
+            <circle cx="420" cy="36" r="7" fill="var(--caramel)" />
+            <circle cx="510" cy="36" r="8" fill="var(--card)" />
+            <circle cx="580" cy="36" r="7" fill="var(--caramel)" />
+          </g>
+          <g font-family="Atkinson Hyperlegible, sans-serif" font-size="12" fill="var(--ink)">
+            <text x="520" y="194" text-anchor="middle">PR #17 merged</text>
+            <text x="470" y="126" text-anchor="middle">d68d284: merge base</text>
+            <text x="340" y="20" text-anchor="middle">merge 669b1e9</text>
+            <text x="510" y="20" text-anchor="middle">merge cc19b4e</text>
+          </g>
+        </svg>
+      </div>
+      <dl class="terms">
+        <div><dt>The bottom of the stack merges first</dt><dd>Stage 4 went in as <a href="https://github.com/dancohen88/virtual-pets/pull/17">PR #17</a> before Stage 3's pull request exists. Merge in stack order and each PR shows only its own work.</dd></div>
+        <div><dt>Merge base</dt><dd>The newest commit two branches share. <code>git merge-base main stage-3-sprites</code> gives <code>d68d284</code>, Stage 4's last commit, which is already on <code>main</code>.</dd></div>
+        <div><dt>What a pull request shows</dt><dd>"Files changed" compares your branch with the merge base, not with the tip of <code>main</code>. So Stage 3's PR will show only Stage 3's changes: Stage 4's commits are shared history.</dd></div>
+        <div><dt>Merge commit, not squash</dt><dd>PR #17 used "Create a merge commit", so Stage 4's commits reached <code>main</code> unchanged. A squash makes one brand-new commit, and Stage 3's copies of the originals would look like different work: duplicate history and likely conflicts.</dd></div>
+        <div><dt>Catching up with main</dt><dd><code>main</code> has one commit Stage 3 lacks: PR #17's merge commit, which changes no files Stage 3 doesn't already have. Merging it in is harmless here. It matters when <code>main</code> has moved on, because conflicts then show up on your branch, where you can fix them before review.</dd></div>
+      </dl>
+      <pre>git fetch origin
+git log --oneline stage-3-sprites..origin/main   # what main has that we don't (here: 1 commit)
+git switch stage-3-sprites
+git merge origin/main                             # catch up; then open the pull request</pre>
+      <div class="quiz" id="quiz"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="book-h">
+    <span class="eyebrow">Sticker book</span>
+    <h2 id="book-h">Stage 3 stickers</h2>
+    <div class="book inked">
+      <p class="progress" id="progress"></p>
+      <div class="stickers" id="stickers"></div>
+      <p class="why">Locked stickers show as grey silhouettes, the same trick the pets' awards book will use. Progress is saved in this browser only.</p>
+    </div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/dancohen88/virtual-pets/milestone/3">Stage 3 milestone</a>
+    <a href="https://github.com/dancohen88/virtual-pets/issues/15">Issue #15: an engaging egg</a>
+    <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/design.md">Design decisions</a>
+    <a href="https://claude.ai/artifact/JF1t2ncYhmbRhcKsCKy6bG">Stage 4 field guide</a>
+    <span>Next stage: the baby loop on the device (Stage 5).</span>
+  </footer>
+</div>
+
+<script>
+const IMG = "img/stage-3/";
+
+const LOG = [
+  { title: "The egg was too small to care about",
+    saw: "Stage 2's egg was 88×115 px: about 11×15 mm on a screen that is only 41×31 mm.",
+    why: "The simulator shows every pixel twice, so it looked fine on a laptop. In the hand it was a speck.",
+    fix: "Design for the hand: the egg became the hero, about 55–60% of the screen's height (103×136 px), rendered at its final pixel size so the ink lines stay crisp, with frost and warm-glow overlays." },
+  { title: "Correct, but flat",
+    saw: "The Stage 2 egg did the right things and felt like nothing (issue #15).",
+    why: "State changed silently: no squash, no sparkle, no sound.",
+    fix: "A juice toolkit (springs, squash and stretch, particles, screen shake, hit-stop), then dialled down twice on the device: no full flip on a topple, small bounces, light shake. Calm, not boisterous; the hatch keeps its big moment.",
+    shots: [["sd-pop.png", "The hatch pop: hit-stop, shake and shards"]] },
+  { title: "A room to live in",
+    saw: "Three home concepts per pet.",
+    why: "The pets needed a place, and the place needed to change with the day.",
+    fix: "You picked tartan dusk (sausage dog) and snowy window (husky). Day and night follow the clock; each day gets clear, rain or snow in the window; the nest's front rim is drawn over the egg's base so it sits in the nest, not on it.",
+    shots: [["sd-egg.png", "Tartan dusk by day"], ["hu-egg.png", "Snowy window by day"]] },
+  { title: "The egg sounds didn't sound like an egg",
+    saw: "The synthesized stroke, topple and pop sounded weird, and the purr was barely audible.",
+    why: "Synthesis couldn't fake an egg; long clips were cut off by the next effect; and a purr lives below 200 Hz, which the tiny speaker can't play.",
+    fix: "Real recordings curated on a listening page, each trimmed to the time it gets in play. The righting tock lands as the egg stands up. The purr got virtual bass. And no sound may ever make the frame loop wait." },
+  { title: "The babies were too big",
+    saw: "At the egg's height (140 px) the baby looked oversized on the device.",
+    why: "It had just climbed out of that egg.",
+    fix: "About 0.8 of the egg, so it looks as if it fitted inside: the husky is 108 px tall. The rig fits the camera to a target height, so this was a one-number change." },
+  { title: "The sausage dog read as a generic brown dog",
+    saw: "A brown puppy, not a sausage dog.",
+    why: "A 3/4 view from the front hides length, and the proportions were generic: legs, a short snout, a stubby tail.",
+    fix: "Four looks side by side; you picked halfway between \"dachshund\" and \"cartoon\": long and low, deep chest, stubby legs, long snout and ears, a tapering tail, seen more from the side. Then the tail tipped up so it is 211 px long, not 267.",
+    shots: [["sd-looks.png", "Current, camera only, dachshund, cartoon"]] },
+  { title: "\"Why is it even in bed?\"",
+    saw: "The baby lay in the egg's nest. A long bed hid the long dog; standing in front of the bed, the husky looked like it was floating.",
+    why: "A carry-over: the game places everything from the egg's spot, so the baby landed in the nest. An awake puppy lives on the floor.",
+    fix: "Each home renders an awake room with the bed removed, swapped in at the hatch's pop. Awake, the baby stands on bare floor; at bedtime the bed comes back and it sleeps in it.",
+    shots: [["sd-long-bed.png", "The long bed, tried and dropped"], ["hu-floating.png", "Paws on the cushion: floating"], ["hu-asleep.png", "The answer: a bed only at bedtime"]] },
+  { title: "A blanket and a bed",
+    saw: "The tartan nest looked like two things.",
+    why: "It was two things: a flat blanket with a rolled ring on top.",
+    fix: "One bed: a rolled tartan ring round a matching cushion, like the husky's knitted ring.",
+    shots: [["sd-one-bed.png", "One piece, for the egg and the sleeping dog"]] },
+];
+
+const IDEAS = [
+  { id: "rle", name: "Run-length encoding", where: "art/pack/build_pack.py · Sprites.cpp decodeSprite()",
+    marks: "Each sprite row becomes ops: skip n transparent pixels, repeat one colour n times, or copy n colours.",
+    why: "Cel shading means long runs of the same colour, so the egg frames shrink about 2.8×. The Python side decodes every sprite back to check it." },
+  { id: "key", name: "RGB565 and a colour key", where: "build_pack.py · TRANSPARENT = 0xF81F",
+    marks: "16-bit colour (5 bits red, 6 green, 5 blue), the display's own format. Magenta means see-through.",
+    why: "No alpha blending needed: the thick ink outlines hide the hard edge. A real pixel that happens to be magenta gets nudged by one bit." },
+  { id: "dirty", name: "Dirty rectangles", where: "Dirty.h drawDirty() · BabyView::addDirty()",
+    marks: "Each view reports the boxes that changed this frame; only those are redrawn and sent to the screen.",
+    why: "Full frames were too slow on the ESP32. The baby redraws only when its frame or blink changes: about 4–12 ms a frame against a 33 ms budget." },
+  { id: "juice", name: "Juice", where: "Fx.h · Spring, squash(), Particles, ScreenShake, HitStop",
+    marks: "Springs that overshoot and settle, squash and stretch, particles, a short freeze on impact.",
+    why: "Feedback is what makes a toy feel alive. All of it runs in the views, so the simulation stays deterministic." },
+  { id: "roll", name: "Rolling without slipping", where: "Fx.cpp · fx::rollOffset()",
+    marks: "When the egg leans, its contact point travels along its curved base by the arc length.",
+    why: "Turning the sprite about its centre made the base slide the wrong way. Rocking on the base reads as a real egg." },
+  { id: "rig", name: "Rigid rig", where: "art/lib/rig.py · build_rig()",
+    marks: "Every blob and its outline shell is parented to one bone, like a puppet. No skin, no weight painting.",
+    why: "It suits pets built from separate blobs, and a part left without a bone is an error, so nothing floats still while the rest moves." },
+  { id: "follow", name: "Follow-through", where: "art/models/husky.py · rig.wave(t, lag=...)",
+    marks: "Ears and tail tips repeat the motion that drives them, a moment later.",
+    why: "One of the classic animation principles: lag makes parts feel attached and soft instead of bolted on." },
+  { id: "face", name: "Face layers", where: "rig.render_frames() overlays · baby/idle<i>_blink",
+    marks: "A second render of each frame with the lids shut; only the pixels that changed are kept and drawn over the frame.",
+    why: "A blink costs 1–2 KB per frame instead of a whole second set of frames. More expressions can use the same trick." },
+  { id: "bass", name: "The missing fundamental", where: "sounds/export_device.py · PICK_FILTERS",
+    marks: "Saturating a low sound adds harmonics; the ear infers the low note from them even when the speaker can't play it.",
+    why: "\"Virtual bass\", as in small Bluetooth speakers. It took the purr from 34 dB under the other sounds to level with them." },
+];
+
+const TRIALS = [
+  { id: "baby", title: "Boot straight into the baby",
+    body: "Start the simulator with the development switch: it plays the hatch, then the baby. Press F to lie the device face-down: the bed comes back and the baby naps in it. Press F again to wake it.",
+    code: "START=baby pio run -e sim -t exec" },
+  { id: "record", title: "Record a tour and tile it",
+    body: "The preview recorder plays a scripted tour, egg to sleeping baby, and saves device-sized PNGs. REGIONS=1 draws through dirty regions as the Core2 does.",
+    code: "RECORD=/tmp/tour REGIONS=1 PET=husky pio run -e sim -t exec\npython3 ../art/pack/contact_sheet.py /tmp/tour.png /tmp/tour/*baby*.png" },
+  { id: "wag", title: "Make the husky wag harder",
+    body: "In art/models/husky.py, change the tail.0 swing from 22.0 to 40.0, re-render, rebuild the pack and watch. Then git restore the file and run the same two commands again.",
+    code: "blender --background --factory-startup --python art/models/husky.py\npython3 art/pack/build_pack.py husky\n(cd firmware && START=baby PET=husky pio run -e sim -t exec)" },
+  { id: "bass", title: "Hear virtual bass",
+    body: "In sounds/export_device.py, comment out the \"stroke\" entry in PICK_FILTERS, re-export and play stroke on sounds/device/preview.html through laptop speakers at low volume. Restore it and compare.",
+    code: "python3 sounds/export_device.py" },
+  { id: "stand", title: "Move where the baby stands",
+    body: "In firmware/lib/petcore/src/petcore/BabyView.cpp, change kAwakePx from 7.0f to 20.0f and run the simulator with START=baby. That's how the height was tuned: 22, then 13, then 7." },
+];
+
+const QUIZ = [
+  { id: "q1", text: "Stage 3 was built on top of unmerged Stage 4 work. Which pull request has to merge first?",
+    opts: ["Stage 3's", "Stage 4's", "It doesn't matter"], right: 1,
+    why: "The bottom of the stack goes first. Merged in that order, each pull request shows only its own work." },
+  { id: "q2", text: "What does a pull request's \"Files changed\" compare your branch with?",
+    opts: ["The latest commit on main", "The merge base: the newest commit both branches share", "The previous pull request"], right: 1,
+    why: "It diffs from the merge base. That's why Stage 3's PR won't show Stage 4's changes: they're shared history now." },
+  { id: "q3", text: "Why did Stage 4 merge with \"Create a merge commit\" rather than \"Squash and merge\"?",
+    opts: ["Squash is slower", "A squash would replace Stage 4's commits with one new commit, so Stage 3's copies would look like different work", "Merge commits are required for releases"], right: 1,
+    why: "A merge commit keeps the original commits on main. With a squash, the stacked branch would carry duplicates and likely conflicts." },
+];
+
+const STICKERS = [
+  { id: "frame", name: "First Frame", how: "Open the Stage 3 guide", color: "--caramel", glyph: "frame" },
+  { id: "sleuth", name: "Sprite Sleuth", how: "Spot all nine ideas", color: "--slate", glyph: "lens" },
+  { id: "juicer", name: "Juice Tester", how: "Tick off all five experiments", color: "--leaf", glyph: "drop" },
+  { id: "stacker", name: "Branch Stacker", how: "Answer the GitHub corner right", color: "--slate", glyph: "branch" },
+  { id: "complete", name: "Stage 3 Complete", how: "Earn the other four", color: "--caramel", glyph: "paw" },
+];
+
+const KEY = "vp-field-guide-stage-3";
+let state = { spotted: {}, trials: {}, quiz: {} };
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} renderStickers(); };
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+
+// Live specimens: the device's idle frames at 8 fps. The blink is recorded on frame 4, so a
+// blink waits for that frame, as the device's own blink layer belongs to one frame.
+const players = [...document.querySelectorAll("[data-pet]")].map(fig => {
+  const pet = fig.dataset.pet;
+  const frames = Array.from({ length: 8 }, (_, i) => `${IMG}${pet}-idle-${i}.png`);
+  const blink = `${IMG}${pet}-blink.png`;
+  [...frames, blink].forEach(src => { const im = new Image(); im.src = src; });
+  const img = fig.querySelector("img");
+  img.src = frames[0];
+  return { img, frames, blink, wantBlink: false, nextBlink: Date.now() + 1500 + Math.random() * 2000 };
+});
+let frame = 0, timer = null;
+const tick = () => {
+  frame = (frame + 1) % 8;
+  const now = Date.now();
+  for (const p of players) {
+    if (now > p.nextBlink) { p.wantBlink = true; p.nextBlink = now + 2000 + Math.random() * 3000; }
+    const blinking = p.wantBlink && frame === 4;
+    if (blinking) p.wantBlink = false;
+    p.img.src = blinking ? p.blink : p.frames[frame];
+  }
+};
+const playBtn = document.getElementById("play");
+const setPlaying = on => {
+  clearInterval(timer); timer = on ? setInterval(tick, 125) : null;
+  playBtn.setAttribute("aria-pressed", on); playBtn.textContent = on ? "Pause" : "Play";
+};
+playBtn.addEventListener("click", () => setPlaying(!timer));
+setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+const actualBtn = document.getElementById("actual");
+actualBtn.addEventListener("click", () => {
+  const on = actualBtn.getAttribute("aria-pressed") !== "true";
+  actualBtn.setAttribute("aria-pressed", on);
+  document.getElementById("players").classList.toggle("actual", on);
+});
+
+// Art direction log
+const logEl = document.getElementById("log");
+for (const e of LOG) {
+  const li = el("li", "entry");
+  const shots = e.shots ? `<div class="shots">${e.shots.map(([src, cap]) =>
+    `<figure><img src="${IMG}${src}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`).join("")}</div>` : "";
+  li.innerHTML = `<h3>${e.title}</h3><dl><dt>Saw</dt><dd>${e.saw}</dd><dt>Why</dt><dd>${e.why}</dd><dt>Changed</dt><dd>${e.fix}</dd></dl>${shots}`;
+  logEl.appendChild(li);
+}
+
+// Ideas
+const ideasEl = document.getElementById("ideas");
+for (const i of IDEAS) {
+  const card = el("article", "idea inked");
+  card.innerHTML = `<h3>${i.name}</h3>
+    <dl><div><dt>Habitat</dt><dd><code>${i.where.replace(/</g, "&lt;")}</code></dd></div>
+    <div><dt>Field marks</dt><dd>${i.marks}</dd></div>
+    <div><dt>Why it matters</dt><dd>${i.why}</dd></div></dl>`;
+  const btn = el("button", "btn spot");
+  btn.type = "button";
+  const paint = () => { const on = !!state.spotted[i.id]; btn.setAttribute("aria-pressed", on); btn.textContent = on ? "Spotted ✓" : "Mark spotted"; card.classList.toggle("spotted", on); };
+  btn.addEventListener("click", () => { state.spotted[i.id] = !state.spotted[i.id]; paint(); save(); });
+  paint(); card.appendChild(btn); ideasEl.appendChild(card);
+}
+
+// Experiments
+const trialsEl = document.getElementById("trials");
+for (const t of TRIALS) {
+  const li = el("li", "trial");
+  const id = "trial-" + t.id;
+  li.innerHTML = `<input type="checkbox" id="${id}"><label for="${id}"><strong>${t.title}</strong><span>${t.body}</span>${t.code ? `<pre>${t.code}</pre>` : ""}</label>`;
+  const box = li.querySelector("input");
+  box.checked = !!state.trials[t.id];
+  box.addEventListener("change", () => { state.trials[t.id] = box.checked; save(); });
+  trialsEl.appendChild(li);
+}
+
+// Quiz
+const quizEl = document.getElementById("quiz");
+for (const q of QUIZ) {
+  const fs = el("fieldset", "q");
+  fs.innerHTML = `<legend>${q.text}</legend>`;
+  const opts = el("div", "opts"); const why = el("p", "why");
+  const paint = () => {
+    const pick = state.quiz[q.id];
+    [...opts.children].forEach((b, n) => { b.classList.toggle("right", pick != null && n === q.right); b.classList.toggle("wrong", pick === n && n !== q.right); });
+    why.textContent = pick == null ? "" : (pick === q.right ? "Right. " : "Not quite. ") + q.why;
+  };
+  q.opts.forEach((o, n) => {
+    const b = el("button", "opt"); b.type = "button"; b.textContent = o;
+    b.addEventListener("click", () => { state.quiz[q.id] = n; paint(); save(); });
+    opts.appendChild(b);
+  });
+  fs.append(opts, why); quizEl.appendChild(fs); paint();
+}
+
+// Stickers
+function glyph(kind) {
+  const g = {
+    frame: '<rect x="30" y="32" width="44" height="40" rx="4" /><path d="M30 42 H74 M30 62 H74 M36 32 V42 M46 32 V42 M58 32 V42 M68 32 V42 M36 62 V72 M46 62 V72 M58 62 V72 M68 62 V72" fill="none" />',
+    lens: '<circle cx="46" cy="46" r="14" /><path d="M56 56 L72 72" fill="none" stroke-linecap="round" stroke-width="7" />',
+    drop: '<path d="M52 28 C62 44 70 52 70 62 A18 18 0 0 1 34 62 C34 52 42 44 52 28 Z" stroke-linejoin="round" />',
+    branch: '<path d="M38 74 V30 M38 56 C38 44 66 48 66 34" fill="none" stroke-linecap="round" /><circle cx="38" cy="30" r="6" /><circle cx="66" cy="32" r="6" /><circle cx="38" cy="74" r="6" />',
+    paw: '<ellipse cx="52" cy="62" rx="13" ry="11" /><circle cx="36" cy="46" r="6" /><circle cx="46" cy="38" r="6" /><circle cx="58" cy="38" r="6" /><circle cx="68" cy="46" r="6" />',
+  };
+  return g[kind];
+}
+function earned() {
+  const all = (obj, list) => list.every(x => obj[x.id]);
+  const frame = true, sleuth = all(state.spotted, IDEAS), juicer = all(state.trials, TRIALS);
+  const stacker = QUIZ.every(q => state.quiz[q.id] === q.right);
+  return { frame, sleuth, juicer, stacker, complete: frame && sleuth && juicer && stacker };
+}
+function renderStickers() {
+  const got = earned(); const box = document.getElementById("stickers"); box.innerHTML = "";
+  let n = 0;
+  for (const s of STICKERS) {
+    const has = got[s.id]; if (has) n++;
+    const d = el("div", "sticker " + (has ? "got" : "locked"));
+    d.innerHTML = `<svg viewBox="0 0 104 104" role="img" aria-label="${s.name} sticker${has ? "" : " (locked)"}">
+      <circle cx="52" cy="52" r="46" fill="var(${s.color})" stroke="var(--ink)" stroke-width="5" />
+      <circle cx="52" cy="52" r="38" fill="none" stroke="var(--card)" stroke-width="3" stroke-dasharray="4 6" />
+      <g fill="var(--card)" stroke="var(--ink)" stroke-width="4">${glyph(s.glyph)}</g></svg>
+      <b>${has ? s.name : "???"}</b><span>${s.how}</span>`;
+    box.appendChild(d);
+  }
+  document.getElementById("progress").textContent = `${n} of ${STICKERS.length} stickers earned · ${Object.values(state.spotted).filter(Boolean).length}/9 ideas spotted · ${Object.values(state.trials).filter(Boolean).length}/5 experiments done`;
+}
+renderStickers();
+</script>

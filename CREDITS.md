@@ -14,6 +14,18 @@ Additional sounds: Joseph SARDIN - BigSoundBank.com
 
 **Share-alike note:** processed versions of `Barking_of_a_dog.ogg` (trimmed, loudness-matched, device-format) are adaptations and are therefore also CC BY-SA 3.0.
 
+## Recorded egg sound effects in the device build
+
+These recordings are not committed (they are fetched from their source by `sounds/fetch_sounds.py`, listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)), but excerpts ship inside the firmware's asset packs. Each is trimmed, filtered, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`.
+
+| Used for | Recording | Author | Licence |
+|---|---|---|---|
+| Stroke (purr) | ["Cat Purring"](https://freesound.org/people/HenKonen/sounds/757184/) (Freesound) | HenKonen | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Topple | ["Spinning egg (SoundAction 292)"](https://freesound.org/people/alexarje/sounds/863270/) (Freesound) | alexarje | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); excerpt trimmed and processed |
+| Bump | ["Cup on a table"](https://bigsoundbank.com/cup-on-a-table-s0627.html) (BigSoundBank) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Righting | ["unknown woodenish bang bang.wav"](https://freesound.org/people/cognito%20perceptu/sounds/17017/) (Freesound) | cognito perceptu | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Strain, hatch pop | ["egg hatching OWI.wav"](https://freesound.org/people/nayahnaidoo/sounds/656049/) (Freesound) | nayahnaidoo | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
 ## Tools
 
 Built with [PlatformIO](https://platformio.org), [M5Unified / M5GFX](https://github.com/m5stack/M5Unified), [Blender](https://www.blender.org), and [FFmpeg](https://ffmpeg.org).

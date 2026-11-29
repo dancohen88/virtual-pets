@@ -1,0 +1,16 @@
+[
+ {"key": "stroke", "verdict": "tweak", "volume": null, "notes": "a tinkle sound just doesn't feel right for waking an egg", "updated": "2026-11-25T22:07:44.709Z"},
+ {"key": "heartbeat", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-11-25T22:08:37.440Z"},
+ {"key": "crack1", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-11-25T22:09:25.373Z"},
+ {"key": "crack2", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-11-25T22:09:44.702Z"},
+ {"key": "sparkle", "verdict": "b", "volume": null, "notes": "", "updated": "2026-11-25T22:10:01.664Z", "take": "sparkle_b", "take_desc": "three slower, lower bell notes"},
+ {"key": "topple", "verdict": "tweak", "volume": null, "notes": "this sounds weird and does day egg rolling over", "updated": "2026-11-25T22:10:37.564Z"},
+ {"key": "bump", "verdict": "tweak", "volume": null, "notes": "as above this doesn't read as an egg", "updated": "2026-11-25T22:11:06.975Z"},
+ {"key": "pop", "verdict": "tweak", "volume": "right", "notes": "egg sounds are just off", "updated": "2026-11-25T22:11:45.322Z"},
+ {"key": "dizzy", "verdict": "c", "volume": null, "notes": "", "updated": "2026-11-25T22:12:08.064Z", "take": "dizzy_c", "take_desc": "slower, wider wobble sliding further down"},
+ {"key": "shiver", "verdict": "b", "volume": null, "notes": "", "updated": "2026-11-25T22:12:18.068Z", "take": "shiver_b", "take_desc": "fewer, slower, lower ticks"},
+ {"key": "strain", "verdict": null, "volume": "right", "notes": "", "updated": "2026-11-25T22:12:56.639Z"},
+ {"key": "hatch_pop", "verdict": "keep", "volume": null, "notes": "need to find better than this ", "updated": "2026-11-25T22:13:30.851Z"},
+ {"key": "peek", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-11-25T22:13:49.901Z"},
+ {"key": "fanfare", "verdict": "c", "volume": "quiet", "notes": "", "updated": "2026-11-25T22:14:06.367Z", "take": "fanfare_c", "take_desc": "four-note climb (C E G B) to a longer, bigger landing"}
+]

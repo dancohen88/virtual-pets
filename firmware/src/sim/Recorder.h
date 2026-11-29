@@ -1,0 +1,194 @@
+#pragma once
+// Preview recorder: RECORD=<dir> pio run -e sim -t exec   (add RECORD_ALL=1 to keep every
+// frame, e.g. to make a video: ffmpeg -framerate 30 -pattern_type glob -i '<dir>/*.png' ...)
+// Plays a scripted tour of the egg's reactions straight into EggView (no game clock, so every
+// run gives identical frames) and saves selected frames as true-size 320x240 PNGs. Used to
+// review art and juice without hardware, and to make field-guide images.
+// REGIONS=1 renders through dirty regions as the device does (only what changed is redrawn),
+// so the PNGs show what the Core2's screen would: compare with a normal run to catch region bugs.
+
+#include <M5Unified.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+
+#include "../m5/M5Platform.h"
+#include "petcore/BabyView.h"
+#include "petcore/Dirty.h"
+#include "petcore/EggView.h"
+#include "petcore/HomeView.h"
+#include "petcore/TimeUtil.h"
+#include "petcore/Weather.h"
+
+class SilentSound : public petcore::Sound {
+ public:
+  void tone(int, int) override {}
+  void play(const int16_t*, size_t, int, int, bool) override {}
+};
+
+class Recorder {
+ public:
+  Recorder(M5CanvasDisplay& display, petcore::ImageCache& images, std::string dir)
+      : display_(display), images_(images), dir_(std::move(dir)) {}
+
+  void run() {
+    std::string cmd = "mkdir -p '" + dir_ + "'";
+    if (std::system(cmd.c_str()) != 0) return;
+    using petcore::Weather;
+    // The home follows a scripted clock: a clear winter day first, then other days and nights.
+    const int64_t clearDay = dayWith(Weather::Clear), rainDay = dayWith(Weather::Rain),
+                  snowDay = dayWith(Weather::Snow);
+    const int64_t noon = 12 * petcore::timeutil::kMsPerHour, night = 21 * petcore::timeutil::kMsPerHour;
+    int64_t now = clearDay + noon;
+    petcore::HomeView home(display_, images_);
+    home_ = &home;
+    petcore::SoundBank sfx(images_.pack(), sound_);
+    petcore::EggView view(display_, sfx, images_, home);
+    petcore::EggState s;
+    const int floor = view.floorY();
+
+    // Each beat: (name, frames, setup per frame). Frames listed in `keep` are saved.
+    auto beat = [&](const char* name, int frames, auto&& each, std::initializer_list<int> keep) {
+      for (int f = 0; f < frames; ++f) {
+        each(f);
+        home.update(now, 1.0f / 30.0f);
+        view.update(s, 1.0f / 30.0f);
+        frame(view, s, name, f, keep);
+      }
+    };
+
+    s.warmth = 85.0f;  // warm: heartbeat and rising hearts
+    beat("warm_idle", 45, [&](int) {}, {0, 3, 7, 30});
+    beat("stroke", 45, [&](int f) {  // a finger rubbing side to side over the egg
+      if (f % 5 == 0) view.stroked(150 + (f % 10 == 0 ? -12 : 12), floor - 70, s);
+    }, {6, 12, 20, 36});
+    beat("lean", 50, [&](int f) { s.leanDeg = 28.0f * static_cast<float>(f) / 49.0f; }, {20, 40, 46, 49});
+    s.toppled = true;
+    s.toppleSide = 1;
+    beat("topple", 45, [&](int) {}, {1, 4, 8, 14, 22, 44});
+    s.toppled = false;
+    s.leanDeg = 0.0f;
+    beat("righted", 35, [&](int) {}, {3, 8, 14, 34});
+    // And the other way: lean left until it falls left.
+    beat("lean_left", 40, [&](int f) { s.leanDeg = -28.0f * static_cast<float>(f) / 39.0f; }, {39});
+    s.toppled = true;
+    s.toppleSide = -1;
+    beat("topple_left", 45, [&](int) {}, {4, 8, 14, 22, 44});
+    s.toppled = false;
+    s.toppleSide = 0;
+    s.leanDeg = 0.0f;
+    beat("righted_left", 35, [&](int) {}, {3, 8, 14, 34});
+    s.wobbleUntilMs = 1;  // a shake: dizzy
+    beat("dizzy", 50, [&](int) {}, {4, 14, 26});
+    for (float w : {40.0f, 22.0f, 6.0f}) {  // cooling: frost creeps in, shivering
+      s.warmth = w;
+      char name[24];
+      std::snprintf(name, sizeof name, "cold_%02d", static_cast<int>(w));
+      beat(name, 10, [&](int) {}, {9});
+    }
+    s.warmth = 85.0f;
+    // The home through the day: rain by day, snow by night, a clear night.
+    now = rainDay + noon;
+    beat("day_rain", 60, [&](int) {}, {30, 59});
+    now = snowDay + night;
+    beat("night_snow", 60, [&](int) {}, {30, 59});
+    now = rainDay + night;
+    beat("night_rain", 45, [&](int) {}, {44});
+    now = clearDay + night;
+    beat("night_clear", 30, [&](int) {}, {29});
+    now = clearDay + noon;
+    for (int c = 1; c <= 3; ++c) {
+      s.cracks = c;
+      char name[16];
+      std::snprintf(name, sizeof name, "crack%d", c);
+      beat(name, 30, [&](int) {}, {0, 3, 6, 10, 29});
+    }
+    for (int f = 0; !view.hatchDone(); ++f) {
+      home.update(now, 1.0f / 30.0f);
+      view.updateHatch(1.0f / 30.0f);
+      draw(home, view, nullptr, [&] { view.renderHatch(); });
+      if (all_ || f % 6 == 0 || f == 53 || f == 57) save("hatch", f);
+    }
+    // The baby's idle loop in its nest (breathing, ears, tail), blinking now and then; by day,
+    // then asleep at night (eyes shut, slower breaths).
+    petcore::BabyView baby(display_, images_, home);
+    auto babyBeat = [&](const char* name, int frames, bool asleep, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        home.update(now, 1.0f / 30.0f);
+        baby.update(1.0f / 30.0f, asleep);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();  // a new scene
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] { baby.render(); });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    babyBeat("baby_idle", 96, false, [](int f) { return f % 4 == 0 || (f >= 44 && f <= 50); });
+    now = clearDay + night;
+    babyBeat("baby_asleep", 32, true, [](int f) { return f % 8 == 0; });
+    std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
+  }
+
+ private:
+  // Midnight of the first day from 1 Dec 2026 whose weather is `w`.
+  static int64_t dayWith(petcore::Weather w) {
+    int64_t day = petcore::timeutil::localMsFromCivil(2026, 12, 1);
+    while (petcore::weatherOn(day) != w) day += petcore::timeutil::kMsPerDay;
+    return day;
+  }
+
+  static constexpr uint16_t kBg = petcore::rgb565(250, 230, 214);
+
+  template <typename Keep>
+  void frame(petcore::EggView& view, const petcore::EggState& s, const char* name, int f, Keep keep) {
+    draw(*home_, view, &s, [&] { view.render(s); });
+    for (int k : keep) {
+      if (k == f || all_) {
+        save(name, f);
+        return;
+      }
+    }
+  }
+
+  // One frame, whole or (REGIONS=1) through dirty regions with the same bookkeeping as App.
+  template <typename Render>
+  void draw(petcore::HomeView& home, petcore::EggView& view, const petcore::EggState* s, Render render) {
+    if (!regions_) {
+      display_.beginFrame(kBg);
+      render();
+      display_.endFrame();
+      return;
+    }
+    dirty_.clear();
+    if (first_) dirty_.addFull();
+    first_ = false;
+    home.addDirty(dirty_);
+    view.addDirty(s, dirty_);
+    petcore::drawDirty(display_, dirty_, kBg, render);
+  }
+
+  void save(const char* name, int f) {
+    char path[512];
+    std::snprintf(path, sizeof path, "%s/%04d_%s_%03d.png", dir_.c_str(), saved_, name, f);
+    if (display_.savePng(path)) ++saved_;
+  }
+
+  M5CanvasDisplay& display_;
+  petcore::ImageCache& images_;
+  std::string dir_;
+  SilentSound sound_;
+  int saved_ = 0;
+  bool all_ = std::getenv("RECORD_ALL") != nullptr;
+  bool regions_ = std::getenv("REGIONS") != nullptr;
+  bool first_ = true;
+  petcore::DirtyRects dirty_;
+  petcore::HomeView* home_ = nullptr;
+};

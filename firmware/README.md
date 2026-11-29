@@ -26,10 +26,14 @@ firmware/
 │       ├── Clock.h       Clock interface, monotonic ElapsedTracker, AcceleratedClock (debug speed)
 │       ├── TimeUtil.*    calendar maths on local time
 │       ├── Platform.h    the hardware abstraction boundary: Display, Input, Motion, Sound, Storage
-│       └── App.*         placeholder screens: the egg, the hatch, then needs bars + pet blob
+│       ├── Sprites.*     asset packs: read the index, decode run-length-encoded RGB565 sprites
+│       ├── Fx.*          juice toolkit: easing, springs, squash, particles, screen shake, hit-stop
+│       ├── EggView.*     how the egg looks and reacts (sprites + juice); presentation only
+│       └── App.*         routes input to Life; the egg via EggView, then the placeholder baby
 ├── src/
 │   ├── m5/               Display/Input/Sound built on M5Unified (shared by sim and core2)
 │   ├── sim/main.cpp      simulator entry point: computer clock, keyboard stand-ins, speed keys
+│   ├── sim/Recorder.h    preview recorder: a scripted tour of the egg, saved as PNG frames
 │   └── core2/main.cpp    device entry point: RTC clock, IMU gravity / shake / face-down
 └── test/                 one folder per test suite (Unity)
 ```
@@ -45,6 +49,35 @@ pio test -e native                        # all suites
 pio test -e native -f test_catchup        # one suite (folder name under test/)
 pio test -e native -f test_needs -v       # verbose: show each assertion's output
 ```
+
+## Simulator art and previews
+
+The simulator draws the pet from its **asset pack**, built from the Blender renders:
+
+```sh
+python3 art/pack/build_pack.py                          # from the repo root: art/packs/<pet>.pack
+PET=husky pio run -e sim -t exec                        # pick the pet (default: sausage_dog)
+RECORD=/tmp/egg PET=husky pio run -e sim -t exec        # save a scripted tour as PNGs, then quit
+python3 ../art/pack/contact_sheet.py sheet.png /tmp/egg/*.png   # tile the frames to review
+```
+
+Without a pack the egg is drawn as a plain placeholder. The Core2 has no pack yet (it gets its
+own flash partition in Stage 4), so it shows the placeholder.
+
+**Judge sizes at true size.** The window shows each pixel 2×, so on a laptop the game looks
+~3.5× bigger than the 2" screen in your hand. Press `1` for 1× zoom; the recorder's PNGs are
+exactly device-sized.
+
+## Development switches
+
+Set at build time by `scripts/dev_flags.py` (sim and core2), compiled out of normal builds:
+
+```sh
+START=baby PET=husky pio run -e core2 -t upload   # boot straight into the hatch, then the baby
+START=baby pio run -e sim -t exec                 # the same in the simulator
+```
+
+Flash without `START` before handing a device over: a normal build always starts with the egg.
 
 ## Simulator controls
 

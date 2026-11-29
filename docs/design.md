@@ -2,7 +2,7 @@
 
 Record of the design decisions for two virtual pets on M5Stack Core2 hardware. The design interview is complete (2026-11-23). Remaining details are settled inside the build stage that needs them, and recorded here when they are.
 
-_Last updated: 2026-11-23_
+_Last updated: 2026-11-25_
 
 ## The project
 
@@ -53,7 +53,7 @@ _Last updated: 2026-11-23_
   - **Prices:** treats cheap (a day's care buys a few, used up); toys a few days (permanent); skins about a week of good care (permanent, the big goal).
 - **Awards book:** **stickers** from toy play milestones (first squeak, 50 squeaks, won tug-of-war), care firsts and streaks (first bath, a week of breakfasts) and funny moments (caught 20 treats in a row, got plump, shook dry right next to you). ~24 at launch; some **secret** (silhouette until earned). A **completed page unlocks an exclusive item** you can't buy.
 - **Ignoring an alert costs nothing extra**; needs just keep draining.
-- **Egg care:** the egg must be kept **stable** and **stroked to keep it warm**. Its "down" follows real gravity (IMU): tilt and it leans; past ~30° it topples and rolls to the edge; tap or tilt to roll it upright. Toppled = cools twice as fast; never damaged. Shaking it = a dizzy wobble, purely cosmetic.
+- **Egg care:** the egg must be kept **stable** and **stroked to keep it warm**. Its "down" follows real gravity (IMU): tilt and it leans; past ~35° it topples out of its nest (30° felt twitchy on hardware); tap or tilt to roll it upright. Toppled = cools twice as fast; never damaged. Shaking it = a dizzy wobble, purely cosmetic.
 - **Egg temperature** is shown **on the egg** (frost creeping in when cold; rosy glow + gentle heartbeat wobble when warm) plus a small thermometer (**diegetic UI**).
 - **Hatching rules** (Stage 2; *defaults* filled in where the design was silent are marked and tunable in `Tuning.h`):
   1. **Incubation:** the egg accumulates *warm time* while its warmth is above a threshold. *Default:* warmth decays with the same asymmetric multipliers as needs, so nights and school don't freeze it.
@@ -81,6 +81,13 @@ _Last updated: 2026-11-23_
 - **Processing:** [`sounds/process_sounds.py`](../sounds/process_sounds.py) regenerates `sounds/processed/` from `curation.json`: mono 16-bit 44.1 kHz WAV masters, cut to the selection, dead air trimmed, loudness-matched (−20 dB mean, limiter holding peaks at −1 dB), click-free fades; bark recordings over 4 s auto-split into single barks. 30 picks → 67 masters. Review in `sounds/review.html`. Device-format export comes later; **baby/teen pitch is done at playback by raising the sample rate**, so no pitched copies are stored.
 - **Approved:** the processed set as it stands, including the 23-way split of "2 dogs barking".
 - **Optional later trims:** snore (65 s), squeaky toy #2 (16 s), bath water (19 s), bath bubbles (18 s), puppy whine (47 s).
+- **Egg sound effects (Stage 3):** [`sounds/export_device.py`](../sounds/export_device.py) builds the device set (16 kHz mono 16-bit, loudness-matched, packed into the asset pack) from original synthesized effects ([`sounds/synth_sfx.py`](../sounds/synth_sfx.py), takes reviewed in `sounds/sfx_review.html`, verdicts in [`sounds/sfx_curation.json`](../sounds/sfx_curation.json)) plus recorded picks. Where the synth didn't read as an egg, recorded candidates were curated in `sounds/sfx_curate.html`; picks and trims are in [`sounds/sfx_clips.json`](../sounds/sfx_clips.json). Only the manifest ([`sounds/raw/sfx_manifest.json`](../sounds/raw/sfx_manifest.json)) is committed; `fetch_sounds.py` downloads the audio, so unpicked CC BY candidates are never redistributed.
+- **Egg sound picks:** stroke = a close cat purr (the egg hums back when warmed); topple = the onset of a real egg spun on a table; bump = one knock of a cup on a table; righting = one wooden clack, 9 dB down (a soft tock); strain and hatch pop = neighbouring cuts of one egg-hatching foley (crackle, then the break). Dizzy stays synthesized (take C, 6 dB down).
+- **Fit each clip to its moment:** effects share one mixer channel and cut each other off, so each clip is trimmed to the time it gets in play: bump ~0.2 s (three play within half a second), topple under 0.3 s (the first bounce comes at 0.33 s), strain ~0.4 s, hatch pop ~0.35 s.
+- **Sound lands with the motion:** the righting tock plays as the egg first stands upright (about 0.3 s after the tap, where its overshoot easing first reaches upright), not at the tap; righting has no landing bump.
+- **The stroke purr queues** instead of restarting, so rubbing gives a continuous hum that stops soon after the finger lifts.
+- **Never block the frame loop on audio:** a clip queued onto a channel whose queue is full is dropped (M5Unified's `playRaw` would otherwise wait for a slot).
+- **The Core2 speaker plays little below ~400 Hz.** A low sound gets "virtual bass": saturation adds harmonics the speaker can play, and the ear infers the missing fundamental (the purr: `PICK_FILTERS` in `export_device.py`).
 - **Gaps:** sausage dog has no whine, yawn, panting or happy yip of its own (could borrow, pitched); husky has no growl (Commons large-dog growl is a candidate) and no long howl; nothing yet for drinking/lapping, the bath shake-off, burp, tummy rumble or hiccup (the overfeeding jokes).
 
 ### Art
@@ -93,6 +100,52 @@ _Last updated: 2026-11-23_
 - **Launch animation list per stage:** idle (breathe, blink, tail wag), walk, eat, sleep, happy bounce, being stroked, sulk, sick, bath shake, plump idle; plus shared egg wobble/crack/hatch.
 - **Character over smoothness → limited animation:** strong key poses, holds, 8–12 fps, exaggerated squash & stretch and anticipation.
 - **Style chosen: cel-shaded with ink outlines** (toon shading in EEVEE, inverted-hull outlines). Flat colour bands also compress well for flash storage. Exploration in [`art/prototype/style_tests.py`](../art/prototype/style_tests.py).
+
+### Screen budget (Stage 3)
+- **The screen is tiny:** 2.0" at 320×240 ≈ 200 ppi ≈ 7.9 px/mm; the whole screen is 41 × 31 mm. A fingertip (~10 mm) covers ~80 px.
+- **Design for the hand, not the simulator.** The simulator draws each pixel 2× (`M5GFX_SCALE=2`), so on a laptop it shows the game ~3.5× larger than the device. Judge size and readability at true size.
+- **Render at final pixel size.** Sprites come out of Blender at the exact size they're drawn; the device only adds small squash/stretch and rotation (resampling softens ink lines, so no big runtime scaling).
+- **Minimum detail:** outlines ≥ 2 px; anything under ~3 px disappears.
+- **Hero size:** the egg (and later the baby) is the hero: about 55–60% of the screen height. Stage 2's egg was 88×115 px (11×15 mm), too small.
+- **Feedback must spill past the finger:** effects under a stroking finger are hidden, so squash bulges sideways and sparkles, hearts and glow fly outward.
+- **Colour is RGB565** (16-bit): smooth gradients band, so glows, frost and shadows are drawn as flat cel bands, which matches the style.
+- **Text:** the built-in font at size 1 is 1 mm tall; on-screen text is size 2+ or an icon.
+
+### Sprite storage (Stage 3)
+- **One asset pack per pet** (`art/packs/<pet>.pack`), built from the renders by [`art/pack/build_pack.py`](../art/pack/build_pack.py), which documents the format. Standard-library Python only, so no installs.
+- **Pixels are RGB565** (the display's own format), cropped to the drawn area, with a position relative to an **anchor** (e.g. where the egg touches the floor) so frames line up. For now the pack is compiled into the firmware ([`firmware/scripts/embed_pack.py`](../firmware/scripts/embed_pack.py), `PET=husky` picks the pet); the data partition comes later.
+- **Run-length encoded** per row (skip / run / literal / end-of-row ops); cel bands compress well (egg frames ~2.8× smaller). Decoded on first use into a cache (PSRAM on the device).
+- **Transparency is a colour key** (magenta) with alpha cut at 50%: the ink outlines hide the hard edge, so no alpha blending is needed. Rotated/scaled sprites use M5GFX's nearest-neighbour rotate-zoom: the anti-aliased one cost ~25 ms a frame on the ESP32 against ~2 ms, and the jaggies don't show at 200 ppi.
+- **Flash budget:** the Core2 has 16 MB; firmware uses ~0.5 MB. A pet's launch art (egg, home, baby + teen animations, face layers) is budgeted at **≤ 6 MB**, in its own data partition (set up with the device in Stage 4). Generated packs are build outputs (gitignored); finished packs go on GitHub Releases.
+- **Homes are sprites too:** `home/bg`'s anchor marks where the egg sits, so the layout comes from the art.
+
+### Homes (Stage 3)
+- **Picked:** the window homes: *tartan dusk* (sausage dog) and *snowy window* (husky). The other concepts stay in `art/homes/` as alternatives.
+- **The tartan bed is one piece:** a rolled tartan ring round a matching cushion. It was a loose blanket with a roll on top, which read as two things, a blanket and a bed.
+- **The window** was enlarged ~25% after seeing it on the device; the **night lamp** pool blends in five soft steps (a hard-edged pool looked clunky).
+- **Nest rim in front:** each home has a `front` overlay (the nest's front rim) drawn over the egg's base, with the egg sunk 3 px and a two-layer contact shadow, so it sits *in* the nest rather than floating on it.
+- **Day and night by the clock:** the day room 08:00–16:00, the night room otherwise (winter daylight; times in `Tuning.h`). The night room is cool blue with a warm night-light pool round the nest; sprites are drawn slightly dimmer and cooler to match.
+- **Window weather, random per day:** clear, rain or snow (30% each for rain and snow), the same all day. Drawn as particles clipped to the glass, with the window frame drawn over them so the glazing bars sit in front. Costs ~100 KB of flash per pet in total (two backgrounds + frame overlays).
+
+### Egg feel (Stage 3, tuned on hardware)
+- **Tilt:** the IMU lean is smoothed (low-pass), has a 3° dead zone and moves the egg ¾ as far as the device (`Tuning.h`); "slightly too sensitive" before.
+- **Rocking, not spinning:** leaning rolls the egg on its curved base (rolling without slipping, `fx::rollOffset`), so the base travels with the lean. Turning it about its centre made the base slide the wrong way.
+- **Toppling out of the nest:** a quarter turn onto its side, hopping over the rim (24 px, just clear of it) and bouncing down to lie on the cushion in front of it; righting hops back in. The egg swaps from behind the rim to in front of it at the top of each hop, where nothing overlaps, so the swap can't be seen.
+- **Calm, not boisterous:** the juice was dialled down twice on hardware: no full flip on topple, small after-bounces, light screen shake, gentle squash, springs damped to ~0.5. The hatch keeps its big moment. Values live in `EggView.cpp` (presentation only, not gameplay).
+- **Hearts** when stroked are bigger (they must read past a fingertip).
+
+### Baby rig and idle (Stage 3)
+- **Rigid rig:** each pet is built from separate blobs with their own outline shells, so every blob is parented to one bone (root, body, head, ears, tail chain) like a puppet, with no skinning. The rig build fails if any part is left without a bone. Shared code in [`art/lib/rig.py`](../art/lib/rig.py); bones and part map in each `art/models/<pet>.py`.
+- **Size: smaller than the egg it came out of.** The husky baby stands 108 px tall (101 wide), about 0.8 of the egg's 136 px, so it looks as if it fitted inside; at egg height (140 px) it looked too big on the device. The sausage dog is long and low instead: 80 px tall, 211 px long (see below). The camera is fitted to the height automatically, and frames render at final size.
+- **Idle loop:** 8 frames at 8 fps (a 1 s loop), in limited animation: breathing (a `Breathe` shape key), a small head lift on the in-breath, ears and tail tips lagging the motion that drives them (follow-through). The husky is busy (quick breaths, two wags a loop); the sausage dog is lazy and smug (one slow wag, a slight head tilt, smug lids and raised brow throughout).
+- **Blink as a face layer:** for each idle frame, `baby/idle<i>_blink` holds only the eye region re-rendered with the lids shut (~1-2 KB each), drawn over that frame every 2-5 s for 0.15 s, and held while asleep or napping (breathing then slows to half). Closed eyes are a dark lash line over a fur-coloured lid; an outlined lid read as a blank ball.
+- **No bed while awake:** each home also renders an *awake* room with the bed removed (`bed=` name prefixes in `run_window_home`, sprites `home/awake_day/night`). It swaps in at the hatch's pop, hidden in the shake and shards, and the baby stands on the bare floor 7 px below the egg's spot (22 and 13 px sat too low on the device). At bedtime (asleep or napping) the bed is back and the baby is in it, sunk 3 px with the rim in front, as the egg was. Tried and dropped on the way: the baby lying in the nest (an awake puppy in bed looked unnatural), a long bed for the long dog (it hid the dog), and standing in front of the bed (the husky's paws landed on its cushion and it looked like it was floating). Proper sleep poses belong to Stage 5. Costs ~60-70 KB per pet.
+- **Cost:** ~70 KB of flash per pet for the idle loop and its blinks.
+- **The sausage dog must read as a sausage dog, not a generic brown dog.** What does it: a long, low body with a deep chest, legs barely showing under it, a long narrow snout, long ears hanging below the jaw, a tapering tail carrying on the line of the back, and a camera swung round to see its side (60° from the front, against the husky's 42°), since a 3/4 view from the front hides the length. Picked from four looks (current, camera only, "dachshund", "cartoon"): halfway between the last two, then the tail tipped up and the camera swung back a little so it is 211 px long, not 267 (which spanned the screen and leaves no room to grow longer later).
+
+### Drawing on the device (Stage 3)
+- **Only what changed is redrawn** (dirty rectangles, `petcore/Dirty.h`): views report the boxes of whatever moved, merged and cut into strips that fit two 40 KB tiles in fast internal RAM, each sent by DMA while the next is drawn. A whole frame from PSRAM took ~100 ms; regions run at ~27 ms (30 fps).
+- **Checked before every device test:** the preview recorder's `REGIONS=1` mode draws through the same path, so its frames show what the device's screen would.
 
 ## Build plan (ordered stages; dates don't matter)
 
@@ -135,8 +188,8 @@ Outputs in `art/prototype/renders/`: hero sprite (transparent + soft shadow), no
 
 ## Decided inside their stages
 
-- Sprite size and on-screen layout (Stage 3).
-- Storage format and flash budget (Stage 3).
+- ~~Sprite size and on-screen layout (Stage 3).~~ See *Screen budget*.
+- ~~Storage format and flash budget (Stage 3).~~ See *Sprite storage*.
 - Adult designs per pet (after moodboards; first update).
 - Palette (after moodboards).
 - Shop and awards-book screens; full sticker list (Stage 7).

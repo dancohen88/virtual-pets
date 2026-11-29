@@ -1,0 +1,360 @@
+"""Build sfx_review.html: a listening page for judging the device sound effects in context.
+
+Usage (from sounds/):
+    python3 make_sfx_review.py              # rebuild the device set + variant takes, then the page
+    python3 make_sfx_review.py --no-build   # page only, from what is already in device/
+    open sfx_review.html
+
+The page is self-contained (every clip is embedded as a base64 WAV data URI), so it works from
+file://. For each effect it shows when the game plays it, takes A (shipped), B and C side by
+side (export_device.py --variants), a play button per pitch the game uses, and a verdict.
+Verdicts save in the browser; "Download sfx_curation.json" (drop it in sounds/) or "Copy
+results" (paste to Claude) gets them out, as with curate.html. An existing sfx_curation.json is
+preloaded into the page, so re-running this keeps earlier verdicts.
+
+The "when it plays" lines and the in-game sequences are read off EggView.cpp (frame numbers at
+~30 fps); update them here if the juice timing there changes.
+"""
+import base64
+import io
+import json
+import os
+import random
+import sys
+import wave
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import export_device  # noqa: E402
+
+DEVICE = export_device.OUT
+OUT_HTML = os.path.join(HERE, "sfx_review.html")
+CURATION = os.path.join(HERE, "sfx_curation.json")
+
+# Channels are petcore/Sounds.h's mixer channels (stroke, effect, ambient, chime, voice). A play
+# with interrupt replaces what that channel is playing; without, M5Unified queues it until the
+# channel is free (playRaw with stop_current_sound = false), which the page's sequence player
+# imitates.
+
+# (key, group, when it plays, channel, [(button label, pitch)], source). The first pitch is the
+# one the main moment uses; pitch = playback-rate multiplier, as SoundBank::play applies it.
+EFFECTS = [
+    ("stroke", "warmth",
+     "Every time a finger rubs across the egg (at most every 5 frames, so about 5 a second), each "
+     "blip at a random pitch between 0.85 and 1.15 so a long rub doesn't sound mechanical; mixed "
+     "4 dB under the rest.",
+     "stroke", [("1.0", 1.0), ("0.85 lowest", 0.85), ("1.15 highest", 1.15)], "synthesized"),
+    ("heartbeat", "warmth",
+     "While the egg is warm (warmth 50 or more) and upright: a soft lub-dub every 1.2 s, mixed "
+     "12 dB under the rest because it repeats for as long as the egg stays warm.",
+     "ambient", [("1.0", 1.0)], "synthesized"),
+    ("crack1", "cracks",
+     "When the shell gains its 1st crack (after 8 h of warm incubation) and its 3rd (10 attention "
+     "minutes into hatch day); cracks alternate crack1, crack2, crack1.",
+     "effect", [("1.0", 1.0)], "recorded: BigSoundBank 2205"),
+    ("crack2", "cracks",
+     "When the shell gains its 2nd crack (5 attention minutes into hatch day); its opening also "
+     "forms the start of the hatch pop.",
+     "effect", [("1.0", 1.0)], "recorded: BigSoundBank 2206"),
+    ("sparkle", "cracks",
+     "Layered on top of every crack and of the hatch pop on its own chime channel, and at 1.2 on "
+     "top of the fanfare.",
+     "chime", [("1.0 cracks, hatch pop", 1.0), ("1.2 fanfare", 1.2)], "synthesized"),
+    ("topple", "topple",
+     "When the egg is tilted past 35° and falls over: a whoosh into a thud as it tumbles to the "
+     "edge of the screen.",
+     "effect", [("1.0", 1.0)], "synthesized"),
+    ("bump", "topple",
+     "Each of the three bounces as a toppled egg lands, rising in pitch as the bounces shrink "
+     "(queued behind the whoosh rather than cutting it off), and once at 1.25 when a righted egg "
+     "lands back home.",
+     "effect", [("1.0 bounce 1", 1.0), ("1.15 bounce 2", 1.15), ("1.3 bounce 3", 1.3),
+                ("1.25 righted", 1.25)], "synthesized"),
+    ("pop", "topple",
+     "When a toppled egg is tilted 15° the other way and rolls back upright, overshooting a little "
+     "as it pops up.",
+     "effect", [("1.0", 1.0)], "synthesized"),
+    ("dizzy", "cold",
+     "When the handheld is shaken: the egg swings dizzily for about 2.5 s (a shake does nothing "
+     "else).",
+     "effect", [("1.0", 1.0)], "synthesized"),
+    ("shiver", "cold",
+     "While the egg is cold (warmth under 25) and upright: chattering ticks every 1.33 s, mixed "
+     "6 dB under the rest.",
+     "ambient", [("1.0", 1.0)], "synthesized"),
+    ("strain", "hatch",
+     "The hatch itself: the egg strains three times, at 1.0, then 1.12, then a deep 0.8 on the "
+     "big squash just before the pop.",
+     "effect", [("1.0 first", 1.0), ("1.12 second", 1.12), ("0.8 before the pop", 0.8)], "synthesized"),
+    ("hatch_pop", "hatch",
+     "The moment the shell bursts open (crack2's opening + a big synth pop + a sparkle tail), with "
+     "a sparkle on the chime channel too.",
+     "effect", [("1.0", 1.0)], "crack2 + synthesized"),
+    ("peek", "hatch",
+     "The baby peeks out of the shell about 1 s after the pop, pitched up to 1.2 so it sounds like "
+     "a baby; the first sound on the voice channel.",
+     "voice", [("1.2", 1.2), ("1.0 as recorded (unused)", 1.0)], "recorded: Wikimedia Commons, CC0"),
+    ("fanfare", "hatch",
+     "The big moment, about 1.9 s after the pop: the shell lands on the baby's head like a hat, "
+     "with a 1.2 sparkle on top.",
+     "effect", [("1.0", 1.0)], "synthesized"),
+]
+
+
+def rub():
+    """A 2.4 s rub: a stroke every 0.2 s at the game's random pitch. Seeded, so takes A, B and C
+    hear the same pitches (a controlled comparison: only the take changes)."""
+    rng = random.Random(3)
+    return [[round(0.2 * k, 3), "stroke", round(rng.uniform(0.85, 1.15), 3), "stroke", True] for k in range(12)]
+
+
+# Each sequence event: [seconds, sound, pitch, channel, interrupt], timed from EggView.cpp at
+# 30 fps (hit-stop frames included: the hatch timeline pauses 5 frames at the pop).
+GROUPS = [
+    ("warmth", "Stroking and warmth",
+     "A rub over a warm egg: 12 strokes at the game's random pitches over a heartbeat every 1.2 s.",
+     rub() + [[0.0, "heartbeat", 1.0, "ambient", False], [1.2, "heartbeat", 1.0, "ambient", False],
+              [2.4, "heartbeat", 1.0, "ambient", False]]),
+    ("cracks", "Cracks",
+     "The three cracks back to back (really hours, then minutes apart), each with its sparkle.",
+     [[0.0, "crack1", 1.0, "effect", True], [0.0, "sparkle", 1.0, "chime", False],
+      [1.4, "crack2", 1.0, "effect", True], [1.4, "sparkle", 1.0, "chime", False],
+      [2.8, "crack1", 1.0, "effect", True], [2.8, "sparkle", 1.0, "chime", False]]),
+    ("topple", "Topple and righting",
+     "Topple whoosh, then bumps at 1.0, 1.15, 1.3 as it bounces (the first waits for the whoosh "
+     "to finish); a pause; the righting pop and the 1.25 bump as it lands home.",
+     [[0.0, "topple", 1.0, "effect", True], [0.367, "bump", 1.0, "effect", False],
+      [0.7, "bump", 1.15, "effect", False], [0.867, "bump", 1.3, "effect", False],
+      [2.2, "pop", 1.0, "effect", True], [2.733, "bump", 1.25, "effect", False]]),
+    ("cold", "Dizzy and cold",
+     "A shake's dizzy wobble, then (a separate moment) a cold egg shivering every 1.33 s.",
+     [[0.0, "dizzy", 1.0, "effect", True], [1.4, "shiver", 1.0, "ambient", False],
+      [2.733, "shiver", 1.0, "ambient", False], [4.067, "shiver", 1.0, "ambient", False]]),
+    ("hatch", "Hatch",
+     "The full 3.6 s hatch: strain ×3 (1.0, 1.12, 0.8), the pop + sparkle, the baby's peek at "
+     "1.2, then the fanfare + a 1.2 sparkle.",
+     [[0.033, "strain", 1.0, "effect", True], [0.7, "strain", 1.12, "effect", True],
+      [1.3, "strain", 0.8, "effect", True], [1.7, "hatch_pop", 1.0, "effect", True],
+      [1.7, "sparkle", 1.0, "chime", False], [2.733, "peek", 1.2, "voice", True],
+      [3.6, "fanfare", 1.0, "effect", True], [3.6, "sparkle", 1.2, "chime", False]]),
+]
+
+
+def wav_uri(raw, rate):
+    """A .raw clip (s16le mono) as a WAV data URI: the same samples, plus a 44-byte header."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(raw)
+    return "data:audio/wav;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def load_takes():
+    """{"stroke": {"a": {...}, "b": {...}, "c": {...}}, ...} with ms, description and data URI."""
+    shipped = json.load(open(os.path.join(DEVICE, "sounds.json")))
+    variants = json.load(open(os.path.join(export_device.VARIANTS_OUT, "variants.json")))
+    takes = {}
+    for key, *_ in EFFECTS:
+        m = shipped[key]
+        raw = open(os.path.join(DEVICE, m["file"]), "rb").read()
+        takes[key] = {"a": {"ms": m["ms"], "desc": "shipped (what export_device.py writes)",
+                            "uri": wav_uri(raw, m["rate"])}}
+    for vkey, m in variants.items():
+        raw = open(os.path.join(export_device.VARIANTS_OUT, m["file"]), "rb").read()
+        takes[m["of"]][m["take"]] = {"ms": m["ms"], "desc": m["desc"], "uri": wav_uri(raw, m["rate"]), "file": vkey}
+    return takes
+
+
+PAGE = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sound effect review</title>
+<style>
+:root{--bg:#faf6f1;--card:#fff;--ink:#2b211b;--muted:#7a6a5e;--line:#e8ddd2;--accent:#c7743a;--husk:#3d6f9e;--both:#6b8e4e;--rej:#a33}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1814;--card:#26211c;--ink:#f1e9e1;--muted:#a8998c;--line:#3a322b;--accent:#e0955c;--husk:#7fb0dd;--both:#9cc27a;--rej:#e07070}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+h1{font-size:18px;margin:0;flex:1 1 auto}.stats{color:var(--muted);font-size:13px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.on{color:#fff;border-color:transparent;background:var(--accent)}
+button.on[data-v=keep]{background:var(--both)}button.on[data-v=b],button.on[data-v=c]{background:var(--husk)}button.on[data-v=replace]{background:var(--rej)}
+button.on[data-vol=right]{background:var(--both)}
+main{max-width:980px;margin:0 auto;padding:16px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 0 4px}
+.seq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.seq p{margin:0 0 4px;flex:1 1 100%;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.title{font-weight:600;font-family:ui-monospace,Menlo,monospace}
+.meta{color:var(--muted);font-size:13px}.when{margin:4px 0 8px}
+.takes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:0 0 8px}
+.take{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.take.picked{border-color:var(--husk);box-shadow:0 0 0 1px var(--husk)}
+.take b{font-size:13px}.take .meta{margin:2px 0 6px}.take .pl{font-size:13px;padding:3px 8px;margin:0 4px 4px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.row label{font-size:13px;color:var(--muted)}
+input[type=text]{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:4px 8px;min-width:0;flex:1 1 160px}
+input[type=text].need{border-color:var(--rej)}.warn{color:var(--rej);font-size:13px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 12px}.ctl{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+input[type=range]{width:90px;accent-color:var(--accent)}
+</style></head><body>
+<header><h1>Sound effect review</h1><span class="stats" id="stats"></span>
+<span class="ctl"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step="0.05"></span>
+<button id="tiny" title="Rolls off the lows below ~400 Hz, roughly what the device's ~1 W speaker can't play">Tiny-speaker filter</button>
+<button id="stop">■ Stop</button><button id="copy">Copy results</button><button id="dl">Download sfx_curation.json</button></header>
+<main>
+<p class="hint">Each effect has three takes: <b>A</b> is what ships, <b>B</b> and <b>C</b> are alternatives at the same loudness. Every ▶ plays the clip
+exactly as the device does, at each pitch the game uses (pitch = a faster sample rate, so higher is also shorter). The <b>in game order</b> buttons replay a moment
+with its real timing and mixer channels, using one take throughout, or <b>my picks</b>.
+The device speaker is a tiny ~1 W mono speaker that barely plays bass, so judge at <b>low volume</b> on laptop speakers (not headphones), or switch on the tiny-speaker filter.
+Choices save in this browser; when done, <b>Download sfx_curation.json</b> into <code>sounds/</code>, or <b>Copy results</b> and paste them to Claude.</p>
+<div id="list"></div></main>
+<script>
+const EFFECTS = __EFFECTS__;
+const GROUPS = __GROUPS__;
+const TAKES = __TAKES__;
+const PRELOAD = __PRELOAD__;
+const KEY = "pet-sfx-review-v1";
+const VERDICTS = [["keep", "Keep A"], ["b", "Pick B"], ["c", "Pick C"], ["tweak", "Tweak (say how)"], ["replace", "Replace with a recorded clip"]];
+const VOLUMES = [["quiet", "Too quiet"], ["right", "Right"], ["loud", "Too loud"]];
+
+// Verdicts: start from sfx_curation.json (baked in when the page was built), then let this
+// browser's saved copy win wherever it was edited more recently.
+let state = {};
+for (const r of PRELOAD) state[r.key] = { verdict: r.verdict || null, volume: r.volume || null, notes: r.notes || "", updated: r.updated || "" };
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+for (const [k, s] of Object.entries(saved)) if (!state[k] || (s.updated || "") > (state[k].updated || "")) state[k] = s;
+let prefs = { vol: 0.35, tiny: false }; try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY + "-prefs") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(KEY + "-prefs", JSON.stringify(prefs)); } catch (e) {} stats(); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// --- audio: Web Audio rather than <audio>, so pitch can be a true resample (playbackRate on a
+// buffer source changes speed and pitch together, like the device raising its sample rate)
+// and sequences can be scheduled on the audio clock, which is sample-accurate where timers jitter.
+let ctx, out, hp; const buffers = {}; let live = [];
+function audio() {
+  if (ctx) return ctx;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  out = ctx.createGain(); hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 400; hp.Q.value = 0.8;
+  out.connect(ctx.destination); route(); out.gain.value = prefs.vol; return ctx;
+}
+function route() { if (!ctx) return; out.disconnect(); hp.disconnect(); if (prefs.tiny) { out.connect(hp); hp.connect(ctx.destination); } else out.connect(ctx.destination); }
+async function buffer(name, take) {
+  const t = (TAKES[name][take] ? take : "a"), id = name + "_" + t;
+  if (!buffers[id]) {
+    const bytes = Uint8Array.from(atob(TAKES[name][t].uri.split(",")[1]), c => c.charCodeAt(0));
+    buffers[id] = await audio().decodeAudioData(bytes.buffer);
+  }
+  return buffers[id];
+}
+function stopAll() { for (const s of live) { try { s.stop(); } catch (e) {} } live = []; }
+function start(buf, pitch, when) {
+  const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = pitch; s.connect(out); s.start(when);
+  live.push(s); s.onended = () => { live = live.filter(x => x !== s); }; return s;
+}
+async function playOne(name, take, pitch) { stopAll(); const b = await buffer(name, take); await ctx.resume(); start(b, pitch, ctx.currentTime + 0.02); }
+async function playSeq(events, takeOf) {
+  stopAll();
+  const bufs = await Promise.all(events.map(e => buffer(e[1], takeOf(e[1]))));
+  await ctx.resume();
+  const t0 = ctx.currentTime + 0.05, chan = {};
+  events.forEach(([t, name, pitch, ch, interrupt], i) => {
+    // The device's mixer: interrupt replaces what the channel plays; otherwise wait for it.
+    const c = chan[ch] ||= { src: null, until: 0 }, at = t0 + t;
+    let when = at;
+    if (interrupt) { if (c.src && c.until > at) c.src.stop(at); }
+    else when = Math.max(at, c.until);
+    c.src = start(bufs[i], pitch, when); c.until = when + bufs[i].duration / pitch;
+  });
+}
+
+// --- the page
+const list = document.getElementById("list");
+const chosen = k => ({ b: "b", c: "c" })[state[k]?.verdict] || "a";
+const paints = [];
+for (const [gid, gtitle, gdesc, events] of GROUPS) {
+  const h = document.createElement("h2"); h.textContent = gtitle; list.appendChild(h);
+  const seq = document.createElement("div"); seq.className = "seq";
+  seq.innerHTML = `<p>${esc(gdesc)}</p><span class="meta">▶ In game order:</span>` +
+    ["a", "b", "c", "picks"].map(t => `<button data-t="${t}">${t === "picks" ? "My picks" : t.toUpperCase()}</button>`).join("");
+  seq.querySelectorAll("[data-t]").forEach(b => b.onclick = () => playSeq(events, b.dataset.t === "picks" ? chosen : () => b.dataset.t));
+  list.appendChild(seq);
+  for (const [key, group, when, channel, pitches, source] of EFFECTS.filter(e => e[1] === gid)) {
+    const s = state[key] ||= { verdict: null, volume: null, notes: "", updated: "" };
+    const el = document.createElement("div"); el.className = "card";
+    const takes = ["a", "b", "c"].filter(t => TAKES[key][t]);
+    el.innerHTML = `<div class="top"><span class="title">${esc(key)}</span>
+        <span class="meta">${TAKES[key].a.ms} ms · ${esc(channel)} channel · ${esc(source)}</span></div>
+      <div class="when">${esc(when)}</div>
+      <div class="takes">${takes.map(t => `<div class="take" data-take="${t}"><b>${t.toUpperCase()}</b>
+        <div class="meta">${esc(TAKES[key][t].desc)} · ${TAKES[key][t].ms} ms</div>
+        ${pitches.map(([label, p]) => `<button class="pl" data-p="${p}">▶ ${esc(label)}</button>`).join("")}</div>`).join("")}</div>
+      <div class="row">${VERDICTS.map(([v, l]) => `<button data-v="${v}">${v === "replace" && source.startsWith("recorded") ? "Replace with another recorded clip" : l}</button>`).join("")}</div>
+      <div class="row"><label>Volume feel</label>${VOLUMES.map(([v, l]) => `<button data-vol="${v}">${l}</button>`).join("")}</div>
+      <div class="row"><label>Notes</label><input type="text" class="notes" placeholder="what to change, or what clip to look for"><span class="warn"></span></div>`;
+    el.querySelectorAll(".take").forEach(box => box.querySelectorAll(".pl").forEach(b =>
+      b.onclick = () => playOne(key, box.dataset.take, parseFloat(b.dataset.p))));
+    const notes = el.querySelector(".notes"), warn = el.querySelector(".warn");
+    const touch = () => { s.updated = new Date().toISOString(); paint(); save(); };
+    const paint = () => {
+      el.querySelectorAll("[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === s.verdict));
+      el.querySelectorAll("[data-vol]").forEach(b => b.classList.toggle("on", b.dataset.vol === s.volume));
+      el.querySelectorAll(".take").forEach(b => b.classList.toggle("picked", !!s.verdict && b.dataset.take === chosen(key)));
+      const need = (s.verdict === "tweak" || s.verdict === "replace") && !s.notes.trim();
+      notes.classList.toggle("need", need); warn.textContent = need ? (s.verdict === "tweak" ? "say what to tweak" : "say what to look for") : "";
+    };
+    el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { s.verdict = s.verdict === b.dataset.v ? null : b.dataset.v; touch(); });
+    el.querySelectorAll("[data-vol]").forEach(b => b.onclick = () => { s.volume = s.volume === b.dataset.vol ? null : b.dataset.vol; touch(); });
+    notes.value = s.notes; notes.oninput = () => { s.notes = notes.value; touch(); };
+    paint(); paints.push(paint); list.appendChild(el);
+  }
+}
+
+function results() {
+  return EFFECTS.map(([key]) => {
+    const s = state[key], t = chosen(key), r = { key, verdict: s.verdict, volume: s.volume, notes: s.notes, updated: s.updated };
+    if (t !== "a") { r.take = TAKES[key][t].file; r.take_desc = TAKES[key][t].desc; }
+    return r;
+  }).filter(r => r.verdict || r.volume || r.notes);
+}
+function stats() {
+  const v = EFFECTS.map(([k]) => state[k] || {}), done = v.filter(s => s.verdict).length;
+  const need = v.filter(s => (s.verdict === "tweak" || s.verdict === "replace") && !(s.notes || "").trim()).length;
+  document.getElementById("stats").textContent = `${done} decided · ${EFFECTS.length - done} to go` + (need ? ` · ${need} need notes` : "");
+}
+const vol = document.getElementById("vol"), tiny = document.getElementById("tiny");
+vol.value = prefs.vol; vol.oninput = () => { prefs.vol = parseFloat(vol.value); if (out) out.gain.value = prefs.vol; save(); };
+tiny.classList.toggle("on", prefs.tiny);
+tiny.onclick = () => { prefs.tiny = !prefs.tiny; tiny.classList.toggle("on", prefs.tiny); route(); save(); };
+document.getElementById("stop").onclick = stopAll;
+document.getElementById("copy").onclick = async e => { const t = JSON.stringify(results(), null, 1);
+  try { await navigator.clipboard.writeText(t); e.target.textContent = "Copied ✓"; } catch (_) { prompt("Copy this:", t); } setTimeout(() => e.target.textContent = "Copy results", 1500); };
+document.getElementById("dl").onclick = () => { const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(results(), null, 1) + "\n"], { type: "application/json" })); a.download = "sfx_curation.json"; a.click(); };
+stats();
+</script></body></html>"""
+
+
+def js(value):
+    # "</" escaped so no string inside the data can close the <script> early.
+    return json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
+
+
+def main():
+    if "--no-build" not in sys.argv:
+        export_device.write(export_device.build())
+        export_device.write_variants(export_device.build_variants())
+    preload = json.load(open(CURATION, encoding="utf-8")) if os.path.exists(CURATION) else []
+    # A recorded pick from sfx_curate.html (sfx_clips.json) is what ships as take A: say so.
+    picks = export_device.recorded_picks()
+    effects = [e[:5] + (f"recorded: {picks[e[0]][0]['source']} {picks[e[0]][0]['key']}",) if e[0] in picks else e
+               for e in EFFECTS]
+    page = PAGE
+    for name, value in (("__EFFECTS__", effects), ("__GROUPS__", GROUPS), ("__TAKES__", load_takes()),
+                        ("__PRELOAD__", preload)):
+        page = page.replace(name, js(value))
+    with open(OUT_HTML, "w", encoding="utf-8") as f:
+        f.write(page)
+    print(f"wrote {os.path.relpath(OUT_HTML)} ({len(page) / 1024:.0f} KB, {len(EFFECTS)} effects"
+          f"{f', {len(preload)} saved verdicts preloaded' if preload else ''})")
+
+
+if __name__ == "__main__":
+    main()

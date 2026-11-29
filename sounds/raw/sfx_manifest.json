@@ -1,0 +1,629 @@
+[
+ {
+  "key": "bsb-0663",
+  "file": "sfx/bigsoundbank/0663.mp3",
+  "source": "BigSoundBank",
+  "title": "Rubbing hands",
+  "desc": "A man rubs his hands.",
+  "length": "00:27",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/rubbing-hands-s0663.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0663.mp3",
+  "effects": [
+   "stroke"
+  ],
+  "why": "skin on skin: a soft dry swish, the closest real thing to a fingertip on a shell",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  }
+ },
+ {
+  "key": "fs-29859",
+  "file": "sfx/freesound/29859.mp3",
+  "source": "Freesound",
+  "title": "Appleskin.wav",
+  "desc": "Rubbing an apple with hand and fingers. The wax skin makes it a little sticky. The sound is abstract and undefined. It is perfect as a source for further processing and sculpting.",
+  "length": "00:09",
+  "author": "HerbertBoland",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/HerbertBoland/sounds/29859/",
+  "url": "https://cdn.freesound.org/previews/29/29859_129090-hq.mp3",
+  "effects": [
+   "stroke"
+  ],
+  "why": "hand and fingers rubbing an apple: a smooth, round, waxy surface, like an egg",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-256021",
+  "file": "sfx/freesound/256021.mp3",
+  "source": "Freesound",
+  "title": "rubbing_fingers.flac",
+  "desc": "My wife rubbing her fingers together",
+  "length": "00:45",
+  "author": "wjoojoo",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/wjoojoo/sounds/256021/",
+  "url": "https://cdn.freesound.org/previews/256/256021_93137-hq.mp3",
+  "effects": [
+   "stroke"
+  ],
+  "why": "fingertips rubbing together, very soft and close",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login",
+  "excerpt": {
+   "default": [
+    3,
+    12
+   ]
+  }
+ },
+ {
+  "key": "fs-543694",
+  "file": "sfx/freesound/543694.mp3",
+  "source": "Freesound",
+  "title": "Egg carton and sponge.wav",
+  "desc": "Rubbing of a sponge against an egg carton to create a dense and textured sound, Recorded on a RODE NT1-A.",
+  "length": "00:38",
+  "author": "200221-WeanBekker",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/200221-WeanBekker/sounds/543694/",
+  "url": "https://cdn.freesound.org/previews/543/543694_11072224-hq.mp3",
+  "effects": [
+   "stroke"
+  ],
+  "why": "sponge rubbed on an egg carton: a denser, papery rub",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login",
+  "excerpt": {
+   "default": [
+    12,
+    10
+   ]
+  }
+ },
+ {
+  "key": "fs-757184",
+  "file": "sfx/freesound/757184.mp3",
+  "source": "Freesound",
+  "title": "Cat Purring",
+  "desc": "Recorded up close what my cat's purring sounds like. Edited to only the purring sound.",
+  "length": "00:04",
+  "author": "HenKonen",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/HenKonen/sounds/757184/",
+  "url": "https://cdn.freesound.org/previews/757/757184_10938187-hq.mp3",
+  "effects": [
+   "stroke"
+  ],
+  "why": "not a rub: a close cat purr, as if the egg hums back when it's warmed",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "bsb-1427",
+  "file": "sfx/bigsoundbank/1427.mp3",
+  "source": "BigSoundBank",
+  "title": "Impatient finger tapping #1",
+  "desc": "Fingers typing impatiently on a wooden table.",
+  "length": "00:15",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/impatient-finger-tapping-1-s1427.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/1427.mp3",
+  "effects": [
+   "stroke"
+  ],
+  "why": "not a rub: fingertips tapping a wooden table, a muffled little 'knock knock, wake up'",
+  "excerpt": {
+   "default": [
+    0,
+    10
+   ]
+  }
+ },
+ {
+  "key": "fs-559491",
+  "file": "sfx/freesound/559491.mp3",
+  "source": "Freesound",
+  "title": "egg in a bowl.wav",
+  "desc": "Erm, I rolled a hard boiled egg around in a large ceramic fruit bowl... for a project. I used a stereo pair of FEL 'clippy' mics and recorded onto a SoundDevices MixPre-6. Some light noise reduction and normalizing using iZotope. I do not require any credit or attribution. If any of these sounds hav",
+  "length": "04:26",
+  "author": "walthamstow_walker",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/walthamstow_walker/sounds/559491/",
+  "url": "https://cdn.freesound.org/previews/559/559491_12143735-hq.mp3",
+  "effects": [
+   "topple",
+   "pop"
+  ],
+  "why": "a real hard-boiled egg rolled around a ceramic bowl (long: excerpt shown)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login",
+  "excerpt": {
+   "default": [
+    9,
+    12
+   ],
+   "pop": [
+    238,
+    14
+   ]
+  }
+ },
+ {
+  "key": "fs-249768",
+  "file": "sfx/freesound/249768.mp3",
+  "source": "Freesound",
+  "title": "egg in empty steel pan.wav",
+  "desc": "Rolling egg in empty steel pan. Gear chain: Rode NT4 XY > Sound Devices 302 >Tascam dr-100 Mk2. When you use this sound it would be nice if you spent a voluntarily donation to freesound. YOU ALWAYS HAVE TO CREDIT/ATTRIBUTE me (klankbeeld) and freesound.org in your work if you use this sound.",
+  "length": "00:04",
+  "author": "klankbeeld",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/klankbeeld/sounds/249768/",
+  "url": "https://cdn.freesound.org/previews/249/249768_1648170-hq.mp3",
+  "effects": [
+   "topple"
+  ],
+  "why": "a real egg rolling in an empty steel pan",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-863270",
+  "file": "sfx/freesound/863270.mp3",
+  "source": "Freesound",
+  "title": "Spinning egg (SoundAction 292)",
+  "desc": "Spinning egg. The recording is part of the SoundActions dataset: one sound-producing action recorded every day throughout 2022, inspired by the author's book *Sound Actions: Conceptualizing Musical Instruments* (MIT Press, 2022). Sound actions result from interactions between sounding objects, perce",
+  "length": "00:16",
+  "author": "alexarje",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/alexarje/sounds/863270/",
+  "url": "https://cdn.freesound.org/previews/863/863270_262-hq.mp3",
+  "effects": [
+   "topple",
+   "pop"
+  ],
+  "why": "a real egg spun on a table, wobbling and settling",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-585635",
+  "file": "sfx/freesound/585635.mp3",
+  "source": "Freesound",
+  "title": "Egg drop",
+  "desc": "Egg dropped on a wooden floor.",
+  "length": "00:03",
+  "author": "studiorekker",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/studiorekker/sounds/585635/",
+  "url": "https://cdn.freesound.org/previews/585/585635_11074974-hq.mp3",
+  "effects": [
+   "topple",
+   "bump"
+  ],
+  "why": "a real egg dropped on a wooden floor",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-631644",
+  "file": "sfx/freesound/631644.mp3",
+  "source": "Freesound",
+  "title": "Bowl Rolling Around on Table.wav",
+  "desc": "A small ceramic bowl being pushed and rolled around a table. Recorded with my Lumix G7 camera with Rode Video Micro attached to it.",
+  "length": "00:59",
+  "author": "krgeorge",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/krgeorge/sounds/631644/",
+  "url": "https://cdn.freesound.org/previews/631/631644_6151663-hq.mp3",
+  "effects": [
+   "topple"
+  ],
+  "why": "a small ceramic bowl rolled around a table: a rolling rumble with a hard edge",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login",
+  "excerpt": {
+   "default": [
+    0,
+    14
+   ]
+  }
+ },
+ {
+  "key": "fs-506589",
+  "file": "sfx/freesound/506589.mp3",
+  "source": "Freesound",
+  "title": "field recording 1.3 (pill bottle).mp3",
+  "desc": "pill bottle rolling into ceramic plate",
+  "length": "00:10",
+  "author": "lv50858",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/lv50858/sounds/506589/",
+  "url": "https://cdn.freesound.org/previews/506/506589_10964840-hq.mp3",
+  "effects": [
+   "topple"
+  ],
+  "why": "a pill bottle rolling into a ceramic plate: a light roll ending in a clink",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-708315",
+  "file": "sfx/freesound/708315.mp3",
+  "source": "Freesound",
+  "title": "Egg Knock On Wood",
+  "desc": "Knocking a raw egg in its shell against the edge of a wooden table in a small and quiet room Recorded with a Zoom H6 recorder by Liora Caplan",
+  "length": "00:02",
+  "author": "OpenWindow_2023_Group_14",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/OpenWindow_2023_Group_14/sounds/708315/",
+  "url": "https://cdn.freesound.org/previews/708/708315_15362740-hq.mp3",
+  "effects": [
+   "bump"
+  ],
+  "why": "a raw egg knocked on the edge of a wooden table",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-515904",
+  "file": "sfx/freesound/515904.mp3",
+  "source": "Freesound",
+  "title": "EggCracking.wav",
+  "desc": "3 taps on a wooden counter - cracking the egg into a cup - shell noise.",
+  "length": "00:07",
+  "author": "bauksquad",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/bauksquad/sounds/515904/",
+  "url": "https://cdn.freesound.org/previews/515/515904_1839387-hq.mp3",
+  "effects": [
+   "bump",
+   "hatch_pop"
+  ],
+  "why": "three taps of an egg on a wooden counter, then the crack and shell noise",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-419763",
+  "file": "sfx/freesound/419763.mp3",
+  "source": "Freesound",
+  "title": "Knocking_Egg.wav",
+  "desc": "Knocking_Egg",
+  "length": "00:07",
+  "author": "14FPanskaEberlova_Katerina",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/14FPanskaEberlova_Katerina/sounds/419763/",
+  "url": "https://cdn.freesound.org/previews/419/419763_8371232-hq.mp3",
+  "effects": [
+   "bump"
+  ],
+  "why": "an egg knocked on a surface several times",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-620637",
+  "file": "sfx/freesound/620637.mp3",
+  "source": "Freesound",
+  "title": "ovo-pop.wav",
+  "desc": "ping-pong ball bouncing",
+  "length": "00:01",
+  "author": "ritmundano",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/ritmundano/sounds/620637/",
+  "url": "https://cdn.freesound.org/previews/620/620637_12260908-hq.mp3",
+  "effects": [
+   "bump"
+  ],
+  "why": "a ping-pong ball's bounce series, light and hollow, speeding up as it settles",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-628627",
+  "file": "sfx/freesound/628627.mp3",
+  "source": "Freesound",
+  "title": "Easter Eggs Thumping into Basket",
+  "desc": "Easter eggs falling into a wicker basket. Let me know if this sound is helpful in the comments!",
+  "length": "00:09",
+  "author": "el_boss",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/el_boss/sounds/628627/",
+  "url": "https://cdn.freesound.org/previews/628/628627_9129912-hq.mp3",
+  "effects": [
+   "bump"
+  ],
+  "why": "Easter eggs thumping into a wicker basket: soft, nest-like landings",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "bsb-0627",
+  "file": "sfx/bigsoundbank/0627.mp3",
+  "source": "BigSoundBank",
+  "title": "Cup on a table",
+  "desc": "Bouncing a cup on a table.",
+  "length": "00:02",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/cup-on-a-table-s0627.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0627.mp3",
+  "effects": [
+   "bump"
+  ],
+  "why": "a cup bounced on a table: a hollow ceramic knock"
+ },
+ {
+  "key": "bsb-1261",
+  "file": "sfx/bigsoundbank/1261.mp3",
+  "source": "BigSoundBank",
+  "title": "Suction cup on plastic",
+  "desc": "3 detachments of a suction cup on a plastic window pillar.",
+  "length": "00:04",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/suction-cup-on-plastic-s1261.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/1261.mp3",
+  "effects": [
+   "pop"
+  ],
+  "why": "a suction cup pulled off plastic: a soft, real 'pop'"
+ },
+ {
+  "key": "bsb-0928",
+  "file": "sfx/bigsoundbank/0928.mp3",
+  "source": "BigSoundBank",
+  "title": "Sucker",
+  "desc": "The suction cup of a toothbrush, against a mirror.",
+  "length": "00:06",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/sucker-s0928.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0928.mp3",
+  "effects": [
+   "pop"
+  ],
+  "why": "a toothbrush suction cup pulled off a mirror: a smaller, wetter pop"
+ },
+ {
+  "key": "fs-17017",
+  "file": "sfx/freesound/17017.mp3",
+  "source": "Freesound",
+  "title": "unknown woodenish bang bang.wav",
+  "desc": "Quick double wooden clack, almost like striking a wooden cue ball. May be dropping wooden-handled knife onto kitchen counter.",
+  "length": "00:01",
+  "author": "cognito perceptu",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/cognito%20perceptu/sounds/17017/",
+  "url": "https://cdn.freesound.org/previews/17/17017_57789-hq.mp3",
+  "effects": [
+   "pop"
+  ],
+  "why": "a quick double wooden clack, like something rocking back and settling: tock-tock",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-525014",
+  "file": "sfx/freesound/525014.mp3",
+  "source": "Freesound",
+  "title": "Crackly Egg Membrane Hatching Foley",
+  "desc": "Crackly, moist sound of a hard-boiled egg with disintegrating shell and intact membrane. Could be used for an animal hatching or generic organic sounds.",
+  "length": "00:55",
+  "author": "MuteLoops",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/MuteLoops/sounds/525014/",
+  "url": "https://cdn.freesound.org/previews/525/525014_9864143-hq.mp3",
+  "effects": [
+   "strain",
+   "hatch_pop"
+  ],
+  "why": "a hard-boiled egg's crackly shell over an intact membrane, recorded as hatching foley",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login",
+  "excerpt": {
+   "default": [
+    36,
+    16
+   ]
+  }
+ },
+ {
+  "key": "fs-244491",
+  "file": "sfx/freesound/244491.mp3",
+  "source": "Freesound",
+  "title": "WobblyCrunch.wav",
+  "desc": "A somewhat long crunch. Like \"HuechCrunch\" it has a springy repetitive aspect to the crackles, as if portions of the egg-shell are rocking as they crack. Maybe they were. See the pack description for general background.",
+  "length": "00:02",
+  "author": "zimbot",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/zimbot/sounds/244491/",
+  "url": "https://cdn.freesound.org/previews/244/244491_1449999-hq.mp3",
+  "effects": [
+   "strain"
+  ],
+  "why": "a long, springy eggshell crunch, as if bits of shell are rocking as they crack",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-401142",
+  "file": "sfx/freesound/401142.mp3",
+  "source": "Freesound",
+  "title": "Eggs' Crackles",
+  "desc": "Peeling eggs from shell",
+  "length": "00:12",
+  "author": "tomattka",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/tomattka/sounds/401142/",
+  "url": "https://cdn.freesound.org/previews/401/401142_6351775-hq.mp3",
+  "effects": [
+   "strain"
+  ],
+  "why": "fine crackles of eggs being peeled",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "bsb-3053",
+  "file": "sfx/bigsoundbank/3053.mp3",
+  "source": "BigSoundBank",
+  "title": "Squeaking parquet #3",
+  "desc": "A creaking of an oak floor.",
+  "length": "00:02",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/squeaking-parquet-3-s3053.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/3053.mp3",
+  "effects": [
+   "strain"
+  ],
+  "why": "an oak floor creaking: a woody groan of effort rather than a crack"
+ },
+ {
+  "key": "fs-656049",
+  "file": "sfx/freesound/656049.mp3",
+  "source": "Freesound",
+  "title": "egg hatching OWI.wav",
+  "desc": "An egg of a dinosaur or animal hatches.",
+  "length": "00:14",
+  "author": "nayahnaidoo",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/nayahnaidoo/sounds/656049/",
+  "url": "https://cdn.freesound.org/previews/656/656049_8700431-hq.mp3",
+  "effects": [
+   "strain",
+   "hatch_pop"
+  ],
+  "why": "an egg-hatching foley piece: shell crackling then breaking",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "bsb-0050",
+  "file": "sfx/bigsoundbank/0050.mp3",
+  "source": "BigSoundBank",
+  "title": "Nutcracker",
+  "desc": "Nutcracker (x3).",
+  "length": "00:08",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/nutcracker-s0050.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0050.mp3",
+  "effects": [
+   "hatch_pop"
+  ],
+  "why": "a nutcracker cracking a nut, three times: a dry, sharp shell break"
+ },
+ {
+  "key": "fs-627669",
+  "file": "sfx/freesound/627669.mp3",
+  "source": "Freesound",
+  "title": "Egg_Cracked open.wav",
+  "desc": "Egg hit with a knife and opened. X/Y stereo (Zoom H5)",
+  "length": "00:06",
+  "author": "KaleidacousticsAudio",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/KaleidacousticsAudio/sounds/627669/",
+  "url": "https://cdn.freesound.org/previews/627/627669_13875907-hq.mp3",
+  "effects": [
+   "hatch_pop"
+  ],
+  "why": "a real egg hit with a knife and opened",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-491823",
+  "file": "sfx/freesound/491823.mp3",
+  "source": "Freesound",
+  "title": "Crushing an Egg Shell",
+  "desc": "Crushing an egg shell with hands and dropping the shards on a plate. Recorded close to the microphone.",
+  "length": "00:04",
+  "author": "alirabiei",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/alirabiei/sounds/491823/",
+  "url": "https://cdn.freesound.org/previews/491/491823_9610323-hq.mp3",
+  "effects": [
+   "hatch_pop"
+  ],
+  "why": "an eggshell crushed by hand, shards dropped on a plate",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-119082",
+  "file": "sfx/freesound/119082.mp3",
+  "source": "Freesound",
+  "title": "Egg shell; cracking_1-2.aif",
+  "desc": "Sound of egg shell cracking. Recorded in kitchen. Part of Intermediate Sound project.",
+  "length": "00:02",
+  "author": "domrodrig",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/domrodrig/sounds/119082/",
+  "url": "https://cdn.freesound.org/previews/119/119082_1550701-hq.mp3",
+  "effects": [
+   "hatch_pop"
+  ],
+  "why": "a real eggshell cracking, recorded in a kitchen",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-150479",
+  "file": "sfx/freesound/150479.mp3",
+  "source": "Freesound",
+  "title": "Egg Crack",
+  "desc": "A simple sound of an egg shell cracking. It was actually made by taking an index card and smashing it twice between my palms, putting them together, mixing and editing in Audacity. Not very super realistic, but sounds good if it's flying and hits something.",
+  "length": "00:01",
+  "author": "davdud101",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/davdud101/sounds/150479/",
+  "url": "https://cdn.freesound.org/previews/150/150479_1883289-hq.mp3",
+  "effects": [
+   "hatch_pop"
+  ],
+  "why": "a punchy 'egg crack' made by smacking an index card between the palms",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-336633",
+  "file": "sfx/freesound/336633.mp3",
+  "source": "Freesound",
+  "title": "egg - shell crunch - wide - dried - consolidated.wav",
+  "desc": "Crunching dried shards of egg shell that were crushed during previous recordings. Recorded with a Tascam DR-40 in the A-B mic position.",
+  "length": "00:24",
+  "author": "Anthousai",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Anthousai/sounds/336633/",
+  "url": "https://cdn.freesound.org/previews/336/336633_5923045-hq.mp3",
+  "effects": [
+   "hatch_pop"
+  ],
+  "why": "dried eggshell shards crunched: a big, dry crunch",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  }
+ }
+]

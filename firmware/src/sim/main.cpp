@@ -9,13 +9,21 @@
 #include <M5Unified.h>
 
 #include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
 #include <cmath>
 #include <ctime>
 #include <memory>
 
 #include "../m5/M5Platform.h"
+#include "Recorder.h"
 #include "petcore/App.h"
 #include "petcore/Life.h"
+#include "petcore/Sprites.h"
 #include "petcore/TimeUtil.h"
 
 namespace {
@@ -92,7 +100,26 @@ M5Sound sound;
 KeyboardMotion motion;
 std::unique_ptr<petcore::AcceleratedClock> gameClock;
 std::unique_ptr<petcore::Life> life;
+// The pet's asset pack, built by art/pack/build_pack.py. Choose the pet with the PET
+// environment variable (sausage_dog or husky); PACK_DIR is set in platformio.ini.
+std::vector<uint8_t> packBytes;
+petcore::SpritePack pack;
+std::unique_ptr<petcore::ImageCache> images;
 std::unique_ptr<petcore::App> app;
+
+void loadPack() {
+  const char* pet = std::getenv("PET");
+  const std::string path = std::string(PACK_DIR) + "/" + (pet && *pet ? pet : "sausage_dog") + ".pack";
+  std::ifstream f(path, std::ios::binary);
+  packBytes.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+  if (pack.open(packBytes.data(), packBytes.size())) {
+    std::printf("Loaded %d sprites from %s\n", pack.count(), path.c_str());
+  } else {
+    std::printf("No asset pack at %s (run: python3 art/pack/build_pack.py); drawing placeholders\n",
+                path.c_str());
+  }
+  images = std::make_unique<petcore::ImageCache>(&pack);
+}
 KeyEdge faster(kPinFaster), slower(kPinSlower), jump(kPinJump), faceDown(kPinFaceDown);
 KeyEdge tiltLeft(kPinTiltLeft), tiltRight(kPinTiltRight), level(kPinLevel), shake(kPinShake);
 
@@ -116,7 +143,15 @@ void setup() {
 
   gameClock = std::make_unique<petcore::AcceleratedClock>(systemClock);
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
-  app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound);
+#ifdef DEV_START_BABY
+  life->devHatchNow();  // development build (START=baby): straight to the hatch
+#endif
+  loadPack();
+  if (const char* dir = std::getenv("RECORD")) {  // preview recorder: save frames, then quit
+    Recorder(display, *images, dir).run();
+    std::exit(0);
+  }
+  app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, *images);
 }
 
 void loop() {
