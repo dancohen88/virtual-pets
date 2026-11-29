@@ -50,8 +50,9 @@ Run from the repo root unless noted. `$S` is your scratch directory.
 
 ## Known baseline
 
-`art/pack/region_baseline/<pet>.json` lists the frames that already differ, with the most
-pixels each may differ: the egg tour's small region diffs (1-35 px specks), an open
+`art/pack/region_baseline/<pet>.json` lists the frames that already differ, by beat and
+frame (`hatch_024.png`, without the recorder's running index), with the most pixels each may
+differ: the egg tour's small region diffs (1-35 px specks), an open
 follow-up recorded 2026-11-29. Never edit or rewrite the baseline yourself. If frames print
 FIXED, say so in the report: the builder can then shrink the baseline with
 `--write-baseline` after a look. If the tour itself changed (new beats or frames), NEW
@@ -72,6 +73,7 @@ New differences:
   - <pet> <frame>: <px> px at <box>, <what it looks like>   (or "none")
 Visual check: <anything wrong you saw in the frames, or "nothing wrong seen">
 Beats not covered: <changed views or scenes the recorder tour never shows, or "none">
+  (a slice isn't done until its new scenes are in the tour: name each missing one)
 Artifacts: <$S path to masks and sheets>
 ```
 

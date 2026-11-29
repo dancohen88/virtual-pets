@@ -11,7 +11,7 @@ instead: a definition only pays off for a job that keeps coming back.
 
 | Agent | Job | Run when | Added | Next review |
 |---|---|---|---|---|
-| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks a branch before it is published: personal context, sound credits, game-core purity, device-path evidence | Before every pull request or first push of a branch | 2026-11-29 | End of Stage 6 |
+| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 6 |
 | [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 6 |
 
 ## Reviewing an agent
@@ -35,10 +35,26 @@ At each review, answer four questions per agent and record the outcome below.
 Outcomes: **keep**, **revise** (say what changed), or **retire** (delete the file, move it
 to the history below with the reason).
 
-Editing an agent's file takes effect in the next session: a running session keeps the
-version it first loaded.
+Checks that need no judgement don't belong in an agent: the exact private terms are blocked
+by the pre-push hook (`.githooks/pre-push`), and game-core purity is a CI step
+(`.github/workflows/ci.yml`). Agents keep the judgement calls.
 
-### Review history
+## Run log
+
+Agents are read-only, so the session that runs one adds the line. Session transcripts are
+deleted after about a month, so this table is the lasting record a review relies on.
+
+| Date | Agent | Commit | Verdict | Caught / notes |
+|---|---|---|---|---|
+| 2026-11-29 | pr-guard (stand-in) | c933c55 | PASS | Docs-only commit: proves little |
+| 2026-11-29 | device-path-check (stand-in) | 73ec821 | DO NOT FLASH | False alarm from the first, prose baseline; led to exact baseline files |
+| 2026-11-29 | device-path-check (stale definition) | 73ec821 | FLASH OK | 0 new for both pets |
+
+"Stand-in" means a general-purpose agent following the agent's file, because the session had
+loaded an older copy of the definition: editing an agent's file takes effect in the next
+session, as a running session keeps the version it first loaded.
+
+## Review history
 
 **2026-11-29, test runs at creation**
 - `pr-guard`: run on the Stage 5 plan commit. PASS, and it reported hits by category without

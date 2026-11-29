@@ -12,8 +12,11 @@ Prints one line per differing frame (pixel count and bounding box), then a summa
 Exits 1 if any frame differs by more than --threshold pixels, or a frame is missing from
 either run.
 
---baseline FILE accepts known differences: a JSON map of frame name to the most pixels it may
-differ (art/pack/region_baseline/<pet>.json). Those frames print as KNOWN, a frame that
+Frames are matched by beat and frame ("hatch_024.png"), not by the recorder's running index
+("0063_"), so adding a beat earlier in the tour doesn't renumber everything after it.
+
+--baseline FILE accepts known differences: a JSON map of frame (beat and frame) to the most
+pixels it may differ (art/pack/region_baseline/<pet>.json). Those frames print as KNOWN, a frame that
 differs more or isn't listed prints as NEW, and a listed frame that now matches prints as
 FIXED (the baseline can shrink). Only NEW and missing frames fail. --write-baseline FILE
 saves this run's differences as the new baseline: do that only after looking at them.
@@ -21,6 +24,7 @@ saves this run's differences as the new baseline: do that only after looking at 
 import argparse
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +34,15 @@ from png import read_png  # noqa: E402
 
 def rgba_at(px, i, channels):
     return tuple(px[i * channels:i * channels + 3])
+
+
+def by_frame(directory):
+    """{beat_frame.png: file name} for a recorder run, dropping the running index."""
+    out = {}
+    for n in os.listdir(directory):
+        if n.endswith(".png"):
+            out[re.sub(r"^\d+_", "", n)] = n
+    return out
 
 
 def main():
@@ -46,8 +59,8 @@ def main():
         with open(a.baseline) as f:
             known = json.load(f)
 
-    names_w = {n for n in os.listdir(a.whole) if n.endswith(".png")}
-    names_r = {n for n in os.listdir(a.regions) if n.endswith(".png")}
+    files_w, files_r = by_frame(a.whole), by_frame(a.regions)
+    names_w, names_r = set(files_w), set(files_r)
     missing = sorted(names_w ^ names_r)
     for n in missing:
         print(f"MISSING  {n} (only in {'whole' if n in names_w else 'regions'})")
@@ -58,8 +71,8 @@ def main():
     differing = new = 0
     found = {}
     for n in sorted(names_w & names_r):
-        w1, h1, p1 = read_png(os.path.join(a.whole, n))
-        w2, h2, p2 = read_png(os.path.join(a.regions, n))
+        w1, h1, p1 = read_png(os.path.join(a.whole, files_w[n]))
+        w2, h2, p2 = read_png(os.path.join(a.regions, files_r[n]))
         if (w1, h1) != (w2, h2):
             print(f"SIZE     {n}: {w1}x{h1} vs {w2}x{h2}")
             failed = True
@@ -87,7 +100,7 @@ def main():
                 out += bytes(rgba_at(p2, i, c2)) + b"\xff"
             for i in diff:
                 out[i * 4:i * 4 + 4] = b"\xff\x00\x00\xff"
-            write_png(os.path.join(a.masks, n), w2, h2, out)
+            write_png(os.path.join(a.masks, files_r[n]), w2, h2, out)
 
     if a.write_baseline:
         os.makedirs(os.path.dirname(os.path.abspath(a.write_baseline)), exist_ok=True)

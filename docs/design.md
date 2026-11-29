@@ -148,7 +148,7 @@ _Last updated: 2026-11-29_
 - **Checked before every device test:** the preview recorder's `REGIONS=1` mode draws through the same path, so its frames show what the device's screen would.
 
 ### Baby loop (Stage 5)
-- **Vertical slices:** one care action at a time, end to end (props, the baby's animation, the gesture, sound, the need it changes), checked on the device before the next. Order: feeding and treats; saving the pet (#4); stroking (head pat vs belly rub); sleep (rock the device; the bed returns with a proper sleep pose); bath and shake-dry; needs you can see (icon meters on tap, the B strip as icons).
+- **Vertical slices:** one care action at a time, end to end (props, the baby's animation, the gesture, sound, the need it changes), checked on the device before the next. A slice is done when its new scenes are in the simulator's preview recorder tour too, so the device-path check covers them. Order: feeding and treats; saving the pet (#4); stroking (head pat vs belly rub); sleep (rock the device; the bed returns with a proper sleep pose); bath and shake-dry; needs you can see (icon meters on tap, the B strip as icons).
 - **Moods now, stakes later:** Stage 5 shows moods that come straight from the needs (hungry, sleepy, a smelly cloud, plump, sulking with its back turned). Sick, medicine and running away come with daily life in Stage 6.
 - **Saving lands early,** right after the first slice, so device testing keeps the same pet across power cycles. The saved format must stay readable as later slices add state.
 

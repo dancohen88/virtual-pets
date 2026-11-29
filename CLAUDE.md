@@ -12,7 +12,11 @@ Two virtual pets (a cheeky sausage dog, a boisterous husky) on M5Stack Core2 han
 
 ## Public repo: privacy guardrail
 
-The repo is public. Committed files describe the players neutrally: "player 1 / player 2", "the sausage dog / the husky", "launch" and "first update". Personal context (who the pets are for, ages, the real occasion) lives only in the gitignored `docs/private.md`; read it for context, never copy from it into a committed file, commit message or PR. Commits use the repo-local GitHub noreply email already configured. Run the `pr-guard` agent (`.claude/agents/pr-guard.md`) before opening any pull request or first pushing a branch, and fix every FAIL before publishing. Project agents and their review dates are listed in [`docs/agents.md`](docs/agents.md).
+The repo is public. Committed files describe the players neutrally: "player 1 / player 2", "the sausage dog / the husky", "launch" and "first update". Personal context (who the pets are for, ages, the real occasion) lives only in the gitignored `docs/private.md`; read it for context, never copy from it into a committed file, commit message or PR. Commits use the repo-local GitHub noreply email already configured. Two layers guard every push:
+- The pre-push hook (`.githooks/pre-push`; install once per clone with `git config core.hooksPath .githooks`) blocks the exact terms in the gitignored `docs/private-terms.txt`, non-noreply emails and home paths. Keep that list in step with `docs/private.md`.
+- Run the `pr-guard` agent before every push and before opening a pull request, giving it the drafted title and body; fix every FAIL first.
+
+Project agents, their run log and review dates are in [`docs/agents.md`](docs/agents.md): after each agent run, add a line to its run log.
 
 ## Commands
 
@@ -23,7 +27,7 @@ The repo is public. Committed files describe the players neutrally: "player 1 / 
 | Device | `pio run -e core2`, flash with `-t upload` (`firmware/`) |
 | Pet models | `blender --background --factory-startup --python art/models/<pet>.py` (repo root) |
 | Asset packs | `python3 art/pack/build_pack.py` (repo root) → `art/packs/<pet>.pack`; sim picks with `PET=husky` |
-| Preview frames | `RECORD=<dir> PET=husky pio run -e sim -t exec` (`firmware/`), tile with `art/pack/contact_sheet.py`; add `REGIONS=1` to render through dirty regions as the device does, and compare the two runs with `art/pack/diff_frames.py`. Before any on-device check, run the `device-path-check` agent, which does all of this for both pets |
+| Preview frames | `RECORD=<dir> PET=husky pio run -e sim -t exec` (`firmware/`), tile with `art/pack/contact_sheet.py`; add `REGIONS=1` to render through dirty regions as the device does, and compare the two runs with `art/pack/diff_frames.py`. Before any on-device check, run the `device-path-check` agent, which does all of this for both pets against the known differences in `art/pack/region_baseline/` |
 | Sounds | `python3 process_sounds.py` (`sounds/`); restore missing raw clips: `python3 fetch_sounds.py` |
 
 ## Architecture
