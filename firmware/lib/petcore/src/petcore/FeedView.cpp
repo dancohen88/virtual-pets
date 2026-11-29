@@ -1,6 +1,8 @@
 #include "petcore/FeedView.h"
 
 #include <cmath>
+#include <cstdio>
+#include <cstring>
 
 namespace petcore {
 
@@ -22,10 +24,21 @@ FeedView::FeedView(Display& display, ImageCache& images, HomeView& home, float p
                    const Rect& petBounds)
     : display_(display), images_(images), home_(home) {
   const float floor = static_cast<float>(home_.floorY());
-  Sprite s;
-  if (images_.info("props/bowl_full", s)) {
-    bowlHalfW_ = static_cast<float>(s.w) * 0.5f;
-    bowlH_ = static_cast<float>(s.h);
+  // The bowl's box from its layers' real extents around their anchor (the base reaches a little
+  // below the anchor, in perspective); placeholder: a box sitting on the anchor.
+  bowlBox_ = {-static_cast<int>(bowlHalfW_), -static_cast<int>(bowlH_), 2 * static_cast<int>(bowlHalfW_),
+              static_cast<int>(bowlH_)};
+  bool first = true;
+  for (const char* layer : {"bowl/empty", "bowl/half", "bowl/full", "bowl/front"}) {
+    Sprite s;
+    if (!images_.info(layer, s)) continue;
+    const Rect r{s.ox, s.oy, s.w, s.h};
+    bowlBox_ = first ? r : unite(bowlBox_, r);
+    first = false;
+  }
+  if (!first) {
+    bowlHalfW_ = static_cast<float>(bowlBox_.w) * 0.5f;
+    bowlH_ = static_cast<float>(-bowlBox_.y);  // anchor to the rim's top: where kibble pours in
   }
   // First guess until the art says where the snout reaches: just in front of the pet's right
   // side, on the floor a little nearer the viewer than its feet.
@@ -60,8 +73,14 @@ FeedView::FeedView(Display& display, ImageCache& images, HomeView& home, float p
     bowlX_ = petX + pt.ox;
     bowlY_ = petY + pt.oy;
   }
-  // The biscuit waits on the side the pet isn't facing, clear of its feet.
-  if (target_.mouthX < petX) restX_ = static_cast<float>(petBounds.empty() ? petX + 90 : petBounds.right() - 10);
+  // With the art's mouth known, the biscuit waits on the open floor just ahead of the face: a toss
+  // up and a little back drops it into the jaws (caught only on the way down; see TreatToss), and a
+  // miss lands where the pet can gobble it.
+  if (images_.info("baby/@mouth", pt)) {
+    restX_ = target_.mouthX + 30.0f;
+    restY_ = static_cast<float>(display_.height()) - 16.0f;
+    target_.floorY = restY_;
+  }
   if (restX_ > display_.width() - 24.0f) restX_ = display_.width() - 24.0f;
   target_.floorY = restY_;
   target_.left = 10.0f;
@@ -69,9 +88,9 @@ FeedView::FeedView(Display& display, ImageCache& images, HomeView& home, float p
 }
 
 Rect FeedView::bowlRect(float x) const {
-  const int hw = static_cast<int>(bowlHalfW_) + 3;
-  return {static_cast<int>(x) - hw, static_cast<int>(bowlY_ - bowlH_) - 3, 2 * hw,
-          static_cast<int>(bowlH_) + 6};
+  constexpr int kPad = 3;  // sub-pixel placement while sliding
+  return {static_cast<int>(x) + bowlBox_.x - kPad, static_cast<int>(bowlY_) + bowlBox_.y - kPad,
+          bowlBox_.w + 2 * kPad, bowlBox_.h + 2 * kPad};
 }
 
 float FeedView::bowlSlideX(const Meal& meal) const {
@@ -159,13 +178,15 @@ void FeedView::caught(float x, float y) {
   particles_.burst(x, y, 5, 120.0f, crumb, 140.0f, 90.0f);
 }
 
-void FeedView::drawBowl(float x, bool full, float foodLeft) {
-  const Image* img = home_.lit(full ? "props/bowl_full" : "props/bowl_empty");
-  if (img) {
+void FeedView::drawBowl(float x, const char* layer, float foodLeft) {
+  char name[16];
+  std::snprintf(name, sizeof name, "bowl/%s", layer);
+  if (const Image* img = home_.lit(name)) {
     display_.drawImage(img->pixels.data(), img->w, img->h, x, bowlY_, static_cast<float>(-img->ox),
                        static_cast<float>(-img->oy));
     return;
   }
+  if (std::strcmp(layer, "front") == 0) return;  // the placeholder has no separate rim
   // Placeholder: a squat enamel dish seen from slightly above, a heap of kibble in it.
   const int cx = static_cast<int>(x), by = static_cast<int>(bowlY_);
   const int hw = static_cast<int>(bowlHalfW_), h = static_cast<int>(bowlH_);
@@ -173,7 +194,7 @@ void FeedView::drawBowl(float x, bool full, float foodLeft) {
   display_.fillRect(cx - hw + 3, by - h + 5, 2 * hw - 6, h - 7, kBowl);
   display_.fillEllipse(cx, by - h + 5, hw, 6, kBowlRim);
   display_.fillEllipse(cx, by - h + 5, hw - 4, 4, kBowlInside);
-  if (full && foodLeft > 0.0f) {
+  if (foodLeft > 0.0f) {
     const int heap = static_cast<int>(3 + 6 * foodLeft);
     display_.fillEllipse(cx, by - h + 4, static_cast<int>((hw - 5) * (0.5f + 0.5f * foodLeft)), heap,
                          kKibble);
@@ -182,7 +203,7 @@ void FeedView::drawBowl(float x, bool full, float foodLeft) {
 }
 
 void FeedView::drawTreat(float x, float y, float spin) {
-  const Image* img = home_.lit("props/treat");
+  const Image* img = home_.lit("props/biscuit");
   if (img) {
     display_.drawImage(img->pixels.data(), img->w, img->h, x, y, img->w * 0.5f, img->h * 0.5f,
                        spin * kDeg);
@@ -205,12 +226,17 @@ void FeedView::drawTreat(float x, float y, float spin) {
   }
 }
 
+void FeedView::renderBehind(const Meal* meal) {
+  if (!meal || meal->phase() == Meal::Phase::Done) return;
+  // Full until the pour lands; then full, half, empty as the gulps go down.
+  float food = meal->foodLeft();
+  if (meal->phase() == Meal::Phase::Pouring && meal->phaseProgress() <= 0.4f) food = 0.0f;
+  const char* layer = food > 0.5f ? "full" : food > 0.0f ? "half" : "empty";
+  drawBowl(bowlSlideX(*meal), layer, food);
+}
+
 void FeedView::render(const Meal* meal, const TreatToss* toss) {
-  if (meal && meal->phase() != Meal::Phase::Done) {
-    const bool full = meal->foodLeft() > 0.0f &&
-                      (meal->phase() != Meal::Phase::Pouring || meal->phaseProgress() > 0.4f);
-    drawBowl(bowlSlideX(*meal), full, meal->foodLeft());
-  }
+  if (meal && meal->phase() != Meal::Phase::Done) drawBowl(bowlSlideX(*meal), "front", 0.0f);
   particles_.render(display_);
   if (toss && toss->phase() != TreatToss::Phase::Caught) drawTreat(toss->x(), toss->y(), toss->spin());
 }
@@ -230,7 +256,7 @@ void FeedView::addDirty(DirtyRects& d) {
     now[n++] = bowlSliding_ ? unite(bowlRect(bowlX_ - overshoot), bowlRect(off)) : bowlRect(bowlX_);
   }
   if (treatVisible_) {
-    const int r = 16;
+    const int r = 20;  // the 26 x 16 biscuit spun any way, plus rounding
     now[n++] = {static_cast<int>(treatX_) - r, static_cast<int>(treatY_) - r, 2 * r, 2 * r};
   }
   int x0, y0, x1, y1;

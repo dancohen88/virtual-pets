@@ -15,8 +15,9 @@ namespace {
 constexpr float kDt = 1.0f / 30.0f;
 constexpr float kRestX = 160.0f, kRestY = 215.0f;
 
-// The pet's mouth right above the biscuit, its head (the top of it) higher still.
-TossTarget mouthAbove() { return TossTarget{160.0f, 140.0f, 150.0f, 110.0f, 222.0f}; }
+// The pet's mouth right above the biscuit; the top of its head higher and further back, as on
+// both pets (they face right, the jaws ahead of the head).
+TossTarget mouthAbove() { return TossTarget{160.0f, 140.0f, 118.0f, 105.0f, 222.0f}; }
 // The pet looking away: its head right above the biscuit, its mouth off to the right.
 TossTarget headAbove() { return TossTarget{215.0f, 150.0f, 160.0f, 110.0f, 222.0f}; }
 
@@ -88,6 +89,15 @@ void test_a_biscuit_never_leaves_the_screen_sideways() {
   TEST_ASSERT_TRUE(toss.landedX() >= 0.0f && toss.landedX() <= 320.0f);
 }
 
+void test_it_is_only_caught_on_the_way_down() {
+  // Let go right at the mouth, rising and drifting right: it shoots past the jaws going up and
+  // comes down well wide of them, so it lands. (Catching it rising would make a nudge enough.)
+  TreatToss toss(mouthAbove(), kRestX, kRestY);
+  flick(toss, 150.0f, -600.0f);
+  fly(toss);
+  TEST_ASSERT_TRUE(toss.phase() == TreatToss::Phase::Landed);
+}
+
 void test_a_tap_without_a_flick_puts_the_biscuit_back() {
   TreatToss toss(mouthAbove(), kRestX, kRestY);
   TEST_ASSERT_EQUAL_INT(0, flick(toss, 0.0f, 0.0f));
@@ -130,6 +140,7 @@ int main() {
   RUN_TEST(test_a_wide_flick_lands_on_the_floor);
   RUN_TEST(test_a_flick_into_the_head_bonks_then_lands);
   RUN_TEST(test_a_biscuit_never_leaves_the_screen_sideways);
+  RUN_TEST(test_it_is_only_caught_on_the_way_down);
   RUN_TEST(test_a_tap_without_a_flick_puts_the_biscuit_back);
   RUN_TEST(test_touching_elsewhere_does_not_pick_it_up);
   RUN_TEST(test_a_held_biscuit_follows_the_finger);

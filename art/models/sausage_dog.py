@@ -13,6 +13,7 @@ Outputs in art/models/renders/sausage_dog/. Shape keys in the .blend:
 The rig (lib/rig.py) and the baby idle frames go to art/models/renders/sausage_dog/baby/:
 sausage_dog_baby_frames.json lists them for the asset pack (group "baby").
 """
+import json
 import math
 import os
 import sys
@@ -21,6 +22,7 @@ import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+from lib import props  # noqa: E402
 from lib import rig  # noqa: E402
 from lib import toon as tk  # noqa: E402
 
@@ -161,5 +163,65 @@ rig.render_frames(arm, os.path.join(OUT, "baby"), "sausage_dog_baby", frames,
                   {"blink": {"Smug": 0.0, "Blink": 1.0}},
                   anchor_world=(TARGET[0], 0, 0), height_px=80, fps=FPS)  # long and low: 211 px long, a little longer than its bed
 rig.pose(arm, keys={"Breathe": 0.0, "Smug": 1.0, "BrowRaise": 1.0})
+
+# --- baby eat (Stage 5 feeding): greedy but lazy. One big gulp a loop (6 frames, ~0.75 s:
+# Tuning.h's kSausageDogEating gulp): snout down and shovel, then the head comes up, eyes shut,
+# and the belly swells as the gulp goes down; a smug sideways look at you, and back in. The long
+# ears hang straight down (against the head's tilt), so they flop into the bowl.
+# The bowl is built only now, after the idle frames, and rendered from the same fitted camera.
+BOWL_AT = (2.62, -0.70, 0.0)  # on the floor, under the nose when the head is down
+bowl_mats = (tk.toon("SD_bowl", (0.27, 0.55, 0.72)), tk.toon("SD_bowl_in", (0.98, 0.93, 0.84)))
+kib = [tk.toon("Kibble", (0.62, 0.36, 0.18)), tk.toon("Kibble2", (0.74, 0.47, 0.24)),
+       tk.toon("Kibble3", (0.50, 0.28, 0.14))]
+bowl = props.Bowl("Bowl", BOWL_AT, 0.37, 0.27, *bowl_mats, ink, CAM, outline_width=0.03)  # ~47 px: no bigger than the husky's
+food = {"full": bowl.food("Full", 1.0, kib, 0.042, seed=3), "half": bowl.food("Half", 0.45, kib, 0.042, seed=4)}
+for ob in bowl.objects + food["full"] + food["half"]:
+    ob.hide_render = True
+
+#        shovel  deeper  inhale  GULP    smug    back in
+POSE = [(24, 0, "smug", 0.0), (28, 0, "smug", 0.0), (20, 0, "shut", 0.15),
+        (-4, -6, "shut", 0.6), (2, -16, "smug", 0.35), (16, -4, "smug", 0.1)]  # last: belly swell (Plump)
+eat = []
+for i, (pitch, yaw, eyes, gulp) in enumerate(POSE):
+    t = i / len(POSE)
+    keys = {"Smug": 1.0, "BrowRaise": 1.0, "Blink": 0.0, "Breathe": 0.0, "Plump": gulp}
+    if eyes == "shut":
+        keys.update(Smug=0.0, Blink=1.0, BrowRaise=0.0)
+    eat.append((f"eat{i}", {
+        "body": (0, 2.0 * max(0.0, pitch) / 28, 0),   # leans in a touch when the head is down
+        "head": (0, pitch, yaw),
+        "ear.L": (0, -0.8 * pitch, 0),                # hang against the head's tilt
+        "ear.R": (0, -0.8 * pitch, 0),
+        "tail": (0, 0, 14.0 * rig.wave(t)),           # one lazy wag a loop
+    }, keys))
+eat_anchor = rig.render_frames(arm, os.path.join(OUT, "baby"), "sausage_dog_baby_eat", eat, {},
+                               anchor_world=(TARGET[0], 0, 0), height_px=80, fps=FPS)
+with open(os.path.join(OUT, "baby", "sausage_dog_baby_eat_frames.json")) as f:
+    spec = json.load(f)
+spec["events"] = {"gulp": ["eat3"]}  # the frame the gulp goes down (sound, hunger tick)
+with open(os.path.join(OUT, "baby", "sausage_dog_baby_eat_frames.json"), "w") as f:
+    json.dump(spec, f, indent=2)
+rest = {"Breathe": 0.0, "Smug": 1.0, "BrowRaise": 1.0, "Blink": 0.0, "Plump": 0.0}
+props.render_props(arm, os.path.join(OUT, "props"), "sausage_dog_bowl",
+                   {"empty": bowl.objects, "half": bowl.objects + food["half"],
+                    "full": bowl.objects + food["full"], "front": bowl.front},
+                   pet_anchor_world=(TARGET[0], 0, 0), prop_anchor_world=BOWL_AT, height_px=80,
+                   expect_anchor=eat_anchor, rest_keys=rest, extra={"rim": bowl.rim_top})
+rig.pose(arm, keys=rest)
+# Named points for the game ("baby/@<name>" in the pack, offsets from the anchor): where the bowl
+# goes (from the render above, so it follows the bowl), and where a flicked treat is caught (the
+# front of the jaws) or bonks (the top of the head). Mouth and head were measured in idle0 by
+# projecting the head mesh (2026-11-29): re-measure them if the head or the camera changes.
+MOUTH, HEAD = (95, -18), (51, -67)
+eat_json = os.path.join(OUT, "baby", "sausage_dog_baby_eat_frames.json")
+with open(os.path.join(OUT, "props", "sausage_dog_bowl_frames.json")) as f:
+    bowl_off = json.load(f)["pet_offset"]
+with open(eat_json) as f:
+    spec = json.load(f)
+ax, ay = spec["anchor"]
+spec["points"] = {name: [ax + dx, ay + dy] for name, (dx, dy) in
+                   {"bowl": bowl_off, "mouth": MOUTH, "head": HEAD}.items()}
+with open(eat_json, "w") as f:
+    json.dump(spec, f, indent=2)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "sausage_dog.blend"))
 print("DONE ->", OUT)

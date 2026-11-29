@@ -1,10 +1,10 @@
 #pragma once
 // How a meal and a treat look: the bowl sliding in and out, kibble pouring into it and bouncing
 // out of it, and the biscuit waiting, held, tumbling through the air and lying on the floor.
-// Drawn over the baby (the bowl's front hides the snout dipping into it).
+// The bowl is drawn behind the baby, then its front rim over it, so the snout dips into it.
 // Presentation only: it reads a Meal and a TreatToss and never changes them or the simulation.
-// Sprites "props/bowl_empty", "props/bowl_full", "props/kibble" and "props/treat" come from the
-// asset pack; without them it draws placeholder shapes.
+// Sprites "bowl/full|half|empty|front" and "props/biscuit" come from the asset pack; without them
+// it draws placeholder shapes.
 
 #include "petcore/Dirty.h"
 #include "petcore/Fx.h"
@@ -27,7 +27,8 @@ class FeedView {
   void gulped(int spills);         // a gulp just landed: kibble bounces out of the bowl
   void bonked(float x, float y);   // the biscuit just bounced off its head: stars
   void caught(float x, float y);   // snapped out of the air: crumbs
-  void render(const Meal* meal, const TreatToss* toss);
+  void renderBehind(const Meal* meal);                  // the bowl, before the baby
+  void render(const Meal* meal, const TreatToss* toss);  // its front rim, kibble, the biscuit
   void addDirty(DirtyRects& d);
 
   bool hitBowl(int x, int y) const;  // generous, for a fingertip
@@ -40,7 +41,7 @@ class FeedView {
  private:
   Rect bowlRect(float x) const;
   float bowlSlideX(const Meal& meal) const;
-  void drawBowl(float x, bool full, float foodLeft);
+  void drawBowl(float x, const char* layer, float foodLeft);
   void drawTreat(float x, float y, float spin);
 
   Display& display_;
@@ -48,6 +49,7 @@ class FeedView {
   HomeView& home_;
   float bowlX_, bowlY_;       // the bowl's spot: bottom centre, on the floor
   float bowlHalfW_ = 24.0f, bowlH_ = 18.0f;
+  Rect bowlBox_{};            // every bowl layer, relative to its anchor
   float restX_, restY_;       // the biscuit's waiting spot
   TossTarget target_{};
   fx::Particles particles_{0xFEEDu};

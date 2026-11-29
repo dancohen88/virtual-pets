@@ -53,7 +53,10 @@ Run from the repo root unless noted. `$S` is your scratch directory.
 `art/pack/region_baseline/<pet>.json` lists the frames that already differ, by beat and
 frame (`hatch_024.png`, without the recorder's running index), with the most pixels each may
 differ: the egg tour's small region diffs (1-35 px specks), an open
-follow-up recorded 2026-11-29. Never edit or rewrite the baseline yourself. If frames print
+follow-up recorded 2026-11-29, and the feeding beats' 1-23 px seams (`meal_*`, `treat_*`,
+added in Stage 5). Both have one cause: rotated or scaled sprites go through M5GFX's
+`pushImageRotateZoom`, which steps across each row from the region's clip edge, so the same
+sprite can round a pixel differently in a different tile. Plain copies are exact. Never edit or rewrite the baseline yourself. If frames print
 FIXED, say so in the report: the builder can then shrink the baseline with
 `--write-baseline` after a look. If the tour itself changed (new beats or frames), NEW
 frames are expected; report them all and let the builder decide.

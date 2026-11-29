@@ -49,8 +49,9 @@ struct EatStyle {
   int spillsPerGulp;      // kibble bouncing out of the bowl each gulp (presentation)
   const char* gulpSound;  // "snd/<name>" played on each gulp
 };
-constexpr EatStyle kSausageDogEating{3, 0.7f, 0, "gulp"};  // inhales it: a few big greedy gulps
-constexpr EatStyle kHuskyEating{8, 0.45f, 2, "crunch"};    // messy, boisterous, many small bites
+constexpr EatStyle kSausageDogEating{3, 0.75f, 0, "gulp"};  // inhales it: a few big greedy gulps
+constexpr EatStyle kHuskyEating{8, 0.5f, 2, "crunch"};     // messy, boisterous, many small bites
+// (a gulp takes as long as one bite of its eat loop in the art: 6 frames / 4 frames at 8 fps)
 
 // --- Treats (Stage 5): flicked up the screen; caught, bonked or eaten off the floor ---
 // Until the shop exists, a daily stash topped back up (never added to) at wake time.

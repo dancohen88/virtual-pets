@@ -7,6 +7,8 @@
 // Presentation only, like EggView: it reads state and never changes the simulation, and runs on
 // real frames (~30 fps) whatever the game-clock speed.
 
+#include <functional>
+
 #include "petcore/Dirty.h"
 #include "petcore/Fx.h"
 #include "petcore/HomeView.h"
@@ -30,8 +32,8 @@ class BabyView {
   // Squash and stretch: a kick of `amount` (0.15 = 15% shorter), springing back with a wobble.
   void squash(float amount) { squash_.impulse(-amount * 18.0f); }
   // Draw the scene (home, shadow, baby, and the bed's rim when asleep). The caller begins/ends
-  // the frame.
-  void render();
+  // the frame. `behind` draws whatever stands behind the baby (the bowl), over the floor.
+  void render(const std::function<void()>& behind = nullptr);
   // The screen areas this frame changes: the baby's box, only when its picture changed.
   void addDirty(DirtyRects& d);
   bool hit(int x, int y) const;  // generous: a fingertip is ~80 px across

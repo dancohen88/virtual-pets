@@ -11,6 +11,7 @@ Outputs in art/models/renders/husky/. Shape keys in the .blend:
 The rig (lib/rig.py) and the baby idle frames go to art/models/renders/husky/baby/:
 husky_baby_frames.json lists them for the asset pack (group "baby").
 """
+import json
 import os
 import sys
 
@@ -18,6 +19,7 @@ import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+from lib import props  # noqa: E402
 from lib import rig  # noqa: E402
 from lib import toon as tk  # noqa: E402
 
@@ -141,5 +143,65 @@ for i in range(N):
 rig.render_frames(arm, os.path.join(OUT, "baby"), "husky_baby", frames, {"blink": {"Blink": 1.0}},
                   anchor_world=(TARGET[0], 0, 0), height_px=108, fps=FPS)  # ~0.8 of the egg (136 px): it fitted inside
 rig.pose(arm, keys={"Breathe": 0.0})
+
+# --- baby eat (Stage 5 feeding): boisterous and messy. Two bites a loop (4 frames, ~0.5 s each,
+# Tuning.h's kHuskyEating gulp): dive in, root about, toss the head up (kibble flies out: the
+# device spawns the spills on the "toss" frames), dive again; tail going like mad, bum in the air.
+# The bowl is built only now, after the idle frames, and rendered from the same fitted camera.
+BOWL_AT = (1.62, -0.42, 0.0)  # on the floor, under the nose when the head is down
+bowl_mats = (tk.toon("HU_bowl", (0.86, 0.22, 0.24)), tk.toon("HU_bowl_in", (0.98, 0.93, 0.84)))
+kib = [tk.toon("Kibble", (0.62, 0.36, 0.18)), tk.toon("Kibble2", (0.74, 0.47, 0.24)),
+       tk.toon("Kibble3", (0.50, 0.28, 0.14))]
+bowl = props.Bowl("Bowl", BOWL_AT, 0.50, 0.36, *bowl_mats, ink, CAM, outline_width=0.032)
+food = {"full": bowl.food("Full", 1.0, kib, 0.055, seed=3), "half": bowl.food("Half", 0.45, kib, 0.055, seed=4)}
+for ob in bowl.objects + food["full"] + food["half"]:
+    ob.hide_render = True
+
+EAT_N = 8
+eat, events = [], {"toss": []}
+for i in range(EAT_N):
+    p, side = i % 4, (1 if i < 4 else -1)    # second bite roots to the other side
+    t = i / EAT_N
+    pitch = (34, 38, 18, 31)[p]               # dive, root, toss, dive (deeper hides the face)
+    if p == 2:
+        events["toss"].append(f"eat{i}")
+    eat.append((f"eat{i}", {
+        "body": (side * (0, 4, -2, 2)[p], (9, 11, 4, 8)[p], 0),   # front end down, bum up
+        "head": (side * (0, 9, -6, 3)[p], pitch, side * (0, 6, -8, 2)[p]),
+        "ear.L": (-(10, 4, -14, 6)[p], 0, 0),  # flap after the head (follow-through)
+        "ear.R": ((10, 4, -14, 6)[p], 0, 0),
+        "tail.0": (0, -6, 28.0 * rig.wave(t, 4)),  # four wags a loop: a blur of tail
+        "tail.1": (0, 0, 18.0 * rig.wave(t, 4, lag=0.15)),
+        "tail.2": (0, 0, 12.0 * rig.wave(t, 4, lag=0.3)),
+    }, {"Breathe": (0.3, 0.5, 1.0, 0.4)[p]}))
+eat_anchor = rig.render_frames(arm, os.path.join(OUT, "baby"), "husky_baby_eat", eat, {},
+                               anchor_world=(TARGET[0], 0, 0), height_px=108, fps=FPS)
+with open(os.path.join(OUT, "baby", "husky_baby_eat_frames.json")) as f:
+    spec = json.load(f)
+spec["events"] = events
+with open(os.path.join(OUT, "baby", "husky_baby_eat_frames.json"), "w") as f:
+    json.dump(spec, f, indent=2)
+props.render_props(arm, os.path.join(OUT, "props"), "husky_bowl",
+                   {"empty": bowl.objects, "half": bowl.objects + food["half"],
+                    "full": bowl.objects + food["full"], "front": bowl.front},
+                   pet_anchor_world=(TARGET[0], 0, 0), prop_anchor_world=BOWL_AT, height_px=108,
+                   expect_anchor=eat_anchor, rest_keys={"Breathe": 0.0},
+                   extra={"rim": bowl.rim_top})
+rig.pose(arm, keys={"Breathe": 0.0})
+# Named points for the game ("baby/@<name>" in the pack, offsets from the anchor): where the bowl
+# goes (from the render above, so it follows the bowl), and where a flicked treat is caught (the
+# front of the jaws) or bonks (the top of the head). Mouth and head were measured in idle0 by
+# projecting the head mesh (2026-11-29): re-measure them if the head or the camera changes.
+MOUTH, HEAD = (37, -26), (22, -85)
+eat_json = os.path.join(OUT, "baby", "husky_baby_eat_frames.json")
+with open(os.path.join(OUT, "props", "husky_bowl_frames.json")) as f:
+    bowl_off = json.load(f)["pet_offset"]
+with open(eat_json) as f:
+    spec = json.load(f)
+ax, ay = spec["anchor"]
+spec["points"] = {name: [ax + dx, ay + dy] for name, (dx, dy) in
+                   {"bowl": bowl_off, "mouth": MOUTH, "head": HEAD}.items()}
+with open(eat_json, "w") as f:
+    json.dump(spec, f, indent=2)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "husky.blend"))
 print("DONE ->", OUT)

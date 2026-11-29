@@ -110,7 +110,9 @@ void TreatToss::subStep(float h) {
   }
 
   if (phase_ == Phase::Flying) {
-    if (dist(x_, y_, target_.mouthX, target_.mouthY) <= kTreatCatchRadius) {
+    // Caught only on its way down, as a dog snaps a tossed treat out of the air: a biscuit let go
+    // right by the mouth isn't an instant catch, and a toss has to arc.
+    if (vy_ > 0.0f && dist(x_, y_, target_.mouthX, target_.mouthY) <= kTreatCatchRadius) {
       phase_ = Phase::Caught;  // snap!
       return;
     }

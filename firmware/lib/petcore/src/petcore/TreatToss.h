@@ -1,7 +1,7 @@
 #pragma once
 // One treat, from the biscuit waiting at the bottom of the screen to the pet eating it
 // (docs/design.md, "Treats"). Touch the biscuit to pick it up, flick it up the screen and let go:
-// it flies under gravity. Through the pet's mouth -> caught with a snap. Into its head -> a bonk,
+// it flies under gravity. Falling through the pet's mouth -> caught with a snap. Into its head -> a bonk,
 // and it drops to the floor. Too weak or too wide -> it lands on the floor. Off the floor the pet
 // trots over and eats it, so every treat gets eaten; only the fun differs.
 //
@@ -15,7 +15,7 @@ namespace petcore {
 
 // Where the pet is this toss, in screen pixels (from its sprite's anchor; see App).
 struct TossTarget {
-  float mouthX, mouthY;  // a biscuit passing within kTreatCatchRadius of here is caught
+  float mouthX, mouthY;  // a biscuit falling within kTreatCatchRadius of here is caught
   float headX, headY;    // ...one within kTreatBonkRadius of here (and not caught) bonks
   float floorY;          // where a dropped biscuit comes to rest
   float left = 0.0f, right = 320.0f;  // the screen's edges: the biscuit bounces off them

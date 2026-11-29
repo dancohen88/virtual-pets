@@ -151,7 +151,7 @@ class Recorder {
         baby.update(kDt, false);
         if (!regions_) {
           display_.beginFrame(kBg);
-          baby.render();
+          baby.render([&] { feed.renderBehind(); });
           feed.render();
           display_.endFrame();
         } else {
@@ -161,7 +161,7 @@ class Recorder {
           baby.addDirty(dirty_);
           feed.addDirty(dirty_);
           petcore::drawDirty(display_, dirty_, kBg, [&] {
-            baby.render();
+            baby.render([&] { feed.renderBehind(); });
             feed.render();
           });
         }

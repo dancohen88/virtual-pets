@@ -320,7 +320,7 @@ void App::renderBaby() {
     shownSelected_ = selected_;
   }
   drawDirty(display_, dirty_, kBg, [&] {
-    babyView_.render();
+    babyView_.render([&] { feed_.renderBehind(); });
     feed_.render();
     renderBabyHud();
   });
@@ -389,7 +389,8 @@ void App::renderBabyPlaceholder() {
     display_.fillEllipse(kPetCx - 16, kPetCy - 8, 5, 6, kInk);
     display_.fillEllipse(kPetCx + 16, kPetCy - 8, 5, 6, kInk);
   }
-  feed_.render();  // the bowl or the biscuit, with placeholder shapes
+  feed_.renderBehind();  // the bowl or the biscuit, with placeholder shapes
+  feed_.render();
 
   // Action strip, opened with button B.
   if (stripOpen_) {

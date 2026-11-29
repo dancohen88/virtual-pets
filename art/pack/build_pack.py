@@ -5,7 +5,8 @@ Run from the repo root (standard library only, no installs):
     python3 art/pack/build_pack.py husky            # one pet
     python3 art/pack/build_pack.py husky --group egg=path/to/egg_husky_frames.json   # override a group
 
-Inputs: packs.json maps pet -> {group: frames-JSON, or {"json": ..., "skip": [frames]}}; the
+Inputs: packs.json maps pet -> {group: frames-JSON, or {"json": ..., "skip": [frames]}, or a list of
+those gathered into one group (e.g. the baby's idle and eat loops)}; the
 special group "sounds" points at sounds/device/sounds.json (made by sounds/export_device.py). Each
 frames JSON (written by the Blender scripts) lists PNG frames and an anchor pixel (the point the
 game positions the sprite by, e.g. where the egg touches the floor). A home JSON (art/homes/)
@@ -247,13 +248,15 @@ def main():
         groups = dict(manifest[pet])
         groups.update(overrides)
         sprites = []
-        for group, entry in groups.items():
-            rel, skip = (entry, ()) if isinstance(entry, str) else (entry["json"], entry.get("skip", ()))
-            path = rel if os.path.isabs(rel) else os.path.join(ROOT, rel)
-            if not os.path.exists(path):
-                print(f"  ! {pet}: missing {rel} (run its Blender script first); skipping group '{group}'")
-                continue
-            sprites += load_sounds(path) if group == "sounds" else load_group(group, path, skip)
+        for group, entries in groups.items():
+            # A group may gather several frames JSONs (e.g. the baby's idle and eat loops): a list.
+            for entry in entries if isinstance(entries, list) else [entries]:
+                rel, skip = (entry, ()) if isinstance(entry, str) else (entry["json"], entry.get("skip", ()))
+                path = rel if os.path.isabs(rel) else os.path.join(ROOT, rel)
+                if not os.path.exists(path):
+                    print(f"  ! {pet}: missing {rel} (run its Blender script first); skipping it in '{group}'")
+                    continue
+                sprites += load_sounds(path) if group == "sounds" else load_group(group, path, skip)
         out = os.path.join(ROOT, "art", "packs", f"{pet}.pack")
         blobs = write_pack(out, sprites)
         raw = sum(s["w"] * s["h"] * 2 for s in sprites if "pcm" not in s)

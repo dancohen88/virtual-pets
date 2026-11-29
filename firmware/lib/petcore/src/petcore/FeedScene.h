@@ -30,6 +30,7 @@ class FeedScene {
   void input(const InputFrame& in, float dt, Simulation& sim);
   void update(float dt, Simulation& sim);
   void addDirty(DirtyRects& d) { view_.addDirty(d); }
+  void renderBehind() { view_.renderBehind(meal_ ? &*meal_ : nullptr); }  // pass to BabyView::render
   void render() { view_.render(meal_ ? &*meal_ : nullptr, shownToss()); }
 
   const char* hint() const;  // what to do now (dev HUD), or nullptr

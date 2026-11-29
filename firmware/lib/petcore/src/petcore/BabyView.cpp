@@ -127,14 +127,18 @@ void BabyView::update(float dt, bool asleep) {
   blink_ = asleep_ || blinkLeft_ > 0.0f;
 }
 
-void BabyView::render() {
+void BabyView::render(const std::function<void()>& behind) {
   home_.render(0, 0);
-  if (!available()) return;
+  if (!available()) {
+    if (behind) behind();
+    return;
+  }
   const float y = asleep_ ? yInBed_ : yAwake_;
   // Two-layer shadow, as under the egg: a soft wide one and a dark contact patch.
   const int cx = static_cast<int>(x_), cy = static_cast<int>(y) - 2;  // under its feet
   display_.shadeEllipse(cx, cy, static_cast<int>(shadowHalfW_ * 1.05f), 9, 0.80f);
   display_.shadeEllipse(cx, cy - 1, static_cast<int>(shadowHalfW_ * 0.55f), 4, 0.62f);
+  if (behind) behind();
   char name[24];
   const fx::Scale sc = fx::squash(squash_.value());
   if (poseFrameName(name, sizeof name)) {
