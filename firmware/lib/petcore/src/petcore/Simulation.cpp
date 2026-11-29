@@ -7,7 +7,9 @@ namespace petcore {
 using namespace tuning;
 
 Simulation::Simulation(const Schedule& schedule, int64_t startLocalMs)
-    : schedule_(schedule), simTimeMs_(startLocalMs), tracker_(startLocalMs) {}
+    : schedule_(schedule), simTimeMs_(startLocalMs), tracker_(startLocalMs) {
+  pet_.treatsTopUpMs = schedule_.nextWakeAfter(startLocalMs);
+}
 
 void Simulation::advanceTo(int64_t localNowMs) { advanceBy(tracker_.elapsedSince(localNowMs)); }
 
@@ -74,16 +76,38 @@ void Simulation::step(int64_t ms) {
       schedule_.activityAt(simTimeMs_) != Activity::Asleep) {
     pet_.sleeping = false;
   }
+
+  // Morning top-up of the treat stash: back up to a day's worth, never more, however many
+  // mornings went by unvisited.
+  if (simTimeMs_ >= pet_.treatsTopUpMs) {
+    pet_.treats = kTreatsPerDay;
+    pet_.treatsTopUpMs = schedule_.nextWakeAfter(simTimeMs_);
+  }
 }
 
-void Simulation::feed() {
+void Simulation::eat(float points) {
+  if (points <= 0.0f) return;
   float& hunger = pet_.needs[Need::Hunger];
-  hunger += kFeedAmount;
+  hunger += points;
   if (hunger > kLevelMax) {
-    pet_.plumpness += (hunger - kLevelMax) * kPlumpnessPerOverflowPoint;
-    if (pet_.plumpness > 1.0f) pet_.plumpness = 1.0f;
+    addPlumpness((hunger - kLevelMax) * kPlumpnessPerOverflowPoint);
     hunger = kLevelMax;
   }
+}
+
+bool Simulation::giveTreat() {
+  if (pet_.treats <= 0) return false;
+  --pet_.treats;
+  pet_.needs[Need::Affection] += kTreatAffection;
+  pet_.needs.clampAll();
+  eat(kTreatHunger);
+  addPlumpness(kTreatPlumpness);
+  return true;
+}
+
+void Simulation::addPlumpness(float amount) {
+  pet_.plumpness += amount;
+  if (pet_.plumpness > 1.0f) pet_.plumpness = 1.0f;
 }
 
 void Simulation::stroke() {

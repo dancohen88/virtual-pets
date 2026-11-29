@@ -30,11 +30,33 @@ constexpr float kHealthLossPerCriticalNeedPerHour = 4.0f;
 constexpr float kHealthRecoveryPerHour = 2.0f;
 
 // --- Actions ---
-constexpr float kFeedAmount = 35.0f;
 constexpr float kStrokeAmount = 8.0f;
 // Food beyond "full" turns into plumpness (0..1), which slowly wears off.
-constexpr float kPlumpnessPerOverflowPoint = 0.004f;  // 25 points over = +0.1
+constexpr float kPlumpnessPerOverflowPoint = 0.001f;  // a whole meal over full = +0.035, under a treat
 constexpr float kPlumpnessLossPerHour = 0.005f;
+
+// --- Meals (Stage 5): B -> Feed -> bowl slides in -> tap it -> kibble pours -> the pet eats ---
+// A meal is the same food for both pets; only the way it's eaten differs.
+constexpr float kMealAmount = 35.0f;  // hunger points in a full bowl
+constexpr float kBowlSlideSeconds = 0.4f;   // the bowl sliding in (and out again)
+constexpr float kPourSeconds = 0.8f;        // kibble pouring after the tap
+constexpr float kBowlEmptySeconds = 1.0f;   // the licked-clean bowl lingers before leaving
+
+// How a pet eats a meal: hunger fills one gulp at a time.
+struct EatStyle {
+  int gulps;              // a full bowl takes this many gulps
+  float secondsPerGulp;
+  int spillsPerGulp;      // kibble bouncing out of the bowl each gulp (presentation)
+};
+constexpr EatStyle kSausageDogEating{3, 0.7f, 0};  // inhales it: a few big greedy gulps
+constexpr EatStyle kHuskyEating{8, 0.45f, 2};       // messy, boisterous, many small bites
+
+// --- Treats (Stage 5): flicked up the screen; caught, bonked or eaten off the floor ---
+// Until the shop exists, a daily stash topped back up (never added to) at wake time.
+constexpr int kTreatsPerDay = 3;
+constexpr float kTreatAffection = 12.0f;  // treats give happiness...
+constexpr float kTreatHunger = 3.0f;      // ...barely feed it...
+constexpr float kTreatPlumpness = 0.05f;  // ...and are the main source of plumpness
 
 // --- Simulation step ---
 // Catch-up runs in fixed chunks of this size, so 3 days off and back on gives exactly

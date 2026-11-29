@@ -16,6 +16,8 @@ struct PetState {
   float plumpness = 0.0f;            // 0..1, from overfeeding
   bool sleeping = false;             // put to bed by the owner
   bool faceDown = false;             // device lying face-down -> nap
+  int treats = tuning::kTreatsPerDay;  // today's stash
+  int64_t treatsTopUpMs = 0;           // the next morning's top-up (the next wake time)
 };
 
 class Simulation {
@@ -33,8 +35,13 @@ class Simulation {
   int64_t localTimeMs() const { return simTimeMs_ + carryMs_; }
   Schedule& schedule() { return schedule_; }
 
-  // Owner actions (placeholders for Stage 1).
-  void feed();
+  // Owner actions.
+  // Food the pet has just swallowed (a meal arrives gulp by gulp, see Meal.h); anything past
+  // full turns into plumpness.
+  void eat(float points);
+  // One treat from the stash: happiness and plumpness. False (and no effect) when it's empty.
+  bool giveTreat();
+  // Placeholders until their Stage 5 slices.
   void stroke();
   void putToBed();
   void wake();
@@ -43,6 +50,7 @@ class Simulation {
 
  private:
   void step(int64_t ms);
+  void addPlumpness(float amount);
 
   Schedule schedule_;
   PetState pet_;

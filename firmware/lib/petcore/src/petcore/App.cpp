@@ -251,7 +251,7 @@ void App::handleBabyInput(const InputFrame& in) {
 void App::perform(Action action) {
   Simulation& sim = life_.pet();
   switch (action) {
-    case Action::Feed: sim.feed(); sound_.tone(660, 80); break;
+    case Action::Feed: sim.eat(tuning::kMealAmount); sound_.tone(660, 80); break;  // meal scene next
     case Action::Stroke: sim.stroke(); sound_.tone(880, 40); break;
     case Action::Sleep:
       if (sim.state().sleeping) {

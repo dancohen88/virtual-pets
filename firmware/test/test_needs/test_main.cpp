@@ -44,15 +44,15 @@ void test_needs_never_go_below_zero() {
 
 void test_feeding_past_full_makes_the_pet_plump() {
   Simulation sim = aroundSim();
-  sim.feed();  // already full: all 35 points overflow
+  sim.eat(tuning::kMealAmount);  // already full: a whole meal overflows
   TEST_ASSERT_EQUAL_FLOAT(100.0f, sim.state().needs[Need::Hunger]);
-  TEST_ASSERT_FLOAT_WITHIN(1e-5f, 35.0f * tuning::kPlumpnessPerOverflowPoint,
+  TEST_ASSERT_FLOAT_WITHIN(1e-5f, tuning::kMealAmount * tuning::kPlumpnessPerOverflowPoint,
                            sim.state().plumpness);
 }
 
 void test_plumpness_wears_off() {
   Simulation sim = aroundSim();
-  sim.feed();
+  sim.eat(tuning::kMealAmount);
   const float before = sim.state().plumpness;
   sim.advanceBy(10 * kMsPerHour);
   TEST_ASSERT_TRUE(sim.state().plumpness < before);
@@ -71,7 +71,7 @@ void test_health_falls_when_needs_are_critical_and_recovers_later() {
   sim.advanceBy(24 * kMsPerHour);  // hunger and affection hit zero
   const float sick = sim.state().health;
   TEST_ASSERT_TRUE(sick < 100.0f);
-  for (int i = 0; i < 4; ++i) sim.feed();
+  for (int i = 0; i < 4; ++i) sim.eat(tuning::kMealAmount);
   for (int i = 0; i < 13; ++i) sim.stroke();
   sim.bathe();
   sim.putToBed();
