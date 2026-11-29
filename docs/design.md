@@ -2,7 +2,7 @@
 
 Record of the design decisions for two virtual pets on M5Stack Core2 hardware. The design interview is complete (2026-11-23). Remaining details are settled inside the build stage that needs them, and recorded here when they are.
 
-_Last updated: 2026-11-25_
+_Last updated: 2026-11-29_
 
 ## The project
 
@@ -146,6 +146,11 @@ _Last updated: 2026-11-25_
 ### Drawing on the device (Stage 3)
 - **Only what changed is redrawn** (dirty rectangles, `petcore/Dirty.h`): views report the boxes of whatever moved, merged and cut into strips that fit two 40 KB tiles in fast internal RAM, each sent by DMA while the next is drawn. A whole frame from PSRAM took ~100 ms; regions run at ~27 ms (30 fps).
 - **Checked before every device test:** the preview recorder's `REGIONS=1` mode draws through the same path, so its frames show what the device's screen would.
+
+### Baby loop (Stage 5)
+- **Vertical slices:** one care action at a time, end to end (props, the baby's animation, the gesture, sound, the need it changes), checked on the device before the next. Order: feeding and treats; saving the pet (#4); stroking (head pat vs belly rub); sleep (rock the device; the bed returns with a proper sleep pose); bath and shake-dry; needs you can see (icon meters on tap, the B strip as icons).
+- **Moods now, stakes later:** Stage 5 shows moods that come straight from the needs (hungry, sleepy, a smelly cloud, plump, sulking with its back turned). Sick, medicine and running away come with daily life in Stage 6.
+- **Saving lands early,** right after the first slice, so device testing keeps the same pet across power cycles. The saved format must stay readable as later slices add state.
 
 ## Build plan (ordered stages; dates don't matter)
 
