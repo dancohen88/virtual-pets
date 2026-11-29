@@ -12,7 +12,7 @@ Two virtual pets (a cheeky sausage dog, a boisterous husky) on M5Stack Core2 han
 
 ## Public repo: privacy guardrail
 
-The repo is public. Committed files describe the players neutrally: "player 1 / player 2", "the sausage dog / the husky", "launch" and "first update". Personal context (who the pets are for, ages, the real occasion) lives only in the gitignored `docs/private.md`; read it for context, never copy from it into a committed file, commit message or PR. Commits use the repo-local GitHub noreply email already configured. Run the `pr-guard` agent (`.claude/agents/pr-guard.md`) before opening any pull request or first pushing a branch, and fix every FAIL before publishing.
+The repo is public. Committed files describe the players neutrally: "player 1 / player 2", "the sausage dog / the husky", "launch" and "first update". Personal context (who the pets are for, ages, the real occasion) lives only in the gitignored `docs/private.md`; read it for context, never copy from it into a committed file, commit message or PR. Commits use the repo-local GitHub noreply email already configured. Run the `pr-guard` agent (`.claude/agents/pr-guard.md`) before opening any pull request or first pushing a branch, and fix every FAIL before publishing. Project agents and their review dates are listed in [`docs/agents.md`](docs/agents.md).
 
 ## Commands
 
@@ -23,7 +23,7 @@ The repo is public. Committed files describe the players neutrally: "player 1 / 
 | Device | `pio run -e core2`, flash with `-t upload` (`firmware/`) |
 | Pet models | `blender --background --factory-startup --python art/models/<pet>.py` (repo root) |
 | Asset packs | `python3 art/pack/build_pack.py` (repo root) → `art/packs/<pet>.pack`; sim picks with `PET=husky` |
-| Preview frames | `RECORD=<dir> PET=husky pio run -e sim -t exec` (`firmware/`), tile with `art/pack/contact_sheet.py`; add `REGIONS=1` to render through dirty regions as the device does (run it before any on-device check) |
+| Preview frames | `RECORD=<dir> PET=husky pio run -e sim -t exec` (`firmware/`), tile with `art/pack/contact_sheet.py`; add `REGIONS=1` to render through dirty regions as the device does, and compare the two runs with `art/pack/diff_frames.py`. Before any on-device check, run the `device-path-check` agent, which does all of this for both pets |
 | Sounds | `python3 process_sounds.py` (`sounds/`); restore missing raw clips: `python3 fetch_sounds.py` |
 
 ## Architecture
