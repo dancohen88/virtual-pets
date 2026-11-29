@@ -5,8 +5,10 @@
 //
 // Sprites it looks for (from the home JSON via the asset packer), all anchored where the
 // egg/pet stands: home/day + home/night (or a single home/bg), home/frame_day and
-// home/frame_night (window frame overlays), and home/glass (a pixel-less sprite whose
-// rectangle is the window's glass, used to clip the weather).
+// home/frame_night (window frame overlays), home/front_day + home/front_night (the nest's near
+// rim), and home/glass (a pixel-less sprite whose rectangle is the window's glass, used to clip
+// the weather). Optionally home/awake_day + home/awake_night: the same room with no bed, shown
+// while the pet is awake (the bed appears at bedtime, and for the egg, whose nest it is).
 
 #include <cstdint>
 
@@ -28,6 +30,9 @@ class HomeView {
   // What changed since the last call: the window while weather falls; everything if the
   // light or weather switched.
   void addDirty(DirtyRects& d);
+  // The awake room: no bed, and no nest rim (no effect if the home has no awake room).
+  void setAwake(bool on) { awake_ = on && hasAwake_; }
+  bool awake() const { return awake_; }
 
   bool night() const { return night_; }
   Weather weather() const { return weather_; }
@@ -47,12 +52,15 @@ class HomeView {
   float homeX_ = 160.0f;
   uint16_t floor_;
   bool hasGlass_ = false;
+  bool hasAwake_ = false;
+  bool awake_ = false;
   int gx_ = 0, gy_ = 0, gw_ = 0, gh_ = 0;  // window glass, screen px
 
   bool night_ = false;
   Weather weather_ = Weather::Clear;
   bool started_ = false;
   bool dirtyNight_ = false;
+  bool dirtyAwake_ = false;
   Weather dirtyWeather_ = Weather::Clear;
   bool dirtySeen_ = false;
   fx::Particles drops_{11};

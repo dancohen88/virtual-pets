@@ -14,6 +14,7 @@
 #include <string>
 
 #include "../m5/M5Platform.h"
+#include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
 #include "petcore/HomeView.h"
@@ -109,6 +110,30 @@ class Recorder {
       draw(home, view, nullptr, [&] { view.renderHatch(); });
       if (all_ || f % 6 == 0 || f == 53 || f == 57) save("hatch", f);
     }
+    // The baby's idle loop in its nest (breathing, ears, tail), blinking now and then; by day,
+    // then asleep at night (eyes shut, slower breaths).
+    petcore::BabyView baby(display_, images_, home);
+    auto babyBeat = [&](const char* name, int frames, bool asleep, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        home.update(now, 1.0f / 30.0f);
+        baby.update(1.0f / 30.0f, asleep);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();  // a new scene
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] { baby.render(); });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    babyBeat("baby_idle", 96, false, [](int f) { return f % 4 == 0 || (f >= 44 && f <= 50); });
+    now = clearDay + night;
+    babyBeat("baby_asleep", 32, true, [](int f) { return f % 8 == 0; });
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 

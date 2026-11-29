@@ -1,0 +1,59 @@
+#pragma once
+// How the baby looks while it's just being itself: the idle loop (breathing, ears, tail) from
+// the asset pack's "baby/idle<i>" frames, with a blink now and then. Awake it stands on the
+// floor of a room with no bed in it; asleep, the bed (the egg's nest) is back and it's in it.
+// A blink is a face layer: "baby/idle<i>_blink" holds only the eye region of frame i with the
+// lids shut, drawn over that frame (docs/design.md, "face as swappable layers").
+// Presentation only, like EggView: it reads state and never changes the simulation, and runs on
+// real frames (~30 fps) whatever the game-clock speed.
+
+#include "petcore/Dirty.h"
+#include "petcore/Fx.h"
+#include "petcore/HomeView.h"
+#include "petcore/Platform.h"
+#include "petcore/Sprites.h"
+
+namespace petcore {
+
+class BabyView {
+ public:
+  BabyView(Display& display, ImageCache& images, HomeView& home);
+
+  bool available() const { return frames_ > 0; }  // the pack has baby art
+  // Once per frame: steps the idle loop and the blink timer. Asleep: eyes shut, slow breaths.
+  void update(float dt, bool asleep);
+  // Draw the scene (home, shadow, baby, and the bed's rim when asleep). The caller begins/ends
+  // the frame.
+  void render();
+  // The screen areas this frame changes: the baby's box, only when its picture changed.
+  void addDirty(DirtyRects& d);
+  bool hit(int x, int y) const;  // generous: a fingertip is ~80 px across
+  const Rect& bounds() const { return bounds_; }
+
+ private:
+  bool frameName(char* out, size_t n, int frame, bool blink) const;
+
+  Display& display_;
+  ImageCache& images_;
+  HomeView& home_;
+
+  int frames_ = 0;          // idle frames in the pack
+  float x_ = 160.0f;        // anchor on screen: the home's nest
+  float yAwake_ = 206.0f;   // standing on the floor
+  float yInBed_ = 206.0f;   // asleep in its bed
+  float shadowHalfW_ = 40.0f;
+  Rect bounds_{};           // every idle frame and blink layer, plus the shadow
+
+  float t_ = 0.0f;          // position in the idle loop, in frames
+  int frame_ = 0;
+  bool asleep_ = false;
+  bool blink_ = false;
+  float blinkIn_ = 1.5f;    // seconds until the next blink
+  float blinkLeft_ = 0.0f;  // seconds the current blink still holds
+  fx::Rng rng_{0xB1A4u};    // blink timing (seeded: the preview recorder stays repeatable)
+
+  int shownFrame_ = -1;     // what the screen last showed, to redraw only on a change
+  bool shownBlink_ = false;
+};
+
+}  // namespace petcore

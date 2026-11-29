@@ -1,0 +1,238 @@
+"""Rig and animation frames for the baby pets. Imported by art/models/<pet>.py.
+
+The pets are built from separate blobs (lib/toon.py), each with its own ink-outline shell, so the
+rig is rigid: every blob (and its ".Outline" shell) is parented to exactly one bone, like a
+puppet's pieces hanging off its joints. There is no skinning or weight painting. Shape keys
+(Blink, Breathe, Plump) still work on top, because they live on the meshes.
+
+Techniques used (names worth looking up):
+  * armature + bone parenting   - an object parented to a bone follows that bone's transform
+  * rest pose vs. pose          - poses are written as rotations about world-aligned axes at each
+                                  bone's pivot, then converted into the bone's own axes
+  * follow-through / overlap    - ears and tail tips lag the motion that drives them
+  * limited animation           - a few strong frames at 8-12 fps, not smooth in-betweens
+  * face layers                 - an expression is a small overlay sprite: a second render of the
+                                  frame with the face changed, keeping only the pixels that differ
+
+Frames come out at final device size (docs/design.md: "render at final pixel size"): the camera
+is fitted so the pet stands `height_px` tall, then the canvas is padded (and the lens widened to
+match) so a flicked tail or ear is never clipped. The pack builder crops each frame and stores
+its offset from the anchor, a floor point under the pet.
+"""
+import base64
+import json
+import math
+import os
+import re
+
+import bpy
+import numpy as np
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Euler, Vector
+
+from . import toon as tk
+
+STATIC = ("BlobShadow",)  # scene objects that never move with the pet
+
+
+class Bone:
+    """A joint: `head` is the pivot the parts rotate about. Bones point straight up (only the
+    pivot matters for a rigid rig), so their rest axes are the same for every bone."""
+
+    def __init__(self, name, head, parent=None, length=0.25):
+        self.name, self.head, self.parent, self.length = name, Vector(head), parent, length
+
+
+def build_rig(bones, parts):
+    """Create the armature and parent every mesh to a bone.
+
+    parts: [(regex, bone name)], tested in order against each mesh's name (without ".Outline");
+    the first match wins. Every mesh must match: an unrigged part would stay put while the rest
+    of the pet moves, so a miss is an error, not a silent float.
+    """
+    data = bpy.data.armatures.new("Rig")
+    arm = bpy.data.objects.new("Rig", data)
+    tk.scene().collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    for b in bones:
+        eb = data.edit_bones.new(b.name)
+        eb.head = b.head
+        eb.tail = b.head + Vector((0, 0, b.length))
+        eb.roll = 0.0
+        if b.parent:
+            eb.parent = data.edit_bones[b.parent]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.update()
+
+    unrigged = []
+    for ob in list(bpy.data.objects):
+        if ob.type != "MESH" or ob.name.startswith(STATIC):
+            continue
+        base = ob.name[: -len(".Outline")] if ob.name.endswith(".Outline") else ob.name
+        bone = next((b for pat, b in parts if re.fullmatch(pat, base)), None)
+        if bone is None:
+            unrigged.append(ob.name)
+            continue
+        world = ob.matrix_world.copy()
+        ob.parent, ob.parent_type, ob.parent_bone = arm, "BONE", bone
+        bpy.context.view_layer.update()
+        ob.matrix_world = world  # keep it where it was (bone parenting measures from the bone's tail)
+    if unrigged:
+        raise ValueError(f"parts with no bone: {', '.join(sorted(unrigged))}")
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+    return arm
+
+
+def pose(arm, rot=None, keys=None):
+    """Pose the rig. rot: {bone: (roll, pitch, yaw)} in degrees about world axes at the bone's
+    pivot, for a pet facing +X: pitch > 0 dips the nose, yaw > 0 turns toward the pet's left,
+    roll > 0 tips it toward its right. A child's rotation adds to its parent's. Bones not listed
+    go back to rest. keys: {shape key: value}."""
+    rot = rot or {}
+    for pb in arm.pose.bones:
+        r = Euler([math.radians(a) for a in rot.get(pb.name, (0.0, 0.0, 0.0))], "XYZ").to_matrix()
+        b = pb.bone.matrix_local.to_3x3()
+        pb.rotation_quaternion = (b.inverted() @ r @ b).to_quaternion()  # world axes -> bone axes
+    for k, v in (keys or {}).items():
+        tk.set_key(k, v)
+    bpy.context.view_layer.update()
+
+
+def wave(t, cycles=1.0, lag=0.0):
+    """sin over a looping frame time t in [0, 1): `cycles` per loop, delayed by `lag` (a fraction
+    of one cycle). Whole cycles keep the loop seamless."""
+    return math.sin(2.0 * math.pi * (cycles * t - lag))
+
+
+def breath(t):
+    """0 (out) .. 1 (in) once per loop, eased at both ends."""
+    return 0.5 - 0.5 * math.cos(2.0 * math.pi * t)
+
+
+# ---------------------------------------------------------------- rendering
+def _alpha_bbox(px, cut=0.5):
+    ys, xs = np.where(px[..., 3] >= cut)
+    return (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1) if len(ys) else None
+
+
+def fit_camera(height_px, tmp_dir):
+    """Scale the lens so the pet (as currently posed) stands height_px tall on a 320x240 frame.
+    Perspective makes size not quite proportional to focal length, so it refines twice."""
+    cam = tk.scene().camera
+    tmp = os.path.join(tmp_dir, "_fit.png")
+    for _ in range(3):
+        box = _alpha_bbox(tk.load_rgba(tk.render(tmp, 320, 240, samples=1)))
+        cam.data.lens *= height_px / (box[1] - box[0])
+    os.remove(tmp)
+    return cam.data.lens
+
+
+def render_frames(arm, out_dir, name, frames, overlays, anchor_world, height_px, fps, pad=2):
+    """Render each (frame name, rot, keys) at device size, plus each overlay per frame.
+
+    overlays: {overlay name: {shape key: value}}, e.g. {"blink": {"Blink": 1.0}}. For each frame
+    the overlay is rendered with those keys set; only the region that changed is kept, saved as
+    "<frame>_<overlay>". Writes <name>_frames.json for art/pack/build_pack.py.
+    """
+    os.makedirs(out_dir, exist_ok=True)
+    sc = tk.scene()
+    cam = sc.camera
+    lens0 = cam.data.lens
+    hidden = [ob for ob in bpy.data.objects if ob.name.startswith(STATIC)]
+    for ob in hidden:
+        ob.hide_render = True
+    pose(arm)
+    lens = fit_camera(height_px, out_dir)
+    W, H = 320 * pad, 240 * pad
+    cam.data.lens = lens / pad  # wider view on a bigger canvas: same pixels per unit
+    bpy.context.view_layer.update()
+    v = world_to_camera_view(sc, cam, Vector(anchor_world))
+    anchor = (round(v.x * W, 2), round((1.0 - v.y) * H, 2))
+
+    files, comps = {}, []
+    for fname, rot, keys in frames:
+        for okeys in overlays.values():
+            for k in okeys:
+                tk.set_key(k, 0.0)
+        pose(arm, rot, keys)
+        fn = f"{name}_{fname}.png"
+        base = tk.load_rgba(tk.render(os.path.join(out_dir, fn), W, H))
+        files[fname] = fn
+        layers = []
+        for oname, okeys in overlays.items():
+            for k, val in okeys.items():
+                tk.set_key(k, val)
+            tmp = os.path.join(out_dir, "_overlay.png")
+            changed = tk.load_rgba(tk.render(tmp, W, H))
+            os.remove(tmp)
+            for k in okeys:
+                tk.set_key(k, 0.0)
+            diff = np.abs(changed - base).max(axis=2) > 0.06
+            ys, xs = np.where(diff)
+            if not len(ys):
+                continue
+            y0, y1 = max(0, ys.min() - 2), min(H, ys.max() + 3)
+            x0, x1 = max(0, xs.min() - 2), min(W, xs.max() + 3)
+            layer = np.zeros_like(changed)
+            layer[y0:y1, x0:x1] = changed[y0:y1, x0:x1]
+            ofn = f"{name}_{fname}_{oname}.png"
+            tk.save_rgba(layer, os.path.join(out_dir, ofn))
+            files[f"{fname}_{oname}"] = ofn
+            layers.append(changed)
+        comps.append((fname, base, layers))
+    pose(arm)
+    for ob in hidden:
+        ob.hide_render = False
+    cam.data.lens = lens0
+
+    with open(os.path.join(out_dir, f"{name}_frames.json"), "w") as f:
+        json.dump({"name": name, "anchor": list(anchor), "fps": fps, "frames": files}, f, indent=2)
+    _review(out_dir, name, comps, anchor, fps)
+    return anchor
+
+
+def _review(out_dir, name, comps, anchor, fps):
+    """A sheet of every frame (top: as rendered, bottom: with the first overlay) at 2x, and a
+    flipbook page that plays the loop at true device size and 3x, blinking now and then."""
+    boxes = [_alpha_bbox(c) for _, b, ls in comps for c in [b, *ls]]
+    y0, y1 = min(b[0] for b in boxes) - 4, max(b[1] for b in boxes) + 4
+    x0, x1 = max(0, min(b[2] for b in boxes) - 14), max(b[3] for b in boxes) + 14  # gaps between cells
+    crop = lambda px: tk.over_backdrop(px[y0:y1, x0:x1])  # noqa: E731
+    top = np.concatenate([crop(b) for _, b, _ in comps], axis=1)
+    rows = [top]
+    if comps[0][2]:
+        rows.append(np.concatenate([crop(ls[0]) for _, _, ls in comps], axis=1))
+    # Blender images are stored bottom row first: stack so the first row ends up on top.
+    tk.save_rgba(tk.upscale(np.concatenate(rows[::-1], axis=0), 2), os.path.join(out_dir, f"{name}_sheet_x2.png"))
+
+    def uri(px):
+        tmp = os.path.join(out_dir, "_flip.png")
+        tk.save_rgba(crop(px), tmp)
+        with open(tmp, "rb") as f:
+            data = base64.b64encode(f.read()).decode()
+        os.remove(tmp)
+        return "data:image/png;base64," + data
+
+    frames = [uri(b) for _, b, _ in comps]
+    blinks = [uri(ls[0]) if ls else uri(b) for _, b, ls in comps]
+    w, h = x1 - x0, y1 - y0
+    html = f"""<!doctype html><meta charset="utf-8"><title>{name} idle</title>
+<style>body{{font:15px system-ui;margin:24px;background:#eee}}img{{image-rendering:pixelated;
+margin-right:24px;vertical-align:bottom}}</style>
+<h1>{name}: idle loop</h1><p>{len(frames)} frames at {fps} fps, with a blink every few seconds.
+Left: true device size on a ~200 ppi screen is smaller still; right: 3x.</p>
+<img id="a" width="{w}" height="{h}"><img id="b" width="{w * 3}" height="{h * 3}">
+<script>
+const F = {json.dumps(frames)}, B = {json.dumps(blinks)};
+let i = 0, blinkUntil = 0, nextBlink = Date.now() + 1500;
+setInterval(() => {{
+  const now = Date.now();
+  if (now > nextBlink) {{ blinkUntil = now + 150; nextBlink = now + 2000 + Math.random() * 3000; }}
+  const src = (now < blinkUntil ? B : F)[i];
+  a.src = b.src = src; i = (i + 1) % F.length;
+}}, {round(1000 / fps)});
+</script>"""
+    with open(os.path.join(out_dir, f"{name}_flipbook.html"), "w") as f:
+        f.write(html)

@@ -43,7 +43,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
          Sound& sound, ImageCache& images)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
-      eggView_(display, sfx_, images, home_) {}
+      eggView_(display, sfx_, images, home_), babyView_(display, images, home_) {}
 
 void App::applyScreenLevel() {
   const ScreenLevel level = power_.level();
@@ -105,10 +105,14 @@ void App::tick() {
   if (life_.stage() == LifeStage::Egg) {
     eggView_.update(life_.egg().state(), kFrameDt);
     renderEgg();
-  } else if (!eggView_.hatchDone()) {
-    eggView_.updateHatch(kFrameDt);  // the hatch just happened: play the moment
+  } else if (!eggView_.hatchDone() || life_.stage() != LifeStage::Baby) {
+    // The hatch just happened: play the moment (holding its last frame if the game clock is
+    // paused before the baby exists, as pet() is only valid once it does).
+    eggView_.updateHatch(kFrameDt);
     renderHatch();
   } else {
+    const Mode mode = life_.pet().mode();
+    babyView_.update(kFrameDt, mode == Mode::Asleep || mode == Mode::Napping);
     renderBaby();
   }
   ++frame_;
@@ -263,6 +267,7 @@ void App::perform(Action action) {
 }
 
 bool App::hitPet(int x, int y) const {
+  if (babyView_.available()) return babyView_.hit(x, y);
   const int dx = x - kPetCx, dy = y - kPetCy;
   return dx * dx + dy * dy < 60 * 60;
 }
@@ -275,6 +280,55 @@ int App::hitStrip(int x, int y) const {
 }
 
 void App::renderBaby() {
+  if (!babyView_.available()) {
+    renderBabyPlaceholder();
+    return;
+  }
+  const int w = display_.width();
+  dirty_.clear();
+  if (sceneChanged(2)) dirty_.addFull();
+  home_.addDirty(dirty_);
+  babyView_.addDirty(dirty_);
+  if (frame_ % 30 == 0) dirty_.add({0, 0, w, 50});  // header, mode and needs bars (dev HUD)
+  if (stripOpen_ != shownStrip_ || selected_ != shownSelected_) {
+    dirty_.add({0, kStripY, w, display_.height() - kStripY});
+    shownStrip_ = stripOpen_;
+    shownSelected_ = selected_;
+  }
+  drawDirty(display_, dirty_, kBg, [&] {
+    babyView_.render();
+    renderBabyHud();
+  });
+}
+
+// Stage 5 replaces this with the tap-to-show icon strip; for now the needs and actions as text.
+void App::renderBabyHud() {
+  const Simulation& sim = life_.pet();
+  const PetState& pet = sim.state();
+  renderHeader();
+  display_.drawText(4, 16, modeLabel(sim.mode()), kInk);
+  for (int i = 0; i < kNeedCount; ++i) {
+    const int x = 4 + i * 79;
+    const float level = pet.needs.level[i];
+    display_.drawText(x, 30, kNeedLabels[i], kInk);
+    display_.fillRect(x, 40, 72, 8, kBarBack);
+    display_.fillRect(x, 40, static_cast<int>(72 * level / tuning::kLevelMax), 8,
+                      level < tuning::kCriticalLevel ? kBarLow : kBarGood);
+  }
+  if (stripOpen_) {
+    const int count = static_cast<int>(Action::Count);
+    const int sw = display_.width() / count;
+    for (int i = 0; i < count; ++i) {
+      display_.fillRect(i * sw + 2, kStripY, sw - 4, kStripH, i == selected_ ? kHighlight : kWhite);
+      display_.drawRect(i * sw + 2, kStripY, sw - 4, kStripH, kInk);
+      display_.drawText(i * sw + 12, kStripY + 14, kActionLabels[i], kInk);
+    }
+  } else {
+    display_.drawText(4, 226, "B: actions   tap pet: stroke", kInk);
+  }
+}
+
+void App::renderBabyPlaceholder() {
   lastScene_ = 2;  // placeholder screen: whole frames
   const Simulation& sim = life_.pet();
   const PetState& pet = sim.state();

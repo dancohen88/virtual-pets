@@ -124,13 +124,13 @@ def tartan(t):
     hm.blob("SlipPom", (-1.08, -0.25, 0.13), (0.07, 0.07, 0.07), hm.toon("Pom", N((0.95, 0.93, 0.90))), ink,
             width=0.02)
     mushroom_lamp(t, (-0.95, 0.85), (0.86, 0.46, 0.42), ink)
-    # Rumpled tartan blanket under the egg, its edge rolled into a nest ring (lamplit at night).
+    # One tartan bed (lamplit at night): a cushion inside a rolled ring of the same cloth. A loose
+    # blanket spread under it read as two things, a blanket and a bed.
     red, green, cream = (0.70, 0.36, 0.33), (0.42, 0.46, 0.38), (0.94, 0.84, 0.66)
-    hm.blob("Blanket", (0, -0.05, 0.02), (1.35, 0.95, 0.07), hm.pattern("Tartan", L(red), [
-        ("X", 0.34, 0.34, L(green)), ("Y", 0.34, 0.34, L(green)), ("X", 0.34, 0.07, L(cream)),
-    ]), ink, yaw=0.12)
-    hm.blob("Fold", (0.75, 0.55, 0.07), (0.40, 0.22, 0.07), hm.pattern("Tartan2", L((0.66, 0.33, 0.31)), [
-        ("X", 0.34, 0.34, L((0.40, 0.44, 0.36))), ("Y", 0.34, 0.34, L((0.40, 0.44, 0.36)))]), ink, yaw=0.5)
+    hm.disc("BedShadow", (0, 0, 0.004), (1.05, 0.80), hm.flat("BedSh", L(shade(N(floor)))))
+    hm.blob("Cushion", (0, 0, 0.04), (0.80, 0.62, 0.06), hm.pattern("Tartan", L(red), [
+        ("X", 0.30, 0.34, L(green)), ("Y", 0.30, 0.34, L(green)), ("X", 0.30, 0.07, L(cream)),
+    ]), ink)
     # The roll: its front rises ~8-10 px over the egg's base (the nest-front overlay).
     before = {o.name for o in hm.bpy.data.objects}
     hm.torus("Roll", (0, 0, 0.14), 0.70, 0.16, hm.pattern("TartanRoll", L((0.66, 0.34, 0.31)), [
@@ -167,4 +167,4 @@ def biscuit_stash():
 
 hm.run("sausage_dog", [("cosy_corner", cosy_corner), ("biscuit_stash", biscuit_stash)])
 # The builder's pick: day and night versions plus frame overlays (keeps the concept's name).
-hm.run_window_home("sausage_dog", "tartan_dusk", tartan)
+hm.run_window_home("sausage_dog", "tartan_dusk", tartan, bed=("BedShadow", "Cushion", "Roll"))  # no bed while awake

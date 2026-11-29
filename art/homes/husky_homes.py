@@ -187,4 +187,4 @@ def snow_yard():
 
 hm.run("husky", [("igloo", igloo), ("snow_yard", snow_yard)])
 # The builder's pick: day and night versions plus frame overlays.
-hm.run_window_home("husky", "snowy_window", snowy_window)
+hm.run_window_home("husky", "snowy_window", snowy_window, bed=("NestShadow", "Nest"))  # no bed while awake

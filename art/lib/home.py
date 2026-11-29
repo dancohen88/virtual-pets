@@ -545,9 +545,25 @@ def render_window_variant(out_dir, name, t, frame_objs, front_objs=()):
         _render_only(os.path.join(out_dir, f"{name}_front_{t}.png"), front_objs, swap=masked_copy)
 
 
-def run_window_home(pet, name, build):
+def render_awake(out_dir, name, t, bed):
+    """<name>_awake_<t>.png: the room as already built, minus every object whose name starts with
+    one of `bed` (and its outline). The game shows it while the pet is awake, so the bed only
+    appears when it's needed, at bedtime (and for the egg, whose nest it is)."""
+    hidden = [o for o in bpy.data.objects if o.name.startswith(tuple(bed)) and not o.hide_render]
+    for o in hidden:
+        o.hide_render = True
+    path = tk.render(os.path.join(out_dir, f"{name}_awake_{t}.png"), W, H)
+    px = tk.load_rgba(path)
+    px[..., 3] = 1.0
+    tk.save_rgba(px, path)
+    for o in hidden:
+        o.hide_render = False
+
+
+def run_window_home(pet, name, build, bed=()):
     """build(t) makes the set for t in ('day', 'night') and returns (frame objects, glass corners,
-    nest objects for the front overlay)."""
+    nest objects for the front overlay). bed: name prefixes of everything that makes up the bed
+    (nest, blanket, its shadow): if given, an awake room without it is rendered too."""
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = os.path.join(here, "homes", "renders", pet)
     glass = None
@@ -557,14 +573,17 @@ def run_window_home(pet, name, build):
         frame_objs, corners, front_objs = build(t)
         render_window_variant(out, name, t, frame_objs, front_objs)
         glass = project_rect(corners)
+        if bed:
+            render_awake(out, name, t, bed)
         print(f"[{pet}] rendered {name} {t}")
     gx, gy = egg_ground()
+    frames = {"day": f"{name}_day.png", "night": f"{name}_night.png",
+              "frame_day": f"{name}_frame_day.png", "frame_night": f"{name}_frame_night.png",
+              "front_day": f"{name}_front_day.png", "front_night": f"{name}_front_night.png"}
+    if bed:
+        frames.update({"awake_day": f"{name}_awake_day.png", "awake_night": f"{name}_awake_night.png"})
     with open(os.path.join(out, f"{name}.json"), "w") as f:
-        json.dump({"name": name, "egg_ground": [gx, gy],
-                   "frames": {"day": f"{name}_day.png", "night": f"{name}_night.png",
-                              "frame_day": f"{name}_frame_day.png", "frame_night": f"{name}_frame_night.png",
-                              "front_day": f"{name}_front_day.png", "front_night": f"{name}_front_night.png"},
-                   "glass": glass}, f, indent=2)
+        json.dump({"name": name, "egg_ground": [gx, gy], "frames": frames, "glass": glass}, f, indent=2)
     egg_dir = os.path.join(here, "models", "renders", f"egg_{pet}")
     if os.path.exists(os.path.join(egg_dir, f"egg_{pet}_frames.json")):
         print("SHEET ->", window_sheet(out, pet, name, egg_dir))

@@ -4,6 +4,7 @@
 // action strip) until its art lands. Pure C++ on top of the Platform interfaces, so the same
 // code runs in the simulator and on the Core2.
 
+#include "petcore/BabyView.h"
 #include "petcore/Clock.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
@@ -39,6 +40,8 @@ class App {
   void renderStatus();
   bool sceneChanged(int scene);
   void renderBaby();
+  void renderBabyPlaceholder();  // no baby art in the pack
+  void renderBabyHud();
   bool hitPet(int x, int y) const;
   void applyScreenLevel();
   int hitStrip(int x, int y) const;  // action index or -1
@@ -55,6 +58,7 @@ class App {
   HomeView home_;
   SoundBank sfx_;
   EggView eggView_;
+  BabyView babyView_;
   DirtyRects dirty_;
   int lastScene_ = -1;  // 0 egg, 1 hatch, 2 baby, 3 dark: a change redraws everything
   unsigned frame_ = 0;
@@ -65,6 +69,8 @@ class App {
   float smoothLean_ = 0.0f;  // low-passed lean for the egg (raw lean still drives screen wake)
   float leanAtDark_ = 0.0f;  // lean when the screen went dark, to notice being picked up
   bool blanked_ = false;   // screen-off frame already drawn
+  bool shownStrip_ = false;  // the action strip as last drawn, to redraw it on a change
+  int shownSelected_ = -1;
 };
 
 }  // namespace petcore

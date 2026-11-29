@@ -6,12 +6,19 @@ Run from the project root:
 Outputs in art/models/renders/husky/. Shape keys in the .blend:
     Plump  - overfeeding (body and belly swell together)
     Blink  - eyelids close (for idle blinks)
+    Breathe - the chest and belly fill (idle breathing)
+
+The rig (lib/rig.py) and the baby idle frames go to art/models/renders/husky/baby/:
+husky_baby_frames.json lists them for the asset pack (group "baby").
 """
 import os
 import sys
 
+import bpy
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+from lib import rig  # noqa: E402
 from lib import toon as tk  # noqa: E402
 
 OUT = os.path.join(HERE, "renders", "husky")
@@ -39,10 +46,12 @@ O = dict(outline=ink, outline_width=0.035)
 # Body: chunky ovoid, grey back with a white belly and a fluffy chest bib.
 BODY_R = (0.95, 0.70, 0.66)
 plump = tk.k_inflate(0.28, BODY_R[0], BODY_R[2])
-tk.blob("Body", (0, 0, 0.74), BODY_R, grey, keys={"Plump": plump}, **O)
+breathe = tk.k_inflate(0.045, BODY_R[0], BODY_R[2])
+tk.blob("Body", (0, 0, 0.74), BODY_R, grey, keys={"Plump": plump, "Breathe": breathe}, **O)
 tk.blob("Belly", (0.12, 0, 0.58), (0.86, 0.60, 0.48), white,
-        keys={"Plump": tk.k_inflate(0.28, 0.86, 0.48)}, **O)
-tk.blob("Chest", (0.66, 0, 0.80), (0.40, 0.50, 0.50), white, **O)
+        keys={"Plump": tk.k_inflate(0.28, 0.86, 0.48), "Breathe": tk.k_inflate(0.05, 0.86, 0.48)}, **O)
+tk.blob("Chest", (0.66, 0, 0.80), (0.40, 0.50, 0.50), white,
+        keys={"Breathe": tk.k_inflate(0.04, 0.40, 0.50)}, **O)
 for sx in (1, -1):
     for sy in (1, -1):
         tk.blob(f"Leg{sx:+d}{sy:+d}", (0.52 * sx, 0.40 * sy, 0.20), (0.21, 0.21, 0.24), white, **O)
@@ -78,9 +87,14 @@ for side in (1, -1):
     look = (tk.Vector(CAM) - eye).normalized()  # pupils look at the viewer
     tk.blob(f"Pupil.{s}", eye + look * EYE_R * 0.55, (EYE_R * 0.55,) * 3, pupil, segs=(20, 10), subsurf=1)
     tk.glint(f"Glint.{s}", eye, EYE_R, CAM, glint_m, size=0.34)
-    # Basis: clipped almost to nothing so wide-open eyes have no visible lid.
-    tk.blob(f"Lid.{s}", eye, (EYE_R * 1.08,) * 3, white, rot=H.rot(), clip_below=0.985, segs=(32, 16),
-            keys={"Blink": tk.k_override(clip_below=-0.95)}, **O)
+    # Basis: clipped almost to nothing so wide-open eyes have no visible lid. Cap-grey with no
+    # outline, so a closed lid melts into the face (a white outlined dome read as blank goggles).
+    tk.blob(f"Lid.{s}", eye, (EYE_R * 1.08,) * 3, grey, rot=H.rot(), clip_below=0.985, segs=(32, 16),
+            keys={"Blink": tk.k_override(clip_below=-0.95)})
+    # Closed-eye lash line: a thin ink bar across the shut lid, a speck hidden in the eye until Blink.
+    lash = eye + look * EYE_R * 1.1 + H.m @ tk.Vector((0, 0, -EYE_R * 0.12))
+    tk.blob(f"Lash.{s}", lash, (0.004, 0.004, 0.004), pupil, rot=H.rot(x=0.12 * side), segs=(16, 8),
+            keys={"Blink": tk.k_override(radii=(0.022, EYE_R * 1.05, 0.02))})
 
 # Muzzle with an excited open mouth and tongue.
 S = tk.HeadFrame(H.at(0.66, 0, -0.22), (0.36, 0.32, 0.25), yaw=H.yaw)
@@ -91,5 +105,41 @@ tk.blob("Mouth", S.surface(0.5, 0, -0.85, depth=0.85), (0.20, 0.22, 0.15), mouth
 tk.blob("Tongue", S.surface(0.95, -0.05, -0.7, depth=1.12), (0.14, 0.13, 0.07), tongue, rot=H.rot(y=0.5), **O)
 
 tk.setup_stage(CAM, TARGET, key_loc=(3.0, -8.5, 7.5), shadow=((0.05, 0.0), (1.5, 0.95)))
+
+# --- rig: pivots at the joints; every part hangs off one bone (see lib/rig.py)
+arm = rig.build_rig(
+    [rig.Bone("root", (0, 0, 0)),
+     rig.Bone("body", (0, 0, 0.74), "root"),
+     rig.Bone("head", (0.60, 0, 1.02), "body"),          # the neck
+     rig.Bone("ear.L", H.at(-0.08, 0.44, 0.50), "head"),  # ear bases
+     rig.Bone("ear.R", H.at(-0.08, -0.44, 0.50), "head"),
+     rig.Bone("tail.0", (-0.80, 0, 0.92), "body"),        # tail root, then down the curl
+     rig.Bone("tail.1", (-1.02, 0, 1.18), "tail.0"),
+     rig.Bone("tail.2", (-1.00, 0, 1.44), "tail.1")],
+    [(r"Body|Belly|Chest", "body"),
+     (r"Leg.*", "root"),
+     (r"Tail0", "tail.0"), (r"Tail1", "tail.1"), (r"Tail[23]", "tail.2"),
+     (r"(Inner)?Ear\.L", "ear.L"), (r"(Inner)?Ear\.R", "ear.R"),
+     (r".*", "head")])  # the rest is face: head, mask, eyes, lids, snout, mouth...
+
 tk.standard_outputs(OUT, "husky")
+
+# --- baby idle: boisterous. Quick puppy breaths, a busy wag, ears that bounce after the head.
+FPS, N = 8, 8
+frames = []
+for i in range(N):
+    t = i / N
+    b = rig.breath(t)
+    frames.append((f"idle{i}", {
+        "head": (0, -3.0 * b, 0),                    # lifts a little on each breath in
+        "ear.L": (-4.0 * rig.wave(t, lag=0.15), 0, 0),  # flop after the head (follow-through)
+        "ear.R": (4.0 * rig.wave(t, lag=0.15), 0, 0),
+        "tail.0": (0, 0, 22.0 * rig.wave(t, 2)),     # two wags a loop
+        "tail.1": (0, 0, 14.0 * rig.wave(t, 2, lag=0.12)),
+        "tail.2": (0, 0, 10.0 * rig.wave(t, 2, lag=0.25)),
+    }, {"Breathe": b}))
+rig.render_frames(arm, os.path.join(OUT, "baby"), "husky_baby", frames, {"blink": {"Blink": 1.0}},
+                  anchor_world=(TARGET[0], 0, 0), height_px=108, fps=FPS)  # ~0.8 of the egg (136 px): it fitted inside
+rig.pose(arm, keys={"Breathe": 0.0})
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "husky.blend"))
 print("DONE ->", OUT)

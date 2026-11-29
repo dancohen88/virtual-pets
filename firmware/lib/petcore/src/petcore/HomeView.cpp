@@ -11,7 +11,10 @@ const uint16_t kRainNight = rgb565(176, 196, 232);
 const uint16_t kSnow = rgb565(255, 255, 255);
 const uint16_t kSnowNight = rgb565(222, 232, 255);
 
-const Image* background(ImageCache& images, bool night) {
+const Image* background(ImageCache& images, bool night, bool awake) {
+  if (awake) {
+    if (const Image* img = images.get(night ? "home/awake_night" : "home/awake_day")) return img;
+  }
   const Image* img = images.get(night ? "home/night" : "home/day");
   return img ? img : images.get("home/bg");
 }
@@ -20,7 +23,7 @@ const Image* background(ImageCache& images, bool night) {
 
 HomeView::HomeView(Display& display, ImageCache& images)
     : display_(display), images_(images), floor_(kFloorDefault) {
-  if (const Image* home = background(images_, false)) {
+  if (const Image* home = background(images_, false, false)) {
     // The background's anchor is where the egg/pet stands.
     homeX_ = static_cast<float>(-home->ox);
     floorY_ = -home->oy;
@@ -29,6 +32,8 @@ HomeView::HomeView(Display& display, ImageCache& images)
       floor_ = home->pixels[static_cast<size_t>(fy) * home->w + fx];
     }
   }
+  Sprite awake;
+  hasAwake_ = images_.info("home/awake_day", awake);
   Sprite glass;
   if (images_.info("home/glass", glass)) {
     hasGlass_ = true;
@@ -90,7 +95,7 @@ void HomeView::spawn(float dt) {
 }
 
 void HomeView::render(int ox, int oy) {
-  const Image* bg = background(images_, night_);
+  const Image* bg = background(images_, night_, awake_);
   if (!bg) {
     display_.fillRect(0, floorY_ + oy, display_.width(), display_.height() - floorY_ + 8, floor_);
     return;
@@ -110,6 +115,7 @@ void HomeView::render(int ox, int oy) {
 }
 
 void HomeView::renderFront(int ox, int oy) {
+  if (awake_) return;  // no bed in the room
   if (const Image* front = images_.get(night_ ? "home/front_night" : "home/front_day")) {
     display_.drawImage(front->pixels.data(), front->w, front->h,
                        homeX_ + static_cast<float>(front->ox + ox),
@@ -118,13 +124,14 @@ void HomeView::renderFront(int ox, int oy) {
 }
 
 void HomeView::addDirty(DirtyRects& d) {
-  if (!dirtySeen_ || night_ != dirtyNight_ || weather_ != dirtyWeather_) {
+  if (!dirtySeen_ || night_ != dirtyNight_ || weather_ != dirtyWeather_ || awake_ != dirtyAwake_) {
     d.addFull();
   } else if (hasGlass_ && weather_ != Weather::Clear) {
     d.add({gx_, gy_, gw_, gh_});
   }
   dirtySeen_ = true;
   dirtyNight_ = night_;
+  dirtyAwake_ = awake_;
   dirtyWeather_ = weather_;
 }
 

@@ -9,7 +9,8 @@ Inputs: packs.json maps pet -> {group: frames-JSON, or {"json": ..., "skip": [fr
 special group "sounds" points at sounds/device/sounds.json (made by sounds/export_device.py). Each
 frames JSON (written by the Blender scripts) lists PNG frames and an anchor pixel (the point the
 game positions the sprite by, e.g. where the egg touches the floor). A home JSON (art/homes/)
-has an "egg_ground" anchor instead: its frames (day, night, window-frame overlays) become
+has an "egg_ground" anchor instead: its frames (day, night, window-frame and nest-rim overlays,
+and awake_day/awake_night: the room without the bed, shown while the pet is awake) become
 "home/<frame>" (or one "home/bg" for a single background), and its "glass" rect becomes
 "home/glass", a sprite with no pixels whose rectangle the game clips window weather to. Sprites are named "<group>/<frame>", e.g. "egg/stage0", so game code never
 mentions which pet it is.
@@ -175,7 +176,7 @@ def load_group(group, frames_json, skip=()):
         w, h, rgba = read_png(os.path.join(base, rel))
         rows = to_pixels(w, h, rgba)
         l, t, r, b = crop(rows)
-        if frame in ("day", "night", "bg"):  # full-screen backgrounds keep their full frame
+        if frame in ("day", "night", "bg", "awake_day", "awake_night"):  # full-screen backgrounds keep their full frame
             l, t, r, b = 0, 0, w, h
         cropped = [row[l:r] for row in rows[t:b]]
         name = f"{group}/{frame}"

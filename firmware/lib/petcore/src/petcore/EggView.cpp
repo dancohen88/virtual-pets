@@ -471,6 +471,7 @@ void EggView::updateHatch(float dt) {
     sfx_.play("strain", kChEffect, 0.8f, true, 300, 80);
   }
   if (f == 52) {  // POP
+    home_.setAwake(true);  // the nest goes (no bed while the baby is up), hidden in the shake and shards
     hitStop_.freeze(5);
     shake_.add(0.85f);
     fx::Emit shard;
