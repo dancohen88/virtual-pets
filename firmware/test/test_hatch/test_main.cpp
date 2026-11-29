@@ -184,9 +184,20 @@ void test_catch_up_across_the_hatch_is_split_invariant() {
   TEST_ASSERT_EQUAL_INT64(whole.localTimeMs(), chunked.localTimeMs());
 }
 
+void test_dev_hatch_now_skips_to_the_hatch_and_the_baby_follows() {
+  Life life(Schedule{}, kMondayNight);
+  life.devHatchNow();
+  TEST_ASSERT_TRUE(life.stage() == LifeStage::Hatching);
+  life.advanceBy(tuning::kHatchingMs);
+  TEST_ASSERT_TRUE(life.stage() == LifeStage::Baby);
+  life.devHatchNow();  // no effect once hatched
+  TEST_ASSERT_TRUE(life.stage() == LifeStage::Baby);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_eight_warm_hours_crack_the_egg);
+  RUN_TEST(test_dev_hatch_now_skips_to_the_hatch_and_the_baby_follows);
   RUN_TEST(test_a_cold_egg_never_cracks);
   RUN_TEST(test_a_crack_in_the_small_hours_opens_hatch_day_that_morning);
   RUN_TEST(test_a_crack_in_the_afternoon_waits_for_the_next_morning);

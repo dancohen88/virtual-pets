@@ -143,6 +143,9 @@ void setup() {
 
   gameClock = std::make_unique<petcore::AcceleratedClock>(systemClock);
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
+#ifdef DEV_START_BABY
+  life->devHatchNow();  // development build (START=baby): straight to the hatch
+#endif
   loadPack();
   if (const char* dir = std::getenv("RECORD")) {  // preview recorder: save frames, then quit
     Recorder(display, *images, dir).run();

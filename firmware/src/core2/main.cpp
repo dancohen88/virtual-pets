@@ -163,6 +163,9 @@ void setup() {
   }
   gameClock = std::make_unique<petcore::AcceleratedClock>(rtcClock);  // runs at x1 on the device
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
+#ifdef DEV_START_BABY
+  life->devHatchNow();  // development build (START=baby): straight to the hatch
+#endif
   app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images);
 }
 

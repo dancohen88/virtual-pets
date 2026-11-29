@@ -59,4 +59,10 @@ void Life::setFaceDown(bool faceDown) {
 
 void Life::setScreenOn(bool on) { egg_.setScreenOn(on); }
 
+void Life::devHatchNow() {
+  if (stage_ != LifeStage::Egg) return;
+  stage_ = LifeStage::Hatching;
+  hatchingStartMs_ = timeMs_;
+}
+
 }  // namespace petcore

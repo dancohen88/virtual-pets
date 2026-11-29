@@ -68,6 +68,17 @@ own flash partition in Stage 4), so it shows the placeholder.
 ~3.5× bigger than the 2" screen in your hand. Press `1` for 1× zoom; the recorder's PNGs are
 exactly device-sized.
 
+## Development switches
+
+Set at build time by `scripts/dev_flags.py` (sim and core2), compiled out of normal builds:
+
+```sh
+START=baby PET=husky pio run -e core2 -t upload   # boot straight into the hatch, then the baby
+START=baby pio run -e sim -t exec                 # the same in the simulator
+```
+
+Flash without `START` before handing a device over: a normal build always starts with the egg.
+
 ## Simulator controls
 
 | Key / input | Does |

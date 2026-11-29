@@ -44,6 +44,10 @@ class Life {
   void setFaceDown(bool faceDown);
   void setScreenOn(bool on);
 
+  // Development builds only (START=baby, see scripts/dev_flags.py): skip incubation and hatch
+  // day, so the hatch starts now and the baby follows kHatchingMs later. No effect after the egg.
+  void devHatchNow();
+
  private:
   Schedule schedule_;
   Egg egg_;
