@@ -1,0 +1,58 @@
+#pragma once
+// A meal or a treat on screen, start to finish: routes the player's touches to the bowl or the
+// biscuit, steps the Meal / TreatToss, hands the food to the Simulation as it's swallowed, and
+// cues the baby's poses, the props and the sounds. Shared by the App and the preview recorder,
+// so the recorded tour plays exactly what the device does.
+//
+// One at a time: while a meal or a treat is up, the App sends it the input (A walks away).
+
+#include <optional>
+
+#include "petcore/BabyView.h"
+#include "petcore/FeedView.h"
+#include "petcore/Meal.h"
+#include "petcore/PetTraits.h"
+#include "petcore/Simulation.h"
+#include "petcore/Sounds.h"
+#include "petcore/TreatToss.h"
+
+namespace petcore {
+
+class FeedScene {
+ public:
+  FeedScene(Display& display, ImageCache& images, HomeView& home, BabyView& baby, SoundBank& sfx,
+            const PetTraits& traits);
+
+  bool active() const { return meal_.has_value() || toss_.has_value(); }
+  void startMeal();
+  void startTreat();  // the caller checks there's a treat in the stash
+
+  void input(const InputFrame& in, float dt, Simulation& sim);
+  void update(float dt, Simulation& sim);
+  void addDirty(DirtyRects& d) { view_.addDirty(d); }
+  void render() { view_.render(meal_ ? &*meal_ : nullptr, shownToss()); }
+
+  const char* hint() const;  // what to do now (dev HUD), or nullptr
+  const FeedView& view() const { return view_; }
+  const Meal* meal() const { return meal_ ? &*meal_ : nullptr; }
+  const TreatToss* toss() const { return toss_ ? &*toss_ : nullptr; }
+
+ private:
+  const TreatToss* shownToss() const { return toss_ && !tossEaten_ ? &*toss_ : nullptr; }
+  void updateMeal(float dt, Simulation& sim);
+  void updateToss(float dt);
+
+  FeedView view_;
+  BabyView& baby_;
+  SoundBank& sfx_;
+  PetTraits traits_;
+  std::optional<Meal> meal_;
+  std::optional<TreatToss> toss_;
+  Meal::Phase mealShown_ = Meal::Phase::Done;
+  TreatToss::Phase tossShown_ = TreatToss::Phase::Waiting;
+  float linger_ = 0.0f;  // seconds the treat scene still holds once it's caught or landed
+  bool tossEaten_ = false;  // gobbled off the floor: the biscuit's gone
+  fx::Rng rng_{0xC0C0u};    // bite pitches (seeded: the preview recorder stays repeatable)
+};
+
+}  // namespace petcore

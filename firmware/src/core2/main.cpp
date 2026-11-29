@@ -18,6 +18,7 @@
 // scope: inside the anonymous namespace below they'd get internal linkage and never link.
 extern const uint8_t kPackData[];
 extern const size_t kPackSize;
+extern const char kPetName[];
 
 namespace {
 
@@ -166,7 +167,8 @@ void setup() {
 #ifdef DEV_START_BABY
   life->devHatchNow();  // development build (START=baby): straight to the hatch
 #endif
-  app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images);
+  app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images,
+                                       petcore::petTraits(kPetName));
 }
 
 void loop() {

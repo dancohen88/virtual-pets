@@ -17,6 +17,7 @@
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
+#include "petcore/FeedScene.h"
 #include "petcore/HomeView.h"
 #include "petcore/TimeUtil.h"
 #include "petcore/Weather.h"
@@ -29,8 +30,9 @@ class SilentSound : public petcore::Sound {
 
 class Recorder {
  public:
-  Recorder(M5CanvasDisplay& display, petcore::ImageCache& images, std::string dir)
-      : display_(display), images_(images), dir_(std::move(dir)) {}
+  Recorder(M5CanvasDisplay& display, petcore::ImageCache& images, std::string dir,
+           const petcore::PetTraits& traits)
+      : display_(display), images_(images), dir_(std::move(dir)), traits_(traits) {}
 
   void run() {
     std::string cmd = "mkdir -p '" + dir_ + "'";
@@ -134,6 +136,78 @@ class Recorder {
     babyBeat("baby_idle", 96, false, [](int f) { return f % 4 == 0 || (f >= 44 && f <= 50); });
     now = clearDay + night;
     babyBeat("baby_asleep", 32, true, [](int f) { return f % 8 == 0; });
+
+    // Meals and treats (Stage 5), by day, played through the same FeedScene as the App with
+    // scripted touches. A throwaway Simulation takes the food.
+    now = clearDay + noon;
+    petcore::Simulation sim(petcore::Schedule{}, now);
+    petcore::FeedScene feed(display_, images_, home, baby, sfx, traits_);
+    constexpr float kDt = 1.0f / 30.0f;
+    auto feedBeat = [&](const char* name, int maxFrames, auto&& touchAt, auto keep) {
+      for (int f = 0; f < maxFrames && (f == 0 || feed.active()); ++f) {
+        if (f > 0) feed.input(touchAt(f), kDt, sim);
+        feed.update(kDt, sim);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render();
+          feed.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          feed.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render();
+            feed.render();
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    // A meal: the bowl slides in, waits, is tapped at frame 30, and the pet eats it all.
+    feed.startMeal();
+    const petcore::FeedView& fv = feed.view();
+    feedBeat("meal", 400, [&](int f) {
+      petcore::InputFrame in;
+      if (f == 30) {
+        in.tapped = true;
+        in.tapX = static_cast<int>(fv.bowlX());
+        in.tapY = home.floorY();
+      }
+      return in;
+    }, [](int f) { return f % 6 == 0; });
+
+    // Treats: pick the biscuit up at frame 8, flick it for 3 frames, let go. Each flick is aimed
+    // by working the throw backwards: to arrive at (tx, ty) after `flight` seconds, it needs
+    // this release speed (the flick's own 3 frames of travel included).
+    auto flickAt = [&](float tx, float ty, float flight) {
+      const float rx = fv.treatRestX(), ry = fv.treatRestY(), lead = 3.0f * kDt;
+      const float vx = ((tx - rx) / flight) / (1.0f + lead / flight);
+      const float vy = ((ty - ry) / flight - 0.5f * petcore::tuning::kTreatGravity * flight) /
+                       (1.0f + lead / flight);
+      return [=](int f) {
+        petcore::InputFrame in;
+        if (f >= 8 && f <= 11) {
+          const float k = static_cast<float>(f - 8) * kDt;
+          in.touching = true;
+          in.touchX = static_cast<int>(rx + vx * k);
+          in.touchY = static_cast<int>(ry + vy * k);
+        }
+        return in;
+      };
+    };
+    const petcore::TossTarget t = fv.tossTarget();
+    auto every3 = [](int f) { return f % 3 == 0; };
+    feed.startTreat();
+    feedBeat("treat_catch", 200, flickAt(t.mouthX, t.mouthY, 0.35f), every3);
+    feed.startTreat();
+    feedBeat("treat_bonk", 200, flickAt(t.headX, t.headY, 0.8f), every3);
+    feed.startTreat();  // a feeble flick: short of the pet, onto the floor, then gobbled
+    feedBeat("treat_floor", 200, flickAt(fv.treatRestX() + 40.0f, fv.treatRestY() - 30.0f, 0.5f), every3);
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 
@@ -184,6 +258,7 @@ class Recorder {
   M5CanvasDisplay& display_;
   petcore::ImageCache& images_;
   std::string dir_;
+  petcore::PetTraits traits_;
   SilentSound sound_;
   int saved_ = 0;
   bool all_ = std::getenv("RECORD_ALL") != nullptr;

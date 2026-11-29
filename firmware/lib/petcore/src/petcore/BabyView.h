@@ -15,6 +15,10 @@
 
 namespace petcore {
 
+// What the baby is doing, which picks its frames. Eat loops "baby/eat<i>"; Catch and Bonk hold
+// "baby/catch" / "baby/bonk". Any pose the pack has no art for shows the idle loop instead.
+enum class BabyPose { Idle, Eat, Catch, Bonk };
+
 class BabyView {
  public:
   BabyView(Display& display, ImageCache& images, HomeView& home);
@@ -22,6 +26,9 @@ class BabyView {
   bool available() const { return frames_ > 0; }  // the pack has baby art
   // Once per frame: steps the idle loop and the blink timer. Asleep: eyes shut, slow breaths.
   void update(float dt, bool asleep);
+  void setPose(BabyPose pose);
+  // Squash and stretch: a kick of `amount` (0.15 = 15% shorter), springing back with a wobble.
+  void squash(float amount) { squash_.impulse(-amount * 18.0f); }
   // Draw the scene (home, shadow, baby, and the bed's rim when asleep). The caller begins/ends
   // the frame.
   void render();
@@ -29,15 +36,26 @@ class BabyView {
   void addDirty(DirtyRects& d);
   bool hit(int x, int y) const;  // generous: a fingertip is ~80 px across
   const Rect& bounds() const { return bounds_; }
+  float anchorX() const { return x_; }        // its feet, standing awake on the floor
+  float anchorY() const { return yAwake_; }
 
  private:
   bool frameName(char* out, size_t n, int frame, bool blink) const;
+  bool poseFrameName(char* out, size_t n) const;  // the current pose's picture
+  int countFrames(const char* pattern) const;
+  void addBounds(const char* name, float y);
 
   Display& display_;
   ImageCache& images_;
   HomeView& home_;
 
   int frames_ = 0;          // idle frames in the pack
+  int eatFrames_ = 0;       // eat loop frames (0: eats in its idle pose for now)
+  bool hasCatch_ = false, hasBonk_ = false;
+  BabyPose pose_ = BabyPose::Idle;
+  float poseT_ = 0.0f;      // position in the pose's loop, in frames
+  fx::Spring squash_{0.0f, 5.0f, 0.35f};
+  bool squashing_ = false;  // was squashed last frame: redraw once more as it settles
   float x_ = 160.0f;        // anchor on screen: the home's nest
   float yAwake_ = 206.0f;   // standing on the floor
   float yInBed_ = 206.0f;   // asleep in its bed

@@ -8,8 +8,10 @@
 #include "petcore/Clock.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
+#include "petcore/FeedScene.h"
 #include "petcore/HomeView.h"
 #include "petcore/Life.h"
+#include "petcore/PetTraits.h"
 #include "petcore/Platform.h"
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
@@ -17,12 +19,12 @@
 
 namespace petcore {
 
-enum class Action { Feed, Stroke, Sleep, Bath, Count };
+enum class Action { Feed, Treat, Stroke, Sleep, Bath, Count };
 
 class App {
  public:
   App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
-      Sound& sound, ImageCache& images);
+      Sound& sound, ImageCache& images, const PetTraits& traits);
 
   // Call every frame (~30 fps): read input and motion, advance the game, draw.
   void tick();
@@ -59,6 +61,9 @@ class App {
   SoundBank sfx_;
   EggView eggView_;
   BabyView babyView_;
+  FeedScene feed_;  // a meal or a treat; after babyView_, which it's placed from
+  const char* shownHint_ = nullptr;
+  bool shownActivity_ = false;
   DirtyRects dirty_;
   int lastScene_ = -1;  // 0 egg, 1 hatch, 2 baby, 3 dark: a change redraws everything
   unsigned frame_ = 0;

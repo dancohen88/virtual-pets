@@ -16,7 +16,28 @@ constexpr float kInBedPx = 3.0f;
 constexpr float kBlinkS = 0.15f;     // a blink is over in a few frames
 constexpr float kBlinkGapMin = 2.0f, kBlinkGapMax = 5.0f;  // seconds between blinks
 constexpr int kMaxFrames = 16;
+constexpr float kEatFps = 8.0f;
+constexpr float kSquashPad = 0.12f;  // bounds grow this much each way for squash and stretch
 }  // namespace
+
+int BabyView::countFrames(const char* pattern) const {
+  char name[24];
+  int n = 0;
+  while (n < kMaxFrames) {
+    std::snprintf(name, sizeof name, pattern, n);
+    Sprite s;
+    if (!images_.info(name, s)) break;
+    ++n;
+  }
+  return n;
+}
+
+void BabyView::addBounds(const char* name, float y) {
+  Sprite s;
+  if (!images_.info(name, s)) return;
+  const Rect r{static_cast<int>(x_) + s.ox, static_cast<int>(y) + s.oy, s.w, s.h};
+  bounds_ = bounds_.empty() ? r : unite(bounds_, r);
+}
 
 BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
     : display_(display), images_(images), home_(home) {
@@ -24,11 +45,11 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
   yAwake_ = static_cast<float>(home_.floorY()) + kAwakePx;
   yInBed_ = static_cast<float>(home_.floorY()) + kInBedPx;
   char name[24];
-  while (frames_ < kMaxFrames && frameName(name, sizeof name, frames_, false)) {
-    Sprite s;
-    if (!images_.info(name, s)) break;
-    ++frames_;
-  }
+  frames_ = countFrames("baby/idle%d");
+  eatFrames_ = countFrames("baby/eat%d");
+  Sprite probe;
+  hasCatch_ = images_.info("baby/catch", probe);
+  hasBonk_ = images_.info("baby/bonk", probe);
   // One box covering every frame and blink layer, in bed and out: the loop's pictures differ
   // only a little, so redrawing the whole box on each change is simpler than tracking each
   // frame's own box.
@@ -42,11 +63,42 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
         if (i == 0 && !blink) shadowHalfW_ = static_cast<float>(s.w) * 0.42f;
       }
     }
+    for (int i = 0; i < eatFrames_; ++i) {
+      std::snprintf(name, sizeof name, "baby/eat%d", i);
+      addBounds(name, y);
+    }
+    addBounds("baby/catch", y);
+    addBounds("baby/bonk", y);
     if (!bounds_.empty()) {  // room for the shadow under the feet
       const int halfW = static_cast<int>(shadowHalfW_ * 1.05f) + 2;
       bounds_ = unite(bounds_, {static_cast<int>(x_) - halfW, static_cast<int>(y) - 12, 2 * halfW, 20});
     }
   }
+  if (!bounds_.empty()) {  // squash and stretch, around the feet
+    const int padX = static_cast<int>(bounds_.w * kSquashPad) + 1;
+    const int padY = static_cast<int>(bounds_.h * kSquashPad) + 1;
+    bounds_ = {bounds_.x - padX, bounds_.y - padY, bounds_.w + 2 * padX, bounds_.h + padY};
+  }
+}
+
+void BabyView::setPose(BabyPose pose) {
+  if (pose == pose_) return;
+  pose_ = pose;
+  poseT_ = 0.0f;
+}
+
+bool BabyView::poseFrameName(char* out, size_t n) const {
+  int len = 0;
+  if (pose_ == BabyPose::Eat && eatFrames_ > 0) {
+    len = std::snprintf(out, n, "baby/eat%d", static_cast<int>(poseT_) % eatFrames_);
+  } else if (pose_ == BabyPose::Catch && hasCatch_) {
+    len = std::snprintf(out, n, "baby/catch");
+  } else if (pose_ == BabyPose::Bonk && hasBonk_) {
+    len = std::snprintf(out, n, "baby/bonk");
+  } else {
+    return false;  // no art for this pose: the idle loop
+  }
+  return len > 0 && static_cast<size_t>(len) < n;
 }
 
 bool BabyView::frameName(char* out, size_t n, int frame, bool blink) const {
@@ -61,6 +113,11 @@ void BabyView::update(float dt, bool asleep) {
   t_ += dt * kIdleFps * (asleep ? kSleepSpeed : 1.0f);
   if (t_ >= static_cast<float>(frames_)) t_ -= static_cast<float>(frames_);
   frame_ = static_cast<int>(t_) % frames_;
+  if (pose_ == BabyPose::Eat && eatFrames_ > 0) {
+    poseT_ += dt * kEatFps;
+    if (poseT_ >= static_cast<float>(eatFrames_)) poseT_ -= static_cast<float>(eatFrames_);
+  }
+  squash_.step(dt);
   if (blinkLeft_ > 0.0f) {
     blinkLeft_ -= dt;
   } else if ((blinkIn_ -= dt) <= 0.0f) {
@@ -79,22 +136,38 @@ void BabyView::render() {
   display_.shadeEllipse(cx, cy, static_cast<int>(shadowHalfW_ * 1.05f), 9, 0.80f);
   display_.shadeEllipse(cx, cy - 1, static_cast<int>(shadowHalfW_ * 0.55f), 4, 0.62f);
   char name[24];
-  for (bool layer : {false, true}) {
-    if (layer && !blink_) break;
-    if (!frameName(name, sizeof name, frame_, layer)) continue;
-    const Image* img = home_.lit(name);  // darker and bluer at night
-    if (!img) continue;
-    display_.drawImage(img->pixels.data(), img->w, img->h, x_, y, static_cast<float>(-img->ox),
-                       static_cast<float>(-img->oy));
+  const fx::Scale sc = fx::squash(squash_.value());
+  if (poseFrameName(name, sizeof name)) {
+    if (const Image* img = home_.lit(name)) {
+      display_.drawImage(img->pixels.data(), img->w, img->h, x_, y, static_cast<float>(-img->ox),
+                         static_cast<float>(-img->oy), 0.0f, sc.sx, sc.sy);
+    }
+  } else {
+    for (bool layer : {false, true}) {
+      if (layer && !blink_) break;
+      if (!frameName(name, sizeof name, frame_, layer)) continue;
+      const Image* img = home_.lit(name);  // darker and bluer at night
+      if (!img) continue;
+      display_.drawImage(img->pixels.data(), img->w, img->h, x_, y, static_cast<float>(-img->ox),
+                         static_cast<float>(-img->oy), 0.0f, sc.sx, sc.sy);
+    }
   }
   if (asleep_) home_.renderFront(0, 0);  // tucked into its bed: the rim in front
 }
 
 void BabyView::addDirty(DirtyRects& d) {
   if (!available()) return;
-  if (frame_ != shownFrame_ || blink_ != shownBlink_) d.add(bounds_);
-  shownFrame_ = frame_;
+  // A pose's frame is part of what's shown: fold it into one number to compare.
+  char name[24];
+  const bool posed = poseFrameName(name, sizeof name);
+  const int shown = posed ? 100 * static_cast<int>(pose_) + static_cast<int>(poseT_) : frame_;
+  const bool squashing = !squash_.settled(0.002f);
+  if (shown != shownFrame_ || (!posed && blink_ != shownBlink_) || squashing || squashing_) {
+    d.add(bounds_);
+  }
+  shownFrame_ = shown;
   shownBlink_ = blink_;
+  squashing_ = squashing;
 }
 
 bool BabyView::hit(int x, int y) const {

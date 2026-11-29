@@ -13,7 +13,7 @@ constexpr int kStripH = 40;
 constexpr int kPetCx = 160;
 constexpr int kPetCy = 128;
 
-const char* const kActionLabels[] = {"Feed", "Pet", "Sleep", "Bath"};
+const char* const kActionLabels[] = {"Feed", "Treat", "Pet", "Sleep", "Bath"};
 const char* const kNeedLabels[] = {"Food", "Love", "Energy", "Clean"};
 const char* const kDays[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
 
@@ -40,10 +40,11 @@ const char* modeLabel(Mode m) {
 }  // namespace
 
 App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
-         Sound& sound, ImageCache& images)
+         Sound& sound, ImageCache& images, const PetTraits& traits)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
-      eggView_(display, sfx_, images, home_), babyView_(display, images, home_) {}
+      eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
+      feed_(display, images, home_, babyView_, sfx_, traits) {}
 
 void App::applyScreenLevel() {
   const ScreenLevel level = power_.level();
@@ -112,6 +113,7 @@ void App::tick() {
     renderHatch();
   } else {
     const Mode mode = life_.pet().mode();
+    feed_.update(kFrameDt, life_.pet());
     babyView_.update(kFrameDt, mode == Mode::Asleep || mode == Mode::Napping);
     renderBaby();
   }
@@ -223,6 +225,10 @@ void App::renderHatch() {
 
 // ---------------------------------------------------------------- baby
 void App::handleBabyInput(const InputFrame& in) {
+  if (feed_.active()) {  // a meal or a treat is up: its own controls
+    feed_.input(in, kFrameDt, life_.pet());
+    return;
+  }
   constexpr int count = static_cast<int>(Action::Count);
   if (stripOpen_) {
     if (in.a) selected_ = (selected_ + count - 1) % count;
@@ -250,8 +256,22 @@ void App::handleBabyInput(const InputFrame& in) {
 
 void App::perform(Action action) {
   Simulation& sim = life_.pet();
+  const bool asleep = sim.mode() == Mode::Asleep || sim.mode() == Mode::Napping;
   switch (action) {
-    case Action::Feed: sim.eat(tuning::kMealAmount); sound_.tone(660, 80); break;  // meal scene next
+    case Action::Feed:
+      if (asleep) {
+        sound_.tone(220, 120);  // not now: it's asleep
+        break;
+      }
+      feed_.startMeal();
+      break;
+    case Action::Treat:
+      if (asleep || sim.state().treats <= 0) {
+        sound_.tone(220, 120);  // asleep, or the stash is empty until the morning
+        break;
+      }
+      feed_.startTreat();
+      break;
     case Action::Stroke: sim.stroke(); sound_.tone(880, 40); break;
     case Action::Sleep:
       if (sim.state().sleeping) {
@@ -289,14 +309,19 @@ void App::renderBaby() {
   if (sceneChanged(2)) dirty_.addFull();
   home_.addDirty(dirty_);
   babyView_.addDirty(dirty_);
-  if (frame_ % 30 == 0) dirty_.add({0, 0, w, 50});  // header, mode and needs bars (dev HUD)
-  if (stripOpen_ != shownStrip_ || selected_ != shownSelected_) {
+  feed_.addDirty(dirty_);
+  const char* hint = feed_.hint();
+  if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, 50});  // dev HUD
+  shownHint_ = hint;
+  if (stripOpen_ != shownStrip_ || selected_ != shownSelected_ || feed_.active() != shownActivity_) {
+    shownActivity_ = feed_.active();
     dirty_.add({0, kStripY, w, display_.height() - kStripY});
     shownStrip_ = stripOpen_;
     shownSelected_ = selected_;
   }
   drawDirty(display_, dirty_, kBg, [&] {
     babyView_.render();
+    feed_.render();
     renderBabyHud();
   });
 }
@@ -322,10 +347,16 @@ void App::renderBabyHud() {
       display_.fillRect(i * sw + 2, kStripY, sw - 4, kStripH, i == selected_ ? kHighlight : kWhite);
       display_.drawRect(i * sw + 2, kStripY, sw - 4, kStripH, kInk);
       display_.drawText(i * sw + 12, kStripY + 14, kActionLabels[i], kInk);
+      if (static_cast<Action>(i) == Action::Treat) {
+        char left[8];
+        std::snprintf(left, sizeof left, "x%d", pet.treats);  // today's stash
+        display_.drawText(i * sw + 12, kStripY + 26, left, kInk);
+      }
     }
-  } else {
+  } else if (!feed_.active()) {
     display_.drawText(4, 226, "B: actions   tap pet: stroke", kInk);
   }
+  if (const char* hint = feed_.hint()) display_.drawText(130, 16, hint, kInk);
 }
 
 void App::renderBabyPlaceholder() {
@@ -358,6 +389,7 @@ void App::renderBabyPlaceholder() {
     display_.fillEllipse(kPetCx - 16, kPetCy - 8, 5, 6, kInk);
     display_.fillEllipse(kPetCx + 16, kPetCy - 8, 5, 6, kInk);
   }
+  feed_.render();  // the bowl or the biscuit, with placeholder shapes
 
   // Action strip, opened with button B.
   if (stripOpen_) {

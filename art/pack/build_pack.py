@@ -12,7 +12,9 @@ game positions the sprite by, e.g. where the egg touches the floor). A home JSON
 has an "egg_ground" anchor instead: its frames (day, night, window-frame and nest-rim overlays,
 and awake_day/awake_night: the room without the bed, shown while the pet is awake) become
 "home/<frame>" (or one "home/bg" for a single background), and its "glass" rect becomes
-"home/glass", a sprite with no pixels whose rectangle the game clips window weather to. Sprites are named "<group>/<frame>", e.g. "egg/stage0", so game code never
+"home/glass", a sprite with no pixels whose rectangle the game clips window weather to. A frames JSON may
+also list "points" ({"mouth": [x, y], ...}, pixels like the anchor): each becomes "<group>/@<name>", a 1x1
+sprite with no pixels whose offset from the anchor is the point (e.g. "baby/@mouth" for catching treats). Sprites are named "<group>/<frame>", e.g. "egg/stage0", so game code never
 mentions which pet it is.
 
 Output: art/packs/<pet>.pack (gitignored: a build output). Format, all little-endian:
@@ -170,6 +172,11 @@ def load_group(group, frames_json, skip=()):
         gx, gy, gw, gh = (round(v) for v in glass)
         sprites.append(dict(name=f"{group}/glass", w=gw, h=gh, ox=gx - ax, oy=gy - ay,
                             rows=[[None] * gw for _ in range(gh)]))
+    # Named points (e.g. the baby's mouth, where a treat is caught), in the frames' pixels like the
+    # anchor: each becomes "<group>/@<point>", a 1x1 sprite with no pixels whose offset is the point.
+    for point, (px, py) in spec.get("points", {}).items():
+        sprites.append(dict(name=f"{group}/@{point}", w=1, h=1, ox=round(px) - ax, oy=round(py) - ay,
+                            rows=[[None]]))
     for frame, rel in spec["frames"].items():
         if frame in skip:
             continue

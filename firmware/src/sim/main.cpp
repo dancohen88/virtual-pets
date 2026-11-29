@@ -148,10 +148,11 @@ void setup() {
 #endif
   loadPack();
   if (const char* dir = std::getenv("RECORD")) {  // preview recorder: save frames, then quit
-    Recorder(display, *images, dir).run();
+    Recorder(display, *images, dir, petcore::petTraits(std::getenv("PET"))).run();
     std::exit(0);
   }
-  app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, *images);
+  app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, *images,
+                                       petcore::petTraits(std::getenv("PET")));
 }
 
 void loop() {
