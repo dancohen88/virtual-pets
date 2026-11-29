@@ -49,9 +49,12 @@ husky", "launch" and "first update". Personal context lives only in the gitignor
 6. Check the hook is installed: `git config --get core.hooksPath` should print `.githooks`.
    If not, it's a FAIL: pushes are unguarded.
 
-**Never repeat a private detail in your report.** Describe each hit by category and
-location ("the real occasion, implied by a date, docs/field-guides/stage-5.html:212"), so
-the report itself is safe to paste anywhere.
+**Never repeat a private detail in your report**, not even to explain a hit: no quotes from
+the changed line, no naming what it refers to (the occasion, a name, an age). Report each hit
+as one or more of these labels plus its location, and nothing else:
+`name`, `age`, `occasion`, `date`, `relationship`, `place`, `taste`, `email`, `path`.
+For example: "occasion, date: docs/field-guides/stage-5.html:212". The report must be safe to
+paste anywhere.
 
 ## 2. Sound credits
 
@@ -87,7 +90,7 @@ PR GUARD: PASS | FAIL | PASS WITH OPEN ITEMS
 Range: <base short hash>..<HEAD short hash> (<n> commits); PR draft: checked | not given
 
 1. Personal context: PASS | FAIL
-   - <category>, <file:line or commit hash>   (one line per hit)
+   - <labels>: <file:line or commit hash>   (one line per hit, labels only)
 2. Sound credits: PASS | FAIL | N/A
    - ...
 3. Device path: CONFIRMED | UNCONFIRMED | FAIL | N/A

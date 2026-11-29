@@ -49,6 +49,9 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-11-29 | pr-guard (stand-in) | c933c55 | PASS | Docs-only commit: proves little |
 | 2026-11-29 | device-path-check (stand-in) | 73ec821 | DO NOT FLASH | False alarm from the first, prose baseline; led to exact baseline files |
 | 2026-11-29 | device-path-check (stale definition) | 73ec821 | FLASH OK | 0 new for both pets |
+| 2026-11-29 | pre-push hook (fault test) | planted | BLOCKED | Caught a planted private term and a non-noreply email; as designed, missed an indirect date hint |
+| 2026-11-29 | pr-guard (stand-in, blind fault test) | planted | FAIL | Caught all planted faults (a name, an occasion via a date, relationship and age hints, a bad email, an uncredited clip). But one hit named the occasion in plain words: tightened to fixed labels only |
+| 2026-11-29 | device-path-check (stand-in, blind fault test) | 94f5d37 + planted | DO NOT FLASH | Caught a planted half-height dirty rectangle: 28 new frames per pet, cause identified, egg baseline still KNOWN |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
 loaded an older copy of the definition: editing an agent's file takes effect in the next
@@ -65,3 +68,12 @@ session, as a running session keeps the version it first loaded.
   (`art/pack/region_baseline/`), checked by `diff_frames.py --baseline`, so the verdict no
   longer depends on the agent's judgement. The second run gave FLASH OK, with 0 new
   differences for both pets. Keep.
+
+**2026-11-29, after a critical review of the setup**
+- Exact-term checks moved to the pre-push hook and game-core purity to CI, since neither needs
+  judgement. `pr-guard` now runs before every push (not only the first), checks the drafted
+  pull request text and relies on a `device-path-check` report for the device path.
+- Region baselines are keyed by beat and frame, so they survive the recorder renumbering.
+- Blind fault tests in throwaway worktrees: all three checks caught their planted faults (run
+  log above). `pr-guard` revised: hits are reported with fixed labels only, after a hit
+  named a private detail in its explanation. Keep all three.
