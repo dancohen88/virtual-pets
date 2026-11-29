@@ -57,6 +57,15 @@ constexpr int kTreatsPerDay = 3;
 constexpr float kTreatAffection = 12.0f;  // treats give happiness...
 constexpr float kTreatHunger = 3.0f;      // ...barely feed it...
 constexpr float kTreatPlumpness = 0.05f;  // ...and are the main source of plumpness
+// The flick (presentation, but it decides caught or bonked). Screen px and seconds, y down.
+constexpr float kTreatGrabRadius = 36.0f;    // a fingertip this close to the biscuit picks it up
+constexpr float kTreatFlickWindowS = 0.08f;  // release speed = finger motion over the last 80 ms
+constexpr float kTreatMinFlickSpeed = 120.0f;  // slower than this on release: it's just dropped
+constexpr float kTreatMaxSpeed = 1400.0f;    // a wild flick is capped, so it stays on screen-ish
+constexpr float kTreatGravity = 1100.0f;     // px/s^2
+constexpr float kTreatCatchRadius = 26.0f;   // through the mouth this close: caught
+constexpr float kTreatBonkRadius = 34.0f;    // into the head this close: bonk
+constexpr float kTreatBounce = 0.35f;        // speed kept bouncing off the floor or the walls
 
 // --- Simulation step ---
 // Catch-up runs in fixed chunks of this size, so 3 days off and back on gives exactly
