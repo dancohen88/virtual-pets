@@ -26,6 +26,17 @@ These recordings are not committed (they are fetched from their source by `sound
 | Righting | ["unknown woodenish bang bang.wav"](https://freesound.org/people/cognito%20perceptu/sounds/17017/) (Freesound) | cognito perceptu | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Strain, hatch pop | ["egg hatching OWI.wav"](https://freesound.org/people/nayahnaidoo/sounds/656049/) (Freesound) | nayahnaidoo | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
+## Recorded meal and treat sounds in the device build
+
+Excerpts of these committed BigSoundBank clips (in `sounds/raw/bigsoundbank/`) ship inside the firmware's asset packs, trimmed, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`. The snap, the bonk and the gulp's swallow are synthesized (original).
+
+| Used for | Recording | Author | Licence |
+|---|---|---|---|
+| Pour | ["Cereal in bowl #1"](https://bigsoundbank.com/cereal-in-bowl-1-s2071.html) (alternative takes: ["Cereal in bowl #2"](https://bigsoundbank.com/cereal-in-bowl-2-s2072.html)) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Crunch, gulp | ["Raw carrot crunched #1"](https://bigsoundbank.com/raw-carrot-crunched-1-s1594.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Lick | ["Mouth Noises #1"](https://bigsoundbank.com/mouth-noises-1-s0352.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Sniff | ["Sniff"](https://bigsoundbank.com/sniff-s0784.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+
 ## Tools
 
 Built with [PlatformIO](https://platformio.org), [M5Unified / M5GFX](https://github.com/m5stack/M5Unified), [Blender](https://www.blender.org), and [FFmpeg](https://ffmpeg.org).

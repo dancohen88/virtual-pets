@@ -188,5 +188,45 @@
   "end": null,
   "notes": "",
   "updated": "2026-11-26T22:37:12.254Z"
+ },
+ {
+  "effect": "pour",
+  "key": "bsb-2071",
+  "title": "Cereal in bowl #1",
+  "verdict": "pick",
+  "start": 0.86,
+  "end": 1.68,
+  "notes": "picked by Claude: the pour from its onset to the natural pause at 1.68 s (the tap pours one serving)",
+  "updated": "2026-11-29T18:30:00.000Z"
+ },
+ {
+  "effect": "crunch",
+  "key": "bsb-1594",
+  "title": "Raw carrot crunched #1",
+  "verdict": "pick",
+  "start": 0.93,
+  "end": 1.14,
+  "notes": "picked by Claude: the crispest single crunch (broadband, after the opening bite); plays on every husky bite",
+  "updated": "2026-11-29T18:30:00.000Z"
+ },
+ {
+  "effect": "lick",
+  "key": "bsb-0352",
+  "title": "Mouth Noises #1",
+  "verdict": "pick",
+  "start": 0.26,
+  "end": 1.06,
+  "notes": "picked by Claude: three wet smacks (lick-lick ... lick); avoids the hummed parts, which sit below what the speaker plays",
+  "updated": "2026-11-29T18:30:00.000Z"
+ },
+ {
+  "effect": "sniff",
+  "key": "bsb-0784",
+  "title": "Sniff",
+  "verdict": "pick",
+  "start": 1.4,
+  "end": 1.72,
+  "notes": "picked by Claude: one sniff; export_device.py speeds it up and doubles it into a quick sn-sniff (PICK_FILTERS)",
+  "updated": "2026-11-29T18:30:00.000Z"
  }
 ]

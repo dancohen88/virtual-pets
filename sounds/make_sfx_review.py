@@ -13,7 +13,8 @@ results" (paste to Claude) gets them out, as with curate.html. An existing sfx_c
 preloaded into the page, so re-running this keeps earlier verdicts.
 
 The "when it plays" lines and the in-game sequences are read off EggView.cpp (frame numbers at
-~30 fps); update them here if the juice timing there changes.
+~30 fps); update them here if the juice timing there changes. The meal and treat ones were
+written before their firmware: re-read them off the baby's view once it plays them.
 """
 import base64
 import io
@@ -98,6 +99,32 @@ EFFECTS = [
      "The big moment, about 1.9 s after the pop: the shell lands on the baby's head like a hat, "
      "with a 1.2 sparkle on top.",
      "effect", [("1.0", 1.0)], "synthesized"),
+    # Meals and treats (Stage 5 slice 1). Planned, not yet read off the firmware: the moments are
+    # from docs/design.md, the channels and pitches are suggestions (eating sounds on the voice
+    # channel so they never cut the pour off; a random pitch per bite so 8 crunches don't repeat).
+    ("sniff", "meal",
+     "As the bowl slides in beside the pet: a quick sniff at it.",
+     "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "synthesized"),
+    ("pour", "meal",
+     "When the bowl is tapped: kibble pours into it (one serving).",
+     "effect", [("1.0", 1.0)], "synthesized"),
+    ("crunch", "meal",
+     "The husky's meal: one crunch on every one of its 8 messy bites (3 dB under the rest because it "
+     "repeats), ideally at a random pitch between 0.9 and 1.1.",
+     "voice", [("1.0", 1.0), ("0.9 lowest", 0.9), ("1.1 highest", 1.1)], "synthesized"),
+    ("lick", "meal",
+     "When the bowl is empty: licking it clean.",
+     "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "synthesized"),
+    ("gulp", "gulp",
+     "The sausage dog's meal: one per gulp, 3 big greedy gulps (a carrot chomp slowed 15% + a "
+     "cartoon swallow).",
+     "voice", [("1.0", 1.0), ("0.9", 0.9), ("1.1", 1.1)], "recorded chomp (BigSoundBank 1594) + synthesized swallow"),
+    ("snap", "treat",
+     "A good flick: the biscuit is caught in the mouth with a snap.",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "synthesized"),
+    ("bonk", "treat",
+     "A bad flick: the biscuit bonks the pet's head (comic, not painful), then it eats it off the floor.",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "synthesized"),
 ]
 
 
@@ -106,6 +133,13 @@ def rub():
     hear the same pitches (a controlled comparison: only the take changes)."""
     rng = random.Random(3)
     return [[round(0.2 * k, 3), "stroke", round(rng.uniform(0.85, 1.15), 3), "stroke", True] for k in range(12)]
+
+
+def bites(sound, n, start, gap):
+    """`n` bites of `sound` every `gap` seconds from `start`, each at a random pitch in 0.9-1.1
+    (seeded, so every take hears the same pitches)."""
+    rng = random.Random(5)
+    return [[round(start + gap * k, 3), sound, round(rng.uniform(0.9, 1.1), 3), "voice", True] for k in range(n)]
 
 
 # Each sequence event: [seconds, sound, pitch, channel, interrupt], timed from EggView.cpp at
@@ -137,6 +171,21 @@ GROUPS = [
       [1.3, "strain", 0.8, "effect", True], [1.7, "hatch_pop", 1.0, "effect", True],
       [1.7, "sparkle", 1.0, "chime", False], [2.733, "peek", 1.2, "voice", True],
       [3.6, "fanfare", 1.0, "effect", True], [3.6, "sparkle", 1.2, "chime", False]]),
+    ("meal", "Meal: the husky",
+     "A guess at the timing (the firmware isn't written yet): the bowl slides in and gets a sniff, a "
+     "tap pours the kibble, 8 messy bites at random pitches, then a lick of the empty bowl.",
+     [[0.0, "sniff", 1.0, "voice", True], [0.8, "pour", 1.0, "effect", True]]
+     + bites("crunch", 8, 1.8, 0.38) + [[1.8 + 8 * 0.38 + 0.3, "lick", 1.0, "voice", True]]),
+    ("gulp", "Meal: the sausage dog",
+     "The same meal for the sausage dog: sniff, pour, then the whole bowl in 3 big gulps and a lick.",
+     [[0.0, "sniff", 1.0, "voice", True], [0.8, "pour", 1.0, "effect", True]]
+     + bites("gulp", 3, 1.8, 0.65) + [[1.8 + 3 * 0.65 + 0.2, "lick", 1.0, "voice", True]]),
+    ("treat", "Treats",
+     "Three flicks: a catch (snap, then a crunch); a bonk off the head; a bonk, then it trots over and "
+     "eats the biscuit off the floor (a sniff and a crunch).",
+     [[0.5, "snap", 1.0, "effect", True], [0.65, "crunch", 1.0, "voice", True],
+      [2.0, "bonk", 1.0, "effect", True],
+      [3.5, "bonk", 1.0, "effect", True], [4.6, "sniff", 1.0, "voice", True], [5.1, "crunch", 1.0, "voice", True]]),
 ]
 
 

@@ -432,7 +432,10 @@ function results() {
   return CARDS.map(c => ({ c, s: state[id(c)] })).filter(({ s }) => s && (s.verdict || s.notes))
     // start: an unmarked start means the start of what the card shows (an excerpt may not begin at 0)
     .map(({ c, s }) => ({ effect: c.effect, key: c.key, title: SOURCES[c.key].title, verdict: s.verdict,
-      start: s.start ?? (PREVIEWS[c.pid].off || null), end: s.end, notes: s.notes, updated: s.updated }));
+      start: s.start ?? (PREVIEWS[c.pid].off || null), end: s.end, notes: s.notes, updated: s.updated }))
+    // Rows for clips this page has no card for (e.g. the meal sounds, cut from raw/manifest.json
+    // clips) pass through unchanged, so saving from here never drops them from sfx_clips.json.
+    .concat(PRELOAD.filter(r => !CARDS.some(c => c.effect === r.effect && c.key === r.key)));
 }
 function stats() {
   const picked = TARGETS.filter(T => pickedFor(T.key)).length, v = Object.values(state);
