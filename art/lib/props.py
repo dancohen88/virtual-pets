@@ -106,7 +106,8 @@ def lathe(profile, a0, a1, steps, radius, height, inner_from=None):
 class Bowl:
     """A dog bowl on the floor at `center` (its base), split into a back half and a front half
     facing `cam` so the front wall can be drawn as an overlay over the pet. `food(level)` adds a
-    kibble heap (1 = full, heaped over the rim; 0.5 = half) and returns its objects."""
+    kibble heap (1 = full, heaped over the rim; 0.45 = half; 0.15 with a small spread = a few
+    left) and returns its objects."""
 
     def __init__(self, name, center, radius, height, glaze, inner, ink, cam, outline_width=0.03, steps=32):
         self.name, self.c = name, Vector(center)
@@ -123,12 +124,12 @@ class Bowl:
         self.rim_top = self.c + Vector((0, 0, 1.02 * height))
         self.basin_r = 0.74 * radius  # inside radius at the lip
 
-    def food(self, tag, level, mats, piece_r, seed=1):
+    def food(self, tag, level, mats, piece_r, seed=1, spread=1.0):
         """A kibble heap: a mound filling the basin, with loose pieces scattered over it (two
         tones, no outlines of their own: at device size they read as texture, not as ink)."""
         rise = (0.10 + 0.55 * level) * self.height  # how far the top of the heap rises over the lip
         top = self.rim_top - Vector((0, 0, 0.30 * self.height))  # the dome's base, down in the basin
-        r = self.basin_r * (0.90 + 0.12 * level)
+        r = self.basin_r * (0.90 + 0.12 * level) * spread  # spread < 1: a small hump, not a heap
         rz = 0.30 * self.height + rise
         mound = tk.blob(f"{self.name}.Food{tag}", top, (r, r, rz),
                         mats[0], clip_below=0.0, segs=(32, 16), outline=self.ink, outline_width=self.width)
@@ -137,7 +138,7 @@ class Bowl:
             if o.name == mound.name + ".Outline":
                 obs.append(o)
         rnd = random.Random(seed)
-        n = int(10 + 16 * level)
+        n = int((10 + 16 * level) * spread)
         for k in range(n):
             a = rnd.uniform(0, 2 * math.pi)
             u = math.sqrt(rnd.uniform(0.0, 0.85))  # spread evenly over the disc of the heap

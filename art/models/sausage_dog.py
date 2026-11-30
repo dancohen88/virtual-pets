@@ -169,18 +169,20 @@ rig.pose(arm, keys={"Breathe": 0.0, "Smug": 1.0, "BrowRaise": 1.0})
 # and the belly swells as the gulp goes down; a smug sideways look at you, and back in. The long
 # ears hang straight down (against the head's tilt), so they flop into the bowl.
 # The bowl is built only now, after the idle frames, and rendered from the same fitted camera.
-BOWL_AT = (2.62, -0.70, 0.0)  # on the floor, under the nose when the head is down
+BOWL_AT = (2.34, -0.50, 0.0)  # under the snout tip when the head is down, so it dips into the opening
 bowl_mats = (tk.toon("SD_bowl", (0.27, 0.55, 0.72)), tk.toon("SD_bowl_in", (0.98, 0.93, 0.84)))
 kib = [tk.toon("Kibble", (0.62, 0.36, 0.18)), tk.toon("Kibble2", (0.74, 0.47, 0.24)),
        tk.toon("Kibble3", (0.50, 0.28, 0.14))]
-bowl = props.Bowl("Bowl", BOWL_AT, 0.37, 0.27, *bowl_mats, ink, CAM, outline_width=0.03)  # ~47 px: no bigger than the husky's
-food = {"full": bowl.food("Full", 1.0, kib, 0.042, seed=3), "half": bowl.food("Half", 0.45, kib, 0.042, seed=4)}
-for ob in bowl.objects + food["full"] + food["half"]:
+bowl = props.Bowl("Bowl", BOWL_AT, 0.40, 0.28, *bowl_mats, ink, CAM, outline_width=0.03)  # ~51 px: an opening the long snout fits
+food = {"full": bowl.food("Full", 1.0, kib, 0.042, seed=3), "half": bowl.food("Half", 0.45, kib, 0.042, seed=4),
+        "low": bowl.food("Low", 0.15, kib, 0.042, seed=5, spread=0.55)}  # a few left
+for ob in bowl.objects + [o for obs in food.values() for o in obs]:
     ob.hide_render = True
 
 #        shovel  deeper  inhale  GULP    smug    back in
-POSE = [(24, 0, "smug", 0.0), (28, 0, "smug", 0.0), (20, 0, "shut", 0.15),
-        (-4, -6, "shut", 0.6), (2, -16, "smug", 0.35), (16, -4, "smug", 0.1)]  # last: belly swell (Plump)
+# pitch, yaw, eyes, belly swell (Plump). Deeper sinks the snout through the bowl's floor and its near wall.
+POSE = [(16, 0, "smug", 0.0), (17.5, 0, "smug", 0.0), (14, 0, "shut", 0.15),
+        (-4, -6, "shut", 0.6), (2, -16, "smug", 0.35), (13, -4, "smug", 0.1)]
 eat = []
 for i, (pitch, yaw, eyes, gulp) in enumerate(POSE):
     t = i / len(POSE)
@@ -203,7 +205,7 @@ with open(os.path.join(OUT, "baby", "sausage_dog_baby_eat_frames.json"), "w") as
     json.dump(spec, f, indent=2)
 rest = {"Breathe": 0.0, "Smug": 1.0, "BrowRaise": 1.0, "Blink": 0.0, "Plump": 0.0}
 props.render_props(arm, os.path.join(OUT, "props"), "sausage_dog_bowl",
-                   {"empty": bowl.objects, "half": bowl.objects + food["half"],
+                   {"empty": bowl.objects, "low": bowl.objects + food["low"], "half": bowl.objects + food["half"],
                     "full": bowl.objects + food["full"], "front": bowl.front},
                    pet_anchor_world=(TARGET[0], 0, 0), prop_anchor_world=BOWL_AT, height_px=80,
                    expect_anchor=eat_anchor, rest_keys=rest, extra={"rim": bowl.rim_top})

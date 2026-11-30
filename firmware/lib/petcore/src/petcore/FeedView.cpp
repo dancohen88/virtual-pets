@@ -29,7 +29,7 @@ FeedView::FeedView(Display& display, ImageCache& images, HomeView& home, float p
   bowlBox_ = {-static_cast<int>(bowlHalfW_), -static_cast<int>(bowlH_), 2 * static_cast<int>(bowlHalfW_),
               static_cast<int>(bowlH_)};
   bool first = true;
-  for (const char* layer : {"bowl/empty", "bowl/half", "bowl/full", "bowl/front"}) {
+  for (const char* layer : {"bowl/empty", "bowl/low", "bowl/half", "bowl/full", "bowl/front"}) {
     Sprite s;
     if (!images_.info(layer, s)) continue;
     const Rect r{s.ox, s.oy, s.w, s.h};
@@ -181,7 +181,9 @@ void FeedView::caught(float x, float y) {
 void FeedView::drawBowl(float x, const char* layer, float foodLeft) {
   char name[16];
   std::snprintf(name, sizeof name, "bowl/%s", layer);
-  if (const Image* img = home_.lit(name)) {
+  const Image* img = home_.lit(name);
+  if (!img && std::strcmp(layer, "low") == 0) img = home_.lit("bowl/half");  // older packs
+  if (img) {
     display_.drawImage(img->pixels.data(), img->w, img->h, x, bowlY_, static_cast<float>(-img->ox),
                        static_cast<float>(-img->oy));
     return;
@@ -228,11 +230,16 @@ void FeedView::drawTreat(float x, float y, float spin) {
 
 void FeedView::renderBehind(const Meal* meal) {
   if (!meal || meal->phase() == Meal::Phase::Done) return;
-  // Full until the pour lands; then full, half, empty as the gulps go down.
+  // Empty until the pour lands; then full, half, low, empty as the gulps go down, so even the
+  // sausage dog's three gulps each take visible food away.
   float food = meal->foodLeft();
   if (meal->phase() == Meal::Phase::Pouring && meal->phaseProgress() <= 0.4f) food = 0.0f;
-  const char* layer = food > 0.5f ? "full" : food > 0.0f ? "half" : "empty";
-  drawBowl(bowlSlideX(*meal), layer, food);
+  const char* layer = food > 0.7f ? "full" : food > 0.4f ? "half" : food > 0.0f ? "low" : "empty";
+  const float x = bowlSlideX(*meal);
+  // A small contact shadow, as under the baby, so the bowl sits on the floor.
+  display_.shadeEllipse(static_cast<int>(x), static_cast<int>(bowlY_), static_cast<int>(bowlHalfW_ * 0.9f), 4,
+                        0.75f);
+  drawBowl(x, layer, food);
 }
 
 void FeedView::render(const Meal* meal, const TreatToss* toss) {

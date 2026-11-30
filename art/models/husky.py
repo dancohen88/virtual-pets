@@ -148,26 +148,31 @@ rig.pose(arm, keys={"Breathe": 0.0})
 # Tuning.h's kHuskyEating gulp): dive in, root about, toss the head up (kibble flies out: the
 # device spawns the spills on the "toss" frames), dive again; tail going like mad, bum in the air.
 # The bowl is built only now, after the idle frames, and rendered from the same fitted camera.
-BOWL_AT = (1.62, -0.42, 0.0)  # on the floor, under the nose when the head is down
+BOWL_AT = (1.84, -0.10, 0.0)  # under the snout when the head is down; clear of both front paws
 bowl_mats = (tk.toon("HU_bowl", (0.86, 0.22, 0.24)), tk.toon("HU_bowl_in", (0.98, 0.93, 0.84)))
 kib = [tk.toon("Kibble", (0.62, 0.36, 0.18)), tk.toon("Kibble2", (0.74, 0.47, 0.24)),
        tk.toon("Kibble3", (0.50, 0.28, 0.14))]
 bowl = props.Bowl("Bowl", BOWL_AT, 0.50, 0.36, *bowl_mats, ink, CAM, outline_width=0.032)
-food = {"full": bowl.food("Full", 1.0, kib, 0.055, seed=3), "half": bowl.food("Half", 0.45, kib, 0.055, seed=4)}
-for ob in bowl.objects + food["full"] + food["half"]:
+food = {"full": bowl.food("Full", 1.0, kib, 0.055, seed=3), "half": bowl.food("Half", 0.45, kib, 0.055, seed=4),
+        "low": bowl.food("Low", 0.15, kib, 0.055, seed=5, spread=0.55)}  # a few left
+for ob in bowl.objects + [o for obs in food.values() for o in obs]:
     ob.hide_render = True
 
+# Per bite frame (dive, root, toss, dive): head pitch, body lean, and a turn toward the bowl.
+DIVE = (22, 23, 12, 20)  # deeper hid the face and sank the snout through the bowl's floor
+LEAN = (6, 7, 3, 5)      # front end down, bum up
+TURN = 15                # head turned toward his left, to the bowl (which clears his far paw)
 EAT_N = 8
 eat, events = [], {"toss": []}
 for i in range(EAT_N):
     p, side = i % 4, (1 if i < 4 else -1)    # second bite roots to the other side
     t = i / EAT_N
-    pitch = (34, 38, 18, 31)[p]               # dive, root, toss, dive (deeper hides the face)
+    pitch = DIVE[p]
     if p == 2:
         events["toss"].append(f"eat{i}")
     eat.append((f"eat{i}", {
-        "body": (side * (0, 4, -2, 2)[p], (9, 11, 4, 8)[p], 0),   # front end down, bum up
-        "head": (side * (0, 9, -6, 3)[p], pitch, side * (0, 6, -8, 2)[p]),
+        "body": (side * (0, 4, -2, 2)[p], LEAN[p], 0),
+        "head": (side * (0, 7, -6, 3)[p], pitch, TURN + side * (0, 3, -8, 2)[p]),
         "ear.L": (-(10, 4, -14, 6)[p], 0, 0),  # flap after the head (follow-through)
         "ear.R": ((10, 4, -14, 6)[p], 0, 0),
         "tail.0": (0, -6, 28.0 * rig.wave(t, 4)),  # four wags a loop: a blur of tail
@@ -182,7 +187,7 @@ spec["events"] = events
 with open(os.path.join(OUT, "baby", "husky_baby_eat_frames.json"), "w") as f:
     json.dump(spec, f, indent=2)
 props.render_props(arm, os.path.join(OUT, "props"), "husky_bowl",
-                   {"empty": bowl.objects, "half": bowl.objects + food["half"],
+                   {"empty": bowl.objects, "low": bowl.objects + food["low"], "half": bowl.objects + food["half"],
                     "full": bowl.objects + food["full"], "front": bowl.front},
                    pet_anchor_world=(TARGET[0], 0, 0), prop_anchor_world=BOWL_AT, height_px=108,
                    expect_anchor=eat_anchor, rest_keys={"Breathe": 0.0},
