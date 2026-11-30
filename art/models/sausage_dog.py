@@ -193,7 +193,9 @@ for i, (pitch, yaw, eyes, gulp) in enumerate(POSE):
         "body": (0, 2.0 * max(0.0, pitch) / 28, 0),   # leans in a touch when the head is down
         "head": (0, pitch, yaw),
         "ear.L": (0, -0.8 * pitch, 0),                # hang against the head's tilt
-        "ear.R": (0, -0.8 * pitch, 0),
+        # The near ear also rolls back as the head dips: hanging alone swung its root into the
+        # skull, and the head covered a chunk of the ear's top edge (measured by rendering it).
+        "ear.R": (-0.75 * max(0.0, pitch), -0.8 * pitch, 0),
         "tail": (0, 0, 14.0 * rig.wave(t)),           # one lazy wag a loop
     }, keys))
 eat_anchor = rig.render_frames(arm, os.path.join(OUT, "baby"), "sausage_dog_baby_eat", eat, {},
