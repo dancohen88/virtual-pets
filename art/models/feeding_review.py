@@ -7,12 +7,15 @@ the way the device draws it, plus the props on their own. Run after the pet and 
     blender --background --factory-startup --python art/models/feeding_review.py
 
 Outputs in art/models/renders/feeding_review/: feeding_review.html (plays a whole meal per pet at
-1x and 2x), and PNGs: <pet>_eat_on_home_x2.png (every frame, bowl full and empty),
-feeding_screens_x2.png (one full screen per pet) and props_x3.png.
+1x and 2x), and PNGs: <pet>_meal_x2.png (a whole meal, frame by frame), <pet>_dive_x2.png (the
+head-in-the-bowl frames against each bowl state), feeding_screens_x2.png (one full screen per pet)
+and props_x3.png.
 
 Placement copies the firmware (BabyView): the pet's anchor sits at the home's x and 7 px below its
 floor line, every anchor is rounded as art/pack/build_pack.py rounds it, alpha is cut at 50% (the
-pack's colour key), and the draw order is bowl, pet, then the bowl's front rim over the pet.
+pack's colour key), and the draw order is the baby's shadow, the bowl's contact shadow, the bowl,
+the pet, then the bowl's front rim over the pet. The bowl layer follows the food left as FeedView
+picks it: full > 0.7, half > 0.4, low > 0, else empty.
 """
 import base64
 import json
@@ -33,6 +36,10 @@ BACKDROP = (0.98, 0.90, 0.84)
 # Tuning.h kSausageDogEating / kHuskyEating: gulps per bowl; frames per gulp follow the loops.
 MEAL = {"sausage_dog": dict(gulps=3, frames_per_gulp=6, spills=0),
         "husky": dict(gulps=8, frames_per_gulp=4, spills=2)}
+# Eat frames with the head down in the bowl (the rest are the husky's tosses and the sausage dog's
+# head-up gulp and smug look), for the dive sheet.
+DIVE_FRAMES = {"sausage_dog": ["eat0", "eat1", "eat2", "eat5"],
+               "husky": ["eat0", "eat1", "eat3", "eat4", "eat5", "eat7"]}
 
 
 def load(path):
@@ -97,18 +104,48 @@ def pet_scene(pet):
     _, idle = frames_of(os.path.join(R, pet, "baby", f"{pet}_baby_frames.json"), "idle")
     eat_spec, eat = frames_of(os.path.join(R, pet, "baby", f"{pet}_baby_eat_frames.json"))
     bowl_spec, bowl = frames_of(os.path.join(R, pet, "props", f"{pet}_bowl_frames.json"))
+    # Shadow sizes as the firmware takes them: idle0's width (BabyView), and the box round every
+    # bowl layer (FeedView's bowlHalfW_ is half its width).
+    x0 = min(s.ox for s in bowl.values())
+    x1 = max(s.ox + s.px.shape[1] for s in bowl.values())
     return dict(bg=bg, anchor=(ax, ay), idle=idle, eat=eat, eat_spec=eat_spec, bowl=bowl,
                 bowl_at=(ax + bowl_spec["pet_offset"][0], ay + bowl_spec["pet_offset"][1]),
-                rim=bowl_spec.get("rim", [0, -16]))
+                rim=bowl_spec.get("rim", [0, -16]),
+                shadow_hw=idle["idle0"].px.shape[1] * 0.42, bowl_hw=(x1 - x0) * 0.5)
+
+
+def bowl_state(f):
+    """FeedView's choice of bowl layer by the food left (0..1)."""
+    return "full" if f > 0.7 else "half" if f > 0.4 else "low" if f > 0 else "empty"
+
+
+def shade_ellipse(img, cx, cy, rx, ry, factor):
+    """Mirror of M5Platform::shadeEllipse: darken (multiply) what is already drawn, row by row."""
+    if rx <= 0 or ry <= 0:
+        return
+    k = int(factor * 256.0) / 256.0
+    for dy in range(-ry, ry + 1):
+        y = cy + dy
+        if not 0 <= y < img.shape[0]:
+            continue
+        half = int(rx * np.sqrt(1.0 - dy * dy / (ry * ry)))
+        x0, x1 = max(0, cx - half), min(img.shape[1] - 1, cx + half)
+        img[y, x0:x1 + 1, :3] *= k
 
 
 def compose(sc, frame, state, spills=(), kibble=None):
+    """Draw as the device does: room, the baby's two-layer shadow (BabyView::render), the bowl's
+    contact shadow and the bowl (FeedView), spilled kibble, the pet, then the bowl's front rim."""
     img = sc["bg"].copy()
+    ax, ay = sc["anchor"]
+    shade_ellipse(img, ax, ay - 2, int(sc["shadow_hw"] * 1.05), 9, 0.80)
+    shade_ellipse(img, ax, ay - 3, int(sc["shadow_hw"] * 0.55), 4, 0.62)
     bx, by = sc["bowl_at"]
+    shade_ellipse(img, bx, by, int(sc["bowl_hw"] * 0.9), 4, 0.75)
     sc["bowl"][state].blit(img, bx, by)
     for (x, y) in spills:
         kibble.blit(img, x, y)
-    frame.blit(img, *sc["anchor"])
+    frame.blit(img, ax, ay)
     sc["bowl"]["front"].blit(img, bx, by)
     return img
 
@@ -122,38 +159,59 @@ def main():
     screens = []
     for pet, sc in scenes.items():
         bx, by = sc["bowl_at"]
-        spills = []
-        if MEAL[pet]["spills"]:  # what a messy meal leaves on the floor, for the "empty" row
-            for _ in range(10):
-                spills.append((int(bx + rng.choice([-1, 1]) * rng.integers(22, 44)), int(by + rng.integers(-3, 9))))
-        names = ["idle0"] + list(sc["eat"])
-        rows = []
-        for state, sp in (("full", ()), ("empty", spills)):
-            row = [compose(sc, sc["idle"]["idle0"] if n == "idle0" else sc["eat"][n], state, sp,
-                           props["kibble0"]) for n in names]
-            rows.append(row)
-        # crop to everything that changes: the pet's frames and the bowl, with a margin
+        m = MEAL[pet]
+        spills = []  # where the husky's spills land, in order; the meal sheet adds them as they fly
+        for _ in range(m["spills"] * m["gulps"]):
+            spills.append((int(bx + rng.choice([-1, 1]) * rng.integers(22, 44)), int(by + rng.integers(-3, 9))))
+        idle0 = sc["idle"]["idle0"]
+        names = list(sc["eat"])
+        ax, ay = sc["anchor"]
+        # crop to everything that changes: the pet's frames, its shadow and the bowl, with a margin
         boxes = []
-        for n in names:
-            s = sc["idle"]["idle0"] if n == "idle0" else sc["eat"][n]
-            ax, ay = sc["anchor"]
+        for s in [idle0] + [sc["eat"][n] for n in names]:
             boxes.append((ay + s.oy, ay + s.oy + s.px.shape[0], ax + s.ox, ax + s.ox + s.px.shape[1]))
         b = sc["bowl"]["full"]
         boxes.append((by + b.oy, by + b.oy + b.px.shape[0], bx + b.ox, bx + b.ox + b.px.shape[1]))
+        boxes.append((ay - 12, ay + 8, ax - int(sc["shadow_hw"] * 1.05) - 1, ax + int(sc["shadow_hw"] * 1.05) + 1))
         y0 = max(0, min(q[0] for q in boxes) - 8)
         y1 = min(240, max(q[1] for q in boxes) + 8)
         x0 = max(0, min(q[2] for q in boxes) - 46)
         x1 = min(320, max(q[3] for q in boxes) + 46)
-        gap = np.ones((y1 - y0, 3, 4), dtype=np.float32)
-        lines = [np.concatenate(sum([[c[y0:y1, x0:x1], gap] for c in row], [])[:-1], axis=1) for row in rows]
-        hgap = np.ones((3, lines[0].shape[1], 4), dtype=np.float32)
-        save(np.concatenate([lines[0], hgap, lines[1]], axis=0), os.path.join(OUT, f"{pet}_eat_on_home_x2.png"), 2)
+
+        def sheet(rows, path):
+            """Rows of composited screens, cropped, 3 px white gaps, at 2x."""
+            width = max(len(r) for r in rows)
+            blank = np.ones((240, 320, 4), dtype=np.float32)  # a full screen, cropped like the rest
+            gap = np.ones((y1 - y0, 3, 4), dtype=np.float32)
+            lines = [np.concatenate(sum([[c[y0:y1, x0:x1], gap] for c in r + [blank] * (width - len(r))],
+                                        [])[:-1], axis=1) for r in rows]
+            hgap = np.ones((3, lines[0].shape[1], 4), dtype=np.float32)
+            save(np.concatenate(sum([[ln, hgap] for ln in lines], [])[:-1], axis=0), path, 2)
+
+        # 1) The whole meal, frame by frame: the bowl chosen by food left (f = 1 - gulpsDone/gulps)
+        #    as FeedView chooses it, spills landing after each toss, and empty after the last gulp.
+        tosses = {names.index(n) for n in sc["eat_spec"].get("events", {}).get("toss", [])}
+        cells, landed = [], []
+        for e in range(m["gulps"] * m["frames_per_gulp"]):
+            fi = e % len(names)
+            f = 1.0 - (e // m["frames_per_gulp"]) / m["gulps"]
+            if fi in tosses:
+                landed = spills[:len(landed) + m["spills"]]
+            cells.append(compose(sc, sc["eat"][names[fi]], bowl_state(f), landed, props["kibble0"]))
+        cells.append(compose(sc, idle0, "empty", landed, props["kibble0"]))
+        sheet([cells[i:i + len(names)] for i in range(0, len(cells), len(names))],
+              os.path.join(OUT, f"{pet}_meal_x2.png"))
+        # 2) The head-in-the-bowl frames against each bowl state (first cell: idle0, to line up).
+        dive = DIVE_FRAMES[pet]
+        sheet([[compose(sc, idle0, st)] + [compose(sc, sc["eat"][n], st) for n in dive]
+               for st in ("full", "half", "low", "empty")], os.path.join(OUT, f"{pet}_dive_x2.png"))
         key = next(iter(sc["eat_spec"].get("events", {}).values()), [names[1]])[0]
         shot = compose(sc, sc["eat"][key], "half", spills[:4], props["kibble0"])
         save(shot, os.path.join(OUT, f"{pet}_screen.png"))
         screens.append(shot)
         page[pet] = dict(
             anchor=sc["anchor"], bowl=[bx, by], rim=sc["rim"], meal=MEAL[pet],
+            shadow_hw=sc["shadow_hw"], bowl_hw=sc["bowl_hw"],
             events=sc["eat_spec"].get("events", {}),
             bg=Sprite.__new__(Sprite), idle=[sc["idle"][k].uri() for k in sorted(sc["idle"])],
             eat=[sc["eat"][k].uri() for k in sc["eat"]],
@@ -167,7 +225,7 @@ def main():
     # Props alone: each bowl's states, the kibble pieces and the biscuit, on the backdrop at 3x.
     cells = []
     for pet, sc in scenes.items():
-        for k in ("empty", "half", "full", "front"):
+        for k in ("empty", "low", "half", "full", "front"):
             cells.append(sc["bowl"][k].px)
     cells += [props[k].px for k in props]
     H = max(c.shape[0] for c in cells) + 8
@@ -202,29 +260,50 @@ canvas,img{image-rendering:pixelated;vertical-align:bottom}
 .cap{font-size:13px;color:var(--muted)}
 table{border-collapse:collapse;font-size:13px}td,th{padding:2px 10px 2px 0;text-align:left}
 </style>
-<h1>Feeding art: first pass</h1>
+<h1>Feeding art: second pass</h1>
 <p>Each pet's eat loop with its bowl on its home floor, composited as the device draws it (anchors
-rounded as in the pack, alpha cut at 50%, the bowl's front rim drawn over the pet). One meal plays
-on repeat: the full bowl, the gulps (Tuning.h counts), the bowl going half then empty, and a
-pause. The husky's spills are a sketch of the device's particles. Left: 1x (the device is
-smaller still, ~200 ppi); right: 2x.</p>
+rounded as in the pack, alpha cut at 50%, the baby's two-layer shadow and the bowl's contact
+shadow darkening the floor, the bowl's front rim drawn over the pet). One meal plays on repeat:
+the full bowl, the gulps (Tuning.h counts), the bowl stepping full, half, low, empty by the food
+left (as the firmware picks it: full &gt; 0.7, half &gt; 0.4, low &gt; 0), and a pause. The
+husky's spills are a sketch of the device's particles. Left: 1x (the device is smaller still,
+~200 ppi); right: 2x.</p>
 <div id="pets"></div>
 <h2>Props alone</h2>
-<p>Per pet bowl: empty, half, full, front rim (the overlay). Kibble pieces and the biscuit
+<p>Per pet bowl: empty, low, half, full, front rim (the overlay). Kibble pieces and the biscuit
 treat are shared. Shown at 3x.</p>
 <div class="card"><img src="props_x3.png" style="max-width:100%"></div>
 <div class="card"><div class="row" id="props"></div></div>
-<h2>Every frame</h2>
-<p>First cell: an idle frame with the bowl, to check the eat frames line up with idle. Top row
-full bowl, bottom row empty (with the husky's mess).</p>
-<div class="card"><img src="sausage_dog_eat_on_home_x2.png"></div>
-<div class="card"><img src="husky_eat_on_home_x2.png"></div>
+<h2>Head in the bowl</h2>
+<p>The dive frames against each bowl state, rows full, half, low, empty. First cell: an idle
+frame with the bowl, to check the eat frames line up with idle.</p>
+<div class="card"><img src="sausage_dog_dive_x2.png"></div>
+<div class="card"><img src="husky_dive_x2.png"></div>
+<h2>A whole meal, frame by frame</h2>
+<p>Each row is one pass of the loop; the bowl follows the food left, the husky's spills land
+after each toss, and the last cell is idle with the empty bowl.</p>
+<div class="card"><img src="sausage_dog_meal_x2.png"></div>
+<div class="card"><img src="husky_meal_x2.png"></div>
 <h2>Sprite sizes (px, cropped as in the pack)</h2>
 <div class="card"><table id="sizes"></table></div>
 <script>
 const PAGE = __PAGE__, PROPS = __PROPS__, SIZES = __SIZES__;
 const load = s => { const i = new Image(); i.src = s.src; return Object.assign(i, {ox: s.ox, oy: s.oy}); };
 const draw = (g, s, x, y) => g.drawImage(s, x + s.ox, y + s.oy);
+const bowlState = f => f > 0.7 ? "full" : f > 0.4 ? "half" : f > 0 ? "low" : "empty";
+// M5Platform::shadeEllipse: multiply what is already drawn, row by row (Math.trunc = C++'s int cast).
+function shade(im, cx, cy, rx, ry, factor) {
+  if (rx <= 0 || ry <= 0) return;
+  const k = Math.trunc(factor * 256) / 256;
+  for (let dy = -ry; dy <= ry; dy++) {
+    const y = cy + dy; if (y < 0 || y >= im.height) continue;
+    const half = Math.trunc(rx * Math.sqrt(1 - dy * dy / (ry * ry)));
+    for (let x = Math.max(0, cx - half); x <= Math.min(im.width - 1, cx + half); x++) {
+      const i = (y * im.width + x) * 4;
+      im.data[i] *= k; im.data[i + 1] *= k; im.data[i + 2] *= k;
+    }
+  }
+}
 for (const [pet, d] of Object.entries(PAGE)) {
   const card = document.createElement("div"); card.className = "card";
   card.innerHTML = `<h2 style="margin-top:0">${pet.replace("_", " ")}</h2><div class="row"></div>
@@ -249,8 +328,7 @@ for (const [pet, d] of Object.entries(PAGE)) {
     if (t < pre) { frame = idle[t % idle.length]; state = "full"; }
     else if (t < pre + eatFrames) {
       const e = t - pre, gulpsDone = Math.floor(e / d.meal.frames_per_gulp);
-      const left = 1 - gulpsDone / d.meal.gulps;
-      state = left > 0.6 ? "full" : "half";
+      state = bowlState(1 - gulpsDone / d.meal.gulps);
       const fi = e % eat.length; frame = eat[fi];
       if (tosses.has(fi)) for (let k = 0; k < d.meal.spills; k++) {
         const dir = Math.random() < 0.5 ? -1 : 1;
@@ -265,6 +343,11 @@ for (const [pet, d] of Object.entries(PAGE)) {
     for (const c of [c1, c2]) {
       const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
       g.drawImage(bg, 0, 0);
+      const im = g.getImageData(0, 0, 320, 240);   // shadows first: the baby's (BabyView), then the bowl's
+      shade(im, d.anchor[0], d.anchor[1] - 2, Math.trunc(d.shadow_hw * 1.05), 9, 0.80);
+      shade(im, d.anchor[0], d.anchor[1] - 3, Math.trunc(d.shadow_hw * 0.55), 4, 0.62);
+      shade(im, d.bowl[0], d.bowl[1], Math.trunc(d.bowl_hw * 0.9), 4, 0.75);
+      g.putImageData(im, 0, 0);
       draw(g, bowls[state], d.bowl[0], d.bowl[1]);
       for (const p of parts) if (p.y >= p.floor) draw(g, kib[p.k], Math.round(p.x), Math.round(p.y));
       draw(g, frame, d.anchor[0], d.anchor[1]);
