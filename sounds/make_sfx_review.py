@@ -132,7 +132,7 @@ EFFECTS = [
     ("flop", "stroke_sausage",
      "Rubbing the body rolls the pet onto its back for a belly rub: one soft thump as it lands on the "
      "rug (both pets; the sausage dog flops over at once, it's its favourite).",
-     "effect", [("1.0", 1.0), ("1.2", 1.2)], "synthesized"),
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "recorded: a body on a bed (Freesound 428772)"),
     ("grunt", "stroke_sausage",
      "The sausage dog's belly rub, its favourite spot: a contented grunt as the rub starts, then about "
      "every 2.5 s while the finger keeps moving.",
@@ -151,7 +151,7 @@ EFFECTS = [
      "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: BigSoundBank 1547"),
     ("boop", "stroke_husky",
      "A single tap on the pet (either pet): a boop, a small reaction and a little affection.",
-     "effect", [("1.0", 1.0), ("1.2", 1.2)], "synthesized"),
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "recorded: a squeezed plush toy (BigSoundBank 0364)"),
 ]
 
 
@@ -227,6 +227,11 @@ GROUPS = [
      [[0.0, "boop", 1.0, "effect", True], [1.0, "awoo", 1.2, "voice", True], [3.5, "awoo", 1.2, "voice", True],
       [6.0, "awoo", 1.2, "voice", True], [8.3, "flop", 1.0, "effect", True],
       [8.6, "pant", 1.2, "voice", True], [11.1, "pant", 1.2, "voice", True]]),
+    ("stroke_boops", "Stroking: ten boops in a row",
+     "A player tapping the nose over and over (about 3 a second, as fast as a finger goes), then slower "
+     "ones with a sigh between: the boop has to stay pleasant on the tenth.",
+     [[0.35 * i, "boop", 1.0 if i % 3 else 1.2, "effect", True] for i in range(10)]
+     + [[4.2, "boop", 1.0, "effect", True], [5.4, "sigh", 1.2, "voice", True], [6.6, "boop", 1.0, "effect", True]]),
 ]
 
 

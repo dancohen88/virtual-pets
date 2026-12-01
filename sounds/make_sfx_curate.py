@@ -76,10 +76,12 @@ TARGETS = [
      "speaker makes high, loud notes shrill."),
     ("pant", "stroke_husky", "About 0.8 to 1.5 s of happy panting, cut between breaths so it repeats cleanly; "
      "quiet-ish (it's the polite spot)."),
-    ("flop", "stroke_sausage", "About 0.2 to 0.4 s: a soft body thump on a rug, the pet rolling onto its back. "
-     "Muffled, not a hard impact."),
-    ("boop", "stroke_husky", "About 0.1 to 0.25 s: one tiny, cute tap reaction. A squeak toy works at a low level; "
-     "mark a single short squeak."),
+    ("flop", "stroke_sausage", "About 0.25 to 0.45 s: a body flopping down, real (a dog or a person on a bed, sofa, "
+     "cushion, rug) or a cartoon 'fwump'. The speaker can't play below ~400 Hz, so mark the landing with its "
+     "mid-range body and fabric rustle (the HP 250 filter in export_device.PICK_FILTERS is applied)."),
+    ("boop", "stroke_boops", "About 0.1 to 0.2 s: one gentle, warm nose boop that is still pleasant on the tenth "
+     "repeat: a rounded attack, little top end, a modest pitch. A softly squeezed plush toy, a muted mouth pop or "
+     "a soft wood 'pok' work; nothing shrill (try ▶ In game for ten in a row)."),
 ]
 
 

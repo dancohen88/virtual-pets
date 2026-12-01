@@ -26,9 +26,12 @@ which recorded_picks() reads alongside raw/sfx_manifest.json); their B/C takes a
 bonk is synthesized and gulp is a composite (see gulp()); snap ships as its recorded pick (a rusk
 bite), with the synthesized clack as the fallback before any pick.
 
-Stroking (Stage 5 slice 3): boop and flop are synthesized; awoo and pant (the husky) are recorded
-picks cut from the committed BigSoundBank clips, grunt and sigh (the sausage dog) from fetched
-Freesound recordings; their B/C takes are ALT_CUTS (recorded) and synth_sfx.VARIANTS (synth).
+Stroking (Stage 5 slice 3): awoo and pant (the husky) are recorded picks cut from the committed
+BigSoundBank clips, grunt and sigh (the sausage dog) from fetched Freesound recordings; the boop
+(a squeezed plush toy, a mouth pop, a soft wood block) and the flop (a body on a bed, a cartoon
+"fwump", a cushion fall) are recorded too, after the first synthesized pair was rejected on a
+listen. All their B/C takes are ALT_CUTS. The synthesized boop() and flop() stay in synth_sfx.py
+only as the fallback before any pick exists.
 
 Processing for every clip: trim silence, match loudness (gated RMS to TARGET_RMS_DB, with
 per-sound offsets for the deliberately quiet ones), soft-limit peaks to PEAK_DB, then short
@@ -59,7 +62,7 @@ TRIM_DB = -48.0
 # Deliberately quieter than the rest (dB): the heartbeat repeats every 1.2 s while warm, the
 # stroke blip ~5 times a second while rubbing, the shiver ticks while cold.
 # Tuned for the synthesized sounds: a recorded pick drops its entry (see apply_clip_picks()).
-# The boop is a tiny tap reaction and the flop a soft landing: both sit under the rest.
+# (boop and flop: synthesized fallbacks only; the recorded picks use PICK_OFFSET_DB.)
 OFFSET_DB = {"heartbeat": -12.0, "stroke": -4.0, "shiver": -6.0, "dizzy": -6.0, "boop": -4.0, "flop": -3.0}
 
 # Recorded picks (start, duration in seconds), chosen from the clips' loudness envelopes:
@@ -269,7 +272,10 @@ QUEUED = {"stroke"}  # played back to back while rubbing, so a long clip is the 
 # The husky's crunch plays on every one of its 8 bites, so it sits a little under the rest.
 # The stroking voices repeat every 2.5 s while a stroke goes on: the husky's polite panting
 # and the sausage dog's polite sigh sit well under the rest, the favourite-spot noises a little.
-PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0, "awoo": -2.0, "grunt": -1.0, "pant": -5.0, "sigh": -3.0}
+# The boop is a tiny tap that can be repeated ten times in a row: it sits under the sigh and
+# grunt. The flop is one soft landing, a little under the rest.
+PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0, "awoo": -2.0, "grunt": -1.0, "pant": -5.0, "sigh": -3.0,
+                  "boop": -7.0, "flop": -3.0}
 
 # ffmpeg filters for a pick before finish(). The cat purr lives below 200 Hz, which the Core2's
 # tiny speaker can't play (above 400 Hz it is 34 dB down). "Virtual bass": saturating it adds
@@ -299,11 +305,18 @@ PICK_FILTERS = {
     "pant": HP.format(250),
     "grunt": PITCH_UP + "," + HP.format(350),
     "sigh": HP.format(300),
+    # The flop: a real body landing, minus the thump the speaker can't play (HP 250 keeps the
+    # mid-range body and fabric rustle).
+    "flop": HP.format(250),
+    # The boop: a plush dog toy squeezed at the nose. The low-pass takes the shrill top off the
+    # squeak (it had a third of its energy above 4 kHz) and the 12 ms fade-in rounds the attack.
+    "boop": "lowpass=f=2400:poles=2,afade=t=in:d=0.012",
 }
 
 # Takes B and C for the recorded meal and treat sounds, for sfx_review.html: other cuts of the
 # curated recordings, (key, start, end, ffmpeg filter or None, description). A B or C verdict
 # there ships that cut instead of the sfx_clips.json pick (see apply_clip_picks()).
+PITCH_UP_FWUMP = "aresample=16000,asetrate=22400,aresample=16000"  # 1.4x (the recording is mostly under 300 Hz)
 ALT_CUTS = {
     "pour": {
         "b": ("bsb-2072", 2.44, 3.28, None, "Cereal in bowl #2: the end of a long pour, trailing off"),
@@ -341,6 +354,18 @@ ALT_CUTS = {
     "sigh": {
         "b": ("fs-483695", 0.16, 0.58, HP.format(300), "a shorter, cleaner nose exhale (another dog)"),
         "c": ("fs-642326", 9.56, 10.36, HP.format(400), "a sleeping dog's big, breathy sigh"),
+    },
+    "flop": {
+        "b": ("fs-853424", 0.17, 0.60, PITCH_UP_FWUMP + "," + HP.format(250),
+              "a cartoon 'fwump': a big soft round landing, played 1.4x faster so its body sits in the speaker's range"),
+        "c": ("fs-187569", 5.93, 6.22, HP.format(250),
+              "a body dropped onto a cushion: a quicker, airier 'fff-thump'"),
+    },
+    "boop": {
+        "b": ("fs-691907", 0.05, 0.20, "highpass=f=350:poles=2,lowpass=f=2000:poles=2,afade=t=in:d=0.006",
+              "a muted mouth 'pup': a round little pop"),
+        "c": ("fs-692828", 0.0, 0.15, "aresample=16000,asetrate=12800,aresample=16000,lowpass=f=2500:poles=2,"
+              "afade=t=in:d=0.004", "a soft wood block played 20% slower: a gentle 'pok'"),
     },
 }
 

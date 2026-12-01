@@ -56,6 +56,7 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-11-29 | pre-push hook (fault test) | planted | BLOCKED | Caught a planted private term and a non-noreply email; as designed, missed an indirect date hint |
 | 2026-11-29 | pr-guard (stand-in, blind fault test) | planted | FAIL | Caught all planted faults (a name, an occasion via a date, relationship and age hints, a bad email, an uncredited clip). But one hit named the occasion in plain words: tightened to fixed labels only |
 | 2026-11-29 | device-path-check (stand-in, blind fault test) | 94f5d37 + planted | DO NOT FLASH | Caught a planted half-height dirty rectangle: 28 new frames per pet, cause identified, egg baseline still KNOWN |
+| 2026-12-01 | sound-picks (first run, Sonnet) | c9e0437 | 3 takes each for flop and boop | Replaced the two sounds the builder rejected with recordings; credits and review scenes complete, checked by analysis. ~134K tokens, 16 min (the Opus sound jobs used 210-290K output tokens). Awaiting the builder's ears |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
 loaded an older copy of the definition: editing an agent's file takes effect in the next

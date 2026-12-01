@@ -397,18 +397,9 @@ VARIANTS = {
         "b": ("springier: a little boing wobble in the tail", dict(wobble=0.06, decay=0.1, length=0.3)),
         "c": ("higher and hollower, like a wood block", dict(hi=1100, lo=760, wood=0.6, decay=0.05, length=0.2)),
     },
-    "boop": {
-        "b": ("a squeaky-toy chirp: higher, with a little wobble", dict(lo=1300, hi=1800, glide=0.02, length=0.13,
-                                                                      decay=0.04, wobble=0.04, tick=0.1)),
-        "c": ("a rounder 'bloop' that drops in pitch instead", dict(lo=1000, hi=620, glide=0.04, length=0.18,
-                                                                   decay=0.055, tick=0.2)),
-    },
-    "flop": {
-        "b": ("heavier, with a little second bump as the legs settle", dict(f_hi=300, f_lo=150, decay=0.08,
-                                                                             settle=0.4, length=0.4)),
-        "c": ("fluffier: more rug rustle, a softer, higher thump", dict(brush=0.6, f_hi=400, f_lo=230, decay=0.05,
-                                                                       muffle=1200, length=0.3)),
-    },
+    # boop and flop have no synthesized takes any more: the builder rejected the synthesized
+    # pair on a listen, and their A/B/C are recordings (export_device.py ALT_CUTS). The
+    # functions stay, as the fallback before any pick exists.
 }
 
 EFFECTS = {"stroke": stroke, "sparkle": sparkle, "topple": topple, "bump": bump, "pop": pop, "dizzy": dizzy,

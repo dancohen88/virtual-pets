@@ -278,5 +278,25 @@
   "end": 7.18,
   "notes": "picked by Claude: one clean nose sigh of a hound settling down to sleep, onset to tail",
   "updated": "2026-12-01T20:00:00.000Z"
+ },
+ {
+  "effect": "flop",
+  "key": "fs-428772",
+  "title": "falling on the bed",
+  "verdict": "pick",
+  "start": 0.935,
+  "end": 1.27,
+  "notes": "picked by Claude: a real body dropping onto a bed, the thump and the covers settling; HP 250 keeps the mid-range body (47% of it sits above 400 Hz)",
+  "updated": "2026-12-01T23:00:00.000Z"
+ },
+ {
+  "effect": "boop",
+  "key": "bsb-0364",
+  "title": "Coin-Coin (Toy)",
+  "verdict": "pick",
+  "start": 1.565,
+  "end": 1.7,
+  "notes": "picked by Claude: one squeak of a plush dog squeezed at the nose; low-passed at 2.4 kHz and given a 12 ms fade-in so it is soft, not shrill",
+  "updated": "2026-12-01T23:00:00.000Z"
  }
 ]

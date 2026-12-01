@@ -40,7 +40,7 @@ Excerpts of these BigSoundBank clips ship inside the firmware's asset packs, tri
 
 ## Recorded stroking sounds in the device build
 
-Excerpts of these recordings ship inside the firmware's asset packs, trimmed, filtered, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py` (the grunt is also played 1.15× faster). The BigSoundBank clips are committed (in `sounds/raw/bigsoundbank/`); the Freesound ones are fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)), as Freesound's high-quality MP3 previews. The boop and the flop are synthesized (original). Alternative takes are credited too, since the review can ship any of them.
+Excerpts of these recordings ship inside the firmware's asset packs, trimmed, filtered, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py` (the grunt is also played 1.15× faster, the flop's "fwump" 1.4× faster, the boop's wood block 0.8× slower). The BigSoundBank clips are committed (in `sounds/raw/bigsoundbank/`) except the boop's "Coin-Coin", which is fetched; the Freesound ones are fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)), as Freesound's high-quality MP3 previews. The boop and the flop were first synthesized (original); after a listen both were replaced by recordings, whose three takes each are credited below. Alternative takes are credited too, since the review can ship any of them.
 
 | Used for | Recording | Author | Licence |
 |---|---|---|---|
@@ -51,6 +51,12 @@ Excerpts of these recordings ship inside the firmware's asset packs, trimmed, fi
 | Sigh (the sausage dog's head pat) | ["Koira, huokauksia, tuhinaa sisällä / A dog, hound, medium-size, starting to sleep, sighing, snorting, licking lips, interior"](https://freesound.org/people/YleArkisto/sounds/274841/) (Freesound) | YleArkisto | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); excerpt trimmed and processed |
 | Sigh, alternative take | ["Dog Exhaling 1_1"](https://freesound.org/people/Joao_Janz/sounds/483695/) (Freesound) | Joao_Janz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Sigh, alternative take | ["Dog Sleeping, Breathing"](https://freesound.org/people/iainmccurdy/sounds/642326/) (Freesound) | iainmccurdy | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); excerpt trimmed and processed |
+| Flop (the pet rolling onto its back) | ["falling on the bed"](https://freesound.org/people/pauliperez1999/sounds/428772/) (Freesound) | pauliperez1999 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/); excerpt trimmed and processed |
+| Flop, alternative take | ["Fwump"](https://freesound.org/people/floomatic/sounds/853424/) (Freesound) | floomatic | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Flop, alternative take | ["Fall on the floor (v. cushion)"](https://freesound.org/people/Evinawer/sounds/187569/) (Freesound) | Evinawer | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Boop (a tap on the nose) | ["Coin-Coin (Toy)"](https://bigsoundbank.com/coin-coin-toy-s0364.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Boop, alternative take | ["Mouth pop 2"](https://freesound.org/people/hollandm/sounds/691907/) (Freesound) | hollandm | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Boop, alternative take | ["Woodblock-soft.wav"](https://freesound.org/people/hollandm/sounds/692828/) (Freesound) | hollandm | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 ## Tools
 

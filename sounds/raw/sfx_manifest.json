@@ -1079,5 +1079,357 @@
   ],
   "why": "a body falling on a carpeted floor: a muted thump (the synth flop's recorded alternative)",
   "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-428772",
+  "file": "sfx/freesound/428772.mp3",
+  "source": "Freesound",
+  "title": "falling on the bed",
+  "desc": "Someone falling onto a bed: a soft thump with the mattress and covers settling.",
+  "length": "00:02",
+  "author": "pauliperez1999",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://freesound.org/people/pauliperez1999/sounds/428772/",
+  "url": "https://cdn.freesound.org/previews/428/428772_8328806-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a real body dropping onto a bed: a mid-range thump with fabric in it (flop take A)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-853424",
+  "file": "sfx/freesound/853424.mp3",
+  "source": "Freesound",
+  "title": "Fwump",
+  "desc": "A soft, round 'fwump'.",
+  "length": "00:01",
+  "author": "floomatic",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/floomatic/sounds/853424/",
+  "url": "https://cdn.freesound.org/previews/853/853424_17386116-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a cartoon-friendly soft 'fwump'; mostly low, so given virtual bass (flop take B)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-187569",
+  "file": "sfx/freesound/187569.mp3",
+  "source": "Freesound",
+  "title": "Fall on the floor (v. cushion)",
+  "desc": "A fall onto a cushion, several takes in a row.",
+  "length": "00:35",
+  "author": "Evinawer",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Evinawer/sounds/187569/",
+  "url": "https://cdn.freesound.org/previews/187/187569_2065470-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a body landing on a cushion: a mid-range 'fff-thump' with the air going out of it (flop take C)",
+  "excerpt": {
+   "default": [
+    5.5,
+    5.0
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-449443",
+  "file": "sfx/freesound/449443.mp3",
+  "source": "Freesound",
+  "title": "Pillow hit impact",
+  "desc": "A pillow being hit.",
+  "length": "00:12",
+  "author": "jhamelatejome",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/jhamelatejome/sounds/449443/",
+  "url": "https://cdn.freesound.org/previews/449/449443_6944491-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a soft pillow impact, mostly 400 Hz to 1 kHz",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-872227",
+  "file": "sfx/freesound/872227.mp3",
+  "source": "Freesound",
+  "title": "Soft Impact - Pillow Hit",
+  "desc": "A very short soft pillow hit.",
+  "length": "00:00",
+  "author": "KoimeMatsuchiya",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/KoimeMatsuchiya/sounds/872227/",
+  "url": "https://cdn.freesound.org/previews/872/872227_19256798-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a very short pillow thump (too brief alone; low)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-427973",
+  "file": "sfx/freesound/427973.mp3",
+  "source": "Freesound",
+  "title": "soft impact.wav",
+  "desc": "A run of soft impacts.",
+  "length": "00:41",
+  "author": "lipalearning",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/lipalearning/sounds/427973/",
+  "url": "https://cdn.freesound.org/previews/427/427973_4687265-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "several soft padded impacts to pick from",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-340067",
+  "file": "sfx/freesound/340067.mp3",
+  "source": "Freesound",
+  "title": "Sitting Down in a BeanBag Chair",
+  "desc": "A person sitting down in a beanbag chair.",
+  "length": "00:20",
+  "author": "IESP",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://freesound.org/people/IESP/sounds/340067/",
+  "url": "https://cdn.freesound.org/previews/340/340067_5984982-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a beanbag settling: very quiet, polystyrene-bead rustle",
+  "excerpt": {
+   "default": [
+    0,
+    8
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-332293",
+  "file": "sfx/freesound/332293.mp3",
+  "source": "Freesound",
+  "title": "Divan - Child jumping on.wav",
+  "desc": "A child jumping on a divan.",
+  "length": "00:24",
+  "author": "Sirderf",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/Sirderf/sounds/332293/",
+  "url": "https://cdn.freesound.org/previews/332/332293_2084653-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a sofa taking a body: bouncy springs and fabric",
+  "excerpt": {
+   "default": [
+    0,
+    10
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-691907",
+  "file": "sfx/freesound/691907.mp3",
+  "source": "Freesound",
+  "title": "Mouth pop 2",
+  "desc": "A single mouth pop.",
+  "length": "00:00",
+  "author": "hollandm",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/hollandm/sounds/691907/",
+  "url": "https://cdn.freesound.org/previews/691/691907_5309408-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a round, muted mouth 'pup', warm around 700 Hz (boop take B)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-692828",
+  "file": "sfx/freesound/692828.mp3",
+  "source": "Freesound",
+  "title": "Woodblock-soft.wav",
+  "desc": "A soft woodblock tap.",
+  "length": "00:00",
+  "author": "hollandm",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/hollandm/sounds/692828/",
+  "url": "https://cdn.freesound.org/previews/692/692828_5309408-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a soft wooden 'tok'; played slower for a rounder 'pok' (boop take C)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-172067",
+  "file": "sfx/freesound/172067.mp3",
+  "source": "Freesound",
+  "title": "Pop with tongue.wav",
+  "desc": "A tongue pop.",
+  "length": "00:00",
+  "author": "Jeffijoe",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Jeffijoe/sounds/172067/",
+  "url": "https://cdn.freesound.org/previews/172/172067_1762981-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a short tongue 'pop' at about 900 Hz",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-768890",
+  "file": "sfx/freesound/768890.mp3",
+  "source": "Freesound",
+  "title": "Mouth pop",
+  "desc": "A long run of mouth pops.",
+  "length": "00:13",
+  "author": "thisusernameis",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/thisusernameis/sounds/768890/",
+  "url": "https://cdn.freesound.org/previews/768/768890_7913959-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a dozen soft mouth pops, about 1 kHz",
+  "excerpt": {
+   "default": [
+    0,
+    6
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-161594",
+  "file": "sfx/freesound/161594.mp3",
+  "source": "Freesound",
+  "title": "Very soft hit wooden block and sandish noise",
+  "desc": "A very soft wooden block hit.",
+  "length": "00:01",
+  "author": "jorickhoofd",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/jorickhoofd/sounds/161594/",
+  "url": "https://cdn.freesound.org/previews/161/161594_2888453-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a very soft, low wooden knock",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-387799",
+  "file": "sfx/freesound/387799.mp3",
+  "source": "Freesound",
+  "title": "Tongue Mouth Pop 5",
+  "desc": "A tongue mouth pop.",
+  "length": "00:00",
+  "author": "Jagadamba",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/Jagadamba/sounds/387799/",
+  "url": "https://cdn.freesound.org/previews/387/387799_4062622-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a brighter tongue pop",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-391649",
+  "file": "sfx/freesound/391649.mp3",
+  "source": "Freesound",
+  "title": "boop.wav",
+  "desc": "A low synthetic boop.",
+  "length": "00:01",
+  "author": "jeckkech",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/jeckkech/sounds/391649/",
+  "url": "https://cdn.freesound.org/previews/391/391649_7368738-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a literal 'boop': a soft low tone (mostly under 400 Hz, so needs virtual bass)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-557141",
+  "file": "sfx/freesound/557141.mp3",
+  "source": "Freesound",
+  "title": "Balloon Boop.wav",
+  "desc": "A balloon being booped.",
+  "length": "00:00",
+  "author": "F.M.Audio",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/F.M.Audio/sounds/557141/",
+  "url": "https://cdn.freesound.org/previews/557/557141_7805242-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a balloon boop: very short and low",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "bsb-0364",
+  "file": "sfx/bigsoundbank/0364.mp3",
+  "source": "BigSoundBank",
+  "title": "Coin-Coin (Toy)",
+  "desc": "Squeak from a plush toy. When you squeeze the dog's nose, it makes this sound.",
+  "length": "00:03",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/coin-coin-toy-s0364.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0364.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "squeezing a plush dog's nose: a literal boop; softened with a low-pass and a slow attack (boop take A)"
+ },
+ {
+  "key": "bsb-0576",
+  "file": "sfx/bigsoundbank/0576.mp3",
+  "source": "BigSoundBank",
+  "title": "Canvas bag on floor",
+  "desc": "A canvas bag thrown on the floor. 9x.",
+  "length": "00:07",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/canvas-bag-on-floor-s0576.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0576.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a fabric bag landing: soft slap with mid-range body"
  }
 ]
