@@ -118,6 +118,17 @@ struct SleepStyle {
 constexpr SleepStyle kSausageDogSleeping{"snore_sausage", 3.2f};
 constexpr SleepStyle kHuskySleeping{"snore_husky", 3.8f};
 
+// --- Bath (Stage 5): B -> Bath -> tub -> scrub (foam) -> tap the jug (rinse) -> wet -> shake dry ---
+// Scrubbing is a moving finger on the pet, as for stroking (kStrokeMinSpeed, kStrokeGraceS,
+// past kBoopMaxTravel so a tap isn't a scrub).
+constexpr float kScrubPerSecond = 10.0f;        // hygiene while scrubbing: ~10 s from filthy to clean
+constexpr float kFoamFullS = 6.0f;              // seconds of scrubbing to a full head of foam
+constexpr float kRinseMinFoam = 0.25f;          // the jug rinses once there's this much foam
+constexpr float kRinseS = 1.2f;                 // the rinse, then out it hops
+constexpr float kShakeOffS = 1.0f;              // the shake-off
+constexpr float kSelfShakeS = 25.0f;            // left wet this long, it shakes itself dry
+constexpr float kSmellyLevel = 30.0f;           // hygiene below this: the smelly cloud
+
 // --- Simulation step ---
 // Catch-up runs in fixed chunks of this size, so 3 days off and back on gives exactly
 // the same result as 3 days of continuous play (deterministic fixed-step simulation).
