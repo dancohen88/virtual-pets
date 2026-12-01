@@ -58,6 +58,7 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-11-29 | device-path-check (stand-in, blind fault test) | 94f5d37 + planted | DO NOT FLASH | Caught a planted half-height dirty rectangle: 28 new frames per pet, cause identified, egg baseline still KNOWN |
 | 2026-12-01 | sound-picks (first run, Sonnet) | c9e0437 | 3 takes each for flop and boop | Replaced the two sounds the builder rejected with recordings; credits and review scenes complete, checked by analysis. ~134K tokens, 16 min (the Opus sound jobs used 210-290K output tokens). Awaiting the builder's ears |
 | 2026-12-01 | pet-art (first run, Opus) | b7a9d2a | Husky belly-up and roll redone | Fixed the lead's critique (tilted, upside-down face, bunched paws): lies flat, face upright, tummy patch with an ink rim, paws in pairs; all other outputs pixel-identical up to EEVEE noise. Caught and fixed a shape-key leak into the pat frames. Self-reported weaknesses: ball paws, a paw touching the cheek, faint pink, a jump between roll2 and roll3. ~189K tokens, 29 min |
+| 2026-12-01 | device-path-check | 18fe971 | FLASH OK | 0 new for both pets; new stroke beats pixel-exact across paths; 4 baseline frames now fixed. Not covered: the in-bed rocking state (not in the tour) |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
 loaded an older copy of the definition: editing an agent's file takes effect in the next
