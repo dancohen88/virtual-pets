@@ -12,5 +12,12 @@
  {"key": "strain", "verdict": null, "volume": "right", "notes": "", "updated": "2026-11-25T22:12:56.639Z"},
  {"key": "hatch_pop", "verdict": "keep", "volume": null, "notes": "need to find better than this ", "updated": "2026-11-25T22:13:30.851Z"},
  {"key": "peek", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-11-25T22:13:49.901Z"},
- {"key": "fanfare", "verdict": "c", "volume": "quiet", "notes": "", "updated": "2026-11-25T22:14:06.367Z", "take": "fanfare_c", "take_desc": "four-note climb (C E G B) to a longer, bigger landing"}
+ {"key": "fanfare", "verdict": "c", "volume": "quiet", "notes": "", "updated": "2026-11-25T22:14:06.367Z", "take": "fanfare_c", "take_desc": "four-note climb (C E G B) to a longer, bigger landing"},
+ {"key": "sniff", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:07:13.407Z", "take": "sniff_b", "take_desc": "one sniff as recorded: a single slower inhale (bsb-0784, 1.40-1.72 s)"},
+ {"key": "pour", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T17:07:27.381Z"},
+ {"key": "crunch", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:07:50.980Z", "take": "crunch_b", "take_desc": "a softer chew with a little lead-in, from 1.99 s (bsb-1594, 1.99-2.22 s)"},
+ {"key": "lick", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T17:08:13.963Z"},
+ {"key": "gulp", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:08:32.004Z", "take": "gulp_b", "take_desc": "the slowed chomp alone, no cartoon swallow"},
+ {"key": "snap", "verdict": null, "volume": null, "notes": "no idea what this sound is ", "updated": "2026-12-01T17:09:01.145Z"},
+ {"key": "bonk", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:09:11.799Z", "take": "bonk_b", "take_desc": "springier: a little boing wobble in the tail"}
 ]
