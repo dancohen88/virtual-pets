@@ -9,9 +9,11 @@
 
 #include "../m5/M5Platform.h"
 #include "HardwareTuning.h"
+#include "NvsStorage.h"
 #include "SelfTest.h"
 #include "petcore/App.h"
 #include "petcore/Life.h"
+#include "petcore/Save.h"
 #include "petcore/TimeUtil.h"
 
 // The pet's art pack, generated into PackData.cpp by scripts/embed_pack.py. Declared at file
@@ -142,6 +144,8 @@ std::unique_ptr<petcore::Life> life;
 petcore::SpritePack pack;
 petcore::ImageCache images(&pack);
 std::unique_ptr<petcore::App> app;
+NvsStorage storage;
+petcore::SaveStore saves(storage);
 selftest::SecretKnock selfTestKnock;
 
 }  // namespace
@@ -164,11 +168,17 @@ void setup() {
   }
   gameClock = std::make_unique<petcore::AcceleratedClock>(rtcClock);  // runs at x1 on the device
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
-#ifdef DEV_START_BABY
+#if defined(DEV_START_BABY)
   life->devHatchNow();  // development build (START=baby): straight to the hatch
+  Serial.println("Save: START=baby, a new pet (the saved one is replaced)");
+#elif defined(DEV_START_EGG)
+  Serial.println("Save: START=egg, a new egg (the saved one is replaced)");
+#else
+  // The saved pet, caught up to now on the first tick (time passed while it was off).
+  Serial.println(saves.load(*life) ? "Save: loaded the saved pet" : "Save: none, a new egg");
 #endif
   app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images,
-                                       petcore::petTraits(kPetName));
+                                       petcore::petTraits(kPetName), &saves);
 }
 
 void loop() {

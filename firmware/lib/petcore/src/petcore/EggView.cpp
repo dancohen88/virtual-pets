@@ -607,5 +607,6 @@ void EggView::addDirty(const EggState* s, DirtyRects& d) {
 }
 
 bool EggView::hatchDone() const { return hatchFrame_ >= kHatchTotal; }
+void EggView::skipHatch() { hatchFrame_ = kHatchTotal; }
 
 }  // namespace petcore

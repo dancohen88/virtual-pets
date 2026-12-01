@@ -24,6 +24,7 @@ firmware/
 │       ├── Simulation.*  the baby's needs: fixed-step simulation, catch-up, hidden health, actions
 │       ├── Schedule.*    weekday/weekend routine, school hours, bedtime, holiday switch
 │       ├── Clock.h       Clock interface, monotonic ElapsedTracker, AcceleratedClock (debug speed)
+│       ├── Save.*        saving the pet: a growable binary format, CRC, two alternating slots
 │       ├── TimeUtil.*    calendar maths on local time
 │       ├── Platform.h    the hardware abstraction boundary: Display, Input, Motion, Sound, Storage
 │       ├── Sprites.*     asset packs: read the index, decode run-length-encoded RGB565 sprites
@@ -33,8 +34,10 @@ firmware/
 ├── src/
 │   ├── m5/               Display/Input/Sound built on M5Unified (shared by sim and core2)
 │   ├── sim/main.cpp      simulator entry point: computer clock, keyboard stand-ins, speed keys
+│   ├── sim/FileStorage.h saves in firmware/sim_saves/ (gitignored), one set per pet
 │   ├── sim/Recorder.h    preview recorder: a scripted tour of the egg, saved as PNG frames
-│   └── core2/main.cpp    device entry point: RTC clock, IMU gravity / shake / face-down
+│   ├── core2/main.cpp    device entry point: RTC clock, IMU gravity / shake / face-down
+│   └── core2/NvsStorage.h saves in the ESP32's NVS flash (namespace "pet")
 └── test/                 one folder per test suite (Unity)
 ```
 
@@ -75,9 +78,12 @@ Set at build time by `scripts/dev_flags.py` (sim and core2), compiled out of nor
 ```sh
 START=baby PET=husky pio run -e core2 -t upload   # boot straight into the hatch, then the baby
 START=baby pio run -e sim -t exec                 # the same in the simulator
+START=egg pio run -e sim -t exec                  # a new egg, ignoring the saved pet
 ```
 
-Flash without `START` before handing a device over: a normal build always starts with the egg.
+Either `START` replaces the saved pet with the new one at its first save. A normal build loads
+the saved pet (a new egg if there isn't one), so flash without `START` before handing a device
+over, or the pet there is replaced.
 
 ## Simulator controls
 
@@ -110,6 +116,20 @@ Flash without `START` before handing a device over: a normal build always starts
 - Needs drain much more slowly while the owner is at school, at night, or when the device is
   face-down (asymmetric decay).
 
+## How saving works
+
+- The whole `Life` (egg, hatch, baby, schedule) is saved as a ~250-byte record: a header,
+  tagged sections, then a CRC-32. `SaveStore` writes it to two slots in turn (`pet_a`,
+  `pet_b`), never over the newest good one, so a power cut mid-write loses only that write.
+- Only play needs saving: catch-up replays time exactly, so the pet is saved within 10 s of
+  being played with, at once when the screen goes dark or it reaches a new stage, and not at
+  all while it's left alone. `test_save` checks that a loaded pet carries on bit-for-bit like
+  one that was never switched off.
+- **Growing the format:** add fields only at the END of a section's `save()` and `load()`, and
+  new sections under new tag numbers (never reuse one). Older saves then load with defaults for
+  the new fields, and older firmware skips what it doesn't know. Bump `kSaveFormat` only for a
+  change that can't work that way (it makes older firmware refuse the save).
+
 ## How the egg works
 
 All numbers are in `Tuning.h`; the rules are tested in `test_egg` and `test_hatch`.
@@ -134,7 +154,8 @@ All numbers are in `Tuning.h`; the rules are tested in `test_egg` and `test_hatc
 
 ## Known gaps
 
-- `Storage` is an interface only; the pet's state isn't saved between runs yet.
+- Holding the Core2's power button cuts power in hardware, with no chance to save: up to the
+  last 10 s of play can be lost that way (screen-off saves cover the usual case).
 - On real hardware, still to confirm: which IMU axes map to the screen's right/down (the
   `kSignX` / `kSignY` constants in `src/core2/main.cpp`), the face-down sign (`az < -0.7`),
   the shake threshold (|total − 1 g| > 1 g), and RTC behaviour.

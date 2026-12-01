@@ -40,11 +40,32 @@ const char* modeLabel(Mode m) {
 }  // namespace
 
 App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
-         Sound& sound, ImageCache& images, const PetTraits& traits)
+         Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
       eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
-      feed_(display, images, home_, babyView_, sfx_, traits) {}
+      feed_(display, images, home_, babyView_, sfx_, traits), saves_(saves),
+      savedStage_(life.stage()) {
+  if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
+}
+
+// Saving policy (docs/design.md, "Saving"): catch-up replays time exactly, so only what the
+// player did needs keeping. Play marks the pet unsaved; it's written within kSaveMinGapFrames,
+// and at once when the screen goes dark (the likeliest moment before a power-off) or the pet
+// reaches a new stage (the hatch can happen with nobody watching).
+void App::saveNow() {
+  if (saves_ && unsaved_ && saves_->save(life_)) unsaved_ = false;
+}
+
+void App::saveIfDue(bool screenWentOff) {
+  if (!saves_) return;
+  const bool newStage = life_.stage() != savedStage_;
+  const bool due = frame_ - lastSaveFrame_ >= static_cast<unsigned>(tuning::kSaveMinGapFrames);
+  if (!newStage && !(unsaved_ && (screenWentOff || due))) return;
+  if (saves_->save(life_)) unsaved_ = false;  // a failed write stays unsaved: tried again later
+  lastSaveFrame_ = frame_;
+  savedStage_ = life_.stage();
+}
 
 void App::applyScreenLevel() {
   const ScreenLevel level = power_.level();
@@ -89,6 +110,9 @@ void App::tick() {
   }
 
   life_.advanceTo(clock_.nowMs());
+  if (activity || motion.faceDown != lastFaceDown_ || feed_.active()) unsaved_ = true;
+  lastFaceDown_ = motion.faceDown;  // face-down naps change the pet even with the screen dark
+  saveIfDue(power_.level() == ScreenLevel::Off && before != ScreenLevel::Off);
   home_.update(life_.localTimeMs(), kFrameDt);  // day/night and the window's weather
 
   if (screenDark) {  // draw one black frame, then nothing until woken

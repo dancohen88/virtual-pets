@@ -23,7 +23,7 @@ Project agents, their run log and review dates are in [`docs/agents.md`](docs/ag
 | Area | Command (run from) |
 |---|---|
 | Host tests | `pio test -e native` (`firmware/`); one suite: `-f test_catchup` |
-| Simulator | `pio run -e sim -t exec` (`firmware/`); keys in `firmware/README.md` |
+| Simulator | `pio run -e sim -t exec` (`firmware/`); keys in `firmware/README.md`. It loads the saved pet from `firmware/sim_saves/`; `START=egg` starts over |
 | Device | `pio run -e core2`, flash with `-t upload` (`firmware/`) |
 | Pet models | `blender --background --factory-startup --python art/models/<pet>.py` (repo root) |
 | Asset packs | `python3 art/pack/build_pack.py` (repo root) → `art/packs/<pet>.pack`; sim picks with `PET=husky` |
@@ -38,6 +38,7 @@ Project agents, their run log and review dates are in [`docs/agents.md`](docs/ag
 - Every gameplay number lives in `lib/petcore/src/petcore/Tuning.h`.
 - Views (`EggView`) are presentation only: they read state and run juice (`Fx.h`) on real frames, never changing the simulation.
 - Asset packs: `art/pack/build_pack.py` documents the format; `petcore/Sprites.*` decodes it, and `test_sprites` holds a golden pack from the Python encoder (a contract test: change both sides together). The M5 colour key needs byte-swapping on the plain-copy path (see `M5Platform.h`).
+- Saving (`petcore/Save.*`): each class saves its own fields in a fixed order. Add new fields only at the END of a `save()`/`load()` pair and new sections under new tags, so older saves still load; `test_save` checks a loaded pet continues bit-for-bit.
 - `Simulation` advances in fixed one-minute steps with carried remainders, so catch-up is deterministic however elapsed time is split; the catch-up tests compare bit-for-bit, so keep stepping deterministic. Elapsed time is monotonic (a clock going backwards counts as zero).
 
 **Art** (`art/`): scripts are the source; `renders/` folders are gitignored outputs. `art/lib/toon.py` is the shared toolkit (cel ramp, inverted-hull outlines, shape keys). `art/prototype/pup_model.py` is an older duplicate kept for the prototype scripts. EEVEE gotchas already solved in `toon.py`: keep materials opaque (EEVEE dithers semi-transparency into speckle), give outline shells `visible_shadow = False`, reset shape keys to 0 after creating them, use the Standard view transform.

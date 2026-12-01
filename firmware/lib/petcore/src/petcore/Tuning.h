@@ -120,6 +120,11 @@ constexpr int kScreenOffAfterFrames = 60 * 30;  // 60 s idle -> off
 constexpr float kWakeTiltDegPerFrame = 5.0f;    // screen on: a lean change this fast = handled
 constexpr float kWakeTiltFromRestDeg = 15.0f;   // screen dark: orientation must really change
                                                 // (desk bumps jolt, but leave it lying the same way)
+
+// --- Saving (frames at ~30 fps; docs/design.md, "Saving") ---
+// After play, the pet is saved within this long: what a power cut can lose at most. Time alone
+// never needs a save (catch-up replays it exactly), so an untouched pet isn't written at all.
+constexpr int kSaveMinGapFrames = 10 * 30;
 constexpr uint8_t kBrightnessOn = 128;          // 0..255 backlight
 constexpr uint8_t kBrightnessDim = 24;
 

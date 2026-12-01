@@ -20,9 +20,11 @@
 #include <memory>
 
 #include "../m5/M5Platform.h"
+#include "FileStorage.h"
 #include "Recorder.h"
 #include "petcore/App.h"
 #include "petcore/Life.h"
+#include "petcore/Save.h"
 #include "petcore/Sprites.h"
 #include "petcore/TimeUtil.h"
 
@@ -106,6 +108,13 @@ std::vector<uint8_t> packBytes;
 petcore::SpritePack pack;
 std::unique_ptr<petcore::ImageCache> images;
 std::unique_ptr<petcore::App> app;
+std::unique_ptr<FileStorage> storage;
+std::unique_ptr<petcore::SaveStore> saves;
+
+const char* petName() {
+  const char* pet = std::getenv("PET");
+  return pet && *pet ? pet : "sausage_dog";
+}
 
 void loadPack() {
   const char* pet = std::getenv("PET");
@@ -143,16 +152,27 @@ void setup() {
 
   gameClock = std::make_unique<petcore::AcceleratedClock>(systemClock);
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
-#ifdef DEV_START_BABY
-  life->devHatchNow();  // development build (START=baby): straight to the hatch
-#endif
   loadPack();
   if (const char* dir = std::getenv("RECORD")) {  // preview recorder: save frames, then quit
     Recorder(display, *images, dir, petcore::petTraits(std::getenv("PET"))).run();
     std::exit(0);
   }
+  storage = std::make_unique<FileStorage>(SAVE_DIR, petName());
+  saves = std::make_unique<petcore::SaveStore>(*storage);
+#if defined(DEV_START_BABY)
+  life->devHatchNow();  // development build (START=baby): straight to the hatch
+  std::printf("START=baby: a new pet (the saved one is replaced)\n");
+#elif defined(DEV_START_EGG)
+  std::printf("START=egg: a new egg (the saved one is replaced)\n");
+#else
+  if (saves->load(*life)) {
+    std::printf("Loaded the saved %s from %s\n", petName(), storage->pathFor("pet_*").c_str());
+  } else {
+    std::printf("No saved %s: a new egg\n", petName());
+  }
+#endif
   app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, *images,
-                                       petcore::petTraits(std::getenv("PET")));
+                                       petcore::petTraits(std::getenv("PET")), saves.get());
 }
 
 void loop() {
@@ -175,6 +195,7 @@ static int user_func(bool* running) {
   do {
     loop();
   } while (*running);
+  if (app) app->saveNow();  // the window closed: keep the last few seconds too
   return 0;
 }
 

@@ -13,6 +13,7 @@
 #include "petcore/Life.h"
 #include "petcore/PetTraits.h"
 #include "petcore/Platform.h"
+#include "petcore/Save.h"
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
 #include "petcore/ScreenPower.h"
@@ -23,11 +24,15 @@ enum class Action { Feed, Treat, Stroke, Sleep, Bath, Count };
 
 class App {
  public:
+  // `saves`: where the pet is kept across power-offs (nullptr: never saved). Load the saved
+  // Life before making the App.
   App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
-      Sound& sound, ImageCache& images, const PetTraits& traits);
+      Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves = nullptr);
 
   // Call every frame (~30 fps): read input and motion, advance the game, draw.
   void tick();
+  // Save now if anything's unsaved (the simulator calls it as its window closes).
+  void saveNow();
 
   bool stripOpen() const { return stripOpen_; }
   int selected() const { return selected_; }
@@ -47,6 +52,7 @@ class App {
   bool hitPet(int x, int y) const;
   void applyScreenLevel();
   int hitStrip(int x, int y) const;  // action index or -1
+  void saveIfDue(bool screenWentOff);
 
   Life& life_;
   AcceleratedClock& clock_;
@@ -76,6 +82,12 @@ class App {
   bool blanked_ = false;   // screen-off frame already drawn
   bool shownStrip_ = false;  // the action strip as last drawn, to redraw it on a change
   int shownSelected_ = -1;
+
+  SaveStore* saves_;
+  bool unsaved_ = true;  // saved soon after boot too, so even an untouched new egg is kept
+  unsigned lastSaveFrame_ = 0;
+  LifeStage savedStage_;
+  bool lastFaceDown_ = false;
 };
 
 }  // namespace petcore

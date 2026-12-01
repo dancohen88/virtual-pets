@@ -1,5 +1,7 @@
 # PlatformIO pre-build script (sim, core2): development switches from environment variables.
 #   START=baby PET=husky pio run -e core2 -t upload   boot straight into the hatch, then the baby
+#   START=egg pio run -e sim -t exec                  a new egg, ignoring the saved pet
+# Either START replaces the saved pet with the new one (at its first save).
 # A switch is a compile-time define, so a normal build contains none of it. Changing a switch
 # changes the build flags, which makes PlatformIO rebuild what depends on them.
 import os
@@ -9,6 +11,9 @@ Import("env")  # noqa: F821  (provided by PlatformIO/SCons)
 start = os.environ.get("START", "")
 if start == "baby":
     env.Append(CPPDEFINES=["DEV_START_BABY"])  # noqa: F821
-    print("dev_flags: START=baby (boots into the hatch; development build, don't ship)")
+    print("dev_flags: START=baby (boots into the hatch, replacing the saved pet; development build, don't ship)")
+elif start == "egg":
+    env.Append(CPPDEFINES=["DEV_START_EGG"])  # noqa: F821
+    print("dev_flags: START=egg (a new egg, replacing the saved pet; development build, don't ship)")
 elif start:
-    raise SystemExit(f"dev_flags: unknown START={start!r} (known: baby)")
+    raise SystemExit(f"dev_flags: unknown START={start!r} (known: baby, egg)")
