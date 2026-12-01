@@ -181,11 +181,12 @@ GROUPS = [
      [[0.0, "sniff", 1.0, "voice", True], [0.8, "pour", 1.0, "effect", True]]
      + bites("gulp", 3, 1.8, 0.65) + [[1.8 + 3 * 0.65 + 0.2, "lick", 1.0, "voice", True]]),
     ("treat", "Treats",
-     "Three flicks: a catch (snap, then a crunch); a bonk off the head; a bonk, then it trots over and "
-     "eats the biscuit off the floor (a sniff and a crunch).",
-     [[0.5, "snap", 1.0, "effect", True], [0.65, "crunch", 1.0, "voice", True],
-      [2.0, "bonk", 1.0, "effect", True],
-      [3.5, "bonk", 1.0, "effect", True], [4.6, "sniff", 1.0, "voice", True], [5.1, "crunch", 1.0, "voice", True]]),
+     "Three flicks, as FeedScene plays them: a catch (the snap alone: it's the whole reward); a bonk "
+     "off the head, the biscuit drops and it pounces on it (a crunch 0.6 s after it lands); a short "
+     "toss that lands on the floor, pounced on the same way.",
+     [[0.5, "snap", 1.0, "effect", True],
+      [2.0, "bonk", 1.0, "effect", True], [3.0, "crunch", 1.0, "effect", True],
+      [4.5, "crunch", 1.0, "effect", True]]),
 ]
 
 

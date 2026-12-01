@@ -1,4 +1,4 @@
-"""Build sfx_curate.html: a page for picking REAL RECORDED clips for the egg sound effects.
+"""Build sfx_curate.html: a page for picking REAL RECORDED clips for the device sound effects.
 
 Usage (from sounds/):
     python3 fetch_sounds.py          # once: downloads the candidates into raw/sfx/ (gitignored)
@@ -64,6 +64,8 @@ TARGETS = [
      "just before the shell bursts."),
     ("hatch_pop", "hatch", "About 0.3 to 0.8 s: the shell giving way. A picked clip replaces the whole crack + pop + "
      "sparkle composite (the chime-channel sparkle still plays on top in game)."),
+    ("snap", "treat", "About 0.1 to 0.4 s: jaws snapping shut on a biscuit caught in mid-air. Nothing else plays "
+     "on a catch, so a crisp bite with a little crunch in it is fine; mark one snap, not a run of chewing."),
 ]
 
 
@@ -177,7 +179,7 @@ def main():
 
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Egg sound picks</title>
+<title>Sound picks</title>
 <style>
 :root{--bg:#faf6f1;--card:#fff;--ink:#2b211b;--muted:#7a6a5e;--line:#e8ddd2;--accent:#c7743a;--husk:#3d6f9e;--both:#6b8e4e;--rej:#a33;--wave:#b9a898;--sel:rgba(199,116,58,.18)}
 @media (prefers-color-scheme:dark){:root{--bg:#1c1814;--card:#26211c;--ink:#f1e9e1;--muted:#a8998c;--line:#3a322b;--accent:#e0955c;--husk:#7fb0dd;--both:#9cc27a;--rej:#e07070;--wave:#6f6257;--sel:rgba(224,149,92,.22)}}
@@ -204,12 +206,12 @@ input[type=number]{font:inherit;font-size:13px;width:84px;border:1px solid var(-
 .hint{color:var(--muted);font-size:13px;margin:0 0 12px}.ctl{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
 input[type=range]{width:90px;accent-color:var(--accent)}
 </style></head><body>
-<header><h1>Egg sound picks</h1><span class="stats" id="stats"></span>
+<header><h1>Sound picks</h1><span class="stats" id="stats"></span>
 <span class="ctl"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step="0.05"></span>
 <button id="tiny" title="Rolls off the lows below ~400 Hz, roughly what the device's ~1 W speaker can't play">Tiny-speaker filter</button>
 <button id="stop">■ Stop</button><button id="copy">Copy results</button><button id="dl">Download sfx_clips.json</button></header>
 <main>
-<p class="hint">Real recordings to replace the synthesized egg sounds. Each section starts with the effect as it ships now; below it are candidates, already at the
+<p class="hint">Real recordings to replace synthesized sounds (the egg, and the treat catch). Each section starts with the effect as it ships now; below it are candidates, already at the
 device's 16 kHz mono. <b>▶ Play</b> plays the recording (or its excerpt) as recorded. To trim, <b>drag across the waveform</b>, or press <b>Mark start</b> / <b>Mark end</b> while it plays,
 or type the times (seconds into the original recording). A click on the waveform plays from that point. The <b>▶ 1.0</b>-style buttons play just the selection <i>as the device would</i>:
 silence trimmed, loudness-matched to the shipped set, at each pitch the game uses; <b>▶ In game</b> drops it into the real moment with every other sound as shipped.

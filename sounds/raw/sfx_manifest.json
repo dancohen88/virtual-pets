@@ -625,5 +625,236 @@
     12
    ]
   }
+ },
+ {
+  "key": "fs-398730",
+  "file": "sfx/freesound/398730.mp3",
+  "source": "Freesound",
+  "title": "dog - eat - treat - grab.wav",
+  "desc": "A dog taking a treat out of my hand. Recorded with a Tascam DR-40.",
+  "length": "00:00",
+  "author": "Anthousai",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Anthousai/sounds/398730/",
+  "url": "https://cdn.freesound.org/previews/398/398730_5923045-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a real dog taking a treat from a hand: the grab itself, under half a second",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-830093",
+  "file": "sfx/freesound/830093.mp3",
+  "source": "Freesound",
+  "title": "Jaw or teeth bite at air",
+  "desc": "I needed a chomping sound for a monster biting at the air. best if layered with additional sounds",
+  "length": "00:12",
+  "author": "Wigglesworth",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Wigglesworth/sounds/830093/",
+  "url": "https://cdn.freesound.org/previews/830/830093_6775466-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a person chomping at the air for a monster bite: hard, clean jaw snaps",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-691909",
+  "file": "sfx/freesound/691909.mp3",
+  "source": "Freesound",
+  "title": "Teeth clack 2",
+  "desc": "The sound of teeth clacking together, recorded with an AKG P220",
+  "length": "00:00",
+  "author": "hollandm",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/hollandm/sounds/691909/",
+  "url": "https://cdn.freesound.org/previews/691/691909_5309408-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "teeth clacking together once: the bare snap, very short",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-527489",
+  "file": "sfx/freesound/527489.mp3",
+  "source": "Freesound",
+  "title": "Teeth Snapping.mp3",
+  "desc": "Me chomping down in front of my mic. I needed a sound for mouths forming out of a wall and biting at people but missing.",
+  "length": "00:14",
+  "author": "LucasDuff",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/LucasDuff/sounds/527489/",
+  "url": "https://cdn.freesound.org/previews/527/527489_8272463-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "someone chomping down close to the mic, biting at air and missing: several snaps to choose from",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-841350",
+  "file": "sfx/freesound/841350.mp3",
+  "source": "Freesound",
+  "title": "Dog Teeth Clattering Clicking",
+  "desc": "Dog clicking biting a rubber frisbee in its mouth in a snowy park. Mixed with some breathing/panting. Extracted from Malinois Belgian Shepheard recording made with an iPhone 15 Pro, normalized in Audacity and uploaded with permission. Arrangement of 4 clips from one video. Cut points: 0s 39,331 samp",
+  "length": "00:03",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/841350/",
+  "url": "https://cdn.freesound.org/previews/841/841350_71257-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a real dog's teeth clicking on a frisbee: canine clacks, with some panting to trim around",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-710836",
+  "file": "sfx/freesound/710836.mp3",
+  "source": "Freesound",
+  "title": "dog crunches on a treat",
+  "desc": "my dog zazie eating a treat recorded with a zoom recorder very close to the action",
+  "length": "00:07",
+  "author": "beepoli",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/beepoli/sounds/710836/",
+  "url": "https://cdn.freesound.org/previews/710/710836_13554964-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a real dog crunching a treat, recorded very close: a bite with crunch in it",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-456366",
+  "file": "sfx/freesound/456366.mp3",
+  "source": "Freesound",
+  "title": "Dog Crunching Crackers",
+  "desc": "Recorded with an small Olympus recorder set on the ground next to an open package of crackers. This medium-large dog has a long mouth (like a echoing cave) and all her teeth, which makes for some hearty crunching sounds. There's a full longer version of her munching on the sleeve of crackers uploade",
+  "length": "00:03",
+  "author": "Bon_Vivant_Pictures",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Bon_Vivant_Pictures/sounds/456366/",
+  "url": "https://cdn.freesound.org/previews/456/456366_8812224-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a medium-large dog crunching crackers: hearty, cave-like bites",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-740540",
+  "file": "sfx/freesound/740540.mp3",
+  "source": "Freesound",
+  "title": "dog chewing on a dog treat 2",
+  "desc": "Large dog chewing and eating up his biscuit treat. Raw and unedited recording. Equipment: Zoom H1 essential",
+  "length": "00:07",
+  "author": "FOSSarts",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/FOSSarts/sounds/740540/",
+  "url": "https://cdn.freesound.org/previews/740/740540_14631530-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a large dog chewing a biscuit treat: raw and close",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-714185",
+  "file": "sfx/freesound/714185.mp3",
+  "source": "Freesound",
+  "title": "Dog eating Treat",
+  "desc": "Close up recording of a large dog eating a treat (stereo).",
+  "length": "00:09",
+  "author": "NistuGgner",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/NistuGgner/sounds/714185/",
+  "url": "https://cdn.freesound.org/previews/714/714185_13373037-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a large dog eating a treat, close up",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-27476",
+  "file": "sfx/freesound/27476.mp3",
+  "source": "Freesound",
+  "title": "jawsingle2.wav",
+  "desc": "recording of my jaw popping",
+  "length": "00:00",
+  "author": "EcoDTR",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/EcoDTR/sounds/27476/",
+  "url": "https://cdn.freesound.org/previews/27/27476_181367-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a single jaw pop: a dry, bony click that might read as a snap",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "bsb-0789",
+  "file": "sfx/bigsoundbank/0789.mp3",
+  "source": "BigSoundBank",
+  "title": "Chattering teeth",
+  "desc": "Slow teeth chattering.",
+  "length": "00:05",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/chattering-teeth-s0789.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0789.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "slow teeth chattering: single clacks, clean and dry"
+ },
+ {
+  "key": "bsb-1432",
+  "file": "sfx/bigsoundbank/1432.mp3",
+  "source": "BigSoundBank",
+  "title": "Eating potato chips",
+  "desc": "Several chips eaten a little open mouth.",
+  "length": "00:01",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/eating-potato-chips-2-s1432.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/1432.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "crisp bites into chips: a snap and a crunch in one"
+ },
+ {
+  "key": "bsb-0407",
+  "file": "sfx/bigsoundbank/0407.mp3",
+  "source": "BigSoundBank",
+  "title": "Eat a Rusk",
+  "desc": "Sound of someone eating a rusk (3 times). The person crunches once then chews several times.",
+  "length": "01:06",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/eat-a-rusk-s0407.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0407.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "the first bite into a rusk, a hard biscuit: three clean first crunches to pick from"
  }
 ]
