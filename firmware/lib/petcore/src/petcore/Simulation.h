@@ -53,8 +53,8 @@ class Simulation {
   void wake();
   // Tired enough to settle when put to bed: low on energy, or it's bedtime.
   bool readyForBed() const;
-  // Placeholder until its Stage 5 slice.
-  void bathe();
+  // Hygiene from being scrubbed in the bath (see Bathing.h: it arrives while the finger scrubs).
+  void wash(float points);
   void setFaceDown(bool faceDown);
 
   // The Pet section of a save (Save.h). Fields missing from an older save keep their defaults.

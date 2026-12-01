@@ -62,7 +62,7 @@ void test_bath_restores_hygiene() {
   Simulation sim = aroundSim();
   sim.advanceBy(5 * kMsPerHour);
   TEST_ASSERT_TRUE(sim.state().needs[Need::Hygiene] < 100.0f);
-  sim.bathe();
+  sim.wash(tuning::kLevelMax);
   TEST_ASSERT_EQUAL_FLOAT(100.0f, sim.state().needs[Need::Hygiene]);
 }
 
@@ -73,7 +73,7 @@ void test_health_falls_when_needs_are_critical_and_recovers_later() {
   TEST_ASSERT_TRUE(sick < 100.0f);
   for (int i = 0; i < 4; ++i) sim.eat(tuning::kMealAmount);
   sim.stroke(tuning::kLevelMax);  // a long cuddle
-  sim.bathe();
+  sim.wash(tuning::kLevelMax);
   sim.putToBed();
   sim.advanceBy(6 * kMsPerHour);
   TEST_ASSERT_TRUE(sim.state().health > sick);

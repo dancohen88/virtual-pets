@@ -18,6 +18,7 @@
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
+#include "petcore/BathScene.h"
 #include "petcore/FeedScene.h"
 #include "petcore/SleepScene.h"
 #include "petcore/StrokeScene.h"
@@ -340,6 +341,71 @@ class Recorder {
     sleepBeat("sleep_stir", 24, tapPet, [](int f) { return f % 4 == 0; });
     tired.advanceBy(5 * petcore::timeutil::kMsPerHour / 2);  // rested before bedtime: dozing, waiting to be woken
     sleepBeat("sleep_wake", 36, tapPet, [](int f) { return f % 3 == 0; });
+
+    // The bath (Stage 5) through the same BathScene as the App, by day: a grubby pet with its
+    // smell lines; B -> Bath slides the tub in and it hops in; scrubbing piles foam; a tap on the
+    // jug rinses it; out it hops dripping; a shake and it shakes itself dry, spraying the glass.
+    now = clearDay + noon;
+    petcore::Simulation grubby(holiday, clearDay + noon);
+    for (int h = 0; h < 96 && grubby.state().needs[petcore::Need::Hygiene] >= 25.0f; ++h) {
+      grubby.advanceBy(petcore::timeutil::kMsPerHour);  // hygiene down past the smelly line
+    }
+    petcore::BathScene bath(display_, home, baby, sfx, traits_);
+    auto bathBeat = [&](const char* name, int frames, auto&& at, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        const Touch t = at(f);
+        bath.input(t.in, t.motion, grubby, baby.hit(t.in.touchX, t.in.touchY));
+        bath.update(kDt, grubby);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render([&] { bath.renderBehind(); });
+          bath.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          bath.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render([&] { bath.renderBehind(); });
+            bath.render();
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    bathBeat("smelly", 60, still, [](int f) { return f % 6 == 0; });
+    bath.start();
+    bathBeat("bath_tub", 30, still, [](int f) { return f % 3 == 0; });
+    // Its back, from the head box (the redraw bounds also hold room for hops and the tub).
+    const float scrubY = baby.anchorY() - 0.3f * (baby.anchorY() - static_cast<float>(head.y)) + 4.0f;
+    const float scrubX = baby.anchorX() - 0.25f * baby.halfWidth();
+    bathBeat("bath_scrub", 200, [&](int f) {
+      Touch t;
+      const int p = f % 8;
+      t.in.touching = true;
+      t.in.touchX = static_cast<int>(scrubX - 20.0f + 10.0f * static_cast<float>(p < 4 ? p : 8 - p)) + (f / 40) * 6 - 12;
+      t.in.touchY = static_cast<int>(scrubY) + ((f / 20) % 3) * 6 - 6;
+      return t;
+    }, [](int f) { return f % 20 == 0; });
+    bathBeat("bath_rinse", 50, [&](int f) {
+      Touch t;
+      if (f == 2) {
+        t.in.tapped = true;
+        t.in.tapX = static_cast<int>(baby.anchorX() + baby.halfWidth() + 38.0f);
+        t.in.tapY = static_cast<int>(baby.anchorY() - 16.0f);
+      }
+      return t;
+    }, [](int f) { return f % 5 == 0; });
+    bathBeat("bath_wet", 30, still, [](int f) { return f % 6 == 0; });
+    bathBeat("bath_shake", 54, [](int f) {
+      Touch t;
+      t.motion.shake = f == 2;
+      return t;
+    }, [](int f) { return f % 3 == 0; });
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 

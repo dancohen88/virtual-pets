@@ -52,7 +52,8 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
-      sleep_(display, home_, babyView_, sfx_, traits), saves_(saves),
+      sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
+      saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
 }
@@ -152,6 +153,7 @@ void App::tick() {
     feed_.update(kFrameDt, life_.pet());
     strokes_.update(kFrameDt);
     sleep_.update(kFrameDt, mode == Mode::Asleep);  // Zs and snores (not for a face-down nap: screen's dark)
+    bath_.update(kFrameDt, life_.pet());
     babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
@@ -288,6 +290,8 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
   const Mode mode = life_.pet().mode();
   // In bed being rocked, or asleep: the sleep scene's (docs/design.md, "Sleep").
   if (sleep_.input(in, motion, life_.pet(), !stripOpen_ && hitPet(in.tapX, in.tapY))) return;
+  // In the bath, or wet and shaken: the bath scene's (docs/design.md, "Bath").
+  if (!stripOpen_ && bath_.input(in, motion, life_.pet(), hitPet(in.touchX, in.touchY))) return;
   // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.
   if (!stripOpen_ && mode != Mode::Asleep && mode != Mode::Napping) {
     strokes_.input(in, kFrameDt, life_.pet(), hitPet(in.touchX, in.touchY), hitHead(in.touchX, in.touchY));
@@ -297,7 +301,8 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
 void App::perform(Action action) {
   Simulation& sim = life_.pet();
   const bool asleep = sim.mode() == Mode::Asleep || sim.mode() == Mode::Napping;
-  if (action != Action::Sleep) sleep_.cancel();  // anything else gets it out of bed
+  if (action != Action::Sleep) sleep_.cancel();  // anything else gets it out of bed...
+  if (action != Action::Bath) bath_.cancel();    // ...or out of the tub
   switch (action) {
     case Action::Feed:
       strokes_.reset();
@@ -323,7 +328,14 @@ void App::perform(Action action) {
       strokes_.reset();
       sleep_.sleepAction(sim);
       break;
-    case Action::Bath: sim.bathe(); sound_.tone(990, 100); break;
+    case Action::Bath:  // the tub slides in (BathScene)
+      strokes_.reset();
+      if (asleep || bath_.inTub()) {
+        sound_.tone(220, 120);  // asleep, or already in it
+        break;
+      }
+      bath_.start();
+      break;
     case Action::Count: break;
   }
 }
@@ -359,7 +371,8 @@ void App::renderBaby() {
   feed_.addDirty(dirty_);
   strokes_.addDirty(dirty_);
   sleep_.addDirty(dirty_);
-  const char* hint = feed_.hint();
+  bath_.addDirty(dirty_);
+  const char* hint = this->hint();
   if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, 50});  // dev HUD
   shownHint_ = hint;
   if (stripOpen_ != shownStrip_ || selected_ != shownSelected_ || feed_.active() != shownActivity_) {
@@ -369,10 +382,14 @@ void App::renderBaby() {
     shownSelected_ = selected_;
   }
   drawDirty(display_, dirty_, kBg, [&] {
-    babyView_.render([&] { feed_.renderBehind(); });
+    babyView_.render([&] {
+      feed_.renderBehind();
+      bath_.renderBehind();
+    });
     feed_.render();
     strokes_.render();
     sleep_.render();
+    bath_.render();
     renderBabyHud();
   });
 }
@@ -407,7 +424,7 @@ void App::renderBabyHud() {
   } else if (!feed_.active()) {
     display_.drawText(4, 226, "B: actions   stroke the pet", kInk);
   }
-  if (const char* hint = feed_.hint()) display_.drawText(130, 16, hint, kInk);
+  if (const char* hint = this->hint()) display_.drawText(130, 16, hint, kInk);
 }
 
 void App::renderBabyPlaceholder() {
@@ -441,9 +458,11 @@ void App::renderBabyPlaceholder() {
     display_.fillEllipse(kPetCx + 16, kPetCy - 8, 5, 6, kInk);
   }
   feed_.renderBehind();  // the bowl or the biscuit, with placeholder shapes
+  bath_.renderBehind();
   feed_.render();
   strokes_.render();
   sleep_.render();
+  bath_.render();
 
   // Action strip, opened with button B.
   if (stripOpen_) {

@@ -128,6 +128,12 @@ constexpr float kRinseS = 1.2f;                 // the rinse, then out it hops
 constexpr float kShakeOffS = 1.0f;              // the shake-off
 constexpr float kSelfShakeS = 25.0f;            // left wet this long, it shakes itself dry
 constexpr float kSmellyLevel = 30.0f;           // hygiene below this: the smelly cloud
+// How each takes its bath: the husky splashes about; the sausage dog sulks (a sigh as it settles).
+struct BathStyle {
+  bool splashy;
+};
+constexpr BathStyle kSausageDogBathing{false};
+constexpr BathStyle kHuskyBathing{true};
 
 // --- Simulation step ---
 // Catch-up runs in fixed chunks of this size, so 3 days off and back on gives exactly

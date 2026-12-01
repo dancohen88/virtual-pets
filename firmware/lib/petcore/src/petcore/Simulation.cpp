@@ -137,7 +137,11 @@ void Simulation::wake() {
   pet_.sleeping = false;
   pet_.dozing = false;
 }
-void Simulation::bathe() { pet_.needs[Need::Hygiene] = kLevelMax; }
+void Simulation::wash(float points) {
+  if (points <= 0.0f) return;
+  pet_.needs[Need::Hygiene] += points;
+  pet_.needs.clampAll();
+}
 void Simulation::setFaceDown(bool faceDown) { pet_.faceDown = faceDown; }
 
 // Save fields, in this order forever: append new ones at the end (see Save.h). The schedule

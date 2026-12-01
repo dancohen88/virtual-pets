@@ -95,10 +95,10 @@ over, or the pet there is replaced.
 | ← ↓ → | Core2 buttons A / B / C (B opens the action strip; A/C move; B again confirms) |
 | Mouse click | Touch: tap the egg (stands a fallen egg up), tap the baby (a boop; in bed it stirs, or wakes once it is dozing), or an action in the strip |
 | Mouse drag on the egg | Rub it to warm it up |
-| Mouse drag on the baby | Stroke it: on the head a head pat; on the body it rolls over for a belly rub |
+| Mouse drag on the baby | Stroke it: on the head a head pat; on the body it rolls over for a belly rub. In the bath (B → Bath) it scrubs: foam builds up; then click the jug to rinse |
 | `A` / `D` | Tilt the device left / right by 10° (the egg leans; past 30° it falls over). With the baby in bed (B → Sleep), press them in turn about once a second to rock it to sleep |
 | `S` | Level the device again (tilt 0°) |
-| `X` | Shake (the egg wobbles dizzily; a sleeping baby wakes, grumpy) |
+| `X` | Shake (the egg wobbles dizzily; a sleeping baby wakes, grumpy; a wet baby shakes itself dry) |
 | `]` / `[` | Faster / slower time: paused, ×1, ×60, ×600, ×3600, ×86400 (one day per second) |
 | `J` | Jump forward one hour |
 | `F` | Toggle "lying face-down" (the pet naps) |

@@ -16,6 +16,7 @@
 #include "petcore/Save.h"
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
+#include "petcore/BathScene.h"
 #include "petcore/SleepScene.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
@@ -74,6 +75,8 @@ class App {
   FeedScene feed_;  // a meal or a treat; after babyView_, which it's placed from
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
   SleepScene sleep_;     // into bed, rocked to sleep, Zs and snores
+  BathScene bath_;       // the tub, foam, rinse and the shake-off; the smelly cloud
+  const char* hint() const { return feed_.hint() ? feed_.hint() : bath_.hint(); }
   const char* shownHint_ = nullptr;
   bool shownActivity_ = false;
   DirtyRects dirty_;

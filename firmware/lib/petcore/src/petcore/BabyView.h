@@ -38,6 +38,13 @@ class BabyView {
     settling_ = inBed;
     droop_ = inBed ? droop : 0.0f;
   }
+  // In the bath tub (BathScene), before update: it hops in and sits sunk in the water, and hops
+  // out again when this goes false.
+  void setInTub(bool inTub) { inTub_ = inTub; }
+  // Shaking itself dry (0 .. 1 through the shake-off; negative: not shaking): a fast wiggle.
+  void setShake(float progress) { shake_ = progress; }
+  // Half its width standing (from the idle art), for props sized to it (the tub).
+  float halfWidth() const { return shadowHalfW_ / 0.84f; }
   // The next update puts it straight where it belongs (in bed or on the floor) with no hop and
   // the bed already there or gone: a new scene, like booting up.
   void place() { started_ = false; }
@@ -99,6 +106,9 @@ class BabyView {
   bool settling_ = false;   // in bed, being rocked to sleep
   float droop_ = 0.0f;
   bool inBed_ = false;      // asleep or settling
+  bool inTub_ = false;
+  float shake_ = -1.0f;
+  float hopTarget_ = 0.0f;  // where its feet are heading (in bed, in the tub, on the floor)
   bool blink_ = false;
   float blinkIn_ = 1.5f;    // seconds until the next blink
   float blinkLeft_ = 0.0f;  // seconds the current blink still holds
