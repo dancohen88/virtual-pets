@@ -23,7 +23,8 @@ credited in CREDITS.md.
 Meals and treats (Stage 5): pour, crunch, lick and sniff are recorded picks in sfx_clips.json,
 cut from the committed BigSoundBank clips in raw/bigsoundbank/ (listed in raw/manifest.json,
 which recorded_picks() reads alongside raw/sfx_manifest.json); their B/C takes are ALT_CUTS.
-snap and bonk are synthesized; gulp is a composite (see gulp()).
+bonk is synthesized and gulp is a composite (see gulp()); snap ships as its recorded pick (a rusk
+bite), with the synthesized clack as the fallback before any pick.
 
 Processing for every clip: trim silence, match loudness (gated RMS to TARGET_RMS_DB, with
 per-sound offsets for the deliberately quiet ones), soft-limit peaks to PEAK_DB, then short

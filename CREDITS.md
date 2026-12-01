@@ -28,7 +28,7 @@ These recordings are not committed (they are fetched from their source by `sound
 
 ## Recorded meal and treat sounds in the device build
 
-Excerpts of these committed BigSoundBank clips (in `sounds/raw/bigsoundbank/`) ship inside the firmware's asset packs, trimmed, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`. The snap, the bonk and the gulp's swallow are synthesized (original).
+Excerpts of these BigSoundBank clips ship inside the firmware's asset packs, trimmed, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`. All but the snap's are committed (in `sounds/raw/bigsoundbank/`); the snap's is fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)). The bonk is synthesized (original).
 
 | Used for | Recording | Author | Licence |
 |---|---|---|---|
@@ -36,6 +36,7 @@ Excerpts of these committed BigSoundBank clips (in `sounds/raw/bigsoundbank/`) s
 | Crunch, gulp | ["Raw carrot crunched #1"](https://bigsoundbank.com/raw-carrot-crunched-1-s1594.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 | Lick | ["Mouth Noises #1"](https://bigsoundbank.com/mouth-noises-1-s0352.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 | Sniff | ["Sniff"](https://bigsoundbank.com/sniff-s0784.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Snap (a treat caught) | ["Eat a Rusk"](https://bigsoundbank.com/eat-a-rusk-s0407.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 
 ## Tools
 

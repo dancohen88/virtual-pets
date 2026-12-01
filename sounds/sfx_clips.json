@@ -190,6 +190,16 @@
   "updated": "2026-11-26T22:37:12.254Z"
  },
  {
+  "effect": "snap",
+  "key": "bsb-0407",
+  "title": "Eat a Rusk",
+  "verdict": "pick",
+  "start": 5.1,
+  "end": 5.811,
+  "notes": "picked on the page at 4.242-5.811; start moved by Claude to 5.10 so the crunch lands with the catch (the picked lead-in was a stray noise and 0.4 s of quiet, putting the crunch 0.75 s late)",
+  "updated": "2026-12-01T17:40:00.000Z"
+ },
+ {
   "effect": "pour",
   "key": "bsb-2071",
   "title": "Cereal in bowl #1",
