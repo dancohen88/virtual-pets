@@ -15,10 +15,12 @@ struct PetState {
   Needs needs;
   float health = tuning::kLevelMax;  // hidden; derived from how long needs stay critical
   float plumpness = 0.0f;            // 0..1, from overfeeding
-  bool sleeping = false;             // put to bed by the owner
+  bool sleeping = false;             // in bed: put there by the owner, or by bedtime
+  bool dozing = false;               // asleep but ready to wake (morning, or rested): waits for the owner
   bool faceDown = false;             // device lying face-down -> nap
   int treats = tuning::kTreatsPerDay;  // today's stash
   int64_t treatsTopUpMs = 0;           // the next morning's top-up (the next wake time)
+  int64_t bedtimeMs = 0;               // the next bedtime, when it goes to bed by itself
 };
 
 class Simulation {
@@ -44,9 +46,12 @@ class Simulation {
   bool giveTreat();
   // Affection from being stroked or booped (see Stroking.h: it arrives while the finger moves).
   void stroke(float affection);
-  // Placeholders until their Stage 5 slices.
+  // Sleep (docs/design.md, "Sleep (slice 4)"). In bed it sleeps until it's wake time (or it's
+  // rested, after a daytime sleep), then dozes on until wake(): the owner's tap. A pet woken in the
+  // night stays up until put back to bed.
   void putToBed();
   void wake();
+  // Placeholder until its Stage 5 slice.
   void bathe();
   void setFaceDown(bool faceDown);
 

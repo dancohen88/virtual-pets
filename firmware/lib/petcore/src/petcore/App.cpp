@@ -275,8 +275,22 @@ void App::handleBabyInput(const InputFrame& in) {
     stripOpen_ = false;  // a tap anywhere else just closes it
     return;
   }
-  // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.
   const Mode mode = life_.pet().mode();
+  // In bed (docs/design.md, "Sleep"): a tap on it before wake time makes it stir and settle; once
+  // it's dozing (morning, or rested) a tap wakes it. The stretch and yawn come with the sleep art.
+  if (mode == Mode::Asleep) {
+    if (in.tapped && !stripOpen_ && hitPet(in.tapX, in.tapY)) {
+      if (life_.pet().state().dozing) {
+        life_.pet().wake();
+        sound_.tone(660, 120);
+      } else {
+        babyView_.squash(0.05f);
+        sound_.tone(260, 80);
+      }
+    }
+    return;
+  }
+  // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.
   if (!stripOpen_ && mode != Mode::Asleep && mode != Mode::Napping) {
     strokes_.input(in, kFrameDt, life_.pet(), hitPet(in.touchX, in.touchY), hitHead(in.touchX, in.touchY));
   }
@@ -371,7 +385,7 @@ void App::renderBabyHud() {
   const Simulation& sim = life_.pet();
   const PetState& pet = sim.state();
   renderHeader();
-  display_.drawText(4, 16, modeLabel(sim.mode()), kInk);
+  display_.drawText(4, 16, sim.state().dozing ? "dozing - tap to wake" : modeLabel(sim.mode()), kInk);
   for (int i = 0; i < kNeedCount; ++i) {
     const int x = 4 + i * 79;
     const float level = pet.needs.level[i];
@@ -405,7 +419,7 @@ void App::renderBabyPlaceholder() {
   const PetState& pet = sim.state();
   display_.beginFrame(kBg);
   renderHeader();
-  display_.drawText(4, 16, modeLabel(sim.mode()), kInk);
+  display_.drawText(4, 16, sim.state().dozing ? "dozing - tap to wake" : modeLabel(sim.mode()), kInk);
 
   // Needs bars (placeholder for the tap-to-show icon strip).
   for (int i = 0; i < kNeedCount; ++i) {

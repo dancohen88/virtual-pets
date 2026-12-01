@@ -22,7 +22,7 @@ constexpr float kNapMultiplier = 0.30f;    // device left face-down
 // --- Rest ---
 constexpr float kEnergyRegenAsleepPerHour = 14.0f;
 constexpr float kEnergyRegenNapPerHour = 6.0f;
-constexpr float kAutoWakeEnergy = 95.0f;  // a pet put to bed wakes once rested (outside bedtime)
+constexpr float kAutoWakeEnergy = 95.0f;  // rested enough to doze, waiting to be woken (outside bedtime)
 
 // --- Hidden health: derived from how long needs stay critical ---
 constexpr float kCriticalLevel = 20.0f;

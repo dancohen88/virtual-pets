@@ -74,6 +74,16 @@ void test_face_down_means_a_nap() {
   TEST_ASSERT_TRUE(sim.state().needs[Need::Energy] > energy);
 }
 
+void test_next_bedtime_follows_the_school_night_rule() {
+  Schedule s;
+  using timeutil::localMsFromCivil;
+  // Sunday is a school night (21:00), Friday is not (22:00); once it's passed, the next one.
+  TEST_ASSERT_EQUAL_INT64(localMsFromCivil(2026, 11, 29, 21, 0), s.nextBedtimeAfter(localMsFromCivil(2026, 11, 29, 20, 0)));
+  TEST_ASSERT_EQUAL_INT64(localMsFromCivil(2026, 11, 27, 22, 0), s.nextBedtimeAfter(localMsFromCivil(2026, 11, 27, 20, 0)));
+  TEST_ASSERT_EQUAL_INT64(localMsFromCivil(2026, 11, 29, 21, 0), s.nextBedtimeAfter(localMsFromCivil(2026, 11, 28, 23, 0)));
+  TEST_ASSERT_EQUAL_INT64(localMsFromCivil(2026, 11, 28, 22, 0), s.nextBedtimeAfter(localMsFromCivil(2026, 11, 28, 2, 0)));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_weekday_of_known_dates);
@@ -84,5 +94,6 @@ int main() {
   RUN_TEST(test_sunday_night_is_a_school_night_friday_is_not);
   RUN_TEST(test_needs_drain_slower_while_owner_is_at_school);
   RUN_TEST(test_face_down_means_a_nap);
+  RUN_TEST(test_next_bedtime_follows_the_school_night_rule);
   return UNITY_END();
 }

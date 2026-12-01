@@ -93,7 +93,7 @@ over, or the pet there is replaced.
 | Key / input | Does |
 |---|---|
 | ← ↓ → | Core2 buttons A / B / C (B opens the action strip; A/C move; B again confirms) |
-| Mouse click | Touch: tap the egg (stands a fallen egg up), tap the baby (a boop), or an action in the strip |
+| Mouse click | Touch: tap the egg (stands a fallen egg up), tap the baby (a boop; in bed it stirs, or wakes once it is dozing), or an action in the strip |
 | Mouse drag on the egg | Rub it to warm it up |
 | Mouse drag on the baby | Stroke it: on the head a head pat; on the body it rolls over for a belly rub |
 | `A` / `D` | Tilt the device left / right by 10° (the egg leans; past 30° it falls over) |

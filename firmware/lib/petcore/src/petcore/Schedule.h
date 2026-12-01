@@ -24,6 +24,9 @@ struct Schedule {
   Activity activityAt(int64_t localMs) const;
   // The first wake-up time strictly after localMs (today's if still ahead, else tomorrow's).
   int64_t nextWakeAfter(int64_t localMs) const;
+  // The first bedtime strictly after localMs. An evening's bedtime follows the next day's
+  // profile, as in activityAt: Sunday night is a school night.
+  int64_t nextBedtimeAfter(int64_t localMs) const;
 };
 
 }  // namespace petcore

@@ -164,6 +164,20 @@ void test_a_baby_carries_on_exactly_as_if_never_off() {
   TEST_ASSERT_EQUAL_INT(tuning::kTreatsPerDay, loaded.pet().state().treats);
 }
 
+void test_saved_while_it_dozes_it_still_waits_to_be_woken() {
+  MemoryStorage storage;
+  int64_t clock = 0;
+  Life original = babyAt(clock);
+  advanceUntil(original, localMsFromCivil(2026, 11, 25, 9, 0));  // the morning after
+  TEST_ASSERT_TRUE(original.pet().state().dozing);
+  SaveStore(storage).save(original);
+
+  Life loaded(Schedule{}, clock);
+  TEST_ASSERT_TRUE(SaveStore(storage).load(loaded));
+  TEST_ASSERT_TRUE(loaded.pet().state().sleeping);
+  TEST_ASSERT_TRUE(loaded.pet().state().dozing);
+}
+
 void test_saved_mid_hatch_it_still_hatches() {
   MemoryStorage storage;
   Life original(Schedule{}, kMondayNight);
@@ -322,6 +336,24 @@ void test_an_older_save_without_newer_fields_loads_with_defaults() {
   TEST_ASSERT_EQUAL_INT(tuning::kTreatsPerDay, loaded.pet().state().treats);  // the default
 }
 
+void test_a_save_from_before_the_sleep_rules_still_goes_to_bed_on_time() {
+  // Saved before bedtimes put the pet to bed (no dozing flag, no next bedtime: the Pet section
+  // stopped after the clock reading, 62 bytes). The next bedtime is worked out from the schedule.
+  MemoryStorage storage;
+  int64_t clock = 0;
+  Life baby = babyAt(clock);  // Tuesday morning
+  std::vector<Section> s = sectionsOf(baby);
+  find(s, SaveTag::Pet)->bytes.resize(62);
+  storage.blobs["pet_a"] = recordOf(s);
+
+  Life loaded(Schedule{}, clock);
+  TEST_ASSERT_TRUE(SaveStore(storage).load(loaded));
+  advanceUntil(loaded, localMsFromCivil(2026, 11, 24, 20, 0));
+  TEST_ASSERT_FALSE(loaded.pet().state().sleeping);  // not sent to bed by a missing (zero) bedtime
+  advanceUntil(loaded, localMsFromCivil(2026, 11, 24, 21, 30));
+  TEST_ASSERT_TRUE(loaded.pet().state().sleeping);
+}
+
 void test_a_newer_save_with_fields_and_sections_this_firmware_lacks_loads() {
   MemoryStorage storage;
   int64_t clock = 0;
@@ -377,6 +409,7 @@ int main(int, char**) {
   RUN_TEST(test_nothing_saved_loads_nothing);
   RUN_TEST(test_an_egg_carries_on_exactly_as_if_never_off);
   RUN_TEST(test_a_baby_carries_on_exactly_as_if_never_off);
+  RUN_TEST(test_saved_while_it_dozes_it_still_waits_to_be_woken);
   RUN_TEST(test_saved_mid_hatch_it_still_hatches);
   RUN_TEST(test_saved_mid_play_on_hatch_day_the_attention_carries_on);
   RUN_TEST(test_catch_up_counts_from_when_it_was_saved_not_from_boot);
@@ -387,6 +420,7 @@ int main(int, char**) {
   RUN_TEST(test_a_flipped_bit_is_caught);
   RUN_TEST(test_a_failed_load_leaves_the_life_untouched);
   RUN_TEST(test_an_older_save_without_newer_fields_loads_with_defaults);
+  RUN_TEST(test_a_save_from_before_the_sleep_rules_still_goes_to_bed_on_time);
   RUN_TEST(test_a_newer_save_with_fields_and_sections_this_firmware_lacks_loads);
   RUN_TEST(test_a_save_in_a_newer_format_is_refused_not_misread);
   RUN_TEST(test_out_of_range_values_fall_back_to_defaults);

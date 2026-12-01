@@ -89,12 +89,68 @@ void test_sleeping_restores_energy() {
   TEST_ASSERT_TRUE(sim.state().needs[Need::Energy] > tired);
 }
 
-void test_pet_put_to_bed_wakes_when_rested() {
+// Sleep (docs/design.md, "Sleep (slice 4)"): bedtime puts it to bed; once it's wake time or it's
+// rested it dozes on, still asleep, until the owner wakes it.
+void test_pet_put_to_bed_dozes_once_rested_until_woken() {
   Simulation sim = aroundSim();
   sim.advanceBy(2 * kMsPerHour);
   sim.putToBed();
   sim.advanceBy(3 * kMsPerHour);
+  TEST_ASSERT_TRUE(sim.state().sleeping);
+  TEST_ASSERT_TRUE(sim.state().dozing);
+  TEST_ASSERT_TRUE(sim.mode() == Mode::Asleep);
+  sim.wake();
   TEST_ASSERT_FALSE(sim.state().sleeping);
+  TEST_ASSERT_FALSE(sim.state().dozing);
+  TEST_ASSERT_TRUE(sim.mode() == Mode::Around);
+}
+
+void test_bedtime_puts_it_to_bed_by_itself() {
+  Simulation sim = aroundSim();  // Saturday 10:00; bedtime 22:00
+  sim.advanceTo(timeutil::localMsFromCivil(2026, 11, 28, 21, 50));
+  TEST_ASSERT_FALSE(sim.state().sleeping);
+  sim.advanceTo(timeutil::localMsFromCivil(2026, 11, 28, 22, 10));
+  TEST_ASSERT_TRUE(sim.state().sleeping);
+  TEST_ASSERT_TRUE(sim.mode() == Mode::Asleep);
+}
+
+void test_it_only_dozes_once_it_is_wake_time() {
+  Simulation sim = aroundSim();
+  sim.advanceTo(timeutil::localMsFromCivil(2026, 11, 29, 5, 0));  // rested, but the night isn't over
+  TEST_ASSERT_TRUE(sim.state().needs[Need::Energy] >= tuning::kAutoWakeEnergy);
+  TEST_ASSERT_FALSE(sim.state().dozing);
+}
+
+void test_in_the_morning_it_waits_for_you() {
+  Simulation sim = aroundSim();
+  sim.advanceTo(timeutil::localMsFromCivil(2026, 11, 29, 13, 0));  // Sunday, well past wake time
+  TEST_ASSERT_TRUE(sim.state().sleeping);
+  TEST_ASSERT_TRUE(sim.state().dozing);
+  TEST_ASSERT_TRUE(sim.mode() == Mode::Asleep);  // the slow sleeping drain: no punishment for a late visit
+  sim.wake();
+  TEST_ASSERT_TRUE(sim.mode() == Mode::Around);
+}
+
+void test_woken_in_the_night_it_stays_up_until_put_back_to_bed() {
+  Simulation sim = aroundSim();
+  sim.advanceTo(timeutil::localMsFromCivil(2026, 11, 28, 23, 0));
+  sim.wake();
+  sim.advanceBy(kMsPerHour);
+  TEST_ASSERT_FALSE(sim.state().sleeping);
+  TEST_ASSERT_TRUE(sim.mode() == Mode::Around);
+  sim.putToBed();
+  TEST_ASSERT_TRUE(sim.mode() == Mode::Asleep);
+}
+
+void test_it_goes_to_bed_again_the_next_night() {
+  Simulation sim = aroundSim();
+  sim.advanceTo(timeutil::localMsFromCivil(2026, 11, 29, 9, 0));
+  sim.wake();
+  sim.advanceTo(timeutil::localMsFromCivil(2026, 11, 29, 20, 0));
+  TEST_ASSERT_FALSE(sim.state().sleeping);
+  sim.advanceTo(timeutil::localMsFromCivil(2026, 11, 30, 1, 0));
+  TEST_ASSERT_TRUE(sim.state().sleeping);
+  TEST_ASSERT_FALSE(sim.state().dozing);
 }
 
 int main() {
@@ -107,6 +163,11 @@ int main() {
   RUN_TEST(test_bath_restores_hygiene);
   RUN_TEST(test_health_falls_when_needs_are_critical_and_recovers_later);
   RUN_TEST(test_sleeping_restores_energy);
-  RUN_TEST(test_pet_put_to_bed_wakes_when_rested);
+  RUN_TEST(test_pet_put_to_bed_dozes_once_rested_until_woken);
+  RUN_TEST(test_bedtime_puts_it_to_bed_by_itself);
+  RUN_TEST(test_it_only_dozes_once_it_is_wake_time);
+  RUN_TEST(test_in_the_morning_it_waits_for_you);
+  RUN_TEST(test_woken_in_the_night_it_stays_up_until_put_back_to_bed);
+  RUN_TEST(test_it_goes_to_bed_again_the_next_night);
   return UNITY_END();
 }

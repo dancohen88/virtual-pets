@@ -9,6 +9,8 @@ using namespace tuning;
 Simulation::Simulation(const Schedule& schedule, int64_t startLocalMs)
     : schedule_(schedule), simTimeMs_(startLocalMs), tracker_(startLocalMs) {
   pet_.treatsTopUpMs = schedule_.nextWakeAfter(startLocalMs);
+  pet_.bedtimeMs = schedule_.nextBedtimeAfter(startLocalMs);
+  pet_.sleeping = schedule_.activityAt(startLocalMs) == Activity::Asleep;  // born into the night: in bed
 }
 
 void Simulation::advanceTo(int64_t localNowMs) { advanceBy(tracker_.elapsedSince(localNowMs)); }
@@ -24,7 +26,7 @@ void Simulation::advanceBy(int64_t ms) {
 
 Mode Simulation::mode() const {
   const Activity activity = schedule_.activityAt(simTimeMs_);
-  if (pet_.sleeping || activity == Activity::Asleep) return Mode::Asleep;
+  if (pet_.sleeping) return Mode::Asleep;
   if (pet_.faceDown) return Mode::Napping;
   if (activity == Activity::AtSchool) return Mode::Away;
   return Mode::Around;
@@ -72,9 +74,16 @@ void Simulation::step(int64_t ms) {
 
   simTimeMs_ += ms;
 
-  if (pet_.sleeping && n[Need::Energy] >= kAutoWakeEnergy &&
+  // Bedtime: off to bed by itself (the owner is asleep too).
+  if (simTimeMs_ >= pet_.bedtimeMs) {
+    pet_.sleeping = true;
+    pet_.dozing = false;
+    pet_.bedtimeMs = schedule_.nextBedtimeAfter(simTimeMs_);
+  }
+  // Night over (or rested, after a daytime sleep): it dozes on until the owner wakes it.
+  if (pet_.sleeping && !pet_.dozing && n[Need::Energy] >= kAutoWakeEnergy &&
       schedule_.activityAt(simTimeMs_) != Activity::Asleep) {
-    pet_.sleeping = false;
+    pet_.dozing = true;
   }
 
   // Morning top-up of the treat stash: back up to a day's worth, never more, however many
@@ -116,8 +125,14 @@ void Simulation::stroke(float affection) {
   pet_.needs.clampAll();
 }
 
-void Simulation::putToBed() { pet_.sleeping = true; }
-void Simulation::wake() { pet_.sleeping = false; }
+void Simulation::putToBed() {
+  pet_.sleeping = true;
+  pet_.dozing = false;
+}
+void Simulation::wake() {
+  pet_.sleeping = false;
+  pet_.dozing = false;
+}
 void Simulation::bathe() { pet_.needs[Need::Hygiene] = kLevelMax; }
 void Simulation::setFaceDown(bool faceDown) { pet_.faceDown = faceDown; }
 
@@ -134,6 +149,8 @@ void Simulation::save(SaveWriter& w) const {
   w.i64(simTimeMs_);
   w.i64(carryMs_);
   w.i64(tracker_.last());
+  w.flag(pet_.dozing);
+  w.i64(pet_.bedtimeMs);
 }
 
 void Simulation::load(SaveReader& r) {
@@ -149,6 +166,9 @@ void Simulation::load(SaveReader& r) {
   int64_t clock = simTimeMs_ + carryMs_;
   r.i64(clock);
   tracker_ = ElapsedTracker(clock);
+  r.flag(pet_.dozing);
+  pet_.bedtimeMs = schedule_.nextBedtimeAfter(simTimeMs_);  // for a save from before bedtimes
+  r.i64(pet_.bedtimeMs);
 }
 
 }  // namespace petcore
