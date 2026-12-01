@@ -5,6 +5,7 @@
 
 #include <cstdint>
 
+#include "petcore/Save.h"
 #include "petcore/Schedule.h"
 #include "petcore/Tuning.h"
 
@@ -43,6 +44,10 @@ class Egg {
   EggPhase phase() const;
   const EggState& state() const { return s_; }
   bool wobbling(int64_t nowMs) const { return nowMs < s_.wobbleUntilMs; }
+
+  // The Egg section of a save (Save.h). Fields missing from an older save keep their defaults.
+  void save(SaveWriter& w) const;
+  void load(SaveReader& r);
 
  private:
   void handled(int64_t nowMs);

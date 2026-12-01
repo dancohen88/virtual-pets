@@ -111,12 +111,16 @@ class Sound {
                     bool interrupt) = 0;
 };
 
-// Save slots for the pet's state (implemented in a later stage).
+// Named blobs that survive power-off: flash (NVS) on the device, files in the simulator.
+// SaveStore (Save.h) builds the pet's save slots on top of this.
 class Storage {
  public:
   virtual ~Storage() = default;
-  virtual bool save(const char* key, const void* data, size_t length) = 0;
-  virtual bool load(const char* key, void* data, size_t length) = 0;
+  // Replace the blob under `key`. False if it couldn't be written.
+  virtual bool save(const char* key, const uint8_t* data, size_t length) = 0;
+  // Copy the blob under `key` into `data`: its length, or 0 if there's none (or it's bigger
+  // than `capacity`).
+  virtual size_t load(const char* key, uint8_t* data, size_t capacity) = 0;
 };
 
 }  // namespace petcore

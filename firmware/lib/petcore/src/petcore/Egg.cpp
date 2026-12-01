@@ -111,4 +111,43 @@ EggPhase Egg::phase() const {
   return EggPhase::Incubating;
 }
 
+// Save fields, in this order forever: append new ones at the end (see Save.h).
+void Egg::save(SaveWriter& w) const {
+  w.f32(s_.warmth);
+  w.i64(s_.warmMs);
+  w.i32(s_.cracks);
+  w.flag(s_.toppled);
+  w.i32(s_.toppleSide);
+  w.f32(s_.leanDeg);
+  w.i64(s_.crackedAtMs);
+  w.i64(s_.hatchDayOpensMs);
+  w.i64(s_.attentionMs);
+  w.i64(s_.wobbleUntilMs);
+  w.flag(screenOn_);
+  w.flag(hatchDay_);
+  w.flag(hatched_);
+  w.f32(lastHandledLean_);
+  w.i64(attentionSince_);
+  w.i64(attentionUntil_);
+}
+
+void Egg::load(SaveReader& r) {
+  r.f32(s_.warmth);
+  r.i64(s_.warmMs);
+  r.i32(s_.cracks, 0, 3);
+  r.flag(s_.toppled);
+  r.i32(s_.toppleSide, -1, 1);
+  r.f32(s_.leanDeg);
+  r.i64(s_.crackedAtMs);
+  r.i64(s_.hatchDayOpensMs);
+  r.i64(s_.attentionMs);
+  r.i64(s_.wobbleUntilMs);
+  r.flag(screenOn_);
+  r.flag(hatchDay_);
+  r.flag(hatched_);
+  r.f32(lastHandledLean_);
+  r.i64(attentionSince_);
+  r.i64(attentionUntil_);
+}
+
 }  // namespace petcore

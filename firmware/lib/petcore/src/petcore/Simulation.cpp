@@ -120,4 +120,34 @@ void Simulation::wake() { pet_.sleeping = false; }
 void Simulation::bathe() { pet_.needs[Need::Hygiene] = kLevelMax; }
 void Simulation::setFaceDown(bool faceDown) { pet_.faceDown = faceDown; }
 
+// Save fields, in this order forever: append new ones at the end (see Save.h). The schedule
+// isn't here: Life saves it once and hands it back on load.
+void Simulation::save(SaveWriter& w) const {
+  for (float level : pet_.needs.level) w.f32(level);
+  w.f32(pet_.health);
+  w.f32(pet_.plumpness);
+  w.flag(pet_.sleeping);
+  w.flag(pet_.faceDown);
+  w.i32(pet_.treats);
+  w.i64(pet_.treatsTopUpMs);
+  w.i64(simTimeMs_);
+  w.i64(carryMs_);
+  w.i64(tracker_.last());
+}
+
+void Simulation::load(SaveReader& r) {
+  for (float& level : pet_.needs.level) r.f32(level);
+  r.f32(pet_.health);
+  r.f32(pet_.plumpness);
+  r.flag(pet_.sleeping);
+  r.flag(pet_.faceDown);
+  r.i32(pet_.treats, 0, 1000);
+  r.i64(pet_.treatsTopUpMs);
+  r.i64(simTimeMs_);
+  r.i64(carryMs_);
+  int64_t clock = simTimeMs_ + carryMs_;
+  r.i64(clock);
+  tracker_ = ElapsedTracker(clock);
+}
+
 }  // namespace petcore

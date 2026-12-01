@@ -65,4 +65,81 @@ void Life::devHatchNow() {
   hatchingStartMs_ = timeMs_;
 }
 
+namespace {
+void saveDay(SaveWriter& w, const DayProfile& d) {
+  w.flag(d.school);
+  w.i32(d.schoolStartMin);
+  w.i32(d.schoolEndMin);
+  w.i32(d.bedtimeMin);
+  w.i32(d.wakeMin);
+}
+void loadDay(SaveReader& r, DayProfile& d) {
+  constexpr int kDay = 24 * 60;
+  r.flag(d.school);
+  r.i32(d.schoolStartMin, 0, kDay);
+  r.i32(d.schoolEndMin, 0, kDay);
+  r.i32(d.bedtimeMin, 0, kDay);
+  r.i32(d.wakeMin, 0, kDay);
+}
+}  // namespace
+
+// Sections and their fields, in this order forever: append new ones at the end (see Save.h).
+void Life::save(SaveWriter& w) const {
+  w.beginSection(SaveTag::Life);
+  w.i32(static_cast<int32_t>(stage_));
+  w.i64(timeMs_);
+  w.i64(carryMs_);
+  w.i64(hatchingStartMs_);
+  w.flag(faceDown_);
+  w.i64(tracker_.last());
+  w.endSection();
+
+  w.beginSection(SaveTag::Schedule);
+  saveDay(w, schedule_.weekday);
+  saveDay(w, schedule_.weekend);
+  w.flag(schedule_.holiday);
+  w.endSection();
+
+  w.beginSection(SaveTag::Egg);
+  egg_.save(w);
+  w.endSection();
+
+  if (pet_) {
+    w.beginSection(SaveTag::Pet);
+    pet_->save(w);
+    w.endSection();
+  }
+}
+
+bool Life::load(const SaveRecord& record) {
+  SaveReader r(nullptr, 0);
+  if (!record.section(SaveTag::Life, r)) return false;
+  int stage = 0;
+  if (!r.i32(stage, 0, static_cast<int>(LifeStage::Baby))) return false;  // the one must-have
+  stage_ = static_cast<LifeStage>(stage);
+  r.i64(timeMs_);
+  r.i64(carryMs_);
+  r.i64(hatchingStartMs_);
+  r.flag(faceDown_);
+  int64_t clock = timeMs_ + carryMs_;
+  r.i64(clock);
+  tracker_ = ElapsedTracker(clock);  // catch-up runs from the save's clock reading, not boot
+
+  if (record.section(SaveTag::Schedule, r)) {
+    loadDay(r, schedule_.weekday);
+    loadDay(r, schedule_.weekend);
+    r.flag(schedule_.holiday);
+  }
+  egg_ = Egg();
+  if (record.section(SaveTag::Egg, r)) egg_.load(r);
+
+  pet_.reset();
+  if (stage_ == LifeStage::Baby) {
+    if (!record.section(SaveTag::Pet, r)) return false;  // a baby with no pet data: not usable
+    pet_.emplace(schedule_, timeMs_);
+    pet_->load(r);
+  }
+  return true;
+}
+
 }  // namespace petcore

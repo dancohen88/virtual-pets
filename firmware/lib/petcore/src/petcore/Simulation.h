@@ -3,6 +3,7 @@
 
 #include "petcore/Clock.h"
 #include "petcore/Needs.h"
+#include "petcore/Save.h"
 #include "petcore/Schedule.h"
 
 namespace petcore {
@@ -47,6 +48,10 @@ class Simulation {
   void wake();
   void bathe();
   void setFaceDown(bool faceDown);
+
+  // The Pet section of a save (Save.h). Fields missing from an older save keep their defaults.
+  void save(SaveWriter& w) const;
+  void load(SaveReader& r);
 
  private:
   void step(int64_t ms);
