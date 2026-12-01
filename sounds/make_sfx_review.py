@@ -125,6 +125,33 @@ EFFECTS = [
     ("bonk", "treat",
      "A bad flick: the biscuit bonks the pet's head (comic, not painful), then it eats it off the floor.",
      "effect", [("1.0", 1.0), ("1.2", 1.2)], "synthesized"),
+    # Stroking (Stage 5 slice 3). Planned before the firmware, from docs/design.md: the favourite
+    # spot's noise or the polite one plays as a stroke starts, then about every 2.5 s while it goes
+    # on; the flop once as the pet rolls onto its back; the boop on a single tap. Channels and
+    # pitches are suggestions (voices on the voice channel, at the baby's 1.2 like the peek).
+    ("flop", "stroke_sausage",
+     "Rubbing the body rolls the pet onto its back for a belly rub: one soft thump as it lands on the "
+     "rug (both pets; the sausage dog flops over at once, it's its favourite).",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "synthesized"),
+    ("grunt", "stroke_sausage",
+     "The sausage dog's belly rub, its favourite spot: a contented grunt as the rub starts, then about "
+     "every 2.5 s while the finger keeps moving.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded"),
+    ("sigh", "stroke_sausage",
+     "The sausage dog's head pat (polite, not its favourite): a contented sigh through the nose as the "
+     "pat starts, then about every 2.5 s.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded"),
+    ("awoo", "stroke_husky",
+     "The husky's head scratch, its favourite spot: a happy 'awoo' as the scratch starts, then about "
+     "every 2.5 s while the finger keeps moving.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: BigSoundBank 2450"),
+    ("pant", "stroke_husky",
+     "The husky's belly rub (polite, not its favourite): happy panting as the rub starts, then about "
+     "every 2.5 s; mixed 5 dB under the rest.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: BigSoundBank 1547"),
+    ("boop", "stroke_husky",
+     "A single tap on the pet (either pet): a boop, a small reaction and a little affection.",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "synthesized"),
 ]
 
 
@@ -187,6 +214,19 @@ GROUPS = [
      [[0.5, "snap", 1.0, "effect", True],
       [2.0, "bonk", 1.0, "effect", True], [3.0, "crunch", 1.0, "effect", True],
       [4.5, "crunch", 1.0, "effect", True]]),
+    ("stroke_sausage", "Stroking: the sausage dog",
+     "A guess at the timing (the firmware isn't written yet): a boop; then a belly rub, its favourite: it "
+     "flops over at once and grunts as the rub starts and every 2.5 s; it rolls back up, then a polite "
+     "head pat with a sigh every 2.5 s.",
+     [[0.0, "boop", 1.0, "effect", True], [1.0, "flop", 1.0, "effect", True],
+      [1.35, "grunt", 1.2, "voice", True], [3.85, "grunt", 1.2, "voice", True], [6.35, "grunt", 1.2, "voice", True],
+      [8.6, "sigh", 1.2, "voice", True], [11.1, "sigh", 1.2, "voice", True]]),
+    ("stroke_husky", "Stroking: the husky",
+     "The same for the husky: a boop; a head scratch, its favourite, with an awoo as it starts and every "
+     "2.5 s; then a polite belly rub: it rolls over (the flop) and pants every 2.5 s.",
+     [[0.0, "boop", 1.0, "effect", True], [1.0, "awoo", 1.2, "voice", True], [3.5, "awoo", 1.2, "voice", True],
+      [6.0, "awoo", 1.2, "voice", True], [8.3, "flop", 1.0, "effect", True],
+      [8.6, "pant", 1.2, "voice", True], [11.1, "pant", 1.2, "voice", True]]),
 ]
 
 

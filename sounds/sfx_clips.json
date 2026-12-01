@@ -238,5 +238,45 @@
   "end": 1.72,
   "notes": "picked by Claude: one sniff; export_device.py speeds it up and doubles it into a quick sn-sniff (PICK_FILTERS)",
   "updated": "2026-11-29T18:30:00.000Z"
+ },
+ {
+  "effect": "awoo",
+  "key": "bsb-2450",
+  "title": "Dog singing #1",
+  "verdict": "pick",
+  "start": 0.4,
+  "end": 1.36,
+  "notes": "picked by Claude: the rising 'a-woo' and its turn back down, without the low rumble either side (which the speaker can't play); high-passed and its top softened (PICK_FILTERS)",
+  "updated": "2026-12-01T20:00:00.000Z"
+ },
+ {
+  "effect": "pant",
+  "key": "bsb-1547",
+  "title": "Dogs Breathing",
+  "verdict": "pick",
+  "start": 4.92,
+  "end": 6.1,
+  "notes": "picked by Claude: about six pants, cut between breaths so it repeats cleanly every 2.5 s; well clear of the thump at 2.5 s",
+  "updated": "2026-12-01T20:00:00.000Z"
+ },
+ {
+  "effect": "grunt",
+  "key": "fs-683970",
+  "title": "Dog groan.wav",
+  "verdict": "pick",
+  "start": 0.38,
+  "end": 1.12,
+  "notes": "picked by Claude: the voiced groan with its falling pitch, a contented 'mmmh'; played 1.15x faster so a big dog reads as a small one (PICK_FILTERS)",
+  "updated": "2026-12-01T20:00:00.000Z"
+ },
+ {
+  "effect": "sigh",
+  "key": "fs-274841",
+  "title": "Koira, huokauksia, tuhinaa sisällä / A dog, hound, medium-size, starting to sleep, sighing, snorting, licking lips, interior",
+  "verdict": "pick",
+  "start": 6.52,
+  "end": 7.18,
+  "notes": "picked by Claude: one clean nose sigh of a hound settling down to sleep, onset to tail",
+  "updated": "2026-12-01T20:00:00.000Z"
  }
 ]

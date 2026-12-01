@@ -26,6 +26,10 @@ which recorded_picks() reads alongside raw/sfx_manifest.json); their B/C takes a
 bonk is synthesized and gulp is a composite (see gulp()); snap ships as its recorded pick (a rusk
 bite), with the synthesized clack as the fallback before any pick.
 
+Stroking (Stage 5 slice 3): boop and flop are synthesized; awoo and pant (the husky) are recorded
+picks cut from the committed BigSoundBank clips, grunt and sigh (the sausage dog) from fetched
+Freesound recordings; their B/C takes are ALT_CUTS (recorded) and synth_sfx.VARIANTS (synth).
+
 Processing for every clip: trim silence, match loudness (gated RMS to TARGET_RMS_DB, with
 per-sound offsets for the deliberately quiet ones), soft-limit peaks to PEAK_DB, then short
 fades so nothing clicks. Pitch for baby/teen voices is applied at playback by raising the
@@ -55,7 +59,8 @@ TRIM_DB = -48.0
 # Deliberately quieter than the rest (dB): the heartbeat repeats every 1.2 s while warm, the
 # stroke blip ~5 times a second while rubbing, the shiver ticks while cold.
 # Tuned for the synthesized sounds: a recorded pick drops its entry (see apply_clip_picks()).
-OFFSET_DB = {"heartbeat": -12.0, "stroke": -4.0, "shiver": -6.0, "dizzy": -6.0}
+# The boop is a tiny tap reaction and the flop a soft landing: both sit under the rest.
+OFFSET_DB = {"heartbeat": -12.0, "stroke": -4.0, "shiver": -6.0, "dizzy": -6.0, "boop": -4.0, "flop": -3.0}
 
 # Recorded picks (start, duration in seconds), chosen from the clips' loudness envelopes:
 # a dense run of crackle in each egg-crack recording, and the most isolated whimper in the
@@ -211,6 +216,9 @@ def build():
         "gulp": gulped,
         "snap": synth["snap"],
         "bonk": synth["bonk"],
+        # stroking (Stage 5 slice 3); awoo, pant, grunt and sigh arrive as recorded picks
+        "boop": synth["boop"],
+        "flop": synth["flop"],
     }
     apply_verdicts(clips)
     apply_clip_picks(clips)
@@ -259,7 +267,9 @@ QUEUED = {"stroke"}  # played back to back while rubbing, so a long clip is the 
 # Loudness offsets for recorded picks (they replace OFFSET_DB's synth-tuned entry). The
 # righting tock was the loudest effect on the device and too sharp: a soft tock instead.
 # The husky's crunch plays on every one of its 8 bites, so it sits a little under the rest.
-PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0}
+# The stroking voices repeat every 2.5 s while a stroke goes on: the husky's polite panting
+# and the sausage dog's polite sigh sit well under the rest, the favourite-spot noises a little.
+PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0, "awoo": -2.0, "grunt": -1.0, "pant": -5.0, "sigh": -3.0}
 
 # ffmpeg filters for a pick before finish(). The cat purr lives below 200 Hz, which the Core2's
 # tiny speaker can't play (above 400 Hz it is 34 dB down). "Virtual bass": saturating it adds
@@ -271,10 +281,24 @@ PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0}
 # speeds it up 1.5x without changing its pitch (a time-stretch), apad adds a 50 ms breath gap,
 # and aloop plays the whole thing twice: a quick "sn-sniff" of about 0.45 s.
 QUICK_SNIFF = "aresample=16000,atempo=1.5,apad=pad_dur=0.05,aloop=loop=1:size=16000"
+#
+# Stroking voices: each high-pass drops the rumble under the speaker's range, which would only eat
+# loudness. The awoo's low-pass softens its top so it never turns piercing on the tiny speaker.
+# The grunt is a big dog's groan: asetrate plays it 1.15x faster (pitch and tempo together, as
+# the device does) so it reads as a small dog before the baby pitch goes on top at playback; its
+# fundamental still sits under 400 Hz, so a firm high-pass leaves the harmonics to carry it (the
+# groan is rich in them: saturating it for virtual bass gained nothing more).
+PITCH_UP = "aresample=16000,asetrate=18400,aresample=16000"  # 1.15x
+HP = "highpass=f={}:poles=2"
+VIRTUAL_BASS = "highpass=f=40,volume=20dB,asoftclip=type=tanh,highpass=f=300:poles=2,highpass=f=300:poles=2"
 PICK_FILTERS = {
     "stroke": "highpass=f=40,volume=24dB,asoftclip=type=tanh,"
               "highpass=f=350:poles=2,highpass=f=350:poles=2",
     "sniff": QUICK_SNIFF,
+    "awoo": HP.format(250) + ",lowpass=f=4500",
+    "pant": HP.format(250),
+    "grunt": PITCH_UP + "," + HP.format(350),
+    "sigh": HP.format(300),
 }
 
 # Takes B and C for the recorded meal and treat sounds, for sfx_review.html: other cuts of the
@@ -297,6 +321,26 @@ ALT_CUTS = {
         "b": ("bsb-0784", 1.40, 1.72, None, "one sniff as recorded: a single slower inhale"),
         "c": ("bsb-0784", 5.04, 5.34, "aresample=16000,atempo=1.5,apad=pad_dur=0.04,aloop=loop=2:size=16000",
               "three quick sniffs, from another sniff in the recording"),
+    },
+    "awoo": {
+        "b": ("bsb-2451", 1.26, 2.06, HP.format(250) + ",lowpass=f=4500",
+              "Dog singing #2: a shorter, higher 'woo' that falls away"),
+        "c": ("bsb-2451", 0.86, 1.90, HP.format(250) + ",lowpass=f=4500",
+              "Dog singing #2: a talkier 'a-roo' that steps up in pitch"),
+    },
+    "pant": {
+        "b": ("bsb-1547", 10.06, 11.06, HP.format(250), "calmer, slower panting from later in the recording"),
+        "c": ("bsb-1547", 3.12, 3.94, HP.format(250), "a shorter, quicker burst of panting"),
+    },
+    "grunt": {
+        "b": ("fs-829503", 0.02, 0.30, PITCH_UP + "," + VIRTUAL_BASS,
+              "a shorter grunt (a dog after swallowing food), very low, so given virtual bass"),
+        "c": ("fs-827669", 0.02, 0.42, PITCH_UP + "," + HP.format(350),
+              "a Malinois's good-morning groan: a stretchier 'hrrmph'"),
+    },
+    "sigh": {
+        "b": ("fs-483695", 0.16, 0.58, HP.format(300), "a shorter, cleaner nose exhale (another dog)"),
+        "c": ("fs-642326", 9.56, 10.36, HP.format(400), "a sleeping dog's big, breathy sigh"),
     },
 }
 
@@ -469,6 +513,8 @@ def build_variants():
             desc = f"another cut of the same recording, from {at:.2f} s (shipped: {pick[1]:.2f} s)"
             out[f"{name}_{take}"] = (name, desc, decode(pick[0], at, pick[2]))
     for name, takes in ALT_CUTS.items():
+        if name in PICK_OFFSET_DB:  # judged against take A, which ships with this offset
+            OFFSET_DB[name] = PICK_OFFSET_DB[name]
         for take, (key, start, end, af, desc) in takes.items():
             out[f"{name}_{take}"] = (name, f"{desc} ({key}, {start:.2f}-{end:.2f} s)", decode_cut(key, start, end, af))
     for take, (desc, s) in build_gulp_alts(decode_cut(*GULP_CHOMP), synth).items():

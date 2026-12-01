@@ -271,6 +271,38 @@ def gloop(rng, lo=260, hi=620, length=0.14, decay=0.045):
     return tone(length, f, ((1.0, 0.6), (2.0, 0.9), (3.0, 0.45), (4.0, 0.15)), attack=0.004, decay=decay)
 
 
+def boop(rng, lo=720, hi=1080, glide=0.03, length=0.16, decay=0.045, wobble=0.0, tick=0.15):
+    """A tap on the pet's nose: a tiny round "bwip", a soft sine springing up in pitch (a bit
+    like a water drop), with a felt-soft tick for the touch. Sits well inside what the Core2's
+    speaker plays, and short enough to tap repeatedly."""
+    def f(t):
+        return (lo + (hi - lo) * (1 - math.exp(-t / glide))) * (1 + wobble * math.sin(TAU * 30 * t))
+    s = tone(length, f, ((1.0, 1.0), (2.0, 0.15), (3.0, 0.04)), attack=0.004, decay=decay)
+    mix(s, noise_burst(0.015, rng, 2200, q=0.7, decay=0.003), gain=tick)
+    return s
+
+
+def flop(rng, brush=0.35, f_hi=330, f_lo=170, decay=0.07, muffle=1600, settle=0.0, length=0.34):
+    """The pet flopping onto its back on a rug: a soft brush of fur on rug as it rolls, then a
+    muffled body thump (a falling tone carried by its harmonics, low-passed like a cushioned
+    landing, with a slow 6 ms attack so it never cracks). `settle` adds a smaller second bump
+    as the legs come down."""
+    s = [v * brush for v in noise_burst(0.12, rng, 1200, q=0.6, attack=0.05, decay=0.03)]
+
+    def body(f_hi, f_lo, gain, at):
+        def f(t):
+            return f_lo + (f_hi - f_lo) * math.exp(-t / 0.04)
+        t = tone(0.24, f, ((1.0, 0.35), (2.0, 0.85), (3.0, 0.5), (4.0, 0.2)), attack=0.006, decay=decay)
+        mix(t, noise_burst(0.05, rng, 600, q=0.7, attack=0.004, decay=0.02), gain=0.4)
+        lp = Biquad("lp", muffle, 0.7)
+        mix(s, [lp(v) for v in t], at=at, gain=gain)
+
+    body(f_hi, f_lo, 1.0, 0.07)
+    if settle:
+        body(f_hi * 1.2, f_lo * 1.2, settle, 0.2)
+    return s[: int(length * RATE)]
+
+
 def generate(seed=7):
     """All synthesized effects: {name: [float samples at RATE]} (unnormalized)."""
     rng = random.Random(seed)
@@ -291,6 +323,9 @@ def generate(seed=7):
         "snap": snap(rng),
         "bonk": bonk(rng),
         "gloop": gloop(rng),  # layered into gulp by export_device.py
+        # Stroking (Stage 5 slice 3), appended last for the same reason.
+        "boop": boop(rng),
+        "flop": flop(rng),
     }
 
 
@@ -362,11 +397,23 @@ VARIANTS = {
         "b": ("springier: a little boing wobble in the tail", dict(wobble=0.06, decay=0.1, length=0.3)),
         "c": ("higher and hollower, like a wood block", dict(hi=1100, lo=760, wood=0.6, decay=0.05, length=0.2)),
     },
+    "boop": {
+        "b": ("a squeaky-toy chirp: higher, with a little wobble", dict(lo=1300, hi=1800, glide=0.02, length=0.13,
+                                                                      decay=0.04, wobble=0.04, tick=0.1)),
+        "c": ("a rounder 'bloop' that drops in pitch instead", dict(lo=1000, hi=620, glide=0.04, length=0.18,
+                                                                   decay=0.055, tick=0.2)),
+    },
+    "flop": {
+        "b": ("heavier, with a little second bump as the legs settle", dict(f_hi=300, f_lo=150, decay=0.08,
+                                                                             settle=0.4, length=0.4)),
+        "c": ("fluffier: more rug rustle, a softer, higher thump", dict(brush=0.6, f_hi=400, f_lo=230, decay=0.05,
+                                                                       muffle=1200, length=0.3)),
+    },
 }
 
 EFFECTS = {"stroke": stroke, "sparkle": sparkle, "topple": topple, "bump": bump, "pop": pop, "dizzy": dizzy,
            "heartbeat": heartbeat, "shiver": shiver, "strain": strain, "big_pop": big_pop, "fanfare": fanfare,
-           "snap": snap, "bonk": bonk, "gloop": gloop}
+           "snap": snap, "bonk": bonk, "gloop": gloop, "boop": boop, "flop": flop}
 
 
 def variants(seed=11):

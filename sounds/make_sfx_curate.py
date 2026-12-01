@@ -7,7 +7,7 @@ Usage (from sounds/):
 
 The bark-curation workflow (curate.html), aimed at the device sound effects: the candidates are
 listed in raw/sfx_manifest.json (source page, author, licence, download url, and which effects
-each might suit). For each target effect the page shows when the game plays it, a play button
+each might suit), plus any committed clip in raw/manifest.json that has an "effects" list. For each target effect the page shows when the game plays it, a play button
 for the sound that ships now, and its candidates; each candidate can be played, trimmed (drag on
 the waveform, Mark start / Mark end while it plays, or type the times), heard "as the device
 would" (cut, loudness-matched by a port of export_device.finish(), at each pitch the game uses)
@@ -66,6 +66,20 @@ TARGETS = [
      "sparkle composite (the chime-channel sparkle still plays on top in game)."),
     ("snap", "treat", "About 0.1 to 0.4 s: jaws snapping shut on a biscuit caught in mid-air. Nothing else plays "
      "on a catch, so a crisp bite with a little crunch in it is fine; mark one snap, not a run of chewing."),
+    # Stroking: each voice repeats every 2.5 s while a stroke goes on, so mark one clean noise with a
+    # little air either side, never the start of the next one.
+    ("grunt", "stroke_sausage", "About 0.4 to 0.9 s: one contented grunt or groan from a small dog, a happy "
+     "'mmmh', not a growl. Big dogs can work: the pick is played 1.15x faster (export_device.PICK_FILTERS)."),
+    ("sigh", "stroke_sausage", "About 0.4 to 0.8 s: one soft, contented sigh out through the nose, a dog "
+     "settling, not a snort or a sniff."),
+    ("awoo", "stroke_husky", "About 0.5 to 1.0 s: one happy 'awoo' or talky grumble. Nothing piercing: a tiny "
+     "speaker makes high, loud notes shrill."),
+    ("pant", "stroke_husky", "About 0.8 to 1.5 s of happy panting, cut between breaths so it repeats cleanly; "
+     "quiet-ish (it's the polite spot)."),
+    ("flop", "stroke_sausage", "About 0.2 to 0.4 s: a soft body thump on a rug, the pet rolling onto its back. "
+     "Muffled, not a hard impact."),
+    ("boop", "stroke_husky", "About 0.1 to 0.25 s: one tiny, cute tap reaction. A squeak toy works at a low level; "
+     "mark a single short squeak."),
 ]
 
 
@@ -126,6 +140,11 @@ def offsets():
 
 def main():
     manifest = json.load(open(MANIFEST, encoding="utf-8"))
+    # Committed pet-sound clips (raw/manifest.json) tagged with "effects" are candidates too.
+    with open(os.path.join(RAW, "manifest.json"), encoding="utf-8") as f:
+        manifest += [dict(c, author=c.get("author", "Joseph Sardin"),
+                          licence_url=c.get("licence_url", "https://bigsoundbank.com/licenses.html"))
+                     for c in json.load(f) if c.get("effects")]
     missing = [c["file"] for c in manifest if not os.path.exists(os.path.join(RAW, c["file"]))]
     if missing:
         sys.exit(f"{len(missing)} candidate recordings missing (e.g. raw/{missing[0]}): run python3 fetch_sounds.py")
@@ -211,7 +230,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
 <button id="tiny" title="Rolls off the lows below ~400 Hz, roughly what the device's ~1 W speaker can't play">Tiny-speaker filter</button>
 <button id="stop">■ Stop</button><button id="copy">Copy results</button><button id="dl">Download sfx_clips.json</button></header>
 <main>
-<p class="hint">Real recordings to replace synthesized sounds (the egg, and the treat catch). Each section starts with the effect as it ships now; below it are candidates, already at the
+<p class="hint">Real recordings to replace synthesized sounds (the egg, the treat catch, the stroking noises). Each section starts with the effect as it ships now; below it are candidates, already at the
 device's 16 kHz mono. <b>▶ Play</b> plays the recording (or its excerpt) as recorded. To trim, <b>drag across the waveform</b>, or press <b>Mark start</b> / <b>Mark end</b> while it plays,
 or type the times (seconds into the original recording). A click on the waveform plays from that point. The <b>▶ 1.0</b>-style buttons play just the selection <i>as the device would</i>:
 silence trimmed, loudness-matched to the shipped set, at each pitch the game uses; <b>▶ In game</b> drops it into the real moment with every other sound as shipped.

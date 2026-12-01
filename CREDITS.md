@@ -38,6 +38,20 @@ Excerpts of these BigSoundBank clips ship inside the firmware's asset packs, tri
 | Sniff | ["Sniff"](https://bigsoundbank.com/sniff-s0784.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 | Snap (a treat caught) | ["Eat a Rusk"](https://bigsoundbank.com/eat-a-rusk-s0407.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 
+## Recorded stroking sounds in the device build
+
+Excerpts of these recordings ship inside the firmware's asset packs, trimmed, filtered, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py` (the grunt is also played 1.15× faster). The BigSoundBank clips are committed (in `sounds/raw/bigsoundbank/`); the Freesound ones are fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)), as Freesound's high-quality MP3 previews. The boop and the flop are synthesized (original). Alternative takes are credited too, since the review can ship any of them.
+
+| Used for | Recording | Author | Licence |
+|---|---|---|---|
+| Awoo (the husky's head scratch) | ["Dog singing #1"](https://bigsoundbank.com/dog-singing-1-s2450.html) (alternative takes: ["Dog singing #2"](https://bigsoundbank.com/dog-singing-2-s2451.html)) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Pant (the husky's belly rub) | ["Dogs Breathing"](https://bigsoundbank.com/dogs-breathing-s1547.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Grunt (the sausage dog's belly rub) | ["Dog groan.wav"](https://freesound.org/people/eZZin/sounds/683970/) (Freesound) | eZZin | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Grunt, alternative takes | ["Short Dog Grunt"](https://freesound.org/people/qubodup/sounds/829503/) and ["Dog Groan"](https://freesound.org/people/qubodup/sounds/827669/) (Freesound) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Sigh (the sausage dog's head pat) | ["Koira, huokauksia, tuhinaa sisällä / A dog, hound, medium-size, starting to sleep, sighing, snorting, licking lips, interior"](https://freesound.org/people/YleArkisto/sounds/274841/) (Freesound) | YleArkisto | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); excerpt trimmed and processed |
+| Sigh, alternative take | ["Dog Exhaling 1_1"](https://freesound.org/people/Joao_Janz/sounds/483695/) (Freesound) | Joao_Janz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Sigh, alternative take | ["Dog Sleeping, Breathing"](https://freesound.org/people/iainmccurdy/sounds/642326/) (Freesound) | iainmccurdy | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); excerpt trimmed and processed |
+
 ## Tools
 
 Built with [PlatformIO](https://platformio.org), [M5Unified / M5GFX](https://github.com/m5stack/M5Unified), [Blender](https://www.blender.org), and [FFmpeg](https://ffmpeg.org).
