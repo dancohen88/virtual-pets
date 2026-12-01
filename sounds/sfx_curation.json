@@ -19,5 +19,11 @@
  {"key": "lick", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T17:08:13.963Z"},
  {"key": "gulp", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:08:32.004Z", "take": "gulp_b", "take_desc": "the slowed chomp alone, no cartoon swallow"},
  {"key": "snap", "verdict": null, "volume": null, "notes": "no idea what this sound is ", "updated": "2026-12-01T17:09:01.145Z"},
- {"key": "bonk", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:09:11.799Z", "take": "bonk_b", "take_desc": "springier: a little boing wobble in the tail"}
+ {"key": "bonk", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:09:11.799Z", "take": "bonk_b", "take_desc": "springier: a little boing wobble in the tail"},
+ {"key": "flop", "verdict": null, "volume": null, "notes": "these do not sound close to something flopping.  either in reality or a characterisation ", "updated": "2026-12-01T22:13:23.583Z"},
+ {"key": "grunt", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T22:13:48.449Z"},
+ {"key": "sigh", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T22:14:08.402Z"},
+ {"key": "awoo", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T22:14:40.861Z", "take": "awoo_b", "take_desc": "Dog singing #2: a shorter, higher 'woo' that falls away (bsb-2451, 1.26-2.06 s)"},
+ {"key": "pant", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T22:14:55.076Z", "take": "pant_b", "take_desc": "calmer, slower panting from later in the recording (bsb-1547, 10.06-11.06 s)"},
+ {"key": "boop", "verdict": null, "volume": null, "notes": "these boop type sounds are very jarring", "updated": "2026-12-01T22:15:19.689Z"}
 ]

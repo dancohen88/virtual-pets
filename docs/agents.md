@@ -13,10 +13,12 @@ instead: a definition only pays off for a job that keeps coming back.
 |---|---|---|---|---|
 | [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 6 |
 | [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 6 |
+| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | End of Stage 6 |
+| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | End of Stage 6 |
 
 ## Reviewing an agent
 
-At each review, answer four questions per agent and record the outcome below.
+At each review, answer five questions per agent and record the outcome below.
 
 1. **Still valid?** Do its instructions match the repo today: file paths, commands, the
    checks' rules, `device-path-check`'s known baseline? Stale instructions are the usual way
@@ -31,6 +33,8 @@ At each review, answer four questions per agent and record the outcome below.
 4. **Worth its cost?** Time per run against what it caught. A check that never fires may still
    be worth it if a miss would be expensive (a private detail published); one that is slow and
    finds nothing a test would not is a candidate to retire.
+5. **Right model?** Is its `model:` still the cheapest one that does the job well? Recheck
+   whenever a new Claude model comes out. Art stays on the top model: art quality comes first.
 
 Outcomes: **keep**, **revise** (say what changed), or **retire** (delete the file, move it
 to the history below with the reason).
