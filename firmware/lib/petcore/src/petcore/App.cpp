@@ -40,7 +40,7 @@ const char* modeLabel(Mode m) {
 }  // namespace
 
 const char* App::statusLabel(const Simulation& sim) const {
-  if (settling_.active()) return "in bed - rock it gently";
+  if (sleep_.settling()) return "in bed - rock it gently";
   if (sim.state().dozing) return "dozing - tap to wake";
   return modeLabel(sim.mode());
 }
@@ -51,7 +51,8 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
       eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
       feed_(display, images, home_, babyView_, sfx_, traits),
-      strokes_(display, home_, babyView_, sfx_, traits), saves_(saves),
+      strokes_(display, home_, babyView_, sfx_, traits),
+      sleep_(display, home_, babyView_, sfx_, traits), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
 }
@@ -98,7 +99,7 @@ void App::tick() {
                             : std::fabs(lean - lastLean_) > tuning::kWakeTiltDegPerFrame;
   // Rocking it to sleep is too gentle to read as a pick-up, so being settled keeps the screen on.
   const bool activity = in.a || in.b || in.c || in.tapped || in.touching || motion.shake || tiltWake ||
-                        settling_.active();
+                        sleep_.settling();
   lastLean_ = lean;
   const ScreenLevel before = power_.level();
   const bool wakeOnly = power_.update(activity);
@@ -148,10 +149,9 @@ void App::tick() {
     const Mode mode = life_.pet().mode();
     const bool asleep = mode == Mode::Asleep || mode == Mode::Napping;
     if (asleep && strokes_.active()) strokes_.reset();  // dropped off mid-cuddle: back in its bed
-    if (asleep && settling_.active()) settling_.cancel();  // bedtime (or a nap) beat the lullaby
     feed_.update(kFrameDt, life_.pet());
     strokes_.update(kFrameDt);
-    babyView_.setSettling(settling_.active(), settling_.droop());
+    sleep_.update(kFrameDt, mode == Mode::Asleep);  // Zs and snores (not for a face-down nap: screen's dark)
     babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
@@ -286,44 +286,8 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     return;
   }
   const Mode mode = life_.pet().mode();
-  // Put to bed (docs/design.md, "Sleep"): rock the device gently and it drifts off; a pet that
-  // isn't tired, or is shaken or left unrocked, wriggles back out. Placeholder sounds until the
-  // sleep sounds are picked.
-  if (settling_.active()) {
-    switch (settling_.update(kFrameDt, leanDegrees(motion), motion.shake)) {
-      case Settling::Outcome::FellAsleep:
-        life_.pet().putToBed();
-        sound_.tone(392, 200);
-        break;
-      case Settling::Outcome::WriggledOut:
-        babyView_.squash(0.12f);
-        sound_.tone(300, 80);
-        break;
-      case Settling::Outcome::None: break;
-    }
-    return;
-  }
-  // Asleep: a tap before wake time makes it stir and settle; once it's dozing (morning, or
-  // rested) a tap wakes it. Only a shake wakes it early, grumpy. The stretch, yawn and grumpy
-  // face come with the sleep art.
-  if (mode == Mode::Asleep) {
-    if (motion.shake) {
-      life_.pet().wake();
-      babyView_.squash(0.15f);
-      sound_.tone(180, 220);
-      return;
-    }
-    if (in.tapped && !stripOpen_ && hitPet(in.tapX, in.tapY)) {
-      if (life_.pet().state().dozing) {
-        life_.pet().wake();
-        sound_.tone(660, 120);
-      } else {
-        babyView_.squash(0.05f);
-        sound_.tone(260, 80);
-      }
-    }
-    return;
-  }
+  // In bed being rocked, or asleep: the sleep scene's (docs/design.md, "Sleep").
+  if (sleep_.input(in, motion, life_.pet(), !stripOpen_ && hitPet(in.tapX, in.tapY))) return;
   // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.
   if (!stripOpen_ && mode != Mode::Asleep && mode != Mode::Napping) {
     strokes_.input(in, kFrameDt, life_.pet(), hitPet(in.touchX, in.touchY), hitHead(in.touchX, in.touchY));
@@ -333,7 +297,7 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
 void App::perform(Action action) {
   Simulation& sim = life_.pet();
   const bool asleep = sim.mode() == Mode::Asleep || sim.mode() == Mode::Napping;
-  if (action != Action::Sleep) settling_.cancel();  // anything else gets it out of bed
+  if (action != Action::Sleep) sleep_.cancel();  // anything else gets it out of bed
   switch (action) {
     case Action::Feed:
       strokes_.reset();
@@ -355,17 +319,9 @@ void App::perform(Action action) {
       if (!asleep) strokes_.boop(sim, babyView_.headBox().x + babyView_.headBox().w * 0.5f,
                                  static_cast<float>(babyView_.headBox().y));
       break;
-    case Action::Sleep:  // into bed, to be rocked to sleep (Settling)
-      if (sim.state().sleeping) {
-        sound_.tone(220, 120);  // already asleep: a tap once it's dozing, or a shake, wakes it
-      } else if (settling_.active()) {
-        settling_.cancel();     // changed your mind: out of bed again
-        sound_.tone(300, 80);
-      } else {
-        strokes_.reset();
-        settling_.start(sim.readyForBed());
-        sound_.tone(330, 120);
-      }
+    case Action::Sleep:  // into bed, to be rocked to sleep (SleepScene)
+      strokes_.reset();
+      sleep_.sleepAction(sim);
       break;
     case Action::Bath: sim.bathe(); sound_.tone(990, 100); break;
     case Action::Count: break;
@@ -402,6 +358,7 @@ void App::renderBaby() {
   babyView_.addDirty(dirty_);
   feed_.addDirty(dirty_);
   strokes_.addDirty(dirty_);
+  sleep_.addDirty(dirty_);
   const char* hint = feed_.hint();
   if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, 50});  // dev HUD
   shownHint_ = hint;
@@ -415,6 +372,7 @@ void App::renderBaby() {
     babyView_.render([&] { feed_.renderBehind(); });
     feed_.render();
     strokes_.render();
+    sleep_.render();
     renderBabyHud();
   });
 }
@@ -485,6 +443,7 @@ void App::renderBabyPlaceholder() {
   feed_.renderBehind();  // the bowl or the biscuit, with placeholder shapes
   feed_.render();
   strokes_.render();
+  sleep_.render();
 
   // Action strip, opened with button B.
   if (stripOpen_) {

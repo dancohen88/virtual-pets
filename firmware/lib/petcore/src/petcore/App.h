@@ -16,7 +16,7 @@
 #include "petcore/Save.h"
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
-#include "petcore/Settling.h"
+#include "petcore/SleepScene.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
 
@@ -73,7 +73,7 @@ class App {
   BabyView babyView_;
   FeedScene feed_;  // a meal or a treat; after babyView_, which it's placed from
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
-  Settling settling_;    // in bed, being rocked to sleep
+  SleepScene sleep_;     // into bed, rocked to sleep, Zs and snores
   const char* shownHint_ = nullptr;
   bool shownActivity_ = false;
   DirtyRects dirty_;

@@ -9,6 +9,8 @@
 // rim), and home/glass (a pixel-less sprite whose rectangle is the window's glass, used to clip
 // the weather). Optionally home/awake_day + home/awake_night: the same room with no bed, shown
 // while the pet is awake (the bed appears at bedtime, and for the egg, whose nest it is).
+// With home/bed_day + home/bed_night (the bed alone, cut out by the packer) the bed slides in
+// from the right and back out again instead of popping in and out.
 
 #include <cstdint>
 
@@ -30,9 +32,14 @@ class HomeView {
   // What changed since the last call: the window while weather falls; everything if the
   // light or weather switched.
   void addDirty(DirtyRects& d);
-  // The awake room: no bed, and no nest rim (no effect if the home has no awake room).
-  void setAwake(bool on) { awake_ = on && hasAwake_; }
-  bool awake() const { return awake_; }
+  // The awake room: no bed, and no nest rim (no effect if the home has no awake room). At once.
+  void setAwake(bool on) { setBed(!on, false); }
+  // The bed in the room or not; `animate` slides it in or out (over kBedSlideS) when the pack
+  // has the bed sprites, else it's there or gone at once.
+  void setBed(bool shown, bool animate);
+  bool awake() const { return bedT_ <= 0.0f; }
+  bool bedVisible() const { return bedT_ > 0.0f; }
+  bool bedMoving() const { return bedT_ > 0.0f && bedT_ < 1.0f; }
 
   bool night() const { return night_; }
   Weather weather() const { return weather_; }
@@ -45,6 +52,8 @@ class HomeView {
 
  private:
   void spawn(float dt);
+  float bedOffsetX(float t) const;  // how far right of its place the bed is, sliding
+  Rect bedRect(float t) const;      // the bed and its rim at that point of the slide
 
   Display& display_;
   ImageCache& images_;
@@ -53,14 +62,16 @@ class HomeView {
   uint16_t floor_;
   bool hasGlass_ = false;
   bool hasAwake_ = false;
-  bool awake_ = false;
+  bool hasBedSprite_ = false;
+  float bedT_ = 1.0f;        // 0 gone .. 1 in its place (the egg's nest starts there)
+  float bedTarget_ = 1.0f;
   int gx_ = 0, gy_ = 0, gw_ = 0, gh_ = 0;  // window glass, screen px
 
   bool night_ = false;
   Weather weather_ = Weather::Clear;
   bool started_ = false;
   bool dirtyNight_ = false;
-  bool dirtyAwake_ = false;
+  float dirtyBedT_ = 1.0f;
   Weather dirtyWeather_ = Weather::Clear;
   bool dirtySeen_ = false;
   fx::Particles drops_{11};

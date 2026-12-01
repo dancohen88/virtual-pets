@@ -13,7 +13,10 @@ game positions the sprite by, e.g. where the egg touches the floor). A home JSON
 has an "egg_ground" anchor instead: its frames (day, night, window-frame and nest-rim overlays,
 and awake_day/awake_night: the room without the bed, shown while the pet is awake) become
 "home/<frame>" (or one "home/bg" for a single background), and its "glass" rect becomes
-"home/glass", a sprite with no pixels whose rectangle the game clips window weather to. A frames JSON may
+"home/glass", a sprite with no pixels whose rectangle the game clips window weather to. When a home has
+both rooms, the bed itself is cut out as "home/bed_day" / "home/bed_night": the pixels where the
+room with the bed differs from the one without (bed, cushion and its shadow), so the game can slide
+the bed in and out instead of swapping rooms. A frames JSON may
 also list "points" ({"mouth": [x, y], ...}, pixels like the anchor): each becomes "<group>/@<name>", a 1x1
 sprite with no pixels whose offset from the anchor is the point (e.g. "baby/@mouth" for catching treats). Sprites are named "<group>/<frame>", e.g. "egg/stage0", so game code never
 mentions which pet it is.
@@ -191,7 +194,33 @@ def load_group(group, frames_json, skip=()):
         if len(name) >= NAME_LEN:
             raise ValueError(f"sprite name too long (max {NAME_LEN - 1}): {name}")
         sprites.append(dict(name=name, w=r - l, h=b - t, ox=l - ax, oy=t - ay, rows=cropped))
+    for light in ("day", "night"):
+        if light in spec["frames"] and f"awake_{light}" in spec["frames"]:
+            sprites.append(bed_sprite(group, light, base, spec["frames"], ax, ay))
     return sprites
+
+
+BED_DIFF = 2  # per channel, out of 255: below this the two renders agree (render noise)
+
+
+def bed_sprite(group, light, base, frames, ax, ay):
+    """The bed alone: the room-with-bed's pixels wherever it differs from the room without."""
+    w, h, with_bed = read_png(os.path.join(base, frames[light]))
+    w2, h2, without = read_png(os.path.join(base, frames[f"awake_{light}"]))
+    if (w, h) != (w2, h2):
+        raise ValueError(f"{group}: {light} and awake_{light} differ in size")
+    full = to_pixels(w, h, with_bed)
+    rows = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            i = (y * w + x) * 4
+            differs = max(abs(with_bed[i + k] - without[i + k]) for k in range(3)) > BED_DIFF
+            row.append(full[y][x] if differs else None)
+        rows.append(row)
+    l, t, r, b = crop(rows)
+    return dict(name=f"{group}/bed_{light}", w=r - l, h=b - t, ox=l - ax, oy=t - ay,
+                rows=[row[l:r] for row in rows[t:b]])
 
 
 def load_sounds(sounds_json):

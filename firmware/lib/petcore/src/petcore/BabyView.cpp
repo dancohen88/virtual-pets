@@ -1,5 +1,6 @@
 #include "petcore/BabyView.h"
 
+#include <cmath>
 #include <cstdio>
 
 namespace petcore {
@@ -19,6 +20,8 @@ constexpr float kDroopShut = 0.85f;  // being rocked: eyes stay shut from here o
 constexpr int kMaxFrames = 16;
 constexpr float kEatFps = 8.0f;  // the pose loops (eat, pat, belly) all run at the art's 8 fps
 constexpr float kSquashPad = 0.12f;  // bounds grow this much each way for squash and stretch
+constexpr float kHopS = 0.5f;        // a hop into or out of bed
+constexpr float kHopPx = 26.0f;      // how high it hops
 }  // namespace
 
 int BabyView::countFrames(const char* pattern) const {
@@ -87,6 +90,8 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
     const int padX = static_cast<int>(bounds_.w * kSquashPad) + 1;
     const int padY = static_cast<int>(bounds_.h * kSquashPad) + 1;
     bounds_ = {bounds_.x - padX, bounds_.y - padY, bounds_.w + 2 * padX, bounds_.h + padY};
+    const int hop = static_cast<int>(kHopPx) + 1;  // room for the hop into and out of bed
+    bounds_ = {bounds_.x, bounds_.y - hop, bounds_.w, bounds_.h + hop};
   }
   // The head: the art's box if the pack has it (offsets from the anchor, like "baby/@mouth"),
   // else the top of the front end (both pets face right).
@@ -151,8 +156,19 @@ bool BabyView::frameName(char* out, size_t n, int frame, bool blink) const {
 void BabyView::update(float dt, bool asleep) {
   if (!available()) return;
   asleep_ = asleep;
+  const bool wasInBed = inBed_;
   inBed_ = asleep || settling_;
-  home_.setAwake(!inBed_);  // the bed is only in the room at bedtime (or being put to bed)
+  home_.setBed(inBed_, started_);  // the bed is only in the room at bedtime (or being put to bed)
+  if (!started_ || wasInBed != inBed_) {
+    hopFrom_ = started_ ? groundY() - hopLift() : (inBed_ ? yInBed_ : yAwake_);
+    hopTo_ = inBed_ ? yInBed_ : yAwake_;
+    hopT_ = started_ ? 0.0f : 1.0f;
+    started_ = true;
+  }
+  if (hopT_ < 1.0f) {
+    hopT_ = hopT_ + dt / kHopS > 1.0f ? 1.0f : hopT_ + dt / kHopS;
+    if (hopT_ >= 1.0f) squash(0.1f);  // landing: a little squash
+  }
   t_ += dt * kIdleFps * (asleep ? kSleepSpeed : 1.0f + (kSleepSpeed - 1.0f) * droop_);
   if (t_ >= static_cast<float>(frames_)) t_ -= static_cast<float>(frames_);
   frame_ = static_cast<int>(t_) % frames_;
@@ -170,17 +186,27 @@ void BabyView::update(float dt, bool asleep) {
   blink_ = asleep_ || droop_ >= kDroopShut || blinkLeft_ > 0.0f;
 }
 
+float BabyView::groundY() const {
+  const float e = hopT_ * hopT_ * (3.0f - 2.0f * hopT_);  // smoothstep
+  return hopFrom_ + (hopTo_ - hopFrom_) * e;
+}
+
+float BabyView::hopLift() const { return hopT_ < 1.0f ? std::sin(3.14159265f * hopT_) * kHopPx : 0.0f; }
+
 void BabyView::render(const std::function<void()>& behind) {
   home_.render(0, 0);
   if (!available()) {
     if (behind) behind();
     return;
   }
-  const float y = inBed_ ? yInBed_ : yAwake_;
-  // Two-layer shadow, as under the egg: a soft wide one and a dark contact patch.
-  const int cx = static_cast<int>(x_), cy = static_cast<int>(y) - 2;  // under its feet
-  display_.shadeEllipse(cx, cy, static_cast<int>(shadowHalfW_ * 1.05f), 9, 0.80f);
-  display_.shadeEllipse(cx, cy - 1, static_cast<int>(shadowHalfW_ * 0.55f), 4, 0.62f);
+  const float ground = groundY();
+  const float y = ground - hopLift();
+  // Two-layer shadow, as under the egg: a soft wide one and a dark contact patch. It stays on
+  // the ground through a hop, shrinking as the pet rises.
+  const float shrink = 1.0f - 0.45f * hopLift() / kHopPx;
+  const int cx = static_cast<int>(x_), cy = static_cast<int>(ground) - 2;  // under its feet
+  display_.shadeEllipse(cx, cy, static_cast<int>(shadowHalfW_ * 1.05f * shrink), static_cast<int>(9 * shrink), 0.80f);
+  display_.shadeEllipse(cx, cy - 1, static_cast<int>(shadowHalfW_ * 0.55f * shrink), 4, 0.62f);
   if (behind) behind();
   char name[24];
   const fx::Scale sc = fx::squash(squash_.value());
@@ -199,7 +225,7 @@ void BabyView::render(const std::function<void()>& behind) {
                          static_cast<float>(-img->oy), 0.0f, sc.sx, sc.sy);
     }
   }
-  if (inBed_) home_.renderFront(0, 0);  // tucked into its bed: the rim in front
+  home_.renderFront(0, 0);  // tucked into its bed: the rim in front (none when there's no bed)
 }
 
 void BabyView::addDirty(DirtyRects& d) {
@@ -210,12 +236,15 @@ void BabyView::addDirty(DirtyRects& d) {
   const int poseFrame = pose_ == BabyPose::Roll ? rollFrame() : static_cast<int>(poseT_);
   const int shown = posed ? 100 * static_cast<int>(pose_) + poseFrame : frame_;
   const bool squashing = !squash_.settled(0.002f);
-  if (shown != shownFrame_ || (!posed && blink_ != shownBlink_) || squashing || squashing_) {
+  const bool hopping = hopT_ < 1.0f;
+  if (shown != shownFrame_ || (!posed && blink_ != shownBlink_) || squashing || squashing_ || hopping ||
+      hopping_) {
     d.add(bounds_);
   }
   shownFrame_ = shown;
   shownBlink_ = blink_;
   squashing_ = squashing;
+  hopping_ = hopping;
 }
 
 bool BabyView::hitHead(int x, int y) const {

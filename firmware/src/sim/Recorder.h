@@ -9,6 +9,7 @@
 
 #include <M5Unified.h>
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -18,6 +19,7 @@
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
 #include "petcore/FeedScene.h"
+#include "petcore/SleepScene.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/HomeView.h"
 #include "petcore/TimeUtil.h"
@@ -136,6 +138,7 @@ class Recorder {
     };
     babyBeat("baby_idle", 96, false, [](int f) { return f % 4 == 0 || (f >= 44 && f <= 50); });
     now = clearDay + night;
+    baby.place();  // a new scene: already in bed, no hop
     babyBeat("baby_asleep", 32, true, [](int f) { return f % 8 == 0; });
 
     // Meals and treats (Stage 5), by day, played through the same FeedScene as the App with
@@ -143,6 +146,7 @@ class Recorder {
     now = clearDay + noon;
     petcore::Simulation sim(petcore::Schedule{}, now);
     petcore::FeedScene feed(display_, images_, home, baby, sfx, traits_);
+    baby.place();  // up and standing on the floor, no hop
     constexpr float kDt = 1.0f / 30.0f;
     auto feedBeat = [&](const char* name, int maxFrames, auto&& touchAt, auto keep) {
       for (int f = 0; f < maxFrames && (f == 0 || feed.active()); ++f) {
@@ -269,6 +273,73 @@ class Recorder {
       }
       return in;
     }, [](int f) { return f % 3 == 0; });
+
+    // Sleep (Stage 5) through the same SleepScene as the App, at night: B -> Sleep slides the bed
+    // in as the pet hops into it, rocking droops its eyes until it drifts off, Zs drift up with
+    // each snore, a tap makes it stir, and once it's dozing a tap gets it up: it hops out as the
+    // bed slides away. A tired throwaway Simulation (six hours up) takes it.
+    now = clearDay + night;
+    petcore::Schedule holiday;
+    holiday.holiday = true;  // no school hours slowing the drain: six hours up tires it
+    petcore::Simulation tired(holiday, clearDay + noon);
+    tired.advanceBy(6 * petcore::timeutil::kMsPerHour);
+    if (!tired.readyForBed()) std::printf("Recorder: the sleep beats' pet isn't tired\n");
+    petcore::SleepScene sleep(display_, home, baby, sfx, traits_);
+    struct Touch {
+      petcore::InputFrame in;
+      petcore::MotionFrame motion;
+    };
+    auto sleepBeat = [&](const char* name, int frames, auto&& at, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        const Touch t = at(f);
+        sleep.input(t.in, t.motion, tired, baby.hit(t.in.tapX, t.in.tapY));
+        const bool asleep = tired.mode() == petcore::Mode::Asleep;
+        sleep.update(kDt, asleep);
+        home.update(now, kDt);
+        baby.update(kDt, asleep);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render();
+          sleep.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          sleep.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render();
+            sleep.render();
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    auto still = [](int) { return Touch{}; };
+    // Rocked side to side, 20 degrees each way, once every 1.6 s.
+    auto rocked = [](int f) {
+      Touch t;
+      const float lean = 0.349f * std::sin(6.2832f * static_cast<float>(f) / (30.0f * 1.6f));
+      t.motion.gx = std::sin(lean);
+      t.motion.gy = std::cos(lean);
+      return t;
+    };
+    auto tapPet = [&](int f) {
+      Touch t;
+      if (f == 2) {
+        t.in.tapped = true;
+        t.in.tapX = static_cast<int>(baby.anchorX());
+        t.in.tapY = static_cast<int>(baby.anchorY() - baby.bounds().h * 0.3f);
+      }
+      return t;
+    };
+    sleep.sleepAction(tired);
+    sleepBeat("sleep_into_bed", 210, rocked, [](int f) { return f < 18 ? f % 3 == 0 : f % 15 == 0; });
+    sleepBeat("sleep_zs", 150, still, [](int f) { return f % 5 == 0; });
+    sleepBeat("sleep_stir", 24, tapPet, [](int f) { return f % 4 == 0; });
+    tired.advanceBy(5 * petcore::timeutil::kMsPerHour / 2);  // rested before bedtime: dozing, waiting to be woken
+    sleepBeat("sleep_wake", 36, tapPet, [](int f) { return f % 3 == 0; });
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 

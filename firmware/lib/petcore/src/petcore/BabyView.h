@@ -2,6 +2,8 @@
 // How the baby looks while it's just being itself: the idle loop (breathing, ears, tail) from
 // the asset pack's "baby/idle<i>" frames, with a blink now and then. Awake it stands on the
 // floor of a room with no bed in it; asleep, the bed (the egg's nest) is back and it's in it.
+// Going to bed the bed slides in under it as it hops up, and it lands in it; getting up, it hops
+// out as the bed slides away.
 // A blink is a face layer: "baby/idle<i>_blink" holds only the eye region of frame i with the
 // lids shut, drawn over that frame (docs/design.md, "face as swappable layers").
 // Presentation only, like EggView: it reads state and never changes the simulation, and runs on
@@ -36,6 +38,9 @@ class BabyView {
     settling_ = inBed;
     droop_ = inBed ? droop : 0.0f;
   }
+  // The next update puts it straight where it belongs (in bed or on the floor) with no hop and
+  // the bed already there or gone: a new scene, like booting up.
+  void place() { started_ = false; }
   void setPose(BabyPose pose);
   // Rolling over (0 standing .. 1 on its back): the Roll pose at that point of the roll.
   void setRoll(float progress);
@@ -81,6 +86,11 @@ class BabyView {
   float yAwake_ = 206.0f;   // standing on the floor
   float yInBed_ = 206.0f;   // asleep in its bed
   float shadowHalfW_ = 40.0f;
+  // Hopping into or out of bed: from one height to the other over kHopS, arcing up in between.
+  bool started_ = false;    // the first update places it without a hop (booting into bed)
+  float hopT_ = 1.0f;       // 0 .. 1 through the hop (1: not hopping)
+  float hopFrom_ = 206.0f, hopTo_ = 206.0f;
+  bool hopping_ = false;    // was hopping last frame: redraw once more as it lands
   Rect bounds_{};           // every idle frame and blink layer, plus the shadow
 
   float t_ = 0.0f;          // position in the idle loop, in frames
@@ -96,6 +106,9 @@ class BabyView {
 
   int shownFrame_ = -1;     // what the screen last showed, to redraw only on a change
   bool shownBlink_ = false;
+
+  float groundY() const;    // where its feet are (or are heading), under any hop
+  float hopLift() const;    // how high in the air it is
 };
 
 }  // namespace petcore
