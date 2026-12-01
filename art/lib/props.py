@@ -20,7 +20,7 @@ import random
 import bmesh
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 from . import rig
 from . import toon as tk
@@ -178,6 +178,38 @@ def biscuit(name, center, length, mat, dot_mat, ink, width):
     for k in (-1, 0, 1):
         tk.blob(f"{name}.Dot{k:+d}", c + Vector((k * half * 0.32, -knob * 0.66, 0)),
                 (knob * 0.16,) * 3, dot_mat, segs=(12, 6), subsurf=1)
+
+
+def heart(name, center, size, mat, ink, width, glint_mat=None, tilt=0.0, segs=(48, 24)):
+    """A puffy heart facing -Y (tilted back by `tilt` radians to face a camera above), `size` tall.
+    One mesh, not overlapping blobs (whose ink would crease down the middle): a UV sphere whose
+    poles point at the viewer, each ring pushed out onto the classic heart curve
+    (x = 16 sin^3 t, z = 13 cos t - 5 cos 2t - 2 cos 3t - cos 4t), scaled by the ring's radius, so
+    it swells like a cushion from a flat outline. A small painted glint on the upper left lobe."""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=segs[0], v_segments=segs[1], radius=1.0)
+    k = size / 2.05  # the curve spans about 2.05 units top to bottom (lobe tops to the point)
+    rot = Euler((tilt, 0, 0)).to_matrix()
+    for v in bm.verts:
+        x, y, z = v.co  # sphere poles on Z: z becomes depth, the ring angle walks the heart curve
+        rho = math.sqrt(x * x + y * y)
+        t = math.atan2(x, y)
+        hx = 16 * math.sin(t) ** 3 / 16
+        hz = (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) / 16 + 0.2
+        # Toward the middle of the face the rings fade to an oval, so the notch is a dip in the
+        # rim only: carried all the way in, its valley made the ink shell poke through the front.
+        b = rho ** 4
+        hx = b * hx + (1 - b) * math.sin(t)
+        hz = b * hz + (1 - b) * (0.8 * math.cos(t) - 0.05)
+        v.co = rot @ Vector((hx * rho * k, -z * 0.42 * k, hz * rho * k))
+    bm.normal_update()
+    obs = outlined(name, bm, [mat], center, ink, width)
+    bm.free()
+    if glint_mat is not None:
+        c = Vector(center) + rot @ Vector((-0.42 * k, -0.40 * k, 0.48 * k))
+        obs.append(tk.blob(f"{name}.Glint", c, (0.16 * k, 0.05 * k, 0.11 * k), glint_mat,
+                           rot=(tilt, 0.6, 0), segs=(16, 8), subsurf=1))
+    return obs
 
 
 # ---------------------------------------------------------------- rendering

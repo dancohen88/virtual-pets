@@ -12,6 +12,7 @@ The rig (lib/rig.py) and the baby idle frames go to art/models/renders/husky/bab
 husky_baby_frames.json lists them for the asset pack (group "baby").
 """
 import json
+import math
 import os
 import sys
 
@@ -36,6 +37,7 @@ COL = {
     "mouth": (0.42, 0.11, 0.16),
     "tongue": (0.96, 0.52, 0.58),
     "inner_ear": (0.93, 0.72, 0.74),
+    "tummy": (0.99, 0.88, 0.88),   # puppy-pink skin through the white fur
 }
 
 tk.clear_scene()
@@ -57,6 +59,18 @@ tk.blob("Chest", (0.66, 0, 0.80), (0.40, 0.50, 0.50), white,
 for sx in (1, -1):
     for sy in (1, -1):
         tk.blob(f"Leg{sx:+d}{sy:+d}", (0.52 * sx, 0.40 * sy, 0.20), (0.21, 0.21, 0.24), white, **O)
+# Tummy (Stage 5 stroking: a belly to rub when he rolls over). Seen from below the body is all grey
+# (the white Belly sits inside it), so a pale tummy patch hides inside the body until the Tummy key
+# slides it out through the underside, as the sausage dog's does. Its ink rim is a second, slightly
+# bigger shell tucked just behind it: inverted-hull outlines only draw at silhouettes, and seen
+# face-on the patch has none, so without the rim it melted into the white chest and muzzle.
+TUMMY_C, TUMMY_R, TUMMY_IN, RIM = (0.02, 0, 0.34), (0.66, 0.50, 0.30), 0.30, 0.035
+tummy_m = tk.toon("HU_tummy", COL["tummy"])
+for name, dz, grow, mat in (("Tummy", 0.0, 0.0, tummy_m), ("TummyRim", RIM + 0.01, RIM, ink)):
+    radii = tuple(r + grow for r in TUMMY_R)
+    tk.blob(name, (TUMMY_C[0], 0, TUMMY_C[2] + TUMMY_IN + dz), radii, mat,
+            keys={"Tummy": tk.k_shift((0, 0, -TUMMY_IN)),
+                  "Breathe": tk.k_inflate(0.05, radii[0], radii[2])})  # rises with the body's breath
 
 # Tail: a curl over the back (overlapping balls; the inner outlines read as fluff).
 for i, (x, z, r, mat) in enumerate([(-0.92, 1.02, 0.22, grey), (-1.05, 1.30, 0.21, grey),
@@ -117,9 +131,13 @@ arm = rig.build_rig(
      rig.Bone("ear.R", H.at(-0.08, -0.44, 0.50), "head"),
      rig.Bone("tail.0", (-0.80, 0, 0.92), "body"),        # tail root, then down the curl
      rig.Bone("tail.1", (-1.02, 0, 1.18), "tail.0"),
-     rig.Bone("tail.2", (-1.00, 0, 1.44), "tail.1")],
-    [(r"Body|Belly|Chest", "body"),
-     (r"Leg.*", "root"),
+     rig.Bone("tail.2", (-1.00, 0, 1.44), "tail.1")]
+    # Legs (Stage 5 stroking: paddling on his back): one bone per leg at its top, off root so the
+    # feet stay planted when the body leans. F/H front/hind, L/R the pet's own left/right.
+    + [rig.Bone(f"leg.{'F' if sx > 0 else 'H'}{'L' if sy > 0 else 'R'}", (0.52 * sx, 0.40 * sy, 0.44), "root")
+       for sx in (1, -1) for sy in (1, -1)],
+    [(r"Body|Belly|Chest|Tummy|TummyRim", "body"),
+     (r"Leg\+1\+1", "leg.FL"), (r"Leg\+1-1", "leg.FR"), (r"Leg-1\+1", "leg.HL"), (r"Leg-1-1", "leg.HR"),
      (r"Tail0", "tail.0"), (r"Tail1", "tail.1"), (r"Tail[23]", "tail.2"),
      (r"(Inner)?Ear\.L", "ear.L"), (r"(Inner)?Ear\.R", "ear.R"),
      (r".*", "head")])  # the rest is face: head, mask, eyes, lids, snout, mouth...
@@ -207,6 +225,112 @@ ax, ay = spec["anchor"]
 spec["points"] = {name: [ax + dx, ay + dy] for name, (dx, dy) in
                    {"bowl": bowl_off, "mouth": MOUTH, "head": HEAD}.items()}
 with open(eat_json, "w") as f:
+    json.dump(spec, f, indent=2)
+
+# --- baby stroke (Stage 5 stroking: docs/design.md "Stroking (slice 3)"), from the idle's camera.
+# Head scratches are his favourite: he leans in hard, the whole front end pushing up into the
+# hand, eyes shut, ears laid back, tail a blur. Belly rubs he takes politely: on his back,
+# wriggling side to side, tongue lolling, tail thumping the floor. The roll is played forwards to
+# go over and backwards to get up, so roll0 sits next to idle0 and roll3 next to belly0.
+rig.pose(arm, keys={"Breathe": 0.0})
+stroke = []
+for i in range(N):  # head pat: 8 frames at 8 fps, two pushes up into the hand a loop
+    t = i / N
+    push = 0.5 + 0.5 * rig.wave(t, 2)
+    rub = rig.wave(t)  # and the head rubs side to side under the fingers
+    stroke.append((f"pat{i}", {
+        "body": (0, -7.0 - 3.0 * push, 0),           # front end up (pivot mid-body, so...)
+        "head": (5.0 * rub, -13.0 - 5.0 * push, -3.0 * rub),
+        "ear.L": (-4.0, -30.0 - 6.0 * rig.wave(t, 2, lag=0.15), 0),  # laid back, flapping after
+        "ear.R": (4.0, -30.0 - 6.0 * rig.wave(t, 2, lag=0.15), 0),
+        "tail.0": (0, -6, 30.0 * rig.wave(t, 4)),    # four wags a loop: a blur
+        "tail.1": (0, 0, 20.0 * rig.wave(t, 4, lag=0.15)),
+        "tail.2": (0, 0, 14.0 * rig.wave(t, 4, lag=0.3)),
+    }, {"Blink": 1.0, "Breathe": push, "Tummy": 0.0},  # (keys are global: the belly frames' settle sets Tummy)
+        {"body": (0.03, 0, 0.06 + 0.03 * push)}))    # ...lifted, so the rump doesn't sink)
+
+# On his back (redone 2026-12-01: the first pass tumbled at 30 degrees with the face upside down and
+# the paws in one white clump). Lying flat along the floor, turned side-on so the whole tummy faces
+# us (the Tummy key brings out its pink patch and ink rim), the big head stays upright and turned to
+# the camera while the body rolls under it (a counter-rotation, rig.local_rot), eyes shut, tongue
+# out. Front paws curled at his chest beside the head, hind paws up at the tail end: two pairs at
+# either end of the tummy, leaving it clear. Picked by eye from rendered variants.
+BELLY = (-135, 35)            # root roll (onto his back, away from us), then yaw (side-on to the camera)
+HEAD_BELLY = (0, -12, -10)    # the head's world roll, pitch, yaw: upright, chin up a touch, toward us
+HEAD_FWD = 0.20               # and slid forward off his chest, to make room for the front paws
+TAIL_BELLY = (0, -95)         # the tail's world roll and pitch: out behind him along the floor
+LEGS_BELLY = {"leg.FL": (-130, -35), "leg.FR": (-120, -40), "leg.HL": (-200, -10), "leg.HR": (-215, -45)}
+# Where each paw goes, as a shift in screen terms (right, toward the camera, up): placed, since a
+# leg's ball sits so close to its pivot that turning it barely moves the paw.
+_cam = tk.Vector((CAM[0] - TARGET[0], CAM[1] - TARGET[1], 0)).normalized()
+TO_CAM, SCREEN_R = _cam, tk.Vector((-_cam.y, _cam.x, 0))
+PAWS = {"leg.FL": (0.0, 0.05, 0.0), "leg.FR": (0.0, 0.45, -0.10),
+        "leg.HL": (-0.20, -0.10, 0.20), "leg.HR": (-0.10, 0.05, 0.03)}
+PEDAL = {"leg.FL": 0.0, "leg.FR": 0.5, "leg.HL": 0.25, "leg.HR": 0.75}  # phases: paddling, pairs alternate
+
+
+def screen(r, c, z):
+    return SCREEN_R * r + TO_CAM * c + tk.Vector((0, 0, z))
+
+
+def belly_pose(t, k=1.0, wriggle=1.0):
+    """k: how far over (0 standing .. 1 on his back), for the roll; wriggle: 0 still .. 1 squirming."""
+    w = wriggle * rig.wave(t, 2)               # two squirms a loop
+    lag = wriggle * rig.wave(t, 2, lag=0.2)
+    lean = -18.0 * math.sin(math.pi * k)       # mid-roll the head leans into the roll
+    yaw = BELLY[1] * k
+    root = (BELLY[0] * k + 7.0 * w, 0, yaw + 3.0 * w)
+    rot = {"root": root,
+           # steady while the body squirms under it, with a little nod and tilt
+           "head": rig.local_rot(root, (HEAD_BELLY[0] * k + lean + 4.0 * lag, HEAD_BELLY[1] * k + 3.0 * lag,
+                                        HEAD_BELLY[2] * k)),
+           # thumping: lifts off the floor and back, twice a loop
+           "tail.0": rig.local_rot(root, (TAIL_BELLY[0] * k,
+                                          (TAIL_BELLY[1] + 14.0 * wriggle * (0.5 + 0.5 * rig.wave(t, 2, lag=0.1))) * k,
+                                          yaw))}
+    loc = {"head": rig.local_shift(root, tk.Euler((0, 0, math.radians(yaw))).to_matrix() @ tk.Vector((HEAD_FWD * k, 0, 0)))}
+    for b, (r, p) in LEGS_BELLY.items():
+        full = rig.local_rot((BELLY[0], 0, BELLY[1]), (r, p, BELLY[1]))  # the leg's turn off his body
+        rot[b] = tuple(a * k for a in full)
+        ph = 2.0 * math.pi * (2.0 * t - PEDAL[b])
+        paw = screen(*PAWS[b]) + screen(0.05 * wriggle * math.cos(ph), 0, 0.05 * wriggle * math.sin(ph))
+        loc[b] = tuple((tk.Vector((0, 0, -0.16)) + tk.Vector(rig.local_shift(root, paw))) * k)  # out of the fluff, to its place
+    return rot, loc
+
+
+def settled(rot, keys, loc):  # on the floor, his back under the shadow (the body's lowest points at x = 0)
+    return rig.settle(arm, rot, keys, loc, x=0.0, x_bones={"body"})
+
+
+# (how far over, Tummy, Blink): eyes shut and tummy out as he goes over
+ROLL = [(0.12, 0.0, 0.0), (0.42, 0.35, 0.0), (0.75, 0.8, 1.0), (1.0, 1.0, 1.0)]
+for i, (k, tummy, shut) in enumerate(ROLL):
+    rot, loc = belly_pose(0.0, k, wriggle=0.0)
+    keys = {"Breathe": 0.0, "Blink": shut, "Tummy": tummy}
+    stroke.append((f"roll{i}", rot, keys, settled(rot, keys, loc)))
+for i in range(N):  # belly up: 8 frames at 8 fps
+    t = i / N
+    rot, loc = belly_pose(t)
+    keys = {"Breathe": rig.breath(t), "Blink": 1.0, "Tummy": 1.0}
+    stroke.append((f"belly{i}", rot, keys, settled(rot, keys, loc)))
+stroke_anchor = rig.render_frames(arm, os.path.join(OUT, "baby"), "husky_baby_stroke", stroke, {},
+                                  anchor_world=(TARGET[0], 0, 0), height_px=108, fps=FPS)
+if max(abs(a - b) for a, b in zip(stroke_anchor, eat_anchor)) > 0.01:
+    raise RuntimeError(f"stroke frames' anchor {stroke_anchor} != the idle/eat anchor {eat_anchor}")
+rig.pose(arm, keys={"Breathe": 0.0, "Blink": 0.0, "Tummy": 0.0})
+# The head's on-screen box in idle0 (head, ears, snout: the parts on the head and ear bones), for
+# telling a head pat from a body rub: a render of just those parts from the frames' camera.
+(hx0, hy0, hx1, hy1), _ = rig.measure_box(arm, {"head", "ear.L", "ear.R"}, frames[0][1], frames[0][2],
+                                          (TARGET[0], 0, 0), 108, os.path.join(OUT, "baby"),
+                                          expect_anchor=stroke_anchor)
+rig.pose(arm, keys={"Breathe": 0.0})
+stroke_json = os.path.join(OUT, "baby", "husky_baby_stroke_frames.json")
+with open(stroke_json) as f:
+    spec = json.load(f)
+spec["loops"] = {"pat": {"frames": N, "fps": FPS}, "roll": {"frames": len(ROLL), "fps": 12},
+                 "belly": {"frames": N, "fps": FPS}}
+spec["points"] = {"headbox0": [hx0, hy0], "headbox1": [hx1, hy1]}  # top-left, bottom-right (exclusive)
+with open(stroke_json, "w") as f:
     json.dump(spec, f, indent=2)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "husky.blend"))
 print("DONE ->", OUT)

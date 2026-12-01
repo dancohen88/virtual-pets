@@ -10,6 +10,7 @@ Outputs in art/models/renders/props/: props_frames.json lists the sprites for th
 anchored at its middle (particles spin about their centre), plus a 4x review sheet.
 """
 import json
+import math
 import os
 import sys
 
@@ -26,7 +27,11 @@ CAM = (0.0, -9.0, 4.2)  # a little from above: a lying kibble shows its round to
 TARGET = (0.0, 0.0, 0.0)
 
 # Sprite name -> (target size in px: (w, h) box it must fit, canvas (w, h)).
-SIZES = {"kibble0": ((7, 6), (16, 16)), "kibble1": ((6, 6), (16, 16)), "biscuit": ((26, 16), (40, 32))}
+# The hearts float out past a stroking finger (docs/design.md: feedback must spill past the
+# finger), so the big one is ~28 px tall to read beside a fingertip; their canvases stay within the
+# biscuit's 40x32, so the shared anchor (and every older sprite) is unchanged.
+SIZES = {"kibble0": ((7, 6), (16, 16)), "kibble1": ((6, 6), (16, 16)), "biscuit": ((26, 16), (40, 32)),
+         "heart": ((34, 28), (40, 32)), "heart_small": ((22, 18), (24, 24))}
 KIBBLE = [(0.62, 0.36, 0.18), (0.74, 0.47, 0.24)]  # the same two tones as the heap in the bowls
 
 
@@ -57,6 +62,12 @@ for name, (box, (w, h)) in SIZES.items():
         # the lighter tone and rounder, so a shower of them doesn't look stamped.
         props.kibble(name, (0, 0, 0), 1.0, tk.toon(f"Kibble{k}", KIBBLE[k]), ink, 0.36,
                      rot=((0.3, 0.0, 0.5), (0.9, 0.2, -0.4))[k])
+    elif name.startswith("heart"):
+        # Toon red with a cherry shadow band; the same ink as the biscuit, a touch heavier on the
+        # small one so its outline survives at 18 px. Turned to face the camera, which looks down.
+        props.heart(name, (0, 0, 0), 2.0, tk.toon("Heart", (0.93, 0.24, 0.32)), ink,
+                    0.10 if name == "heart" else 0.13, glint_mat=tk.flat("HeartGlint", (1, 0.93, 0.93)),
+                    tilt=-math.atan2(CAM[2], -CAM[1]))
     else:
         props.biscuit(name, (0, 0, 0), 2.0, tk.toon("Biscuit", (0.90, 0.68, 0.40)),
                       tk.flat("BiscuitDot", (0.62, 0.40, 0.20)), ink, 0.10)
