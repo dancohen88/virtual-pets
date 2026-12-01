@@ -30,7 +30,6 @@ constexpr float kHealthLossPerCriticalNeedPerHour = 4.0f;
 constexpr float kHealthRecoveryPerHour = 2.0f;
 
 // --- Actions ---
-constexpr float kStrokeAmount = 8.0f;
 // Food beyond "full" turns into plumpness (0..1), which slowly wears off.
 constexpr float kPlumpnessPerOverflowPoint = 0.001f;  // a whole meal over full = +0.035, under a treat
 constexpr float kPlumpnessLossPerHour = 0.005f;
@@ -68,6 +67,34 @@ constexpr float kTreatGravity = 1100.0f;     // px/s^2
 constexpr float kTreatCatchRadius = 26.0f;   // through the mouth this close: caught
 constexpr float kTreatBonkRadius = 34.0f;    // into the head this close: bonk
 constexpr float kTreatBounce = 0.35f;        // speed kept bouncing off the floor or the walls
+
+// --- Stroking (Stage 5): a moving finger on the head pats it; on the body it rolls over ---
+// Affection fills while the finger keeps moving; each pet has a favourite spot.
+enum class StrokeSpot { Head, Belly };
+constexpr float kStrokeFavouritePerSecond = 6.0f;  // ~17 s from empty to full at its favourite
+constexpr float kStrokeOtherPerSecond = 3.5f;      // the other spot: polite, slower
+constexpr float kBoopAffection = 2.0f;             // a single tap
+// The gesture (presentation, but it decides what counts). Screen px and seconds.
+constexpr float kStrokeMinSpeed = 40.0f;     // a finger slower than this is resting, not stroking
+constexpr float kStrokeGraceS = 0.25f;       // still "stroking" this long after it last moved
+constexpr float kBoopMaxTravel = 12.0f;      // a touch that moved less than this...
+constexpr float kBoopMaxS = 0.35f;           // ...and lifted within this is a tap: a boop
+constexpr float kPatLingerS = 0.4f;          // finger lifted: the head pat pose holds this long
+constexpr float kRollBackAfterS = 1.2f;      // finger lifted: on its back this long, then it gets up
+constexpr float kRollSeconds = 0.33f;        // rolling over (or back up): 4 frames at 12 fps
+constexpr float kStrokeSoundEveryS = 2.5f;   // the happy noise repeats while you keep going
+
+// How a pet takes being stroked.
+struct StrokeStyle {
+  StrokeSpot favourite;
+  float rollDelayS;        // seconds of body rub before it rolls over for a belly rub
+  const char* patSound;    // "snd/<name>" while its head is stroked
+  const char* bellySound;  // while its belly is rubbed
+};
+// The lazy, smug sausage dog melts for belly rubs: over at once. A head pat gets a polite sigh.
+constexpr StrokeStyle kSausageDogStroking{StrokeSpot::Belly, 0.25f, "sigh", "grunt"};
+// The boisterous husky loves head scratches; belly rubs are fine, if you insist.
+constexpr StrokeStyle kHuskyStroking{StrokeSpot::Head, 1.0f, "awoo", "pant"};
 
 // --- Simulation step ---
 // Catch-up runs in fixed chunks of this size, so 3 days off and back on gives exactly

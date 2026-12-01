@@ -12,10 +12,11 @@ namespace petcore {
 
 struct PetTraits {
   tuning::EatStyle eating;
+  tuning::StrokeStyle stroking;
 };
 
-constexpr PetTraits kSausageDogTraits{tuning::kSausageDogEating};
-constexpr PetTraits kHuskyTraits{tuning::kHuskyEating};
+constexpr PetTraits kSausageDogTraits{tuning::kSausageDogEating, tuning::kSausageDogStroking};
+constexpr PetTraits kHuskyTraits{tuning::kHuskyEating, tuning::kHuskyStroking};
 
 // "sausage_dog" or "husky", as in art/pack/packs.json. Anything else: the sausage dog, which is
 // also the builds' default pet.

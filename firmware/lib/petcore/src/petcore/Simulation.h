@@ -42,8 +42,9 @@ class Simulation {
   void eat(float points);
   // One treat from the stash: happiness and plumpness. False (and no effect) when it's empty.
   bool giveTreat();
+  // Affection from being stroked or booped (see Stroking.h: it arrives while the finger moves).
+  void stroke(float affection);
   // Placeholders until their Stage 5 slices.
-  void stroke();
   void putToBed();
   void wake();
   void bathe();

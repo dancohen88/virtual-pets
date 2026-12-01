@@ -110,8 +110,9 @@ void Simulation::addPlumpness(float amount) {
   if (pet_.plumpness > 1.0f) pet_.plumpness = 1.0f;
 }
 
-void Simulation::stroke() {
-  pet_.needs[Need::Affection] += kStrokeAmount;
+void Simulation::stroke(float affection) {
+  if (affection <= 0.0f) return;
+  pet_.needs[Need::Affection] += affection;
   pet_.needs.clampAll();
 }
 

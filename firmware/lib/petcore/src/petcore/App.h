@@ -16,6 +16,7 @@
 #include "petcore/Save.h"
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
+#include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
 
 namespace petcore {
@@ -50,6 +51,7 @@ class App {
   void renderBabyPlaceholder();  // no baby art in the pack
   void renderBabyHud();
   bool hitPet(int x, int y) const;
+  bool hitHead(int x, int y) const;
   void applyScreenLevel();
   int hitStrip(int x, int y) const;  // action index or -1
   void saveIfDue(bool screenWentOff);
@@ -68,6 +70,7 @@ class App {
   EggView eggView_;
   BabyView babyView_;
   FeedScene feed_;  // a meal or a treat; after babyView_, which it's placed from
+  StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
   const char* shownHint_ = nullptr;
   bool shownActivity_ = false;
   DirtyRects dirty_;

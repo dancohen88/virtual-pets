@@ -30,6 +30,8 @@ firmware/
 │       ├── Sprites.*     asset packs: read the index, decode run-length-encoded RGB565 sprites
 │       ├── Fx.*          juice toolkit: easing, springs, squash, particles, screen shake, hit-stop
 │       ├── EggView.*     how the egg looks and reacts (sprites + juice); presentation only
+│       ├── Stroking.*    what a finger on the baby means: head pat, roll over + belly rub, boop
+│       ├── StrokeScene.* stroking on screen: poses, hearts past the finger, happy noises
 │       └── App.*         routes input to Life; the egg via EggView, then the placeholder baby
 ├── src/
 │   ├── m5/               Display/Input/Sound built on M5Unified (shared by sim and core2)
@@ -90,8 +92,9 @@ over, or the pet there is replaced.
 | Key / input | Does |
 |---|---|
 | ← ↓ → | Core2 buttons A / B / C (B opens the action strip; A/C move; B again confirms) |
-| Mouse click | Touch: tap the egg (stands a fallen egg up), tap the baby (stroke), or an action in the strip |
+| Mouse click | Touch: tap the egg (stands a fallen egg up), tap the baby (a boop), or an action in the strip |
 | Mouse drag on the egg | Rub it to warm it up |
+| Mouse drag on the baby | Stroke it: on the head a head pat; on the body it rolls over for a belly rub |
 | `A` / `D` | Tilt the device left / right by 10° (the egg leans; past 30° it falls over) |
 | `S` | Level the device again (tilt 0°) |
 | `X` | Shake (the egg wobbles dizzily) |

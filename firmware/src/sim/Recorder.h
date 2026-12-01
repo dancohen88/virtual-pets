@@ -18,6 +18,7 @@
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
 #include "petcore/FeedScene.h"
+#include "petcore/StrokeScene.h"
 #include "petcore/HomeView.h"
 #include "petcore/TimeUtil.h"
 #include "petcore/Weather.h"
@@ -208,6 +209,66 @@ class Recorder {
     feedBeat("treat_bonk", 200, flickAt(t.headX, t.headY, 0.8f), every3);
     feed.startTreat();  // a feeble flick: short of the pet, onto the floor, then gobbled
     feedBeat("treat_floor", 200, flickAt(fv.treatRestX() + 40.0f, fv.treatRestY() - 30.0f, 0.5f), every3);
+
+    // Stroking (Stage 5) through the same StrokeScene as the App: a finger rubbing side to side
+    // on the head (a head pat), then on the body (it rolls over for a belly rub, and gets up
+    // again once the finger lifts), then a boop.
+    petcore::StrokeScene strokes(display_, home, baby, sfx, traits_);
+    auto strokeBeat = [&](const char* name, int frames, auto&& touchAt, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        const petcore::InputFrame in = touchAt(f);
+        strokes.input(in, kDt, sim, baby.hit(in.touchX, in.touchY), baby.hitHead(in.touchX, in.touchY));
+        strokes.update(kDt);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render();
+          strokes.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          strokes.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render();
+            strokes.render();
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    // Rub side to side over 40 px around (x, y) at ~300 px/s for `rubFrames`, then lift.
+    auto rubAt = [&](float x, float y, int rubFrames) {
+      return [=](int f) {
+        petcore::InputFrame in;
+        if (f < rubFrames) {
+          const int p = f % 8;
+          in.touching = true;
+          in.touchX = static_cast<int>(x - 20.0f + 10.0f * static_cast<float>(p < 4 ? p : 8 - p));
+          in.touchY = static_cast<int>(y);
+        }
+        return in;
+      };
+    };
+    const petcore::Rect& head = baby.headBox();
+    const float headX = head.x + head.w * 0.5f, headY = head.y + head.h * 0.5f;
+    // The middle of its back, clear of the head box (both pets face right).
+    float bodyX = baby.anchorX(), bodyY = baby.anchorY() - baby.bounds().h * 0.3f;
+    while (baby.hitHead(static_cast<int>(bodyX + 20.0f), static_cast<int>(bodyY)) && bodyX > 40.0f) bodyX -= 10.0f;
+    strokeBeat("stroke_pat", 105, rubAt(headX, headY, 75), [](int f) { return f % 5 == 0; });
+    strokeBeat("stroke_belly", 160, rubAt(bodyX, bodyY, 80), [](int f) { return f % 5 == 0; });
+    strokeBeat("boop", 40, [&](int f) {
+      petcore::InputFrame in;
+      if (f == 3 || f == 4) {
+        in.touching = true;
+        in.touchX = static_cast<int>(bodyX);
+        in.touchY = static_cast<int>(bodyY);
+      }
+      return in;
+    }, [](int f) { return f % 3 == 0; });
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 

@@ -72,7 +72,7 @@ void test_health_falls_when_needs_are_critical_and_recovers_later() {
   const float sick = sim.state().health;
   TEST_ASSERT_TRUE(sick < 100.0f);
   for (int i = 0; i < 4; ++i) sim.eat(tuning::kMealAmount);
-  for (int i = 0; i < 13; ++i) sim.stroke();
+  sim.stroke(tuning::kLevelMax);  // a long cuddle
   sim.bathe();
   sim.putToBed();
   sim.advanceBy(6 * kMsPerHour);

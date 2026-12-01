@@ -44,7 +44,8 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
       eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
-      feed_(display, images, home_, babyView_, sfx_, traits), saves_(saves),
+      feed_(display, images, home_, babyView_, sfx_, traits),
+      strokes_(display, home_, babyView_, sfx_, traits), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
 }
@@ -137,8 +138,11 @@ void App::tick() {
     renderHatch();
   } else {
     const Mode mode = life_.pet().mode();
+    const bool asleep = mode == Mode::Asleep || mode == Mode::Napping;
+    if (asleep && strokes_.active()) strokes_.reset();  // dropped off mid-cuddle: back in its bed
     feed_.update(kFrameDt, life_.pet());
-    babyView_.update(kFrameDt, mode == Mode::Asleep || mode == Mode::Napping);
+    strokes_.update(kFrameDt);
+    babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
   ++frame_;
@@ -265,16 +269,16 @@ void App::handleBabyInput(const InputFrame& in) {
     stripOpen_ = true;
   }
 
-  if (in.tapped) {
-    const int hit = stripOpen_ ? hitStrip(in.tapX, in.tapY) : -1;
-    if (hit >= 0) {
-      perform(static_cast<Action>(hit));
-      stripOpen_ = false;
-    } else if (hitPet(in.tapX, in.tapY)) {
-      perform(Action::Stroke);  // touching the pet strokes it
-    } else {
-      stripOpen_ = false;
-    }
+  if (in.tapped && stripOpen_) {
+    const int hit = hitStrip(in.tapX, in.tapY);
+    if (hit >= 0) perform(static_cast<Action>(hit));
+    stripOpen_ = false;  // a tap anywhere else just closes it
+    return;
+  }
+  // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.
+  const Mode mode = life_.pet().mode();
+  if (!stripOpen_ && mode != Mode::Asleep && mode != Mode::Napping) {
+    strokes_.input(in, kFrameDt, life_.pet(), hitPet(in.touchX, in.touchY), hitHead(in.touchX, in.touchY));
   }
 }
 
@@ -283,6 +287,7 @@ void App::perform(Action action) {
   const bool asleep = sim.mode() == Mode::Asleep || sim.mode() == Mode::Napping;
   switch (action) {
     case Action::Feed:
+      strokes_.reset();
       if (asleep) {
         sound_.tone(220, 120);  // not now: it's asleep
         break;
@@ -290,13 +295,17 @@ void App::perform(Action action) {
       feed_.startMeal();
       break;
     case Action::Treat:
+      strokes_.reset();
       if (asleep || sim.state().treats <= 0) {
         sound_.tone(220, 120);  // asleep, or the stash is empty until the morning
         break;
       }
       feed_.startTreat();
       break;
-    case Action::Stroke: sim.stroke(); sound_.tone(880, 40); break;
+    case Action::Stroke:  // from the strip: a boop on the nose (stroking itself is by touch)
+      if (!asleep) strokes_.boop(sim, babyView_.headBox().x + babyView_.headBox().w * 0.5f,
+                                 static_cast<float>(babyView_.headBox().y));
+      break;
     case Action::Sleep:
       if (sim.state().sleeping) {
         sim.wake();
@@ -314,6 +323,11 @@ bool App::hitPet(int x, int y) const {
   if (babyView_.available()) return babyView_.hit(x, y);
   const int dx = x - kPetCx, dy = y - kPetCy;
   return dx * dx + dy * dy < 60 * 60;
+}
+
+bool App::hitHead(int x, int y) const {
+  if (babyView_.available()) return babyView_.hitHead(x, y);
+  return hitPet(x, y) && y < kPetCy - 10;  // the placeholder blob: its top part, where the eyes are
 }
 
 int App::hitStrip(int x, int y) const {
@@ -334,6 +348,7 @@ void App::renderBaby() {
   home_.addDirty(dirty_);
   babyView_.addDirty(dirty_);
   feed_.addDirty(dirty_);
+  strokes_.addDirty(dirty_);
   const char* hint = feed_.hint();
   if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, 50});  // dev HUD
   shownHint_ = hint;
@@ -346,6 +361,7 @@ void App::renderBaby() {
   drawDirty(display_, dirty_, kBg, [&] {
     babyView_.render([&] { feed_.renderBehind(); });
     feed_.render();
+    strokes_.render();
     renderBabyHud();
   });
 }
@@ -378,7 +394,7 @@ void App::renderBabyHud() {
       }
     }
   } else if (!feed_.active()) {
-    display_.drawText(4, 226, "B: actions   tap pet: stroke", kInk);
+    display_.drawText(4, 226, "B: actions   stroke the pet", kInk);
   }
   if (const char* hint = feed_.hint()) display_.drawText(130, 16, hint, kInk);
 }
@@ -415,6 +431,7 @@ void App::renderBabyPlaceholder() {
   }
   feed_.renderBehind();  // the bowl or the biscuit, with placeholder shapes
   feed_.render();
+  strokes_.render();
 
   // Action strip, opened with button B.
   if (stripOpen_) {
@@ -426,7 +443,7 @@ void App::renderBabyPlaceholder() {
       display_.drawText(i * w + 12, kStripY + 14, kActionLabels[i], kInk);
     }
   } else {
-    display_.drawText(4, 226, "B: actions   tap pet: stroke", kInk);
+    display_.drawText(4, 226, "B: actions   stroke the pet", kInk);
   }
 
   display_.endFrame();

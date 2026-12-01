@@ -16,7 +16,7 @@ constexpr float kInBedPx = 3.0f;
 constexpr float kBlinkS = 0.15f;     // a blink is over in a few frames
 constexpr float kBlinkGapMin = 2.0f, kBlinkGapMax = 5.0f;  // seconds between blinks
 constexpr int kMaxFrames = 16;
-constexpr float kEatFps = 8.0f;
+constexpr float kEatFps = 8.0f;  // the pose loops (eat, pat, belly) all run at the art's 8 fps
 constexpr float kSquashPad = 0.12f;  // bounds grow this much each way for squash and stretch
 }  // namespace
 
@@ -47,6 +47,9 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
   char name[24];
   frames_ = countFrames("baby/idle%d");
   eatFrames_ = countFrames("baby/eat%d");
+  patFrames_ = countFrames("baby/pat%d");
+  rollFrames_ = countFrames("baby/roll%d");
+  bellyFrames_ = countFrames("baby/belly%d");
   Sprite probe;
   hasCatch_ = images_.info("baby/catch", probe);
   hasBonk_ = images_.info("baby/bonk", probe);
@@ -63,9 +66,14 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
         if (i == 0 && !blink) shadowHalfW_ = static_cast<float>(s.w) * 0.42f;
       }
     }
-    for (int i = 0; i < eatFrames_; ++i) {
-      std::snprintf(name, sizeof name, "baby/eat%d", i);
-      addBounds(name, y);
+    const struct { const char* pattern; int n; } loops[] = {
+        {"baby/eat%d", eatFrames_}, {"baby/pat%d", patFrames_}, {"baby/roll%d", rollFrames_},
+        {"baby/belly%d", bellyFrames_}};
+    for (const auto& loop : loops) {
+      for (int i = 0; i < loop.n; ++i) {
+        std::snprintf(name, sizeof name, loop.pattern, i);
+        addBounds(name, y);
+      }
     }
     addBounds("baby/catch", y);
     addBounds("baby/bonk", y);
@@ -79,6 +87,15 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
     const int padY = static_cast<int>(bounds_.h * kSquashPad) + 1;
     bounds_ = {bounds_.x - padX, bounds_.y - padY, bounds_.w + 2 * padX, bounds_.h + padY};
   }
+  // The head: the art's box if the pack has it (offsets from the anchor, like "baby/@mouth"),
+  // else the top of the front end (both pets face right).
+  Sprite a, b;
+  if (images_.info("baby/@headbox0", a) && images_.info("baby/@headbox1", b)) {
+    head_ = {static_cast<int>(x_) + a.ox, static_cast<int>(yAwake_) + a.oy, b.ox - a.ox, b.oy - a.oy};
+  } else if (frames_ > 0 && images_.info("baby/idle0", a)) {
+    const int top = static_cast<int>(yAwake_) + a.oy;
+    head_ = {static_cast<int>(x_) + a.ox + a.w * 6 / 10, top, a.w * 4 / 10, a.h * 6 / 10};
+  }
 }
 
 void BabyView::setPose(BabyPose pose) {
@@ -87,10 +104,34 @@ void BabyView::setPose(BabyPose pose) {
   poseT_ = 0.0f;
 }
 
+void BabyView::setRoll(float progress) {
+  setPose(BabyPose::Roll);
+  roll_ = progress < 0.0f ? 0.0f : progress > 1.0f ? 1.0f : progress;
+}
+
+int BabyView::loopFrames() const {
+  switch (pose_) {
+    case BabyPose::Eat: return eatFrames_;
+    case BabyPose::Pat: return patFrames_;
+    case BabyPose::Belly: return bellyFrames_;
+    default: return 0;
+  }
+}
+
+int BabyView::rollFrame() const {
+  return static_cast<int>(roll_ * static_cast<float>(rollFrames_ - 1) + 0.5f);
+}
+
 bool BabyView::poseFrameName(char* out, size_t n) const {
   int len = 0;
   if (pose_ == BabyPose::Eat && eatFrames_ > 0) {
     len = std::snprintf(out, n, "baby/eat%d", static_cast<int>(poseT_) % eatFrames_);
+  } else if (pose_ == BabyPose::Pat && patFrames_ > 0) {
+    len = std::snprintf(out, n, "baby/pat%d", static_cast<int>(poseT_) % patFrames_);
+  } else if (pose_ == BabyPose::Belly && bellyFrames_ > 0) {
+    len = std::snprintf(out, n, "baby/belly%d", static_cast<int>(poseT_) % bellyFrames_);
+  } else if (pose_ == BabyPose::Roll && rollFrames_ > 0) {
+    len = std::snprintf(out, n, "baby/roll%d", rollFrame());
   } else if (pose_ == BabyPose::Catch && hasCatch_) {
     len = std::snprintf(out, n, "baby/catch");
   } else if (pose_ == BabyPose::Bonk && hasBonk_) {
@@ -113,9 +154,9 @@ void BabyView::update(float dt, bool asleep) {
   t_ += dt * kIdleFps * (asleep ? kSleepSpeed : 1.0f);
   if (t_ >= static_cast<float>(frames_)) t_ -= static_cast<float>(frames_);
   frame_ = static_cast<int>(t_) % frames_;
-  if (pose_ == BabyPose::Eat && eatFrames_ > 0) {
+  if (const int n = loopFrames()) {
     poseT_ += dt * kEatFps;
-    if (poseT_ >= static_cast<float>(eatFrames_)) poseT_ -= static_cast<float>(eatFrames_);
+    if (poseT_ >= static_cast<float>(n)) poseT_ -= static_cast<float>(n);
   }
   squash_.step(dt);
   if (blinkLeft_ > 0.0f) {
@@ -164,7 +205,8 @@ void BabyView::addDirty(DirtyRects& d) {
   // A pose's frame is part of what's shown: fold it into one number to compare.
   char name[24];
   const bool posed = poseFrameName(name, sizeof name);
-  const int shown = posed ? 100 * static_cast<int>(pose_) + static_cast<int>(poseT_) : frame_;
+  const int poseFrame = pose_ == BabyPose::Roll ? rollFrame() : static_cast<int>(poseT_);
+  const int shown = posed ? 100 * static_cast<int>(pose_) + poseFrame : frame_;
   const bool squashing = !squash_.settled(0.002f);
   if (shown != shownFrame_ || (!posed && blink_ != shownBlink_) || squashing || squashing_) {
     d.add(bounds_);
@@ -172,6 +214,12 @@ void BabyView::addDirty(DirtyRects& d) {
   shownFrame_ = shown;
   shownBlink_ = blink_;
   squashing_ = squashing;
+}
+
+bool BabyView::hitHead(int x, int y) const {
+  constexpr int kSlop = 10;
+  return !head_.empty() && x >= head_.x - kSlop && x < head_.right() + kSlop && y >= head_.y - kSlop &&
+         y < head_.bottom() + kSlop;
 }
 
 bool BabyView::hit(int x, int y) const {
