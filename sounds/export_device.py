@@ -33,6 +33,12 @@ BigSoundBank clips, grunt and sigh (the sausage dog) from fetched Freesound reco
 listen. All their B/C takes are ALT_CUTS. The synthesized boop() and flop() stay in synth_sfx.py
 only as the fallback before any pick exists.
 
+Sleep (Stage 5 slice 4): snore_sausage, snore_husky, yawn, mumble, grumble and rustle are all
+recorded picks cut from fetched Freesound recordings (see sfx_manifest.json); their B/C takes are
+ALT_CUTS. The snores are one breath cycle each, lifted by a compander so the soft out-breath
+survives the trim and the speaker; snore_sausage take C layers a synthesized whistle on the
+out-breath (ALT_POST). The sleep sounds have no synthesized fallback: they exist once picked.
+
 Processing for every clip: trim silence, match loudness (gated RMS to TARGET_RMS_DB, with
 per-sound offsets for the deliberately quiet ones), soft-limit peaks to PEAK_DB, then short
 fades so nothing clicks. Pitch for baby/teen voices is applied at playback by raising the
@@ -266,7 +272,7 @@ def verdict_take(name):
 CLIP_PICKS = os.path.join(HERE, "sfx_clips.json")
 RAW = os.path.join(HERE, "raw")
 LONG_PICK_S = 1.5  # longer than this is unusual for a one-shot effect: say so
-QUEUED = {"stroke"}  # played back to back while rubbing, so a long clip is the point
+QUEUED = {"stroke", "snore_sausage", "snore_husky"}  # long on purpose: a stroke repeats back to back, a snore is a whole breath
 # Loudness offsets for recorded picks (they replace OFFSET_DB's synth-tuned entry). The
 # righting tock was the loudest effect on the device and too sharp: a soft tock instead.
 # The husky's crunch plays on every one of its 8 bites, so it sits a little under the rest.
@@ -274,8 +280,13 @@ QUEUED = {"stroke"}  # played back to back while rubbing, so a long clip is the 
 # and the sausage dog's polite sigh sit well under the rest, the favourite-spot noises a little.
 # The boop is a tiny tap that can be repeated ten times in a row: it sits under the sigh and
 # grunt. The flop is one soft landing, a little under the rest.
+# The sleep sounds: the snores repeat all night, so they sit well under the rest (the sausage dog's
+# a little above the husky's: it is the louder, comic snorer); the mumble is a murmur, the rustle
+# a soft cloth swish; the yawn and grumble are one-offs, just under the rest.
 PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0, "awoo": -2.0, "grunt": -1.0, "pant": -5.0, "sigh": -3.0,
-                  "boop": -7.0, "flop": -3.0}
+                  "boop": -7.0, "flop": -3.0,
+                  "snore_sausage": -6.0, "snore_husky": -9.0, "yawn": -2.0, "mumble": -8.0, "grumble": -3.0,
+                  "rustle": -7.0}
 
 # ffmpeg filters for a pick before finish(). The cat purr lives below 200 Hz, which the Core2's
 # tiny speaker can't play (above 400 Hz it is 34 dB down). "Virtual bass": saturating it adds
@@ -297,7 +308,28 @@ QUICK_SNIFF = "aresample=16000,atempo=1.5,apad=pad_dur=0.05,aloop=loop=1:size=16
 PITCH_UP = "aresample=16000,asetrate=18400,aresample=16000"  # 1.15x
 HP = "highpass=f={}:poles=2"
 VIRTUAL_BASS = "highpass=f=40,volume=20dB,asoftclip=type=tanh,highpass=f=300:poles=2,highpass=f=300:poles=2"
+#
+# Sleep sounds. SNORE_LIFT: the snores' lows (a snore's buzz is a pulse train near 60-100 Hz) are
+# dropped by a 480 Hz double high-pass, leaving the harmonics up to ~2 kHz the speaker can play; the
+# high-pass is doubled (4 poles) so the lows really are gone; the compander then lifts everything quieter than -45 dB by about 11 dB (and -60 dB by 10), so the
+# soft out-breath stays above the trim threshold and audible next to the 25 dB louder buzz.
+SNORE_LIFT = ("highpass=f=480:poles=2,highpass=f=480:poles=2,compand=attacks=0.03:decays=0.3:"
+              "points=-90/-90|-60/-50|-45/-34|-25/-18|0/-6")
+# A cut that ends or starts while the animal is still loud would be chopped by finish()'s 12 ms
+# fade: SOFT_ENDS gives it a 20 ms fade in and a 90 ms fade out first (afade on the reversed
+# audio gives the fade-out without knowing the cut's length).
+SOFT_ENDS = ",afade=t=in:d=0.02,areverse,afade=t=in:d=0.09,areverse"
+SOFT_ENDS_LONG = ",afade=t=in:d=0.04,areverse,afade=t=in:d=0.2,areverse"  # a breath that dies away
+PITCH_UP_YAWN = PITCH_UP + "," + HP.format(300) + SOFT_ENDS
 PICK_FILTERS = {
+    "snore_sausage": SNORE_LIFT,
+    "snore_husky": SNORE_LIFT + SOFT_ENDS_LONG,
+    # A big dog's yawn and a Malinois's yelp: 1.15x faster reads as a pup's (the baby pitch goes
+    # on top at playback).
+    "yawn": PITCH_UP_YAWN,
+    "mumble": HP.format(300) + SOFT_ENDS,
+    "grumble": PITCH_UP + "," + HP.format(300) + SOFT_ENDS,
+    "rustle": HP.format(300) + SOFT_ENDS,
     "stroke": "highpass=f=40,volume=24dB,asoftclip=type=tanh,"
               "highpass=f=350:poles=2,highpass=f=350:poles=2",
     "sniff": QUICK_SNIFF,
@@ -361,6 +393,32 @@ ALT_CUTS = {
         "c": ("fs-187569", 5.93, 6.22, HP.format(250),
               "a body dropped onto a cushion: a quicker, airier 'fff-thump'"),
     },
+    "snore_sausage": {
+        "b": ("fs-533761", 2.55, 3.80, SNORE_LIFT, "a small dog's quicker snore (Tobby): a harmonic buzz, then a snuffle out"),
+        "c": ("fs-700316", 8.20, 9.50, SNORE_LIFT, "take A with a tiny synthesized whistle through the nose on the "
+              "out-breath (the comic one)"),
+    },
+    "snore_husky": {
+        "b": ("fs-516871", 7.30, 8.65, SNORE_LIFT + SOFT_ENDS_LONG, "a small dog's firm snore, then a softer snort out"),
+        "c": ("fs-509548", 1.30, 2.50, SNORE_LIFT + SOFT_ENDS_LONG,
+              "a small dog's slow, breathy snore: one short soft swell, no buzz"),
+    },
+    "yawn": {
+        "b": ("fs-826022", 0.0, 1.50, PITCH_UP_YAWN, "a long, plain dog yawn with the sigh out, no yelp"),
+        "c": ("fs-827660", 0.0, 1.10, PITCH_UP_YAWN, "a short, quick dog yawn"),
+    },
+    "mumble": {
+        "b": ("fs-110817", 0.60, 1.00, HP.format(300) + SOFT_ENDS, "one small puppy whimper, an arch of falling pitch"),
+        "c": ("fs-110817", 2.25, 2.70, HP.format(300) + SOFT_ENDS, "two tiny puppy whimpers in a row"),
+    },
+    "grumble": {
+        "b": ("fs-523296", 3.70, 4.40, PITCH_UP + "," + VIRTUAL_BASS + SOFT_ENDS, "a small dog's low growl, given virtual bass"),
+        "c": ("fs-377001", 0.32, 0.95, PITCH_UP + "," + HP.format(350) + SOFT_ENDS, "a pug's snarly grumble, played 1.15x faster"),
+    },
+    "rustle": {
+        "b": ("fs-404903", 6.05, 6.55, HP.format(300) + SOFT_ENDS, "a second, slightly longer cloth swish"),
+        "c": ("fs-404903", 1.20, 1.70, HP.format(300) + SOFT_ENDS, "the comforter being pulled up: a softer, rolling rustle"),
+    },
     "boop": {
         "b": ("fs-691907", 0.05, 0.20, "highpass=f=350:poles=2,lowpass=f=2000:poles=2,afade=t=in:d=0.006",
               "a muted mouth 'pup': a round little pop"),
@@ -368,6 +426,18 @@ ALT_CUTS = {
               "afade=t=in:d=0.004", "a soft wood block played 20% slower: a gentle 'pok'"),
     },
 }
+
+
+def add_whistle(s):
+    """Snore take C: the synthesized whistle (synth_sfx.snore_whistle) on the out-breath, just
+    after the in-snore's buzz ends (about 0.62 s into the cut), a quarter of the snore's peak."""
+    s = peak_norm(s)
+    synth_sfx.mix(s, peak_norm(synth_sfx.generate()["snore_whistle"]), at=0.62, gain=0.25)
+    return s
+
+
+# Extra processing for a take, after its cut: {(sound, take): function(samples) -> samples}.
+ALT_POST = {("snore_sausage", "c"): add_whistle}
 
 
 def recorded_picks():
@@ -432,6 +502,8 @@ def apply_clip_picks(clips):
         if take != "a" and name in ALT_CUTS:  # a B/C take chosen on sfx_review.html
             key, start, end, af, _desc = ALT_CUTS[name][take]
             s = decode_cut(key, start, end, af)
+            if (name, take) in ALT_POST:
+                s = ALT_POST[(name, take)](s)
         else:
             s = decode_raw(os.path.join(RAW, clip["file"]), start, end, PICK_FILTERS.get(name))
         OFFSET_DB.pop(name, None)
@@ -541,7 +613,10 @@ def build_variants():
         if name in PICK_OFFSET_DB:  # judged against take A, which ships with this offset
             OFFSET_DB[name] = PICK_OFFSET_DB[name]
         for take, (key, start, end, af, desc) in takes.items():
-            out[f"{name}_{take}"] = (name, f"{desc} ({key}, {start:.2f}-{end:.2f} s)", decode_cut(key, start, end, af))
+            cut = decode_cut(key, start, end, af)
+            if (name, take) in ALT_POST:
+                cut = ALT_POST[(name, take)](cut)
+            out[f"{name}_{take}"] = (name, f"{desc} ({key}, {start:.2f}-{end:.2f} s)", cut)
     for take, (desc, s) in build_gulp_alts(decode_cut(*GULP_CHOMP), synth).items():
         out[f"gulp_{take}"] = ("gulp", desc, s)
     return {key: (base, desc, finish(base, s)) for key, (base, desc, s) in out.items()}

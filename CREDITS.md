@@ -58,6 +58,26 @@ Excerpts of these recordings ship inside the firmware's asset packs, trimmed, fi
 | Boop, alternative take | ["Mouth pop 2"](https://freesound.org/people/hollandm/sounds/691907/) (Freesound) | hollandm | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Boop, alternative take | ["Woodblock-soft.wav"](https://freesound.org/people/hollandm/sounds/692828/) (Freesound) | hollandm | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
+## Recorded sleep sounds in the device build
+
+Excerpts of these Freesound recordings ship inside the firmware's asset packs, trimmed, filtered, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py` (the snores are high-passed above ~480 Hz with their quiet out-breath lifted, the yawn and grumble are played 1.15× faster, the grumble's alternative from "Small dog growls" is given virtual bass). They are fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)), as Freesound's high-quality MP3 previews. The sausage dog's snore alternative take C also layers a tiny whistle, synthesized by `sounds/synth_sfx.py` (original). Alternative takes are credited too, since the review can ship any of them.
+
+| Used for | Recording | Author | Licence |
+|---|---|---|---|
+| Snore (the sausage dog asleep) | ["French Bulldog snoring"](https://freesound.org/people/daddy_z/sounds/700316/) (Freesound; take C adds the synthesized whistle) | daddy_z | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Snore (the sausage dog), alternative take | ["ronquido tobby.wav"](https://freesound.org/people/laurasduque98/sounds/533761/) (Freesound) | laurasduque98 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Snore (the husky asleep) | ["Dethan snoring"](https://freesound.org/people/sirdethan/sounds/718996/) (Freesound) | sirdethan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); excerpt trimmed and processed |
+| Snore (the husky), alternative take | ["Small Dog Snoring 3"](https://freesound.org/people/Filmscore/sounds/516871/) (Freesound) | Filmscore | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Snore (the husky), alternative take | ["Small Dog Snoring"](https://freesound.org/people/hinchinbrook/sounds/509548/) (Freesound) | hinchinbrook | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Yawn (waking in the morning) | ["Malinois Good Morning Yawn Yelp"](https://freesound.org/people/qubodup/sounds/827319/) (Freesound) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Yawn, alternative takes | ["Dog Yawning"](https://freesound.org/people/qubodup/sounds/826022/) and ["Dog Yawn"](https://freesound.org/people/qubodup/sounds/827660/) (Freesound) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Mumble (stirring in its sleep) | ["Chihuahua Puppy Whine"](https://freesound.org/people/AustinXYZ/sounds/350593/) (Freesound) | AustinXYZ | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Mumble, alternative takes | ["bsperan-&-pete668__Jake_the_puppy__cut.wav"](https://freesound.org/people/bsperan/sounds/110817/) (Freesound) | bsperan | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Grumble (shaken awake early) | ["28-PerritoGruñendo.wav"](https://freesound.org/people/Caap/sounds/427149/) (Freesound) | Caap | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Grumble, alternative take | ["Small dog growls"](https://freesound.org/people/smand/sounds/523296/) (Freesound) | smand | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Grumble, alternative take | ["Pug Dog Grunts, Breaths, Snarls"](https://freesound.org/people/EpicWizard/sounds/377001/) (Freesound) | EpicWizard | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Rustle (into and out of bed) | ["Comforter Rustle.wav"](https://freesound.org/people/H0wlr/sounds/404903/) (Freesound; three different swishes are the three takes) | H0wlr | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
 ## Tools
 
 Built with [PlatformIO](https://platformio.org), [M5Unified / M5GFX](https://github.com/m5stack/M5Unified), [Blender](https://www.blender.org), and [FFmpeg](https://ffmpeg.org).

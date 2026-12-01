@@ -298,5 +298,65 @@
   "end": 1.7,
   "notes": "picked by Claude: one squeak of a plush dog squeezed at the nose; low-passed at 2.4 kHz and given a 12 ms fade-in so it is soft, not shrill",
   "updated": "2026-12-01T23:00:00.000Z"
+ },
+ {
+  "effect": "snore_sausage",
+  "key": "fs-700316",
+  "title": "French Bulldog snoring",
+  "verdict": "pick",
+  "start": 8.2,
+  "end": 9.5,
+  "notes": "picked by Claude: one breath of a small flat-faced dog, a buzzy in-snore then a soft out-breath (lifted 10 dB by a compander so it survives the speaker); high-passed at 300 Hz",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "snore_husky",
+  "key": "fs-718996",
+  "title": "Dethan snoring",
+  "verdict": "pick",
+  "start": 4.2,
+  "end": 5.9,
+  "notes": "picked by Claude: a bigger dog's snore, one airy swell with its mid-range hump (800-2500 Hz) and no hard buzz, so soft and breathy; high-passed at 480 Hz and given a 0.2 s fade-out so it dies away",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "yawn",
+  "key": "fs-827319",
+  "title": "Malinois Good Morning Yawn Yelp",
+  "verdict": "pick",
+  "start": 0.35,
+  "end": 1.8,
+  "notes": "picked by Claude: a yawn that ends in a little yelp (the squeak on the end), played 1.15x faster to read as a pup",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "mumble",
+  "key": "fs-350593",
+  "title": "Chihuahua Puppy Whine",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.55,
+  "notes": "picked by Claude: a tiny puppy's soft whine, half a second of steady tone; quiet in the mix",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "grumble",
+  "key": "fs-427149",
+  "title": "28-PerritoGruñendo.wav",
+  "verdict": "pick",
+  "start": 0.05,
+  "end": 0.75,
+  "notes": "picked by Claude: a small dog's short grumbly growl, played 1.15x faster so it is a cranky puppy",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "rustle",
+  "key": "fs-404903",
+  "title": "Comforter Rustle.wav",
+  "verdict": "pick",
+  "start": 4.0,
+  "end": 4.45,
+  "notes": "picked by Claude: a single soft cloth swish with a clean start and end",
+  "updated": "2026-12-02T09:00:00.000Z"
  }
 ]

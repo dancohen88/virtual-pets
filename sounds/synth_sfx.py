@@ -303,6 +303,18 @@ def flop(rng, brush=0.35, f_hi=330, f_lo=170, decay=0.07, muffle=1600, settle=0.
     return s[: int(length * RATE)]
 
 
+def snore_whistle(rng, f0=1500, f1=1850, length=0.46, vib_hz=6.0, vib_depth=0.02, air=0.5):
+    """A tiny whistle through the nose on a snore's out-breath: a thin sine that glides up a
+    little with a wobble, in a swell of airy noise (layered under the recorded snore by
+    export_device.py, never played alone)."""
+    n = int(length * RATE)
+    s = tone(length, lambda t: (f0 + (f1 - f0) * t / length) * (1 + vib_depth * math.sin(TAU * vib_hz * t)),
+             attack=0.001, decay=10.0)
+    breath = noise_burst(length, rng, f0 * 1.1, q=1.5, attack=0.001, decay=10.0)
+    swell = [math.sin(math.pi * (i / n)) ** 2 for i in range(n)]
+    return [(s[i] + air * breath[i]) * swell[i] for i in range(n)]
+
+
 def generate(seed=7):
     """All synthesized effects: {name: [float samples at RATE]} (unnormalized)."""
     rng = random.Random(seed)
@@ -326,6 +338,8 @@ def generate(seed=7):
         # Stroking (Stage 5 slice 3), appended last for the same reason.
         "boop": boop(rng),
         "flop": flop(rng),
+        # Sleep (Stage 5 slice 4): the snore's whistle layer, appended last for the same reason.
+        "snore_whistle": snore_whistle(rng),  # layered into snore_sausage take C by export_device.py
     }
 
 

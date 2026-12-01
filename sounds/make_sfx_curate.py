@@ -82,6 +82,20 @@ TARGETS = [
     ("boop", "stroke_boops", "About 0.1 to 0.2 s: one gentle, warm nose boop that is still pleasant on the tenth "
      "repeat: a rounded attack, little top end, a modest pitch. A softly squeezed plush toy, a muted mouth pop or "
      "a soft wood 'pok' work; nothing shrill (try ▶ In game for ten in a row)."),
+    # Sleep: the snores repeat every few seconds all night, so each is ONE breath, cut from a clean
+    # stretch (the recording's own silence either side is fine: export trims it).
+    ("snore_sausage", "sleep_bed", "About 1.2 to 1.6 s: ONE breath of a small dog's snore, an in-snore (a buzz or "
+     "rattle) and a soft out-breath. The speaker can't play below ~400 Hz, so it is the buzz's upper harmonics "
+     "and the whistle or breathiness that carry; export lifts the quiet out-breath. Comic is good; it must stay "
+     "pleasant on the 20th repeat (try ▶ In game)."),
+    ("snore_husky", "sleep_bed", "About 1.2 to 1.8 s: ONE breath of a softer, breathier snore, mostly airy swell "
+     "rather than buzz. Cute, never gross or harsh; it repeats all night."),
+    ("rustle", "sleep_bed", "About 0.3 to 0.5 s: one soft cloth or blanket swish with a clean start and end."),
+    ("mumble", "sleep_stir", "About 0.3 to 0.6 s: a tiny sleepy murmur, whimper or soft 'mrrf'; quiet."),
+    ("grumble", "sleep_grumpy", "About 0.4 to 0.8 s: a short grumpy little growl-grumble, a cranky puppy, not "
+     "aggressive. A small dog's mid-range growl reads on the speaker; the pick is played 1.15x faster."),
+    ("yawn", "sleep_morning", "About 0.8 to 1.5 s: a puppy yawn, ideally with a little squeak or yelp at the end. "
+     "A big dog works: the pick is played 1.15x faster."),
 ]
 
 

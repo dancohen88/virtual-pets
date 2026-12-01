@@ -152,6 +152,34 @@ EFFECTS = [
     ("boop", "stroke_husky",
      "A single tap on the pet (either pet): a boop, a small reaction and a little affection.",
      "effect", [("1.0", 1.0), ("1.2", 1.2)], "recorded: a squeezed plush toy (BigSoundBank 0364)"),
+    # Sleep (Stage 5 slice 4). Planned before the firmware, from docs/design.md: a snore on the voice
+    # channel every few seconds while the pet sleeps (a gap, not a loop, so it can be interrupted
+    # by the stir/grumble/yawn voices); the rustle on the effect channel as it climbs in and out of
+    # bed; the voices at the baby's 1.2 like the other voices. Channels and timings are suggestions.
+    ("rustle", "sleep_bed",
+     "Getting into bed (as the bed comes out and the pet climbs in) and out of it again in the morning: a "
+     "soft fabric rustle, once each time.",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "recorded: Freesound 404903"),
+    ("snore_sausage", "sleep_bed",
+     "The sausage dog asleep on its back: one snore (an in-snore and a soft out-breath) every few seconds "
+     "all night; the louder, comic snorer. 6 dB under the rest because it repeats.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 700316"),
+    ("snore_husky", "sleep_bed",
+     "The husky curled up asleep: one softer, breathier snore every few seconds all night; 9 dB under the "
+     "rest because it repeats.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 718996"),
+    ("mumble", "sleep_stir",
+     "A tap on the sleeping pet before wake time: it stirs, murmurs sleepily and settles again (an ear "
+     "twitch); quiet.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 350593"),
+    ("grumble", "sleep_grumpy",
+     "Shaken awake early: a short cranky grumble as the pet jolts awake grumpy (a cranky puppy, not "
+     "aggressive).",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 427149"),
+    ("yawn", "sleep_morning",
+     "Wake time, a tap on the dozing pet: it wakes with a stretch and a yawn with a little squeak on the "
+     "end, then climbs out of bed (both pets).",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 827319"),
 ]
 
 
@@ -167,6 +195,17 @@ def bites(sound, n, start, gap):
     (seeded, so every take hears the same pitches)."""
     rng = random.Random(5)
     return [[round(start + gap * k, 3), sound, round(rng.uniform(0.9, 1.1), 3), "voice", True] for k in range(n)]
+
+
+def snores(sound, n, start, gap, pitch=1.2):
+    """`n` snores of `sound` from `start`, about every `gap` seconds with a little jitter (seeded, so
+    every take hears the same gaps): the game plays one every few seconds, not on a metronome."""
+    rng = random.Random(9)
+    out, t = [], start
+    for _ in range(n):
+        out.append([round(t, 3), sound, pitch, "voice", False])
+        t += gap + rng.uniform(-0.4, 0.4)
+    return out
 
 
 # Each sequence event: [seconds, sound, pitch, channel, interrupt], timed from EggView.cpp at
@@ -232,6 +271,38 @@ GROUPS = [
      "ones with a sigh between: the boop has to stay pleasant on the tenth.",
      [[0.35 * i, "boop", 1.0 if i % 3 else 1.2, "effect", True] for i in range(10)]
      + [[4.2, "boop", 1.0, "effect", True], [5.4, "sigh", 1.2, "voice", True], [6.6, "boop", 1.0, "effect", True]]),
+    # Sleep (Stage 5 slice 4): timings are guesses until the firmware plays them (the sleeping pet's
+    # snore gap is "every few seconds", here about 3.5 s).
+    ("sleep_bed", "Sleep: going to bed",
+     "The bed comes out and the pet climbs in (the rustle), then it snores off: three sausage-dog snores, "
+     "then (a different pet) three husky ones, about 3.5 s apart.",
+     [[0.0, "rustle", 1.0, "effect", True]] + snores("snore_sausage", 3, 1.8, 3.5)
+     + snores("snore_husky", 3, 13.0, 3.5)),
+    ("sleep_stir", "Sleep: stirring",
+     "A tap on the sleeping pet before wake time: a snore, then it stirs and murmurs, and settles into "
+     "another snore. Husky first, then the sausage dog.",
+     [[0.0, "snore_husky", 1.2, "voice", False], [2.6, "mumble", 1.2, "voice", True],
+      [5.2, "snore_husky", 1.2, "voice", False],
+      [9.5, "snore_sausage", 1.2, "voice", False], [12.1, "mumble", 1.2, "voice", True],
+      [14.7, "snore_sausage", 1.2, "voice", False]]),
+    ("sleep_grumpy", "Sleep: woken grumpy",
+     "Shaken awake early: a snore, then a cranky grumble. Sausage dog first, then the husky.",
+     [[0.0, "snore_sausage", 1.2, "voice", False], [3.0, "grumble", 1.2, "voice", True],
+      [7.5, "snore_husky", 1.2, "voice", False], [10.5, "grumble", 1.2, "voice", True]]),
+    ("sleep_morning", "Sleep: morning",
+     "Wake time: a snore, a tap on the dozing pet, a yawn, and the rustle as it climbs out of bed. Husky "
+     "first, then the sausage dog (the yawn is shared).",
+     [[0.0, "snore_husky", 1.2, "voice", False], [3.6, "yawn", 1.2, "voice", True],
+      [5.2, "rustle", 1.0, "effect", True],
+      [9.0, "snore_sausage", 1.2, "voice", False], [12.6, "yawn", 1.2, "voice", True],
+      [14.2, "rustle", 1.0, "effect", True]]),
+    ("sleep_repeat_sausage", "Sleep: eight snores, the sausage dog",
+     "A night's snoring compressed: the sausage dog's snore eight times, about 3.5 s apart. Is the "
+     "eighth (let alone the 200th) still pleasant, or does it grate?",
+     snores("snore_sausage", 8, 0.0, 3.5)),
+    ("sleep_repeat_husky", "Sleep: eight snores, the husky",
+     "The same eight repeats for the husky's softer snore.",
+     snores("snore_husky", 8, 0.0, 3.5)),
 ]
 
 
