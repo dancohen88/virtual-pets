@@ -16,6 +16,7 @@
 #include "petcore/Save.h"
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
+#include "petcore/Settling.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
 
@@ -40,7 +41,8 @@ class App {
 
  private:
   void handleEggInput(const InputFrame& in, const MotionFrame& motion);
-  void handleBabyInput(const InputFrame& in);
+  void handleBabyInput(const InputFrame& in, const MotionFrame& motion);
+  const char* statusLabel(const Simulation& sim) const;  // the dev HUD's line under the clock
   void perform(Action action);
   void renderHeader();
   void renderEgg();
@@ -71,6 +73,7 @@ class App {
   BabyView babyView_;
   FeedScene feed_;  // a meal or a treat; after babyView_, which it's placed from
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
+  Settling settling_;    // in bed, being rocked to sleep
   const char* shownHint_ = nullptr;
   bool shownActivity_ = false;
   DirtyRects dirty_;

@@ -15,6 +15,7 @@ constexpr float kAwakePx = 7.0f;
 constexpr float kInBedPx = 3.0f;
 constexpr float kBlinkS = 0.15f;     // a blink is over in a few frames
 constexpr float kBlinkGapMin = 2.0f, kBlinkGapMax = 5.0f;  // seconds between blinks
+constexpr float kDroopShut = 0.85f;  // being rocked: eyes stay shut from here on
 constexpr int kMaxFrames = 16;
 constexpr float kEatFps = 8.0f;  // the pose loops (eat, pat, belly) all run at the art's 8 fps
 constexpr float kSquashPad = 0.12f;  // bounds grow this much each way for squash and stretch
@@ -150,8 +151,9 @@ bool BabyView::frameName(char* out, size_t n, int frame, bool blink) const {
 void BabyView::update(float dt, bool asleep) {
   if (!available()) return;
   asleep_ = asleep;
-  home_.setAwake(!asleep);  // the bed is only in the room at bedtime
-  t_ += dt * kIdleFps * (asleep ? kSleepSpeed : 1.0f);
+  inBed_ = asleep || settling_;
+  home_.setAwake(!inBed_);  // the bed is only in the room at bedtime (or being put to bed)
+  t_ += dt * kIdleFps * (asleep ? kSleepSpeed : 1.0f + (kSleepSpeed - 1.0f) * droop_);
   if (t_ >= static_cast<float>(frames_)) t_ -= static_cast<float>(frames_);
   frame_ = static_cast<int>(t_) % frames_;
   if (const int n = loopFrames()) {
@@ -162,10 +164,10 @@ void BabyView::update(float dt, bool asleep) {
   if (blinkLeft_ > 0.0f) {
     blinkLeft_ -= dt;
   } else if ((blinkIn_ -= dt) <= 0.0f) {
-    blinkLeft_ = kBlinkS;
-    blinkIn_ = rng_.range(kBlinkGapMin, kBlinkGapMax);
+    blinkLeft_ = kBlinkS * (1.0f + 6.0f * droop_);  // drowsy: slow, heavy blinks...
+    blinkIn_ = rng_.range(kBlinkGapMin, kBlinkGapMax) * (1.0f - 0.75f * droop_);  // ...more often
   }
-  blink_ = asleep_ || blinkLeft_ > 0.0f;
+  blink_ = asleep_ || droop_ >= kDroopShut || blinkLeft_ > 0.0f;
 }
 
 void BabyView::render(const std::function<void()>& behind) {
@@ -174,7 +176,7 @@ void BabyView::render(const std::function<void()>& behind) {
     if (behind) behind();
     return;
   }
-  const float y = asleep_ ? yInBed_ : yAwake_;
+  const float y = inBed_ ? yInBed_ : yAwake_;
   // Two-layer shadow, as under the egg: a soft wide one and a dark contact patch.
   const int cx = static_cast<int>(x_), cy = static_cast<int>(y) - 2;  // under its feet
   display_.shadeEllipse(cx, cy, static_cast<int>(shadowHalfW_ * 1.05f), 9, 0.80f);
@@ -197,7 +199,7 @@ void BabyView::render(const std::function<void()>& behind) {
                          static_cast<float>(-img->oy), 0.0f, sc.sx, sc.sy);
     }
   }
-  if (asleep_) home_.renderFront(0, 0);  // tucked into its bed: the rim in front
+  if (inBed_) home_.renderFront(0, 0);  // tucked into its bed: the rim in front
 }
 
 void BabyView::addDirty(DirtyRects& d) {

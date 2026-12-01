@@ -30,6 +30,12 @@ class BabyView {
   bool available() const { return frames_ > 0; }  // the pack has baby art
   // Once per frame: steps the idle loop and the blink timer. Asleep: eyes shut, slow breaths.
   void update(float dt, bool asleep);
+  // Being settled in bed (Settling), before update: in its bed, eyes drooping (0 open .. 1 shut),
+  // blinking slower and longer, its breathing slowing towards sleep.
+  void setSettling(bool inBed, float droop) {
+    settling_ = inBed;
+    droop_ = inBed ? droop : 0.0f;
+  }
   void setPose(BabyPose pose);
   // Rolling over (0 standing .. 1 on its back): the Roll pose at that point of the roll.
   void setRoll(float progress);
@@ -80,6 +86,9 @@ class BabyView {
   float t_ = 0.0f;          // position in the idle loop, in frames
   int frame_ = 0;
   bool asleep_ = false;
+  bool settling_ = false;   // in bed, being rocked to sleep
+  float droop_ = 0.0f;
+  bool inBed_ = false;      // asleep or settling
   bool blink_ = false;
   float blinkIn_ = 1.5f;    // seconds until the next blink
   float blinkLeft_ = 0.0f;  // seconds the current blink still holds

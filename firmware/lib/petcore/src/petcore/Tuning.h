@@ -96,6 +96,21 @@ constexpr StrokeStyle kSausageDogStroking{StrokeSpot::Belly, 0.25f, "sigh", "gru
 // The boisterous husky loves head scratches; belly rubs are fine, if you insist.
 constexpr StrokeStyle kHuskyStroking{StrokeSpot::Head, 1.0f, "awoo", "pant"};
 
+// --- Sleep (Stage 5): B -> Sleep -> into bed -> rock the device gently -> it drifts off ---
+// A swing: the (smoothed) lean reverses by at least the hysteresis; it counts as rocking when it
+// spans kRockMinDeg..kRockMaxDeg in kRockMinSwingS..kRockMaxSwingS (faster is rattling it about).
+constexpr float kRockSmoothing = 0.35f;         // low-pass on the lean, as for the egg's tilt
+constexpr float kRockHysteresisDeg = 5.0f;      // tremor below this never makes a swing
+constexpr float kRockMinDeg = 10.0f;
+constexpr float kRockMaxDeg = 90.0f;
+constexpr float kRockMinSwingS = 0.3f;
+constexpr float kRockMaxSwingS = 2.5f;
+constexpr float kRockToSleepS = 4.0f;           // seconds of rocking from eyes open to asleep
+constexpr float kDroopRecoverS = 6.0f;          // stop rocking: drooped eyes open again this slowly
+constexpr float kWriggleAtDroop = 0.35f;        // a wide-awake pet puts up with this much, then out
+constexpr float kSettleGiveUpS = 12.0f;         // in bed and never rocked: it climbs back out
+constexpr float kSettleMaxEnergy = 75.0f;       // tired enough to settle (or it's bedtime)
+
 // --- Simulation step ---
 // Catch-up runs in fixed chunks of this size, so 3 days off and back on gives exactly
 // the same result as 3 days of continuous play (deterministic fixed-step simulation).

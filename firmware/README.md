@@ -96,9 +96,9 @@ over, or the pet there is replaced.
 | Mouse click | Touch: tap the egg (stands a fallen egg up), tap the baby (a boop; in bed it stirs, or wakes once it is dozing), or an action in the strip |
 | Mouse drag on the egg | Rub it to warm it up |
 | Mouse drag on the baby | Stroke it: on the head a head pat; on the body it rolls over for a belly rub |
-| `A` / `D` | Tilt the device left / right by 10° (the egg leans; past 30° it falls over) |
+| `A` / `D` | Tilt the device left / right by 10° (the egg leans; past 30° it falls over). With the baby in bed (B → Sleep), press them in turn about once a second to rock it to sleep |
 | `S` | Level the device again (tilt 0°) |
-| `X` | Shake (the egg wobbles dizzily) |
+| `X` | Shake (the egg wobbles dizzily; a sleeping baby wakes, grumpy) |
 | `]` / `[` | Faster / slower time: paused, ×1, ×60, ×600, ×3600, ×86400 (one day per second) |
 | `J` | Jump forward one hour |
 | `F` | Toggle "lying face-down" (the pet naps) |

@@ -39,6 +39,12 @@ const char* modeLabel(Mode m) {
 }
 }  // namespace
 
+const char* App::statusLabel(const Simulation& sim) const {
+  if (settling_.active()) return "in bed - rock it gently";
+  if (sim.state().dozing) return "dozing - tap to wake";
+  return modeLabel(sim.mode());
+}
+
 App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
          Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
@@ -90,7 +96,9 @@ void App::tick() {
   const bool tiltWake = power_.level() == ScreenLevel::Off
                             ? std::fabs(lean - leanAtDark_) > tuning::kWakeTiltFromRestDeg
                             : std::fabs(lean - lastLean_) > tuning::kWakeTiltDegPerFrame;
-  const bool activity = in.a || in.b || in.c || in.tapped || in.touching || motion.shake || tiltWake;
+  // Rocking it to sleep is too gentle to read as a pick-up, so being settled keeps the screen on.
+  const bool activity = in.a || in.b || in.c || in.tapped || in.touching || motion.shake || tiltWake ||
+                        settling_.active();
   lastLean_ = lean;
   const ScreenLevel before = power_.level();
   const bool wakeOnly = power_.update(activity);
@@ -106,7 +114,7 @@ void App::tick() {
     if (life_.stage() == LifeStage::Egg) {
       handleEggInput(in, motion);
     } else if (life_.stage() == LifeStage::Baby && eggView_.hatchDone()) {
-      handleBabyInput(in);
+      handleBabyInput(in, motion);
     }
   }
 
@@ -140,8 +148,10 @@ void App::tick() {
     const Mode mode = life_.pet().mode();
     const bool asleep = mode == Mode::Asleep || mode == Mode::Napping;
     if (asleep && strokes_.active()) strokes_.reset();  // dropped off mid-cuddle: back in its bed
+    if (asleep && settling_.active()) settling_.cancel();  // bedtime (or a nap) beat the lullaby
     feed_.update(kFrameDt, life_.pet());
     strokes_.update(kFrameDt);
+    babyView_.setSettling(settling_.active(), settling_.droop());
     babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
@@ -252,7 +262,7 @@ void App::renderHatch() {
 }
 
 // ---------------------------------------------------------------- baby
-void App::handleBabyInput(const InputFrame& in) {
+void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
   if (feed_.active()) {  // a meal or a treat is up: its own controls
     feed_.input(in, kFrameDt, life_.pet());
     return;
@@ -276,9 +286,33 @@ void App::handleBabyInput(const InputFrame& in) {
     return;
   }
   const Mode mode = life_.pet().mode();
-  // In bed (docs/design.md, "Sleep"): a tap on it before wake time makes it stir and settle; once
-  // it's dozing (morning, or rested) a tap wakes it. The stretch and yawn come with the sleep art.
+  // Put to bed (docs/design.md, "Sleep"): rock the device gently and it drifts off; a pet that
+  // isn't tired, or is shaken or left unrocked, wriggles back out. Placeholder sounds until the
+  // sleep sounds are picked.
+  if (settling_.active()) {
+    switch (settling_.update(kFrameDt, leanDegrees(motion), motion.shake)) {
+      case Settling::Outcome::FellAsleep:
+        life_.pet().putToBed();
+        sound_.tone(392, 200);
+        break;
+      case Settling::Outcome::WriggledOut:
+        babyView_.squash(0.12f);
+        sound_.tone(300, 80);
+        break;
+      case Settling::Outcome::None: break;
+    }
+    return;
+  }
+  // Asleep: a tap before wake time makes it stir and settle; once it's dozing (morning, or
+  // rested) a tap wakes it. Only a shake wakes it early, grumpy. The stretch, yawn and grumpy
+  // face come with the sleep art.
   if (mode == Mode::Asleep) {
+    if (motion.shake) {
+      life_.pet().wake();
+      babyView_.squash(0.15f);
+      sound_.tone(180, 220);
+      return;
+    }
     if (in.tapped && !stripOpen_ && hitPet(in.tapX, in.tapY)) {
       if (life_.pet().state().dozing) {
         life_.pet().wake();
@@ -299,6 +333,7 @@ void App::handleBabyInput(const InputFrame& in) {
 void App::perform(Action action) {
   Simulation& sim = life_.pet();
   const bool asleep = sim.mode() == Mode::Asleep || sim.mode() == Mode::Napping;
+  if (action != Action::Sleep) settling_.cancel();  // anything else gets it out of bed
   switch (action) {
     case Action::Feed:
       strokes_.reset();
@@ -320,13 +355,17 @@ void App::perform(Action action) {
       if (!asleep) strokes_.boop(sim, babyView_.headBox().x + babyView_.headBox().w * 0.5f,
                                  static_cast<float>(babyView_.headBox().y));
       break;
-    case Action::Sleep:
+    case Action::Sleep:  // into bed, to be rocked to sleep (Settling)
       if (sim.state().sleeping) {
-        sim.wake();
+        sound_.tone(220, 120);  // already asleep: a tap once it's dozing, or a shake, wakes it
+      } else if (settling_.active()) {
+        settling_.cancel();     // changed your mind: out of bed again
+        sound_.tone(300, 80);
       } else {
-        sim.putToBed();
+        strokes_.reset();
+        settling_.start(sim.readyForBed());
+        sound_.tone(330, 120);
       }
-      sound_.tone(330, 120);
       break;
     case Action::Bath: sim.bathe(); sound_.tone(990, 100); break;
     case Action::Count: break;
@@ -385,7 +424,7 @@ void App::renderBabyHud() {
   const Simulation& sim = life_.pet();
   const PetState& pet = sim.state();
   renderHeader();
-  display_.drawText(4, 16, sim.state().dozing ? "dozing - tap to wake" : modeLabel(sim.mode()), kInk);
+  display_.drawText(4, 16, statusLabel(sim), kInk);
   for (int i = 0; i < kNeedCount; ++i) {
     const int x = 4 + i * 79;
     const float level = pet.needs.level[i];
@@ -419,7 +458,7 @@ void App::renderBabyPlaceholder() {
   const PetState& pet = sim.state();
   display_.beginFrame(kBg);
   renderHeader();
-  display_.drawText(4, 16, sim.state().dozing ? "dozing - tap to wake" : modeLabel(sim.mode()), kInk);
+  display_.drawText(4, 16, statusLabel(sim), kInk);
 
   // Needs bars (placeholder for the tap-to-show icon strip).
   for (int i = 0; i < kNeedCount; ++i) {

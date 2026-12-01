@@ -51,6 +51,8 @@ class Simulation {
   // night stays up until put back to bed.
   void putToBed();
   void wake();
+  // Tired enough to settle when put to bed: low on energy, or it's bedtime.
+  bool readyForBed() const;
   // Placeholder until its Stage 5 slice.
   void bathe();
   void setFaceDown(bool faceDown);

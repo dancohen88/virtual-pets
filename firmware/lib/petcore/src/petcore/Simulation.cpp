@@ -129,6 +129,10 @@ void Simulation::putToBed() {
   pet_.sleeping = true;
   pet_.dozing = false;
 }
+bool Simulation::readyForBed() const {
+  return pet_.needs[Need::Energy] < kSettleMaxEnergy || schedule_.activityAt(simTimeMs_) == Activity::Asleep;
+}
+
 void Simulation::wake() {
   pet_.sleeping = false;
   pet_.dozing = false;
