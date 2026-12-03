@@ -82,6 +82,7 @@ Set at build time by `scripts/dev_flags.py` (sim and core2), compiled out of nor
 START=baby PET=husky pio run -e core2 -t upload   # boot straight into the hatch, then the baby
 START=baby pio run -e sim -t exec                 # the same in the simulator
 START=egg pio run -e sim -t exec                  # a new egg, ignoring the saved pet
+HUD=1 pio run -e sim -t exec                      # the developer's status line and needs bars on screen
 ```
 
 Either `START` replaces the saved pet with the new one at its first save. A normal build loads
@@ -92,8 +93,8 @@ over, or the pet there is replaced.
 
 | Key / input | Does |
 |---|---|
-| ← ↓ → | Core2 buttons A / B / C (B opens the action strip; A/C move; B again confirms) |
-| Mouse click | Touch: tap the egg (stands a fallen egg up), tap the baby (a boop; in bed it stirs, or wakes once it is dozing), or an action in the strip |
+| ← ↓ → | Core2 buttons A / B / C (B opens the action strip; A/C move; B again confirms). With the strip closed, A peeks at the needs meters |
+| Mouse click | Touch: tap the top strip (the clock) to peek at the needs meters; tap the egg (stands a fallen egg up), tap the baby (a boop; in bed it stirs, or wakes once it is dozing), or an action in the strip |
 | Mouse drag on the egg | Rub it to warm it up |
 | Mouse drag on the baby | Stroke it: on the head a head pat; on the body it rolls over for a belly rub. In the bath (B → Bath) it scrubs: foam builds up; then click the jug to rinse |
 | `A` / `D` | Tilt the device left / right by 10° (the egg leans; past 30° it falls over). With the baby in bed (B → Sleep), press them in turn about once a second to rock it to sleep |

@@ -17,6 +17,7 @@
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
 #include "petcore/BathScene.h"
+#include "petcore/NeedsView.h"
 #include "petcore/SleepScene.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
@@ -76,6 +77,8 @@ class App {
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
   SleepScene sleep_;     // into bed, rocked to sleep, Zs and snores
   BathScene bath_;       // the tub, foam, rinse and the shake-off; the smelly cloud
+  NeedsView needs_;      // the meters (tap the top strip or A) and thought bubbles
+  void renderStrip();    // the B strip of action icons
   const char* hint() const { return feed_.hint() ? feed_.hint() : bath_.hint(); }
   const char* shownHint_ = nullptr;
   bool shownActivity_ = false;

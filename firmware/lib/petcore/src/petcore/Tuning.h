@@ -135,6 +135,13 @@ struct BathStyle {
 constexpr BathStyle kSausageDogBathing{false};
 constexpr BathStyle kHuskyBathing{true};
 
+// --- Needs you can see (Stage 5): peek at the meters; thought bubbles when a need is low ---
+constexpr float kPeekS = 4.0f;                  // the meters stay down this long after a peek
+constexpr float kMeterLowLevel = 30.0f;         // a meter flashes below this
+constexpr float kHintLevel = 35.0f;             // a thought bubble for a need below this...
+constexpr float kHintEveryS = 10.0f;            // ...now and then...
+constexpr float kHintShowS = 3.0f;              // ...for a few seconds
+
 // --- Simulation step ---
 // Catch-up runs in fixed chunks of this size, so 3 days off and back on gives exactly
 // the same result as 3 days of continuous play (deterministic fixed-step simulation).

@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 #include "petcore/TimeUtil.h"
 
@@ -10,6 +11,7 @@ namespace petcore {
 namespace {
 constexpr int kStripY = 196;
 constexpr int kStripH = 40;
+constexpr int kTopStripH = 24;  // a tap up here peeks at the needs meters
 constexpr int kPetCx = 160;
 constexpr int kPetCy = 128;
 
@@ -53,6 +55,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
+      needs_(display, home_, babyView_),
       saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
@@ -154,6 +157,9 @@ void App::tick() {
     strokes_.update(kFrameDt);
     sleep_.update(kFrameDt, mode == Mode::Asleep);  // Zs and snores (not for a face-down nap: screen's dark)
     bath_.update(kFrameDt, life_.pet());
+    const bool free = (mode == Mode::Around || mode == Mode::Away) && !feed_.active() && !bath_.inTub() &&
+                      !bath_.wet() && !sleep_.settling() && !strokes_.active();
+    needs_.update(kFrameDt, life_.pet(), free);
     babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
@@ -195,6 +201,8 @@ void App::renderHeader() {
   if (speed == 0.0) {
     std::snprintf(line, sizeof line, "%s %02d:%02d  PAUSED", kDays[timeutil::weekday(t)],
                   minute / 60, minute % 60);
+  } else if (speed == 1.0) {  // real time: just the clock
+    std::snprintf(line, sizeof line, "%s %02d:%02d", kDays[timeutil::weekday(t)], minute / 60, minute % 60);
   } else {
     std::snprintf(line, sizeof line, "%s %02d:%02d  x%.0f", kDays[timeutil::weekday(t)],
                   minute / 60, minute % 60, speed);
@@ -279,12 +287,18 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     }
   } else if (in.b) {
     stripOpen_ = true;
+  } else if (in.a) {
+    needs_.peek();  // A on its own: how is it doing?
   }
 
   if (in.tapped && stripOpen_) {
     const int hit = hitStrip(in.tapX, in.tapY);
     if (hit >= 0) perform(static_cast<Action>(hit));
     stripOpen_ = false;  // a tap anywhere else just closes it
+    return;
+  }
+  if (in.tapped && !stripOpen_ && in.tapY < kTopStripH) {  // the top strip: peek at the needs
+    needs_.peek();
     return;
   }
   const Mode mode = life_.pet().mode();
@@ -372,8 +386,14 @@ void App::renderBaby() {
   strokes_.addDirty(dirty_);
   sleep_.addDirty(dirty_);
   bath_.addDirty(dirty_);
+  needs_.addDirty(dirty_);
   const char* hint = this->hint();
-  if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, 50});  // dev HUD
+#ifdef DEV_HUD
+  constexpr int kHudH = 50;  // clock, status line, needs bars
+#else
+  constexpr int kHudH = 28;  // clock and the hint
+#endif
+  if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, kHudH});
   shownHint_ = hint;
   if (stripOpen_ != shownStrip_ || selected_ != shownSelected_ || feed_.active() != shownActivity_) {
     shownActivity_ = feed_.active();
@@ -391,14 +411,46 @@ void App::renderBaby() {
     sleep_.render();
     bath_.render();
     renderBabyHud();
+    needs_.render(life_.pet());  // over the HUD: the meters drop down over the clock
   });
 }
 
-// Stage 5 replaces this with the tap-to-show icon strip; for now the needs and actions as text.
+void App::renderStrip() {
+  // The B strip: a row of action icons; the selected one sits up on a highlighted pad, bigger,
+  // with its name underneath, so it works for a player who can't read yet.
+  static const Icon kActionIcons[] = {Icon::Bowl, Icon::Biscuit, Icon::Hand, Icon::Moon, Icon::Tub};
+  const int count = static_cast<int>(Action::Count);
+  const int w = display_.width(), sw = w / count;
+  display_.fillRect(0, kStripY, w, kStripH, kInk);
+  display_.fillRect(0, kStripY + 2, w, kStripH - 2, kWhite);
+  for (int i = 0; i < count; ++i) {
+    const bool sel = i == selected_;
+    const int cx = i * sw + sw / 2;
+    if (sel) {
+      display_.fillEllipse(cx, kStripY + 15, sw / 2 - 3, 14, kInk);
+      display_.fillEllipse(cx, kStripY + 15, sw / 2 - 4, 13, kHighlight);
+    }
+    drawIcon(display_, home_, kActionIcons[i], cx, kStripY + (sel ? 13 : 16), sel ? 12 : 9, false,
+             sel ? kHighlight : kWhite);
+    if (sel) {
+      const int len = static_cast<int>(std::strlen(kActionLabels[i]));
+      display_.drawText(cx - len * 3, kStripY + 29, kActionLabels[i], kInk);
+    }
+    if (static_cast<Action>(i) == Action::Treat) {
+      char left[8];
+      std::snprintf(left, sizeof left, "x%d", life_.pet().state().treats);  // today's stash
+      display_.drawText(cx + 10, kStripY + 4, left, kInk);
+    }
+  }
+}
+
+// The clock, the hint, and the B strip of action icons; the needs meters are NeedsView. Build with
+// HUD=1 for the developer's status line and needs bars as well.
 void App::renderBabyHud() {
+  renderHeader();
+#ifdef DEV_HUD
   const Simulation& sim = life_.pet();
   const PetState& pet = sim.state();
-  renderHeader();
   display_.drawText(4, 16, statusLabel(sim), kInk);
   for (int i = 0; i < kNeedCount; ++i) {
     const int x = 4 + i * 79;
@@ -408,21 +460,11 @@ void App::renderBabyHud() {
     display_.fillRect(x, 40, static_cast<int>(72 * level / tuning::kLevelMax), 8,
                       level < tuning::kCriticalLevel ? kBarLow : kBarGood);
   }
+#endif
   if (stripOpen_) {
-    const int count = static_cast<int>(Action::Count);
-    const int sw = display_.width() / count;
-    for (int i = 0; i < count; ++i) {
-      display_.fillRect(i * sw + 2, kStripY, sw - 4, kStripH, i == selected_ ? kHighlight : kWhite);
-      display_.drawRect(i * sw + 2, kStripY, sw - 4, kStripH, kInk);
-      display_.drawText(i * sw + 12, kStripY + 14, kActionLabels[i], kInk);
-      if (static_cast<Action>(i) == Action::Treat) {
-        char left[8];
-        std::snprintf(left, sizeof left, "x%d", pet.treats);  // today's stash
-        display_.drawText(i * sw + 12, kStripY + 26, left, kInk);
-      }
-    }
+    renderStrip();
   } else if (!feed_.active()) {
-    display_.drawText(4, 226, "B: actions   stroke the pet", kInk);
+    display_.drawText(4, 226, "B: actions   A: how am I?", kInk);
   }
   if (const char* hint = this->hint()) display_.drawText(130, 16, hint, kInk);
 }

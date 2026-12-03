@@ -20,6 +20,7 @@
 #include "petcore/EggView.h"
 #include "petcore/BathScene.h"
 #include "petcore/FeedScene.h"
+#include "petcore/NeedsView.h"
 #include "petcore/SleepScene.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/HomeView.h"
@@ -406,6 +407,37 @@ class Recorder {
       t.motion.shake = f == 2;
       return t;
     }, [](int f) { return f % 3 == 0; });
+
+    // Needs you can see (Stage 5): a peek drops the meters down (the hungry, lonely, sleepy pet's
+    // flash), then they tuck away; a thought bubble pops up over it for its lowest need.
+    petcore::NeedsView needs(display_, home, baby);
+    auto needsBeat = [&](const char* name, int frames, bool peekAt0, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        if (peekAt0 && f == 0) needs.peek();
+        needs.update(kDt, grubby, true);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render();
+          needs.render(grubby);
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          needs.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render();
+            needs.render(grubby);
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    needsBeat("needs_peek", 150, true, [](int f) { return f < 12 ? f % 3 == 0 : f % 15 == 0; });
+    needsBeat("thought_bubble", 150, false, [](int f) { return f % 10 == 0; });
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 
