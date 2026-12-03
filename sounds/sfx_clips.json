@@ -358,5 +358,45 @@
   "end": 4.45,
   "notes": "picked by Claude: a single soft cloth swish with a clean start and end",
   "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "bath_splash",
+  "key": "fs-398032",
+  "title": "Splash",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.6,
+  "notes": "picked by Claude: one bright splash with a fizzy tail, sharp attack kept; high-passed at 300 Hz, 0.12 s fade-out; quiet-ish because it repeats",
+  "updated": "2026-12-02T10:00:00.000Z"
+ },
+ {
+  "effect": "scrub",
+  "key": "fs-575332",
+  "title": "squishing and squeezing a wet sponge in a bowl",
+  "verdict": "pick",
+  "start": 0.4,
+  "end": 0.8,
+  "notes": "picked by Claude: one soft soapy squelch of a wet sponge, rounded in and out; high-passed at 300 Hz; mixed 9 dB under the rest",
+  "updated": "2026-12-02T10:00:00.000Z"
+ },
+ {
+  "effect": "rinse",
+  "key": "fs-427392",
+  "title": "Pouring Water (Short)",
+  "verdict": "pick",
+  "start": 1.0,
+  "end": 2.3,
+  "notes": "picked by Claude: a steady jug-like pour of water into water, 1.3 s with a 0.2 s fade-out; high-passed at 300 Hz",
+  "updated": "2026-12-02T10:00:00.000Z"
+ },
+ {
+  "effect": "shake_off",
+  "key": "fs-827540",
+  "title": "Dog Shake Off",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 1.1,
+  "notes": "picked by Claude: a dog shaking itself off: a fast flappy-ears 'brrr' with a pulse every 0.1 s; high-passed at 300 Hz",
+  "updated": "2026-12-02T10:00:00.000Z"
  }
 ]

@@ -78,6 +78,25 @@ Excerpts of these Freesound recordings ship inside the firmware's asset packs, t
 | Grumble, alternative take | ["Pug Dog Grunts, Breaths, Snarls"](https://freesound.org/people/EpicWizard/sounds/377001/) (Freesound) | EpicWizard | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Rustle (into and out of bed) | ["Comforter Rustle.wav"](https://freesound.org/people/H0wlr/sounds/404903/) (Freesound; three different swishes are the three takes) | H0wlr | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
+## Recorded bath sounds in the device build
+
+Excerpts of these Freesound recordings ship inside the firmware's asset packs, trimmed, high-passed at 300 Hz, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`. They are fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)), as Freesound's high-quality MP3 previews. Alternative takes are credited too, since the review can ship any of them.
+
+| Used for | Recording | Author | Licence |
+|---|---|---|---|
+| Splash (hopping into the tub, the husky's splashing) | ["Splash"](https://freesound.org/people/swordofkings128/sounds/398032/) (Freesound) | swordofkings128 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Splash, alternative take | ["water splash 2"](https://freesound.org/people/swordofkings128/sounds/398039/) (Freesound) | swordofkings128 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Splash, alternative take | ["Small_Splashes.wav"](https://freesound.org/people/N-RAZM/sounds/390391/) (Freesound) | N-RAZM | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Scrub (soapy squelch) | ["squishing and squeezing a wet sponge in a bowl"](https://freesound.org/people/breadparticles/sounds/575332/) (Freesound) | breadparticles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Scrub, alternative take | ["wetter_rag_rub.wav"](https://freesound.org/people/j1987/sounds/677290/) (Freesound) | j1987 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Scrub, alternative take | ["Wet Sponge Squeezed 01.wav"](https://freesound.org/people/LilMati/sounds/516104/) (Freesound) | LilMati | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Rinse (the jug) | ["Pouring Water (Short)"](https://freesound.org/people/zembacraftworks/sounds/427392/) (Freesound) | zembacraftworks | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Rinse, alternative take | ["Water Pouring Out of Bucket"](https://freesound.org/people/Breviceps/sounds/508178/) (Freesound) | Breviceps | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Rinse, alternative take | ["pouring bucket"](https://freesound.org/people/13F_Panska_Koprivikova_Klara/sounds/378317/) (Freesound) | 13F_Panska_Koprivikova_Klara | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Shake-off (shaking itself dry) | ["Dog Shake Off"](https://freesound.org/people/qubodup/sounds/827540/) (Freesound) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Shake-off, alternative take | ["Dog shake.wav"](https://freesound.org/people/jedg/sounds/505822/) (Freesound) | jedg | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Shake-off, alternative take | ["DogShakesHimselfWater.wav"](https://freesound.org/people/JKata/sounds/632413/) (Freesound) | JKata | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
 ## Tools
 
 Built with [PlatformIO](https://platformio.org), [M5Unified / M5GFX](https://github.com/m5stack/M5Unified), [Blender](https://www.blender.org), and [FFmpeg](https://ffmpeg.org).

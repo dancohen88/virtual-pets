@@ -1748,5 +1748,233 @@
    ]
   },
   "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-827540",
+  "file": "sfx/freesound/827540.mp3",
+  "source": "Freesound",
+  "title": "Dog Shake Off",
+  "desc": "A dog shaking itself off: a fast flappy-ears 'brrr' with a pulse about every 0.1 s.",
+  "length": "00:01",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/827540/",
+  "url": "https://cdn.freesound.org/previews/827/827540_71257-hq.mp3",
+  "effects": [
+   "shake_off"
+  ],
+  "why": "a dog shaking itself off: a fast flappy-ears 'brrr' with a pulse about every 0.1 s",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-505822",
+  "file": "sfx/freesound/505822.mp3",
+  "source": "Freesound",
+  "title": "Dog shake.wav",
+  "desc": "A dog shaking: a rattly run of flaps and jingles, about a second long.",
+  "length": "00:03",
+  "author": "jedg",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/jedg/sounds/505822/",
+  "url": "https://cdn.freesound.org/previews/505/505822_4024739-hq.mp3",
+  "effects": [
+   "shake_off"
+  ],
+  "why": "a dog shaking: a rattly run of flaps and jingles, about a second long",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-632413",
+  "file": "sfx/freesound/632413.mp3",
+  "source": "Freesound",
+  "title": "DogShakesHimselfWater.wav",
+  "desc": "A dog shaking water off itself: a wetter, pulsing spray.",
+  "length": "00:10",
+  "author": "JKata",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/JKata/sounds/632413/",
+  "url": "https://cdn.freesound.org/previews/632/632413_966329-hq.mp3",
+  "effects": [
+   "shake_off"
+  ],
+  "why": "a dog shaking water off itself: a wetter, pulsing spray",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-398032",
+  "file": "sfx/freesound/398032.mp3",
+  "source": "Freesound",
+  "title": "Splash",
+  "desc": "A single bright water splash with a short fizzy tail.",
+  "length": "00:01",
+  "author": "swordofkings128",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/swordofkings128/sounds/398032/",
+  "url": "https://cdn.freesound.org/previews/398/398032_7586736-hq.mp3",
+  "effects": [
+   "bath_splash"
+  ],
+  "why": "a single bright water splash with a short fizzy tail",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-427392",
+  "file": "sfx/freesound/427392.mp3",
+  "source": "Freesound",
+  "title": "Pouring Water (Short)",
+  "desc": "A steady pour of water from a container into water.",
+  "length": "00:07",
+  "author": "zembacraftworks",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/zembacraftworks/sounds/427392/",
+  "url": "https://cdn.freesound.org/previews/427/427392_8617763-hq.mp3",
+  "effects": [
+   "rinse"
+  ],
+  "why": "a steady pour of water from a container into water",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-508178",
+  "file": "sfx/freesound/508178.mp3",
+  "source": "Freesound",
+  "title": "Water Pouring Out of Bucket",
+  "desc": "Water glugging out of a bucket, several pours.",
+  "length": "00:12",
+  "author": "Breviceps",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Breviceps/sounds/508178/",
+  "url": "https://cdn.freesound.org/previews/508/508178_9159316-hq.mp3",
+  "effects": [
+   "rinse"
+  ],
+  "why": "water glugging out of a bucket, several pours",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-378317",
+  "file": "sfx/freesound/378317.mp3",
+  "source": "Freesound",
+  "title": "pouring bucket",
+  "desc": "A bucket of water poured out, the flow thinning to a trickle.",
+  "length": "00:04",
+  "author": "13F_Panska_Koprivikova_Klara",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/13F_Panska_Koprivikova_Klara/sounds/378317/",
+  "url": "https://cdn.freesound.org/previews/378/378317_7020096-hq.mp3",
+  "effects": [
+   "rinse"
+  ],
+  "why": "a bucket of water poured out, the flow thinning to a trickle",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-575332",
+  "file": "sfx/freesound/575332.mp3",
+  "source": "Freesound",
+  "title": "squishing and squeezing a wet sponge in a bowl",
+  "desc": "A wet sponge squished again and again in a bowl: soft soapy squelches.",
+  "length": "00:31",
+  "author": "breadparticles",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/breadparticles/sounds/575332/",
+  "url": "https://cdn.freesound.org/previews/575/575332_9246516-hq.mp3",
+  "effects": [
+   "scrub"
+  ],
+  "why": "a wet sponge squished again and again in a bowl: soft soapy squelches",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-677290",
+  "file": "sfx/freesound/677290.mp3",
+  "source": "Freesound",
+  "title": "wetter_rag_rub.wav",
+  "desc": "A wet rag rubbed back and forth: a soft rhythmic wet rub.",
+  "length": "00:30",
+  "author": "j1987",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/j1987/sounds/677290/",
+  "url": "https://cdn.freesound.org/previews/677/677290_367313-hq.mp3",
+  "effects": [
+   "scrub"
+  ],
+  "why": "a wet rag rubbed back and forth: a soft rhythmic wet rub",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-516104",
+  "file": "sfx/freesound/516104.mp3",
+  "source": "Freesound",
+  "title": "Wet Sponge Squeezed 01.wav",
+  "desc": "A wet sponge squeezed: a quiet bubbly squelch.",
+  "length": "00:03",
+  "author": "LilMati",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/LilMati/sounds/516104/",
+  "url": "https://cdn.freesound.org/previews/516/516104_6142149-hq.mp3",
+  "effects": [
+   "scrub"
+  ],
+  "why": "a wet sponge squeezed: a quiet bubbly squelch",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-398039",
+  "file": "sfx/freesound/398039.mp3",
+  "source": "Freesound",
+  "title": "water splash 2",
+  "desc": "A single water splash that settles into ripples.",
+  "length": "00:02",
+  "author": "swordofkings128",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/swordofkings128/sounds/398039/",
+  "url": "https://cdn.freesound.org/previews/398/398039_7586736-hq.mp3",
+  "effects": [
+   "bath_splash"
+  ],
+  "why": "a single water splash that settles into ripples",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-390391",
+  "file": "sfx/freesound/390391.mp3",
+  "source": "Freesound",
+  "title": "Small_Splashes.wav",
+  "desc": "Several small water splashes with long gaps between: each a bright splash and a short tail.",
+  "length": "00:18",
+  "author": "N-RAZM",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/N-RAZM/sounds/390391/",
+  "url": "https://cdn.freesound.org/previews/390/390391_6673115-hq.mp3",
+  "effects": [
+   "bath_splash"
+  ],
+  "why": "several small water splashes with long gaps between: each a bright splash and a short tail",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
  }
 ]

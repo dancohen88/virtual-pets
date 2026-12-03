@@ -96,6 +96,15 @@ TARGETS = [
      "aggressive. A small dog's mid-range growl reads on the speaker; the pick is played 1.15x faster."),
     ("yawn", "sleep_morning", "About 0.8 to 1.5 s: a puppy yawn, ideally with a little squeak or yelp at the end. "
      "A big dog works: the pick is played 1.15x faster."),
+    # Bath: the scrub repeats every 0.5 s and the splash every ~2 s, so both want a clean one-shot.
+    ("bath_splash", "bath_hop", "About 0.3 to 0.6 s: one small, bright water splash with a short fizzy tail; it "
+     "repeats every ~2 s at pitches 0.9-1.1, so nothing heavy or glugging. Try ▶ In game."),
+    ("scrub", "bath_scrub", "About 0.25 to 0.45 s: one soft soapy squelch or lather rub; quiet. It plays every "
+     "0.5 s for as long as a finger scrubs, so subtle beats punchy (try ten in a row)."),
+    ("rinse", "bath_rinse", "About 1.0 to 1.4 s: water poured from a jug or bucket over the pet, a steady pour "
+     "that fades out cleanly."),
+    ("shake_off", "bath_shake", "About 0.8 to 1.2 s: a wet dog shaking itself dry, the flappy-ears 'brrrr' with "
+     "spray; a real recording is ideal."),
 ]
 
 

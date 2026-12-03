@@ -39,6 +39,12 @@ ALT_CUTS. The snores are one breath cycle each, lifted by a compander so the sof
 survives the trim and the speaker; snore_sausage take C layers a synthesized whistle on the
 out-breath (ALT_POST). The sleep sounds have no synthesized fallback: they exist once picked.
 
+Bath (Stage 5 slice 5): bath_splash, scrub, rinse and shake_off are recorded picks cut from fetched
+Freesound recordings (see sfx_manifest.json); their B/C takes are ALT_CUTS. All are high-passed at 300 Hz
+(the speaker can't play water's low rumble; its hiss and sparkle are well above) and get a soft fade-out
+so no cut ends mid-sound; the splashes keep their sharp attack. The scrub and the splash repeat a lot, so
+they sit well under the rest. No synthesized fallback: they exist once picked.
+
 Processing for every clip: trim silence, match loudness (gated RMS to TARGET_RMS_DB, with
 per-sound offsets for the deliberately quiet ones), soft-limit peaks to PEAK_DB, then short
 fades so nothing clicks. Pitch for baby/teen voices is applied at playback by raising the
@@ -286,7 +292,10 @@ QUEUED = {"stroke", "snore_sausage", "snore_husky"}  # long on purpose: a stroke
 PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0, "awoo": -2.0, "grunt": -1.0, "pant": -5.0, "sigh": -3.0,
                   "boop": -7.0, "flop": -3.0,
                   "snore_sausage": -6.0, "snore_husky": -9.0, "yawn": -2.0, "mumble": -8.0, "grumble": -3.0,
-                  "rustle": -7.0}
+                  "rustle": -7.0,
+                  # bath: the splash repeats every ~2 s while the husky is in the tub, the scrub every
+                  # 0.5 s while a finger rubs; the rinse and the shake-off are one-offs, a touch under.
+                  "bath_splash": -5.0, "scrub": -9.0, "rinse": -4.0, "shake_off": -3.0}
 
 # ffmpeg filters for a pick before finish(). The cat purr lives below 200 Hz, which the Core2's
 # tiny speaker can't play (above 400 Hz it is 34 dB down). "Virtual bass": saturating it adds
@@ -320,6 +329,10 @@ SNORE_LIFT = ("highpass=f=480:poles=2,highpass=f=480:poles=2,compand=attacks=0.0
 # audio gives the fade-out without knowing the cut's length).
 SOFT_ENDS = ",afade=t=in:d=0.02,areverse,afade=t=in:d=0.09,areverse"
 SOFT_ENDS_LONG = ",afade=t=in:d=0.04,areverse,afade=t=in:d=0.2,areverse"  # a breath that dies away
+# Bath sounds: water is mostly hiss and sparkle, so a plain 300 Hz high-pass drops only the rumble the
+# speaker can't play. SOFT_OUT fades only the tail (a splash keeps its sharp attack).
+SOFT_OUT = ",areverse,afade=t=in:d=0.12,areverse"
+BATH_FADES = {"bath_splash": SOFT_OUT, "scrub": SOFT_ENDS, "rinse": SOFT_ENDS_LONG, "shake_off": SOFT_ENDS}
 PITCH_UP_YAWN = PITCH_UP + "," + HP.format(300) + SOFT_ENDS
 PICK_FILTERS = {
     "snore_sausage": SNORE_LIFT,
@@ -330,6 +343,10 @@ PICK_FILTERS = {
     "mumble": HP.format(300) + SOFT_ENDS,
     "grumble": PITCH_UP + "," + HP.format(300) + SOFT_ENDS,
     "rustle": HP.format(300) + SOFT_ENDS,
+    "bath_splash": HP.format(300) + BATH_FADES["bath_splash"],
+    "scrub": HP.format(300) + BATH_FADES["scrub"],
+    "rinse": HP.format(300) + BATH_FADES["rinse"],
+    "shake_off": HP.format(300) + BATH_FADES["shake_off"],
     "stroke": "highpass=f=40,volume=24dB,asoftclip=type=tanh,"
               "highpass=f=350:poles=2,highpass=f=350:poles=2",
     "sniff": QUICK_SNIFF,
@@ -424,6 +441,22 @@ ALT_CUTS = {
               "a muted mouth 'pup': a round little pop"),
         "c": ("fs-692828", 0.0, 0.15, "aresample=16000,asetrate=12800,aresample=16000,lowpass=f=2500:poles=2,"
               "afade=t=in:d=0.004", "a soft wood block played 20% slower: a gentle 'pok'"),
+    },
+    "bath_splash": {
+        "b": ("fs-398039", 0.05, 0.60, HP.format(300) + SOFT_OUT, "a splash that settles into ripples: a rounder, softer one"),
+        "c": ("fs-390391", 8.22, 8.85, HP.format(300) + SOFT_OUT, "a small splash with a tail of little plops: the gentlest"),
+    },
+    "scrub": {
+        "b": ("fs-677290", 0.46, 0.84, HP.format(300) + SOFT_ENDS, "a wet rag rubbed once: a softer, drier 'shh-wip'"),
+        "c": ("fs-516104", 1.50, 1.90, HP.format(300) + SOFT_ENDS, "a wet sponge squeezed: a quiet, bubbly squelch"),
+    },
+    "rinse": {
+        "b": ("fs-508178", 0.30, 1.60, HP.format(300) + SOFT_ENDS_LONG, "water glugging out of a bucket: a chunkier pour"),
+        "c": ("fs-378317", 0.80, 2.10, HP.format(300) + SOFT_ENDS_LONG, "a bucket poured out: a brighter flow thinning to a trickle"),
+    },
+    "shake_off": {
+        "b": ("fs-505822", 0.76, 1.82, HP.format(300) + SOFT_ENDS, "a rattly dog shake: tag jingles and ear flaps, drier"),
+        "c": ("fs-632413", 4.78, 5.98, HP.format(300) + SOFT_ENDS, "a wetter, softer shake with a pulsing spray"),
     },
 }
 

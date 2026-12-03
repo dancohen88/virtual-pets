@@ -180,6 +180,23 @@ EFFECTS = [
      "Wake time, a tap on the dozing pet: it wakes with a stretch and a yawn with a little squeak on the "
      "end, then climbs out of bed (both pets).",
      "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 827319"),
+    # Bath (Stage 5 slice 5), read off BathScene.cpp: all four on the effect channel at pitch 1.0 except the
+    # husky's splashes (0.9-1.1, queued, not interrupting).
+    ("bath_splash", "bath_hop",
+     "The husky hops into the tub (interrupting what plays), then splashes about every 1.6 to 2.6 s while it "
+     "is in (queued, at a random pitch from 0.9 to 1.1). Mixed 5 dB under the rest because it repeats.",
+     "effect", [("1.0", 1.0), ("0.9 lowest", 0.9), ("1.1 highest", 1.1)], "recorded: Freesound 398032"),
+    ("scrub", "bath_scrub",
+     "Every 0.5 s while a finger scrubs the pet in the tub (queued, not interrupting): a soft soapy squelch. "
+     "Mixed 9 dB under the rest because it repeats a lot.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 575332"),
+    ("rinse", "bath_rinse",
+     "A tap on the jug pours water over the pet's head for 1.2 s: the pour, interrupting what plays.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 427392"),
+    ("shake_off", "bath_shake",
+     "Shaking the device (or leaving it) after the bath: the wet pet shakes itself dry, interrupting what "
+     "plays; about a second of flappy ears and spray.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 827540"),
 ]
 
 
@@ -206,6 +223,18 @@ def snores(sound, n, start, gap, pitch=1.2):
         out.append([round(t, 3), sound, pitch, "voice", False])
         t += gap + rng.uniform(-0.4, 0.4)
     return out
+
+
+def scrubs(n, start=0.0, gap=0.5):
+    """`n` scrubs every `gap` seconds from `start`, as BathScene plays them (queued, pitch 1.0)."""
+    return [[round(start + gap * k, 3), "scrub", 1.0, "effect", False] for k in range(n)]
+
+
+def splashes(times, seed=11):
+    """Husky splashes at the given seconds, each at a random pitch from 0.9 to 1.1 (seeded, so every
+    take hears the same pitches), queued like the game's."""
+    rng = random.Random(seed)
+    return [[t, "bath_splash", round(rng.uniform(0.9, 1.1), 3), "effect", False] for t in times]
 
 
 # Each sequence event: [seconds, sound, pitch, channel, interrupt], timed from EggView.cpp at
@@ -303,6 +332,32 @@ GROUPS = [
     ("sleep_repeat_husky", "Sleep: eight snores, the husky",
      "The same eight repeats for the husky's softer snore.",
      snores("snore_husky", 8, 0.0, 3.5)),
+    # Bath (Stage 5 slice 5), timings from BathScene.cpp: the scrub every 0.5 s, the splash every 1.6-2.6 s.
+    ("bath_hop", "Bath: hopping into the tub",
+     "The husky hops in with a splash, then splashes about twice more at the game's random pitches and "
+     "gaps.",
+     [[0.0, "bath_splash", 1.0, "effect", True]] + splashes([2.0, 4.1])),
+    ("bath_scrub", "Bath: scrubbing",
+     "A finger scrubs for 4 s (a scrub every 0.5 s) while the husky splashes twice: the squelch must "
+     "stay soft under the splashes.",
+     scrubs(8) + splashes([0.8, 2.9])),
+    ("bath_rinse", "Bath: rinsing",
+     "A tap on the jug: water pours over the pet's head for 1.2 s.",
+     [[0.0, "rinse", 1.0, "effect", True]]),
+    ("bath_shake", "Bath: the shake-off",
+     "The wet pet shakes itself dry.",
+     [[0.0, "shake_off", 1.0, "effect", True]]),
+    ("bath_wash", "Bath: the whole wash",
+     "Hop in, scrub for 4 s with two splashes, rinse, then the shake-off: the whole slice's sound in order.",
+     [[0.0, "bath_splash", 1.0, "effect", True]] + scrubs(8, 1.0) + splashes([2.0, 4.0])
+     + [[5.4, "rinse", 1.0, "effect", True], [7.4, "shake_off", 1.0, "effect", True]]),
+    ("bath_repeat_scrub", "Bath: ten scrubs",
+     "Repetition check: ten scrubs in a row, 0.5 s apart, as in a long scrub. Is it still pleasant on the "
+     "tenth?",
+     scrubs(10)),
+    ("bath_repeat_splash", "Bath: ten splashes",
+     "Repetition check: the husky's splash ten times, about 2 s apart at random pitches.",
+     splashes([2.0 * k for k in range(10)], seed=13)),
 ]
 
 
