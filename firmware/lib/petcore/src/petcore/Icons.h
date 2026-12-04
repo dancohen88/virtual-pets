@@ -15,7 +15,10 @@ const char* iconName(Icon icon);  // "bone", "heart", ... (the sprite is "ui/<na
 uint16_t iconColor(Icon icon);
 
 // The icon centred on (cx, cy), about 2 * size px across, in its own colour (or grey when
-// `grey`). `paper` is the colour behind it (the moon's crescent is cut out with it).
+// `grey`). `paper` is the colour behind it (the moon's crescent is cut out with it). From the art,
+// sizes up to kSmallIcon use the small sprite ("ui/<name>_sm"), larger ones the full one; icons
+// are never dimmed at night, as the card and strip behind them aren't.
+constexpr int kSmallIcon = 10;
 void drawIcon(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, bool grey, uint16_t paper);
 // A meter: grey, filled with colour from the bottom up to `level` (0..1).
 void drawMeter(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, float level, uint16_t paper);

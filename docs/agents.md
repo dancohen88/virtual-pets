@@ -66,6 +66,7 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-12-04 | device-path-check | a6a71e8 | FLASH OK | 0 new for both pets after the needs card and bed fixes; husky flashed |
 | 2026-12-04 | device-path-check | 664151a | FLASH OK | 0 new; noted the meter bounce and "not sleepy yet" hint aren't in the tour; husky reflashed |
 | 2026-12-04 | sound-picks (Sonnet) | 288cf04 | 6 needs-card and strip sounds, 3 takes each | All recorded cuts from clips already on disk (no Freesound key, so no downloads); 10 credit rows covering every take; flagged its own doubts (reversed swish may read as a suck, mouth pops may sound wet, bubble short, strip tick maybe inaudible). Awaiting the builder's ears |
+| 2026-12-04 | pet-art (Opus) | 4e24b76 | UI icons (8, grey twins, small versions) and bath props (two-layer tub per pet, 6-frame jug, foam, drop) | Read well at 1x on the lead's check; existing outputs unchanged up to EEVEE noise (5 pack entries one RGB565 step). Self-reported weaknesses: tiny foam on the tub water, two pour frames nearly identical, the sausage dog's jug over the tub handle (the lead stepped it clear in the firmware), stream between the husky's ears. ~247K tokens, 35 min |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
 loaded an older copy of the definition: editing an agent's file takes effect in the next

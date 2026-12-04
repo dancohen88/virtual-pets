@@ -14,7 +14,13 @@
       "art/models/renders/sausage_dog/baby/sausage_dog_baby_stroke_frames.json"
     ],
     "bowl": "art/models/renders/sausage_dog/props/sausage_dog_bowl_frames.json",
-    "props": "art/models/renders/props/props_frames.json"
+    "props": [
+      "art/models/renders/props/props_frames.json",
+      "art/models/renders/bath/bath_jug_frames.json",
+      "art/models/renders/bath/bath_bits_frames.json"
+    ],
+    "tub": "art/models/renders/sausage_dog/props/sausage_dog_tub_frames.json",
+    "ui": "art/models/renders/ui/ui_frames.json"
   },
   "husky": {
     "egg": {
@@ -31,6 +37,12 @@
       "art/models/renders/husky/baby/husky_baby_stroke_frames.json"
     ],
     "bowl": "art/models/renders/husky/props/husky_bowl_frames.json",
-    "props": "art/models/renders/props/props_frames.json"
+    "props": [
+      "art/models/renders/props/props_frames.json",
+      "art/models/renders/bath/bath_jug_frames.json",
+      "art/models/renders/bath/bath_bits_frames.json"
+    ],
+    "tub": "art/models/renders/husky/props/husky_tub_frames.json",
+    "ui": "art/models/renders/ui/ui_frames.json"
   }
 }

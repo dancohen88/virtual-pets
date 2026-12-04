@@ -397,12 +397,11 @@ class Recorder {
       Touch t;
       if (f == 2) {
         t.in.tapped = true;
-        t.in.tapX = static_cast<int>(baby.anchorX() + baby.halfWidth() + 38.0f);
-        t.in.tapY = static_cast<int>(baby.anchorY() - 16.0f);
+        bath.jugCentre(t.in.tapX, t.in.tapY);
       }
       return t;
-    }, [](int f) { return f % 5 == 0; });
-    bathBeat("bath_wet", 30, still, [](int f) { return f % 6 == 0; });
+    }, [](int f) { return f % 3 == 0; });
+    bathBeat("bath_wet", 30, still, [](int f) { return f % 3 == 0; });
     bathBeat("bath_shake", 54, [](int f) {
       Touch t;
       t.motion.shake = f == 2;

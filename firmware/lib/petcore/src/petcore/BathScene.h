@@ -4,7 +4,9 @@
 // a tap on the jug pours water over it and the foam washes away; out it hops, dripping, as the
 // tub slides off; shaken, it shakes itself dry, spraying droplets, some onto the screen glass.
 // The husky splashes in the tub; the sausage dog sulks. Low on hygiene, wavy green smell lines
-// rise from it. Placeholder props (drawn shapes) until the tub and jug art exist.
+// rise from it. Props from the art: a two-layer tub per pet ("tub/back" behind the pet, "tub/front"
+// over it), a jug that lifts, tips and pours ("props/jug0..5"), foam puffs; drawn shapes stand in
+// without a pack.
 // Shared by the App and the preview recorder, so the recorded tour plays what the device does.
 
 #include "petcore/BabyView.h"
@@ -38,6 +40,7 @@ class BathScene {
   void renderBehind();  // the tub's back and its water, behind the pet
   void render();        // the tub's front, foam, jug, droplets, splashes on the glass, smell lines
   const char* hint() const;  // what to do next, for the HUD (nullptr: nothing to say)
+  void jugCentre(int& x, int& y) const;  // where to tap the standing jug (the recorder taps it)
 
  private:
   struct Bubble {
@@ -50,6 +53,18 @@ class BathScene {
     int r = 6;
     bool alive = false;
   };
+  struct Art {  // the props' geometry from the pack, offsets from the pet's anchor
+    bool tub = false, jug = false, foam = false;
+    Rect back{}, front{};   // tub layers
+    int waterY = -24;       // the water line ("tub/@water")
+    int jugX = 0, jugY = 0;  // where the jug stands ("tub/@jug")
+    Rect jugBox{};          // all jug frames, from the jug's own anchor
+    Rect jug0{};            // the standing jug, for tapping it
+    int spoutX = 0, spoutY = 0, splashX = 0, splashY = 0;  // "props/@jugspout", "@jugsplash"
+  };
+  void loadArt();
+  void jugPos(float& x, float& y) const;  // the jug's anchor now (standing, travelling or pouring)
+  const char* jugFrame() const;
   bool jugHit(int x, int y) const;
   float tubOffset() const;  // how far right of its place the tub is, sliding
   Rect sceneBox() const;    // everything this scene might draw
@@ -63,6 +78,11 @@ class BathScene {
   HomeView& home_;
   BabyView& baby_;
   SoundBank& sfx_;
+  Art art_;
+  float jugMove_ = 0.0f;  // 0 standing by the tub .. 1 held over its head, pouring
+  bool pouring_ = false;  // the rinse on screen: held at least kMinPourS, however short the rinse
+  float pourS_ = 0.0f;
+  int waterLine() const;  // screen y of the water in the tub
   tuning::BathStyle style_;
   Bathing bathing_;
   float tubT_ = 0.0f;      // 0 gone .. 1 in place

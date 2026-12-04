@@ -31,15 +31,14 @@ void drawActionStrip(Display& d, HomeView& home, int selected, int treats) {
       d.fillEllipse(cx, kStripY + 15, sw / 2 - 3, 14, kInk);
       d.fillEllipse(cx, kStripY + 15, sw / 2 - 4, 13, kHighlight);
     }
-    drawIcon(d, home, kIcons[i], cx, kStripY + (sel ? 13 : 16), sel ? 12 : 9, false, sel ? kHighlight : kWhite);
+    drawIcon(d, home, kIcons[i], cx, kStripY + (sel ? 15 : 17), sel ? 12 : 9, false, sel ? kHighlight : kWhite);
+    char label[16];
+    std::snprintf(label, sizeof label, i == kTreat ? "%s x%d" : "%s", kLabels[i], treats);  // today's stash
     if (sel) {
-      const int len = static_cast<int>(std::strlen(kLabels[i]));
-      d.drawText(cx - len * 3, kStripY + 29, kLabels[i], kInk);
-    }
-    if (i == kTreat) {
-      char left[8];
-      std::snprintf(left, sizeof left, "x%d", treats);  // today's stash
-      d.drawText(cx + 10, kStripY + 4, left, kInk);
+      const int len = static_cast<int>(std::strlen(label));
+      d.drawText(cx - len * 3, kStripY + 30, label, kInk);
+    } else if (i == kTreat) {
+      d.drawText(cx + 9, kStripY + 4, label + std::strlen(kLabels[i]) + 1, kInk);  // just "x3"
     }
   }
 }

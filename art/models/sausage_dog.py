@@ -408,5 +408,18 @@ spec["loops"] = {"pat": {"frames": N, "fps": FPS}, "roll": {"frames": len(ROLL),
 spec["points"] = {"headbox0": [hx0, hy0], "headbox1": [hx1, hy1]}  # top-left, bottom-right (exclusive)
 with open(stroke_json, "w") as f:
     json.dump(spec, f, indent=2)
+
+# --- bath tub (Stage 5 bath: docs/design.md "Bath (slice 5)"), from the idle's camera. Two layers
+# round the pet sitting in it (sunk BabyView's 4 px), both anchored at its anchor: tub/back (the whole
+# tub and its water) behind the pet and tub/front (near wall and rim, and the water wherever it hides
+# a sunk part of it: props.render_tub's holdouts) over it.
+# Long and shallow, like it: rump and tail end inside, its snout over the far end.
+# Points: tub/@water (the water surface above the anchor) and tub/@jug (a floor spot right of the tub).
+rig.pose(arm, keys=dict(rest, Tongue=0.0, Tummy=0.0, Legs=0.0))
+TUB_AT, TUB_R, TUB_H = (0.18, 0, 0), (2.4, 1.0), 0.66
+tub_spec = props.bath_tub(arm, os.path.join(OUT, "props"), "sausage_dog_tub", CAM, ink, TUB_AT, *TUB_R, TUB_H, 0.80,
+                          [(-1.75, -0.55, 0.1), (2.0, 0.5, 0.09)], (TARGET[0], 0, 0), 80, stroke_anchor,
+                          outline_width=0.035,
+                          rest_keys=dict(rest, Tongue=0.0, Tummy=0.0, Legs=0.0), jug_at=(3.0, -0.3, 0))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "sausage_dog.blend"))
 print("DONE ->", OUT)

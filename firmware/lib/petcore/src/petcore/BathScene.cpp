@@ -1,6 +1,7 @@
 #include "petcore/BathScene.h"
 
 #include <cmath>
+#include <cstdio>
 
 namespace petcore {
 
@@ -25,10 +26,74 @@ constexpr float kScrubSoundEveryS = 0.5f;
 constexpr float kDripEveryS = 0.16f;
 constexpr float kSplashLifeS = 1.6f;
 constexpr float kSmellCycleS = 2.0f;
+constexpr float kJugLiftS = 0.4f;   // from the tub's side up over its head, tipping on the way
+constexpr float kJugBackS = 0.45f;  // and back, dripping
+constexpr float kMinPourS = 0.7f;   // the stream shows at least this long
+constexpr float kJugArcPx = 18.0f;  // it travels in an arc, not a straight line
 }  // namespace
 
 BathScene::BathScene(Display& display, HomeView& home, BabyView& baby, SoundBank& sfx, const PetTraits& traits)
-    : display_(display), home_(home), baby_(baby), sfx_(sfx), style_(traits.bathing) {}
+    : display_(display), home_(home), baby_(baby), sfx_(sfx), style_(traits.bathing) {
+  loadArt();
+}
+
+void BathScene::loadArt() {
+  Sprite s, f;
+  if (home_.info("tub/back", s) && home_.info("tub/front", f)) {
+    art_.tub = true;
+    art_.back = {s.ox, s.oy, s.w, s.h};
+    art_.front = {f.ox, f.oy, f.w, f.h};
+    if (home_.info("tub/@water", s)) art_.waterY = s.oy;
+    art_.jugX = art_.back.right() + 20;
+    if (home_.info("tub/@jug", s)) art_.jugX = s.ox, art_.jugY = s.oy;
+  }
+  if (art_.tub && home_.info("props/jug0", s)) {
+    art_.jug = true;
+    art_.jug0 = {s.ox, s.oy, s.w, s.h};
+    art_.jugBox = art_.jug0;
+    char name[16];
+    for (int i = 1; i <= 5; ++i) {
+      std::snprintf(name, sizeof name, "props/jug%d", i);
+      if (home_.info(name, s)) art_.jugBox = unite(art_.jugBox, {s.ox, s.oy, s.w, s.h});
+    }
+    if (home_.info("props/@jugspout", s)) art_.spoutX = s.ox, art_.spoutY = s.oy;
+    if (home_.info("props/@jugsplash", s)) art_.splashX = s.ox, art_.splashY = s.oy;
+    // A jug standing level with the tub's far end would cover its handle: step it clear.
+    if (art_.jugY <= art_.back.bottom() + 10) {
+      const int clear = art_.back.right() - 2 - art_.jug0.x;
+      if (art_.jugX < clear) art_.jugX = clear;
+    }
+  }
+  art_.foam = home_.info("props/foam0", s);
+}
+
+int BathScene::waterLine() const {
+  return static_cast<int>(baby_.anchorY()) + (art_.tub ? art_.waterY : -kTubDepth);
+}
+
+void BathScene::jugPos(float& x, float& y) const {
+  // Standing: at the art's spot by the tub (sliding with it). Pouring: the stream's foot on the
+  // top of its head. In between it travels in an eased arc.
+  const float sx = baby_.anchorX() + static_cast<float>(art_.jugX) + tubOffset();
+  const float sy = baby_.anchorY() + static_cast<float>(art_.jugY);
+  const Rect& head = baby_.headBox();
+  const float px = static_cast<float>(head.x) + static_cast<float>(head.w) * 0.5f - static_cast<float>(art_.splashX);
+  const float py = static_cast<float>(head.y) + static_cast<float>(head.h) * 0.25f - static_cast<float>(art_.splashY);
+  const float e = fx::easeInOutSine(jugMove_);
+  x = std::floor(fx::lerp(sx, px, e));
+  y = std::floor(fx::lerp(sy, py, e) - kJugArcPx * std::sin(3.14159265f * jugMove_));
+}
+
+const char* BathScene::jugFrame() const {
+  if (pouring_) {  // lift (leaning back), tip, then the stream
+    if (jugMove_ < 0.45f) return "props/jug1";
+    if (jugMove_ < 1.0f) return "props/jug2";
+    return static_cast<int>(t_ * 8.0f) % 2 ? "props/jug4" : "props/jug3";
+  }
+  if (jugMove_ > 0.6f) return "props/jug5";  // tipping back, the last drips
+  if (jugMove_ > 0.0f) return "props/jug1";
+  return "props/jug0";
+}
 
 void BathScene::start() {
   bathing_.start();
@@ -38,13 +103,21 @@ void BathScene::start() {
 void BathScene::cancel() { bathing_.cancel(); }
 
 float BathScene::tubOffset() const {
-  const float hw = baby_.halfWidth() + 10.0f;
-  const float away = static_cast<float>(display_.width()) - (baby_.anchorX() - hw) + 4.0f;
+  // Whole pixels, so the tub is drawn exactly where its dirty box says (the device's redraws).
+  const float left = art_.tub ? static_cast<float>(art_.back.x) - 3.0f : -(baby_.halfWidth() + 10.0f);
+  const float away = static_cast<float>(display_.width()) - (std::floor(baby_.anchorX()) + left) + 4.0f;
   const float u = 1.0f - tubT_;
-  return away * u * u * u;
+  return std::floor(away * u * u * u);
 }
 
 bool BathScene::jugHit(int x, int y) const {
+  if (art_.jug) {  // the standing jug's box, with room for a fingertip
+    float jx, jy;
+    jugPos(jx, jy);
+    const Rect& b = art_.jug0;
+    const int x0 = static_cast<int>(jx) + b.x - 10, y0 = static_cast<int>(jy) + b.y - 10;
+    return x >= x0 && x < x0 + b.w + 20 && y >= y0 && y < y0 + b.h + 20;
+  }
   const int jx = static_cast<int>(baby_.anchorX() + baby_.halfWidth() + kJugGap + tubOffset());
   const int jy = static_cast<int>(baby_.anchorY());
   return x >= jx - 26 && x < jx + 26 && y >= jy - 42 && y < jy + 10;  // generous: a fingertip
@@ -57,7 +130,7 @@ void BathScene::addBubble(float x, float y) {
   // On the pet, above the water line (a little wobble around the finger).
   x += rng_.range(-10.0f, 10.0f);
   y += rng_.range(-8.0f, 8.0f);
-  const float waterY = floor - static_cast<float>(kTubDepth) + 2.0f;
+  const float waterY = static_cast<float>(waterLine()) + 2.0f;
   if (y > waterY) y = waterY - rng_.range(0.0f, 6.0f);
   if (x < b.x + 14) x = static_cast<float>(b.x + 14);
   if (x > b.right() - 14) x = static_cast<float>(b.right() - 14);
@@ -126,8 +199,20 @@ void BathScene::update(float dt, const Simulation& sim) {
   baby_.setInTub(inTub);
   baby_.setShake(bathing_.phase() == Bathing::Phase::Shaking ? bathing_.phaseT() / tuning::kShakeOffS : -1.0f);
 
+  // The jug: lifted over its head for the rinse (held long enough to see the stream), then back.
+  const bool rinsing = bathing_.phase() == Bathing::Phase::Rinsing;
+  if (rinsing) pouring_ = true;
+  if (pouring_) {
+    jugMove_ = jugMove_ + dt / kJugLiftS > 1.0f ? 1.0f : jugMove_ + dt / kJugLiftS;
+    if (jugMove_ >= 1.0f) pourS_ += dt;
+    if (!rinsing && pourS_ >= kMinPourS) pouring_ = false;
+  } else {
+    pourS_ = 0.0f;
+    jugMove_ = jugMove_ - dt / kJugBackS < 0.0f ? 0.0f : jugMove_ - dt / kJugBackS;
+  }
+
   const float cx = baby_.anchorX(), floor = baby_.anchorY();
-  const float waterY = floor - static_cast<float>(kTubDepth);
+  const float waterY = static_cast<float>(waterLine());
   if (inTub && !wasInTub_) {  // in it hops: the husky with a splash, the sausage dog with a sigh
     if (style_.splashy) {
       sfx_.play("bath_splash", kChEffect, 1.0f, true, 500, 60);
@@ -149,14 +234,28 @@ void BathScene::update(float dt, const Simulation& sim) {
     sfx_.play("bath_splash", kChEffect, 0.9f + rng_.range(0.0f, 0.2f), false, 0, 0);
     splashIn_ = rng_.range(1.6f, 2.6f);
   }
-  if (bathing_.phase() == Bathing::Phase::Rinsing) {  // the jug's stream splashing on its head
+  const bool streaming = art_.jug ? pouring_ && jugMove_ >= 1.0f : rinsing;
+  if (streaming) {  // the jug's stream splashing on its head
     const Rect& head = baby_.headBox();
+    float sx = static_cast<float>(head.x + head.w / 2), sy = static_cast<float>(head.y);
+    if (art_.jug) {
+      float jx, jy;
+      jugPos(jx, jy);
+      sx = jx + static_cast<float>(art_.splashX), sy = jy + static_cast<float>(art_.splashY);
+    }
     drop.life = 0.35f;
     drop.gravity = 500.0f;
-    for (int i = 0; i < 2; ++i) {
-      drops_.burst(static_cast<float>(head.x + head.w / 2) + rng_.range(-6.0f, 6.0f),
-                   static_cast<float>(head.y), 1, 120.0f, drop, 160.0f, -90.0f);
-    }
+    for (int i = 0; i < 2; ++i) drops_.burst(sx + rng_.range(-4.0f, 4.0f), sy, 1, 120.0f, drop, 160.0f, -90.0f);
+  } else if (art_.jug && !pouring_ && jugMove_ > 0.6f && static_cast<int>(t_ * 30.0f) % 6 == 0) {
+    float jx, jy;  // the last drips from the spout as it tips back
+    jugPos(jx, jy);
+    drop.life = 0.4f;
+    drop.gravity = 500.0f;
+    drop.vx = 0.0f;
+    drop.vy = 10.0f;
+    drop.x = jx + static_cast<float>(art_.spoutX);
+    drop.y = jy + static_cast<float>(art_.spoutY);
+    drops_.emit(drop);
   }
   if (bathing_.phase() == Bathing::Phase::Wet && (dripIn_ -= dt) <= 0.0f) {  // dripping
     const Rect& b = baby_.bounds();
@@ -184,12 +283,23 @@ Rect BathScene::sceneBox() const {
   };
   const int cx = static_cast<int>(baby_.anchorX()), floor = static_cast<int>(baby_.anchorY());
   const int hw = static_cast<int>(baby_.halfWidth()) + 10;
-  if (tubT_ > 0.0f) {
+  if (art_.tub) {
+    if (tubT_ > 0.0f) {  // both layers and the shadow under them
+      const int off = static_cast<int>(tubOffset());
+      const Rect t = unite(art_.back, art_.front);
+      add({cx + off + t.x - 3, floor + t.y, t.w + 6, t.h + 6});  // the shadow reaches 4 px below
+    }
+    if (art_.jug && (tubT_ > 0.0f || jugMove_ > 0.0f)) {
+      float jx, jy;
+      jugPos(jx, jy);
+      add({static_cast<int>(jx) + art_.jugBox.x, static_cast<int>(jy) + art_.jugBox.y, art_.jugBox.w, art_.jugBox.h});
+    }
+  } else if (tubT_ > 0.0f) {
     const int off = static_cast<int>(tubOffset());
     add({cx - hw - 8 + off, floor - kTubDepth - 14, 2 * hw + static_cast<int>(kJugGap) + 34, kTubDepth + 30});  // tub and jug
   }
   if (bubbleCount_ > 0 || smelly_ || bathing_.active()) add(baby_.bounds());
-  if (bathing_.phase() == Bathing::Phase::Rinsing) {  // the jug held up over its head
+  if (!art_.jug && bathing_.phase() == Bathing::Phase::Rinsing) {  // the jug held up over its head
     const Rect& head = baby_.headBox();
     add({head.x + head.w / 2 - 26, head.y - 70, 64, 74});
   }
@@ -281,12 +391,29 @@ void BathScene::drawSmell() {
 }
 
 void BathScene::renderBehind() {
-  if (tubT_ > 0.0f) drawTubBack(static_cast<int>(baby_.anchorX() + tubOffset()));
+  if (tubT_ <= 0.0f) return;
+  const int x = static_cast<int>(baby_.anchorX()) + static_cast<int>(tubOffset());
+  const Image* back = art_.tub ? home_.lit("tub/back") : nullptr;
+  if (!back) {
+    drawTubBack(x);
+    return;
+  }
+  const int y = static_cast<int>(baby_.anchorY());
+  const int scx = x + art_.back.x + art_.back.w / 2, sy = y + art_.back.bottom() - 4;  // its contact shadow
+  display_.shadeEllipse(scx, sy, art_.back.w / 2 + 2, 8, 0.80f);
+  display_.shadeEllipse(scx, sy, art_.back.w * 3 / 8, 4, 0.70f);
+  display_.drawImage(back->pixels.data(), back->w, back->h, static_cast<float>(x), static_cast<float>(y),
+                     static_cast<float>(-back->ox), static_cast<float>(-back->oy));
 }
 
 void BathScene::render() {
   const int cx = static_cast<int>(baby_.anchorX()), floor = static_cast<int>(baby_.anchorY());
-  if (tubT_ > 0.0f) {
+  const Image* front = art_.tub && tubT_ > 0.0f ? home_.lit("tub/front") : nullptr;
+  if (front) {
+    const int x = cx + static_cast<int>(tubOffset());
+    display_.drawImage(front->pixels.data(), front->w, front->h, static_cast<float>(x), static_cast<float>(floor),
+                       static_cast<float>(-front->ox), static_cast<float>(-front->oy));
+  } else if (tubT_ > 0.0f) {
     const int off = static_cast<int>(tubOffset());
     drawTubFront(cx + off);
     if (bathing_.phase() != Bathing::Phase::Rinsing) {
@@ -299,13 +426,28 @@ void BathScene::render() {
   for (int i = 0; i < shown; ++i) {
     const Bubble& b = bubbles_[i];
     const int x = static_cast<int>(baby_.anchorX() + b.dx), y = static_cast<int>(baby_.anchorY() + b.dy);
+    if (art_.foam) {  // the art's puffs: big, middling, small
+      const Image* img = home_.lit(b.r >= 6 ? "props/foam0" : b.r >= 4 ? "props/foam1" : "props/foam2");
+      if (img) {
+        display_.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(x), static_cast<float>(y),
+                           static_cast<float>(-img->ox), static_cast<float>(-img->oy));
+        continue;
+      }
+    }
     const int r = b.r + (std::sin(t_ * 3.0f + b.phase) > 0.6f ? 1 : 0);
     display_.fillEllipse(x, y, r + 1, r + 1, kInk);
     display_.fillEllipse(x, y, r, r, kFoamShade);
     display_.fillEllipse(x - 1, y - 1, r - 1, r - 1, kFoam);
     display_.fillRect(x - r / 2, y - r / 2, 2, 2, kWaterHi);
   }
-  if (bathing_.phase() == Bathing::Phase::Rinsing) {  // the jug held up over its head, pouring
+  if (art_.jug && (tubT_ > 0.0f || jugMove_ > 0.0f)) {  // in front of the foam: it's poured over it
+    if (const Image* img = home_.lit(jugFrame())) {
+      float jx, jy;
+      jugPos(jx, jy);
+      display_.drawImage(img->pixels.data(), img->w, img->h, jx, jy, static_cast<float>(-img->ox),
+                         static_cast<float>(-img->oy));
+    }
+  } else if (bathing_.phase() == Bathing::Phase::Rinsing) {  // the jug held up over its head, pouring
     const Rect& head = baby_.headBox();
     drawJug(head.x + head.w / 2 + 19, head.y - 30, true);
   }
@@ -319,6 +461,18 @@ void BathScene::render() {
     display_.fillEllipse(x - s.r / 3, y - s.r / 3, s.r / 3 + 1, s.r / 3 + 1, kWaterHi);
   }
   if (smelly_) drawSmell();
+}
+
+void BathScene::jugCentre(int& x, int& y) const {
+  if (art_.jug) {
+    float jx, jy;
+    jugPos(jx, jy);
+    x = static_cast<int>(jx) + art_.jug0.x + art_.jug0.w / 2;
+    y = static_cast<int>(jy) + art_.jug0.y + art_.jug0.h / 2;
+    return;
+  }
+  x = static_cast<int>(baby_.anchorX() + baby_.halfWidth() + kJugGap + tubOffset());
+  y = static_cast<int>(baby_.anchorY()) - 16;
 }
 
 const char* BathScene::hint() const {

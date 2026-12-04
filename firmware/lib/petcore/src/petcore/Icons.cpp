@@ -73,6 +73,12 @@ void shapes(const Pen& p, Icon icon, int cx, int cy, int s, uint16_t paper) {
 }
 }  // namespace
 
+static const Image* sprite(HomeView& home, Icon icon, int size, bool grey) {
+  char name[24];
+  std::snprintf(name, sizeof name, "ui/%s%s", iconName(icon), grey ? "_grey" : size <= kSmallIcon ? "_sm" : "");
+  return home.plain(name);
+}
+
 const char* iconName(Icon icon) {
   switch (icon) {
     case Icon::Bone: return "bone";
@@ -102,11 +108,9 @@ uint16_t iconColor(Icon icon) {
 }
 
 void drawIcon(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, bool grey, uint16_t paper) {
-  char name[24];
-  std::snprintf(name, sizeof name, grey ? "ui/%s_grey" : "ui/%s", iconName(icon));
-  if (const Image* img = home.lit(name)) {  // the art's icon, when the pack has one
+  if (const Image* img = sprite(home, icon, size, grey)) {  // the art's icon, when the pack has one
     d.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(cx), static_cast<float>(cy),
-                img->w * 0.5f, img->h * 0.5f);
+                static_cast<float>(-img->ox), static_cast<float>(-img->oy));
     return;
   }
   shapes(Pen{d, kInk, 1}, icon, cx, cy, size, paper);
@@ -118,9 +122,14 @@ void drawMeter(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, 
   if (level > 1.0f) level = 1.0f;
   drawIcon(d, home, icon, cx, cy, size, true, paper);
   if (level <= 0.0f) return;
-  // The colour from the bottom up to the level (the icon spans about cy - size .. cy + size).
-  const int top = cy + size + 1 - static_cast<int>(static_cast<float>(2 * size + 2) * level + 0.5f);
-  d.setClip(cx - size - 3, top, 2 * size + 6, cy + size + 3 - top);
+  // The colour from the bottom up to the level, over the icon's own height (the grey and colour
+  // sprites share one outline, so the ink stays whole where the colour stops).
+  int y0 = cy - size - 1, h = 2 * size + 2, x0 = cx - size - 3, w = 2 * size + 6;
+  if (const Image* img = sprite(home, icon, size, false)) {
+    y0 = cy + img->oy, h = img->h, x0 = cx + img->ox, w = img->w;
+  }
+  const int top = y0 + h - static_cast<int>(static_cast<float>(h) * level + 0.5f);
+  d.setClip(x0, top, w, y0 + h + 2 - top);
   drawIcon(d, home, icon, cx, cy, size, false, paper);
   d.clearClip();
 }
