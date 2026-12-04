@@ -22,6 +22,8 @@ struct PetState {
   int treats = tuning::kTreatsPerDay;  // today's stash
   int64_t treatsTopUpMs = 0;           // the next morning's top-up (the next wake time)
   int64_t bedtimeMs = 0;               // the next bedtime, when it goes to bed by itself
+  bool sick = false;                   // health fell under kSickHealth; cured by medicine, then a sleep
+  bool medicated = false;              // sick and has had its medicine: the next sleep cures it
   CareStats stats;                     // how it's been raised since the hatch (saved in its own section)
 };
 
@@ -57,6 +59,9 @@ class Simulation {
   bool readyForBed() const;
   // Hygiene from being scrubbed in the bath (see Bathing.h: it arrives while the finger scrubs).
   void wash(float points);
+  // Medicine (docs/design.md, "Stakes"): only a sick pet takes it (false otherwise, no effect).
+  // It doesn't cure on the spot: health recovers faster, and the next sleep until rested cures it.
+  bool giveMedicine();
   void setFaceDown(bool faceDown);
 
   // Parent menu: the clock was corrected by deltaMs (no time passes for the pet; its next bedtime

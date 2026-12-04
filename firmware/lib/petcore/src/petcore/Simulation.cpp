@@ -54,7 +54,7 @@ void Simulation::step(int64_t ms) {
   } else if (m == Mode::Napping) {
     n[Need::Energy] += kEnergyRegenNapPerHour * hours;
   } else {
-    n[Need::Energy] -= kEnergyDrainPerHour * drain * hours;
+    n[Need::Energy] -= kEnergyDrainPerHour * drain * (pet_.sick ? kSickEnergyMultiplier : 1.0f) * hours;
   }
   n.clampAll();
 
@@ -68,12 +68,13 @@ void Simulation::step(int64_t ms) {
   if (critical > 0) {
     pet_.health -= kHealthLossPerCriticalNeedPerHour * static_cast<float>(critical) * hours;
   } else {
-    pet_.health += kHealthRecoveryPerHour * hours;
+    pet_.health += kHealthRecoveryPerHour * (pet_.medicated ? kMedicineRecoveryMultiplier : 1.0f) * hours;
   }
   if (pet_.health < 0.0f) pet_.health = 0.0f;
   if (pet_.health > kLevelMax) pet_.health = kLevelMax;
+  if (!pet_.sick && pet_.health < kSickHealth) pet_.sick = true;
 
-  pet_.stats.countMinute(m, n, pet_.plumpness, pet_.health);  // ms is always one kStepMs minute
+  pet_.stats.countMinute(m, n, pet_.plumpness, pet_.health, pet_.sick);  // ms is always one kStepMs minute
   simTimeMs_ += ms;
 
   // A night slept: still in bed when the schedule's night ends (before bedtime below can reset it).
@@ -93,6 +94,11 @@ void Simulation::step(int64_t ms) {
       schedule_.activityAt(simTimeMs_) != Activity::Asleep) {
     pet_.dozing = true;
     ++pet_.stats.sleepsCompleted;
+    if (pet_.medicated) {  // medicine, then rest: better
+      pet_.sick = false;
+      pet_.medicated = false;
+      if (pet_.health < kCuredHealth) pet_.health = kCuredHealth;
+    }
   }
 
   // Morning top-up of the treat stash: back up to a day's worth, never more, however many
@@ -156,6 +162,13 @@ void Simulation::wash(float points) {
   pet_.needs[Need::Hygiene] += points;
   pet_.needs.clampAll();
 }
+bool Simulation::giveMedicine() {
+  if (!pet_.sick || pet_.medicated) return false;
+  pet_.medicated = true;
+  ++pet_.stats.medicineGiven;
+  return true;
+}
+
 void Simulation::setFaceDown(bool faceDown) { pet_.faceDown = faceDown; }
 
 void Simulation::retime(int64_t deltaMs) {
@@ -185,6 +198,8 @@ void Simulation::save(SaveWriter& w) const {
   w.i64(tracker_.last());
   w.flag(pet_.dozing);
   w.i64(pet_.bedtimeMs);
+  w.flag(pet_.sick);
+  w.flag(pet_.medicated);
 }
 
 void Simulation::load(SaveReader& r) {
@@ -203,6 +218,8 @@ void Simulation::load(SaveReader& r) {
   r.flag(pet_.dozing);
   pet_.bedtimeMs = schedule_.nextBedtimeAfter(simTimeMs_);  // for a save from before bedtimes
   r.i64(pet_.bedtimeMs);
+  r.flag(pet_.sick);
+  r.flag(pet_.medicated);
 }
 
 }  // namespace petcore

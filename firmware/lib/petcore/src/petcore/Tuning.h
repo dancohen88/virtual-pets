@@ -29,6 +29,14 @@ constexpr float kCriticalLevel = 20.0f;
 constexpr float kHealthLossPerCriticalNeedPerHour = 4.0f;
 constexpr float kHealthRecoveryPerHour = 2.0f;
 
+// --- Sick and medicine (Stage 6): docs/design.md, "Stakes" and "Recovery takes effort" ---
+// Health under kSickHealth makes it sick, and it stays sick until it's had medicine AND then
+// slept until rested: never one tap. Medicine speeds health's recovery meanwhile.
+constexpr float kSickHealth = 40.0f;            // at one critical need (-4/h) that's ~15 h of neglect
+constexpr float kMedicineRecoveryMultiplier = 3.0f;
+constexpr float kCuredHealth = 60.0f;           // a cure lifts health at least this far
+constexpr float kSickEnergyMultiplier = 1.5f;   // a sick pet tires faster (sleepy, under the weather)
+
 // --- Care stats (CareStats.h): how the pet is being raised, counted from the hatch ---
 // Facts only; growth points and the adult it becomes are worked out from them later.
 constexpr float kBalancedLevel = 40.0f;     // a minute counts as balanced with every need at least this...

@@ -13,7 +13,8 @@ namespace {
 uint32_t rounded(float level) { return static_cast<uint32_t>(level + 0.5f); }  // levels are 0..100
 }  // namespace
 
-void CareStats::countMinute(Mode mode, const Needs& needs, float plumpness, float health) {
+void CareStats::countMinute(Mode mode, const Needs& needs, float plumpness, float health, bool sick) {
+  if (sick) ++sickMinutes;
   ++minutes[static_cast<int>(mode)];
   const bool plump = plumpness >= kSpoiledPlumpness;
   bool balanced = !plump;
@@ -40,6 +41,8 @@ void CareStats::save(SaveWriter& w) const {
   w.u32(treatsGiven);
   w.u32(sleepsCompleted);
   w.u32(nightsSlept);
+  w.u32(sickMinutes);
+  w.u32(medicineGiven);
 }
 
 void CareStats::load(SaveReader& r) {
@@ -55,6 +58,8 @@ void CareStats::load(SaveReader& r) {
   r.u32(treatsGiven);
   r.u32(sleepsCompleted);
   r.u32(nightsSlept);
+  r.u32(sickMinutes);
+  r.u32(medicineGiven);
 }
 
 bool operator==(const CareStats& a, const CareStats& b) {
@@ -66,7 +71,8 @@ bool operator==(const CareStats& a, const CareStats& b) {
          a.healthSum == b.healthSum && a.foodEaten == b.foodEaten &&
          a.affectionGiven == b.affectionGiven && a.hygieneScrubbed == b.hygieneScrubbed &&
          a.treatsGiven == b.treatsGiven && a.sleepsCompleted == b.sleepsCompleted &&
-         a.nightsSlept == b.nightsSlept;
+         a.nightsSlept == b.nightsSlept && a.sickMinutes == b.sickMinutes &&
+         a.medicineGiven == b.medicineGiven;
 }
 
 }  // namespace petcore
