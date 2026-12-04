@@ -275,6 +275,13 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     feed_.input(in, kFrameDt, life_.pet());
     return;
   }
+  // Wet and shaken: it shakes itself dry, whatever else is up. Thumbs gripping the Core2 to
+  // shake it brush the A/B touch buttons, which open the panel, and the panel takes all input.
+  if (bath_.wet() && motion.shake) {
+    if (panel_.isOpen()) panel_.close();
+    bath_.input(in, motion, life_.pet(), false);
+    return;
+  }
   // The care panel (docs/design.md, "Needs you can see"): A, B or a tap on the clock opens it;
   // open, A/C move, B or a tap on a slot chooses, a tap anywhere else closes it.
   if (panel_.isOpen()) {
