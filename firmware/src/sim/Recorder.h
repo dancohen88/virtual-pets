@@ -411,7 +411,7 @@ class Recorder {
 
     // Needs you can see (Stage 5): a peek drops the meters down (the hungry, lonely, sleepy pet's
     // flash), then they tuck away; a thought bubble pops up over it for its lowest need.
-    petcore::NeedsView needs(display_, home, baby);
+    petcore::NeedsView needs(display_, home, baby, sfx);
     auto needsBeat = [&](const char* name, int frames, auto&& each, auto keep) {
       for (int f = 0; f < frames; ++f) {
         each(f);

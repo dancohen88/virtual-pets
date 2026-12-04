@@ -9,12 +9,13 @@
 #include "petcore/HomeView.h"
 #include "petcore/Icons.h"
 #include "petcore/Simulation.h"
+#include "petcore/Sounds.h"
 
 namespace petcore {
 
 class NeedsView {
  public:
-  NeedsView(Display& display, HomeView& home, BabyView& baby);
+  NeedsView(Display& display, HomeView& home, BabyView& baby, SoundBank& sfx);
 
   void peek();  // drop the meters down (or keep them down a while longer)
   bool shown() const { return slide_ > 0.0f; }
@@ -36,6 +37,7 @@ class NeedsView {
   Display& display_;
   HomeView& home_;
   BabyView& baby_;
+  SoundBank& sfx_;
   float slide_ = 0.0f;   // 0 tucked away .. 1 down
   float holdS_ = 0.0f;   // seconds left down
   float t_ = 0.0f;       // for the low flash and the bubble's bob

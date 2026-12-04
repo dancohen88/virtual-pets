@@ -53,7 +53,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
-      needs_(display, home_, babyView_),
+      needs_(display, home_, babyView_, sfx_),
       saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
@@ -279,12 +279,14 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
   if (stripOpen_) {
     if (in.a) selected_ = (selected_ + count - 1) % count;
     if (in.c) selected_ = (selected_ + 1) % count;
+    if (in.a || in.c) sfx_.play("strip_move", kChChime, 1.0f, true);
     if (in.b) {
       perform(static_cast<Action>(selected_));
       stripOpen_ = false;
     }
   } else if (in.b) {
     stripOpen_ = true;
+    sfx_.play("strip_open", kChChime, 1.0f, true);
   } else if (in.a) {
     needs_.peek();  // A on its own: how is it doing?
   }

@@ -17,8 +17,8 @@ constexpr float kPressS = 0.3f;  // a tapped meter's bounce
 const Icon kMeters[kNeedCount] = {Icon::Bone, Icon::Heart, Icon::Moon, Icon::Bubbles};
 }  // namespace
 
-NeedsView::NeedsView(Display& display, HomeView& home, BabyView& baby)
-    : display_(display), home_(home), baby_(baby) {}
+NeedsView::NeedsView(Display& display, HomeView& home, BabyView& baby, SoundBank& sfx)
+    : display_(display), home_(home), baby_(baby), sfx_(sfx) {}
 
 void NeedsView::peek() { holdS_ = tuning::kPeekS; }
 
@@ -37,6 +37,7 @@ Need NeedsView::tap(int x, int y) {
   pressS_ = kPressS;
   holdS_ = kPressS;  // tuck away once the bounce is done
   if (static_cast<Need>(i) == Need::Affection) strokeHintS_ = 3.0f;
+  sfx_.play("meter_tap", kChChime, 1.0f, true);
   return static_cast<Need>(i);
 }
 
@@ -55,6 +56,9 @@ void NeedsView::update(float dt, const Simulation& sim, bool canHint) {
   t_ += dt;
   if (pressS_ > 0.0f && (pressS_ -= dt) <= 0.0f) pressed_ = -1;
   if (strokeHintS_ > 0.0f) strokeHintS_ -= dt;
+  // Interface sounds (silent until the pack has them): the card setting off down or back up.
+  if (holdS_ > 0.0f && slide_ <= 0.0f) sfx_.play("card_down", kChChime, 1.0f, true);
+  if (holdS_ - dt <= 0.0f && holdS_ > 0.0f && pressed_ < 0 && slide_ >= 1.0f) sfx_.play("card_up", kChChime, 1.0f, true);
   if (holdS_ > 0.0f) {
     holdS_ -= dt;
     slide_ = slide_ + dt / kSlideS > 1.0f ? 1.0f : slide_ + dt / kSlideS;
@@ -79,6 +83,7 @@ void NeedsView::update(float dt, const Simulation& sim, bool canHint) {
     if (lowest >= 0) {
       hint_ = kMeters[lowest];
       hintS_ = tuning::kHintShowS;
+      sfx_.play("bubble", kChChime);
     }
     hintIn_ = tuning::kHintEveryS;
   }
