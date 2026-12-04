@@ -8,7 +8,7 @@ namespace {
 const uint16_t kInk = rgb565(48, 52, 74);
 const uint16_t kBubble = rgb565(255, 255, 255);
 constexpr float kPopS = 0.15f;
-const Icon kMeters[kNeedCount] = {Icon::Bone, Icon::Heart, Icon::Moon, Icon::Bubbles};
+const Icon kMeters[kNeedCount] = {Icon::Bowl, Icon::Heart, Icon::Moon, Icon::Bubbles};
 }  // namespace
 
 NeedsView::NeedsView(Display& display, HomeView& home, BabyView& baby, SoundBank& sfx)

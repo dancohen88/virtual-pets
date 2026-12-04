@@ -9,10 +9,10 @@ Outputs in art/models/renders/ui/: ui_frames.json for the asset pack (group "ui"
 on its point), and ui_sheet.png, a review sheet at 1x and 4x on the strip's white and the meter
 card's cream.
 
-    meters  bone (hunger), heart (affection), moon (energy), bubbles (hygiene), ~27 px tall, each
+    meters  bowl (hunger), heart (affection), moon (energy), bubbles (hygiene), ~27 px tall, each
             with "<name>_grey": the same pixels desaturated to a light grey, the empty meter. The
             colour one is clipped from the bottom up over it, so the two share one alpha mask.
-    strip   bowl (feed), biscuit (treat), hand (pet), moon (sleep: the meter's), tub (bath), ~26 px.
+    strip   bowl (feed: the meter's), biscuit (treat), hand (pet), moon (sleep: the meter's), tub (bath), ~26 px.
     _sm     every icon again at ~20 px, for the strip's unselected slots and the thought bubble.
 
 Techniques used (names worth looking up):
@@ -227,7 +227,11 @@ def duck(name, base, size, ink, ow):
 
 ICONS = {"bone": bone, "heart": heart, "moon": moon, "bubbles": bubbles,
          "bowl": bowl, "biscuit": biscuit, "hand": hand, "tub": tub}
-METERS = ("bone", "heart", "moon", "bubbles")
+METERS = ("bowl", "heart", "moon", "bubbles")  # the bowl, not a bone: a bone read as the treat
+# Greys for meters that need their own (luminance weights for r, g, b; lowest grey; span). With the
+# usual weights and range the bowl's red glaze and brown kibble are one grey and it reads as a pebble;
+# weighting green, the glaze goes darker than the kibble and the heap shows.
+GREY_MIX = {"bowl": ((0.0, 1.0, 0.0), 0.58, 0.62)}
 # name -> (box it must fit at full size, box for _sm, camera elevation in degrees)
 SIZES = {"bone": ((28, 27), (20, 20), 0), "heart": ((28, 26), (21, 19), 0),
          "moon": ((27, 27), (20, 20), 0), "bubbles": ((28, 27), (20, 20), 0),
@@ -267,14 +271,14 @@ def centred(px):
     return np.roll(np.roll(px, dy, axis=0), dx, axis=1)
 
 
-def greyed(px):
+def greyed(px, weights=(0.30, 0.59, 0.11), lo=0.70, span=0.22):
     """The empty meter: the same pixels (same alpha, so it lines up with the colour one), every
     colour turned to a light grey that keeps the cel bands' order. Dark pixels (the ink and its
     anti-aliased edge) blend back to their own colour, so the outline stays whole and the colour
     fill clipped over it doesn't jump at the boundary."""
     out = px.copy()
-    lum = px[..., 0] * 0.30 + px[..., 1] * 0.59 + px[..., 2] * 0.11
-    g = 0.70 + 0.22 * lum
+    lum = px[..., 0] * weights[0] + px[..., 1] * weights[1] + px[..., 2] * weights[2]
+    g = lo + span * lum
     dist = np.abs(px[..., :3] - np.array(INK, dtype=np.float32)).max(axis=2)
     w = np.clip((dist - 0.10) / 0.25, 0.0, 1.0)  # 0 for ink (and its anti-aliased edge), 1 for paint
     for c, tint in enumerate((0.98, 0.98, 1.02)):  # a mix of ink and grey, never of ink and hue
@@ -319,7 +323,7 @@ for name in ICONS:
     icons[name] = render_icon(name, big, OUTLINE_PX[0], elev)
     icons[f"{name}_sm"] = render_icon(name, small, OUTLINE_PX[1], elev)
 for name in METERS:
-    icons[f"{name}_grey"] = greyed(icons[name])
+    icons[f"{name}_grey"] = greyed(icons[name], *GREY_MIX.get(name, ()))
 files = {}
 for name, px in icons.items():
     fn = f"ui_{name}.png"

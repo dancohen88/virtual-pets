@@ -11,7 +11,7 @@ namespace petcore {
 
 namespace {
 const char* const kLabels[kCareCount] = {"Feed", "Treat", "Pet", "Sleep", "Bath"};
-const Icon kIcons[kCareCount] = {Icon::Bone, Icon::Biscuit, Icon::Heart, Icon::Moon, Icon::Bubbles};
+const Icon kIcons[kCareCount] = {Icon::Bowl, Icon::Biscuit, Icon::Heart, Icon::Moon, Icon::Bubbles};
 const int kNeedOf[kCareCount] = {static_cast<int>(Need::Hunger), -1, static_cast<int>(Need::Affection),
                                  static_cast<int>(Need::Energy), static_cast<int>(Need::Hygiene)};
 const uint16_t kInk = rgb565(60, 35, 20);
