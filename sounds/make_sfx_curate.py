@@ -105,6 +105,16 @@ TARGETS = [
      "that fades out cleanly."),
     ("shake_off", "bath_shake", "About 0.8 to 1.2 s: a wet dog shaking itself dry, the flappy-ears 'brrrr' with "
      "spray; a real recording is ideal."),
+    # Needs UI (slice 6): interface sounds under the pets' noises, all soft and rounded; nothing squeaky.
+    ("card_down", "needs_card", "About 0.2 to 0.3 s: a soft swish as the needs card slides down; a dry cloth or "
+     "hand swish with a gentle swell and fall, no sharp edge."),
+    ("card_up", "needs_card", "About 0.15 to 0.3 s: the same swish, softer or reversed, as the card tucks away."),
+    ("meter_tap", "needs_taps", "About 0.08 to 0.15 s: one soft round pop or tick for tapping a meter icon; "
+     "pleasant when repeated, no squeak or ping."),
+    ("bubble", "needs_bubble", "About 0.1 to 0.3 s: a gentle bubbly blip as a thought bubble pops up; a real "
+     "water bubble works. Nothing shrill."),
+    ("strip_move", "needs_strip", "About 0.05 to 0.1 s: a very quiet dry tick as the B strip's selection steps."),
+    ("strip_open", "needs_strip", "About 0.05 to 0.1 s: a soft click or light pop as the B strip opens."),
 ]
 
 

@@ -476,7 +476,11 @@
   "page": "https://bigsoundbank.com/water-bubble-2-s0183.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/0183.wav",
   "pet": "both",
-  "role": "bath bubbles"
+  "role": "bath bubbles",
+  "effects": [
+   "bubble"
+  ],
+  "why": "real water bubbles blown through a straw: a single round plip is a bubbly blip"
  },
  {
   "key": "commons-about_Signalers__Body_Size_by_Virtue_of_Their_Growls_pone_0015175_s007",

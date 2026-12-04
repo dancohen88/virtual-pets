@@ -45,6 +45,12 @@ Freesound recordings (see sfx_manifest.json); their B/C takes are ALT_CUTS. All 
 so no cut ends mid-sound; the splashes keep their sharp attack. The scrub and the splash repeat a lot, so
 they sit well under the rest. No synthesized fallback: they exist once picked.
 
+Needs you can see (Stage 5 slice 6): card_down, card_up, meter_tap, bubble, strip_move and strip_open are
+small interface sounds under the pets' own noises, all recorded picks (see UI_* below) with B/C takes in
+ALT_CUTS: swishes cut from a hand-rub and a comforter, a tongue pop and mouth pops, one real water bubble, a
+finger tap on wood. Everything is band-limited (nothing under ~350 Hz, nothing above ~3.5 kHz), rounded by a
+fade-in and sits well under the rest; no synthesized fallback: they exist once picked.
+
 Processing for every clip: trim silence, match loudness (gated RMS to TARGET_RMS_DB, with
 per-sound offsets for the deliberately quiet ones), soft-limit peaks to PEAK_DB, then short
 fades so nothing clicks. Pitch for baby/teen voices is applied at playback by raising the
@@ -295,7 +301,11 @@ PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0, "awoo": -2.0, "grunt": -1.0, "pan
                   "rustle": -7.0,
                   # bath: the splash repeats every ~2 s while the husky is in the tub, the scrub every
                   # 0.5 s while a finger rubs; the rinse and the shake-off are one-offs, a touch under.
-                  "bath_splash": -5.0, "scrub": -9.0, "rinse": -4.0, "shake_off": -3.0}
+                  "bath_splash": -5.0, "scrub": -9.0, "rinse": -4.0, "shake_off": -3.0,
+                  # needs UI: interface sounds under the pets' noises. The meter tap repeats (ten taps in a row),
+                  # the strip's step is the quietest, the card tucks away softer than it slides down.
+                  "card_down": -8.0, "card_up": -11.0, "meter_tap": -9.0, "bubble": -9.0,
+                  "strip_move": -16.0, "strip_open": -13.0}
 
 # ffmpeg filters for a pick before finish(). The cat purr lives below 200 Hz, which the Core2's
 # tiny speaker can't play (above 400 Hz it is 34 dB down). "Virtual bass": saturating it adds
@@ -333,6 +343,15 @@ SOFT_ENDS_LONG = ",afade=t=in:d=0.04,areverse,afade=t=in:d=0.2,areverse"  # a br
 # speaker can't play. SOFT_OUT fades only the tail (a splash keeps its sharp attack).
 SOFT_OUT = ",areverse,afade=t=in:d=0.12,areverse"
 BATH_FADES = {"bath_splash": SOFT_OUT, "scrub": SOFT_ENDS, "rinse": SOFT_ENDS_LONG, "shake_off": SOFT_ENDS}
+# Interface sounds. UI_BAND keeps what the speaker can play and rounds the top; UI_SWISH adds a soft
+# fade-in (the card slides) and a fade-out so no swish ends on an edge; UI_TAP only a 6 ms fade-in.
+UI_BAND = "highpass=f=400:poles=2,lowpass=f=3200:poles=2"
+UI_SWISH = UI_BAND + ",afade=t=in:d=0.05,areverse,afade=t=in:d=0.1,areverse"
+UI_SWISH_REV = "areverse," + UI_BAND + ",afade=t=in:d=0.04,areverse,afade=t=in:d=0.04,areverse"
+UI_TAP = "highpass=f=350:poles=2,lowpass=f=2400:poles=2,afade=t=in:d=0.006,areverse,afade=t=in:d=0.02,areverse"
+PITCH_1_15 = "aresample=16000,asetrate=18400,aresample=16000"
+PITCH_1_25 = "aresample=16000,asetrate=20000,aresample=16000"
+PITCH_0_85 = "aresample=16000,asetrate=13600,aresample=16000"
 PITCH_UP_YAWN = PITCH_UP + "," + HP.format(300) + SOFT_ENDS
 PICK_FILTERS = {
     "snore_sausage": SNORE_LIFT,
@@ -347,6 +366,12 @@ PICK_FILTERS = {
     "scrub": HP.format(300) + BATH_FADES["scrub"],
     "rinse": HP.format(300) + BATH_FADES["rinse"],
     "shake_off": HP.format(300) + BATH_FADES["shake_off"],
+    "card_down": UI_SWISH,
+    "card_up": PITCH_1_15 + "," + UI_SWISH_REV,
+    "meter_tap": UI_TAP,
+    "bubble": "highpass=f=400:poles=2,lowpass=f=2800:poles=2,afade=t=in:d=0.004,areverse,afade=t=in:d=0.04,areverse",
+    "strip_move": "highpass=f=500:poles=2,lowpass=f=2200:poles=2,afade=t=in:d=0.004,areverse,afade=t=in:d=0.02,areverse",
+    "strip_open": UI_TAP,
     "stroke": "highpass=f=40,volume=24dB,asoftclip=type=tanh,"
               "highpass=f=350:poles=2,highpass=f=350:poles=2",
     "sniff": QUICK_SNIFF,
@@ -435,6 +460,35 @@ ALT_CUTS = {
     "rustle": {
         "b": ("fs-404903", 6.05, 6.55, HP.format(300) + SOFT_ENDS, "a second, slightly longer cloth swish"),
         "c": ("fs-404903", 1.20, 1.70, HP.format(300) + SOFT_ENDS, "the comforter being pulled up: a softer, rolling rustle"),
+    },
+    "card_down": {
+        "b": ("fs-404903", 4.15, 4.50, UI_SWISH, "a cloth swish (a comforter pulled): a softer, fuller slide"),
+        "c": ("bsb-0663", 4.20, 4.46, PITCH_0_85 + "," + UI_SWISH, "another hand-rub stroke slowed to 0.85x: a deeper, slower slide"),
+    },
+    "card_up": {
+        "b": ("fs-404903", 6.20, 6.52, "areverse," + UI_BAND + ",afade=t=in:d=0.05,areverse,afade=t=in:d=0.05,areverse",
+              "a cloth swish played in reverse: the card sucked back up"),
+        "c": ("bsb-0663", 3.96, 4.18, PITCH_1_25 + "," + UI_SWISH, "a short, higher forward swish (1.25x), no reversing"),
+    },
+    "meter_tap": {
+        "b": ("fs-768890", 4.67, 4.87, UI_TAP, "a different mouth pop: a rounder, lower 'pup'"),
+        "c": ("fs-27476", 0.0, 0.12, UI_TAP, "a soft jaw pop: a tiny hollow 'tok'"),
+    },
+    "bubble": {
+        "b": ("bsb-0183", 0.78, 1.16, "highpass=f=400:poles=2,lowpass=f=2800:poles=2,afade=t=in:d=0.004,areverse,afade=t=in:d=0.05,areverse",
+              "a run of three small bubbles: 'blip-blip-blip'"),
+        "c": ("bsb-0183", 2.20, 2.50, "highpass=f=400:poles=2,lowpass=f=2800:poles=2,afade=t=in:d=0.004,areverse,afade=t=in:d=0.06,areverse",
+              "one bigger, rounder bubble that rises and bursts"),
+    },
+    "strip_move": {
+        "b": ("bsb-1427", 9.30, 9.44, "highpass=f=600:poles=2,highpass=f=600:poles=2,lowpass=f=2600:poles=2,afade=t=in:d=0.004,areverse,afade=t=in:d=0.02,areverse",
+              "a finger tapping on a wooden table: a softer, rounder tick (some low thud left)"),
+        "c": ("fs-691909", 0.0, 0.08, "highpass=f=500:poles=2,lowpass=f=2400:poles=2,afade=t=in:d=0.004,areverse,afade=t=in:d=0.02,areverse",
+              "two teeth clacked together, softened: a dry little tick"),
+    },
+    "strip_open": {
+        "b": ("bsb-1261", 0.10, 0.28, UI_TAP, "a suction cup letting go: a soft, airy 'pwp'"),
+        "c": ("bsb-0928", 3.00, 3.25, UI_TAP, "a toothbrush's suction cup against a mirror: a rounder pop"),
     },
     "boop": {
         "b": ("fs-691907", 0.05, 0.20, "highpass=f=350:poles=2,lowpass=f=2000:poles=2,afade=t=in:d=0.006",

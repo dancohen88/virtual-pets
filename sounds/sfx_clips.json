@@ -398,5 +398,65 @@
   "end": 1.1,
   "notes": "picked by Claude: a dog shaking itself off: a fast flappy-ears 'brrr' with a pulse every 0.1 s; high-passed at 300 Hz",
   "updated": "2026-12-02T10:00:00.000Z"
+ },
+ {
+  "effect": "card_down",
+  "key": "bsb-0663",
+  "title": "Rubbing hands",
+  "verdict": "pick",
+  "start": 3.42,
+  "end": 3.7,
+  "notes": "picked by Claude: one stroke of two hands rubbing: a dry soft swish that swells and falls; low-passed at 3.2 kHz, faded in over 50 ms so it slides",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "card_up",
+  "key": "bsb-0663",
+  "title": "Rubbing hands",
+  "verdict": "pick",
+  "start": 3.72,
+  "end": 3.96,
+  "notes": "picked by Claude: the next stroke, played in reverse and 1.15x faster so it reads as sliding back up and away; faded out so it never ends on a click",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "meter_tap",
+  "key": "fs-172067",
+  "title": "Pop with tongue.wav",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.119,
+  "notes": "picked by Claude: a single tongue pop: round and short; band-limited to 350-2400 Hz with a 6 ms fade-in so it is soft and stays pleasant repeated",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "bubble",
+  "key": "bsb-0183",
+  "title": "Water Bubble #2",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.18,
+  "notes": "picked by Claude: one real water bubble from a straw: a round plip with a tiny tail; low-passed so it is bubbly, not squeaky",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "strip_move",
+  "key": "fs-692828",
+  "title": "Woodblock-soft.wav",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.09,
+  "notes": "picked by Claude: a soft wood block tap, a tiny dry \"tok\": band-limited to 600-2200 Hz, faded in over 4 ms and played very quietly; 100% of its energy is above 400 Hz",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "strip_open",
+  "key": "fs-768890",
+  "title": "Mouth pop",
+  "verdict": "pick",
+  "start": 1.81,
+  "end": 2.01,
+  "notes": "picked by Claude: one mouth pop: a light round pop, band-limited, quieter than the meter tap",
+  "updated": "2026-12-04T12:00:00.000Z"
  }
 ]

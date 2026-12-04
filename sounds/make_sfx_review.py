@@ -197,6 +197,31 @@ EFFECTS = [
      "Shaking the device (or leaving it) after the bath: the wet pet shakes itself dry, interrupting what "
      "plays; about a second of flappy ears and spray.",
      "effect", [("1.0", 1.0)], "recorded: Freesound 827540"),
+    # Needs you can see (Stage 5 slice 6), planned before the firmware (docs/design.md): small interface
+    # sounds on the effect channel, never interrupting the pet's own voice; all well under the rest.
+    ("card_down", "needs_card",
+     "A tap on the clock strip (or button A): the four icon meters slide down from the top, about 0.2 s. "
+     "Mixed 8 dB under the rest.",
+     "effect", [("1.0", 1.0)], "recorded: BigSoundBank 0663 (hands rubbing)"),
+    ("card_up", "needs_card",
+     "The meters tuck back away after a few seconds: the same slide, softer (11 dB under the rest) and "
+     "higher, so it reads as going up.",
+     "effect", [("1.0", 1.0)], "recorded: BigSoundBank 0663 (hands rubbing), reversed"),
+    ("meter_tap", "needs_taps",
+     "A tap on a meter icon: it bounces and that care starts. A soft round pop (9 dB under the rest); it "
+     "can be tapped several times in a row.",
+     "effect", [("1.0", 1.0), ("1.15", 1.15)], "recorded: Freesound 172067 (a tongue pop)"),
+    ("bubble", "needs_bubble",
+     "A thought bubble with a need's icon pops up over the pet now and then when a need is low: a gentle "
+     "bubbly blip (9 dB under the rest), at the baby's 1.2 like the pet's voices.",
+     "effect", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "recorded: BigSoundBank 0183 (a water bubble)"),
+    ("strip_move", "needs_strip",
+     "The B strip's selection steps to the next icon (it grows and shows its name): a very quiet tick, "
+     "16 dB under the rest.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 692828 (a soft wood block)"),
+    ("strip_open", "needs_strip",
+     "B opens the strip of icons (bowl, biscuit, hand, moon, tub): a soft pop, 13 dB under the rest.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 768890 (a mouth pop)"),
 ]
 
 
@@ -358,6 +383,34 @@ GROUPS = [
     ("bath_repeat_splash", "Bath: ten splashes",
      "Repetition check: the husky's splash ten times, about 2 s apart at random pitches.",
      splashes([2.0 * k for k in range(10)], seed=13)),
+    # Needs you can see (Stage 5 slice 6): timings are guesses until the firmware plays them.
+    ("needs_card", "Needs: the card",
+     "A tap on the strip: the meters slide down; a few seconds later they tuck away.",
+     [[0.0, "card_down", 1.0, "effect", True], [3.5, "card_up", 1.0, "effect", True]]),
+    ("needs_taps", "Needs: tapping meters",
+     "The card slides down, then a player taps the bone, the heart and the moon in turn, and the bone "
+     "three times quickly: the tap has to stay pleasant repeated.",
+     [[0.0, "card_down", 1.0, "effect", True], [1.0, "meter_tap", 1.0, "effect", True],
+      [2.0, "meter_tap", 1.0, "effect", True], [3.0, "meter_tap", 1.0, "effect", True],
+      [4.2, "meter_tap", 1.0, "effect", True], [4.5, "meter_tap", 1.15, "effect", True],
+      [4.8, "meter_tap", 1.0, "effect", True], [6.0, "card_up", 1.0, "effect", True]]),
+    ("needs_bubble", "Needs: thought bubbles",
+     "Three thought bubbles over the pet a few seconds apart (hunger, then bath, then sleep), the baby's "
+     "pitch; the second with the sausage dog's sigh to hear it under a pet noise.",
+     [[0.0, "bubble", 1.2, "effect", True], [4.0, "bubble", 1.2, "effect", True],
+      [4.1, "sigh", 1.2, "voice", True], [8.0, "bubble", 1.2, "effect", True]]),
+    ("needs_strip", "Needs: the B strip",
+     "B opens the strip, the selection steps right through the five icons (bowl, biscuit, hand, moon, tub) "
+     "and back to the start, then it opens again: the step has to stay barely there.",
+     [[0.0, "strip_open", 1.0, "effect", True]]
+     + [[0.7 + 0.5 * k, "strip_move", 1.0, "effect", True] for k in range(5)]
+     + [[4.0, "strip_open", 1.0, "effect", True]]),
+    ("needs_repeat_move", "Needs: twenty strip steps",
+     "Repetition check: a player flicking through the strip, a step every 0.25 s.",
+     [[0.25 * k, "strip_move", 1.0, "effect", True] for k in range(20)]),
+    ("needs_repeat_tap", "Needs: ten meter taps",
+     "Repetition check: ten taps in a row, 0.35 s apart (as fast as a finger goes).",
+     [[0.35 * k, "meter_tap", 1.0 if k % 3 else 1.15, "effect", True] for k in range(10)]),
 ]
 
 

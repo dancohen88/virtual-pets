@@ -97,6 +97,23 @@ Excerpts of these Freesound recordings ship inside the firmware's asset packs, t
 | Shake-off, alternative take | ["Dog shake.wav"](https://freesound.org/people/jedg/sounds/505822/) (Freesound) | jedg | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Shake-off, alternative take | ["DogShakesHimselfWater.wav"](https://freesound.org/people/JKata/sounds/632413/) (Freesound) | JKata | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
+## Recorded needs-card and strip sounds in the device build
+
+Excerpts of these recordings ship inside the firmware's asset packs (the needs card's swishes, the meter tap, the thought bubble, the B strip's tick and open), trimmed, band-limited, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`. "Water Bubble #2" is committed (in `sounds/raw/bigsoundbank/`); the others are fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)). Alternative takes are credited too, since the review can ship any of them.
+
+| Used for | Recording | Author | Licence |
+|---|---|---|---|
+| Card down and up (the needs card slides) | ["Rubbing hands"](https://bigsoundbank.com/rubbing-hands-s0663.html) (BigSoundBank; different strokes are takes A, C and the up swish) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Card down and up, alternative takes | ["Comforter Rustle.wav"](https://freesound.org/people/H0wlr/sounds/404903/) (Freesound; two cloth swishes, one reversed) | H0wlr | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Meter tap | ["Pop with tongue.wav"](https://freesound.org/people/Jeffijoe/sounds/172067/) (Freesound) | Jeffijoe | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Meter tap, alternative take and strip open | ["Mouth pop"](https://freesound.org/people/thisusernameis/sounds/768890/) (Freesound; two different pops) | thisusernameis | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Meter tap, alternative take | ["jawsingle2.wav"](https://freesound.org/people/EcoDTR/sounds/27476/) (Freesound) | EcoDTR | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Bubble (a thought bubble pops up) | ["Water Bubble #2"](https://bigsoundbank.com/water-bubble-2-s0183.html) (BigSoundBank; three bubbles are the three takes) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Strip step (the selection moves) | ["Woodblock-soft.wav"](https://freesound.org/people/hollandm/sounds/692828/) (Freesound) | hollandm | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Strip step, alternative take | ["Impatient finger tapping #1"](https://bigsoundbank.com/impatient-finger-tapping-1-s1427.html) (BigSoundBank) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Strip step, alternative take | ["Teeth clack 2"](https://freesound.org/people/hollandm/sounds/691909/) (Freesound) | hollandm | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Strip open, alternative takes | ["Suction cup on plastic"](https://bigsoundbank.com/suction-cup-on-plastic-s1261.html) and ["Sucker"](https://bigsoundbank.com/sucker-s0928.html) (BigSoundBank) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+
 ## Tools
 
 Built with [PlatformIO](https://platformio.org), [M5Unified / M5GFX](https://github.com/m5stack/M5Unified), [Blender](https://www.blender.org), and [FFmpeg](https://ffmpeg.org).

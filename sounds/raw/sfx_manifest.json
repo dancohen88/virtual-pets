@@ -12,7 +12,9 @@
   "page": "https://bigsoundbank.com/rubbing-hands-s0663.html",
   "url": "https://bigsoundbank.com/UPLOAD/mp3/0663.mp3",
   "effects": [
-   "stroke"
+   "stroke",
+   "card_down",
+   "card_up"
   ],
   "why": "skin on skin: a soft dry swish, the closest real thing to a fingertip on a shell",
   "excerpt": {
@@ -119,7 +121,8 @@
   "page": "https://bigsoundbank.com/impatient-finger-tapping-1-s1427.html",
   "url": "https://bigsoundbank.com/UPLOAD/mp3/1427.mp3",
   "effects": [
-   "stroke"
+   "stroke",
+   "strip_move"
   ],
   "why": "not a rub: fingertips tapping a wooden table, a muffled little 'knock knock, wake up'",
   "excerpt": {
@@ -377,7 +380,8 @@
   "page": "https://bigsoundbank.com/suction-cup-on-plastic-s1261.html",
   "url": "https://bigsoundbank.com/UPLOAD/mp3/1261.mp3",
   "effects": [
-   "pop"
+   "pop",
+   "strip_open"
   ],
   "why": "a suction cup pulled off plastic: a soft, real 'pop'"
  },
@@ -394,7 +398,8 @@
   "page": "https://bigsoundbank.com/sucker-s0928.html",
   "url": "https://bigsoundbank.com/UPLOAD/mp3/0928.mp3",
   "effects": [
-   "pop"
+   "pop",
+   "strip_open"
   ],
   "why": "a toothbrush suction cup pulled off a mirror: a smaller, wetter pop"
  },
@@ -675,7 +680,8 @@
   "page": "https://freesound.org/people/hollandm/sounds/691909/",
   "url": "https://cdn.freesound.org/previews/691/691909_5309408-hq.mp3",
   "effects": [
-   "snap"
+   "snap",
+   "strip_move"
   ],
   "why": "teeth clacking together once: the bare snap, very short",
   "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
@@ -801,7 +807,8 @@
   "page": "https://freesound.org/people/EcoDTR/sounds/27476/",
   "url": "https://cdn.freesound.org/previews/27/27476_181367-hq.mp3",
   "effects": [
-   "snap"
+   "snap",
+   "meter_tap"
   ],
   "why": "a single jaw pop: a dry, bony click that might read as a snap",
   "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
@@ -1284,7 +1291,8 @@
   "page": "https://freesound.org/people/hollandm/sounds/692828/",
   "url": "https://cdn.freesound.org/previews/692/692828_5309408-hq.mp3",
   "effects": [
-   "boop"
+   "boop",
+   "strip_move"
   ],
   "why": "a soft wooden 'tok'; played slower for a rounder 'pok' (boop take C)",
   "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
@@ -1302,7 +1310,8 @@
   "page": "https://freesound.org/people/Jeffijoe/sounds/172067/",
   "url": "https://cdn.freesound.org/previews/172/172067_1762981-hq.mp3",
   "effects": [
-   "boop"
+   "boop",
+   "meter_tap"
   ],
   "why": "a short tongue 'pop' at about 900 Hz",
   "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
@@ -1320,7 +1329,9 @@
   "page": "https://freesound.org/people/thisusernameis/sounds/768890/",
   "url": "https://cdn.freesound.org/previews/768/768890_7913959-hq.mp3",
   "effects": [
-   "boop"
+   "boop",
+   "meter_tap",
+   "strip_open"
   ],
   "why": "a dozen soft mouth pops, about 1 kHz",
   "excerpt": {
@@ -1738,7 +1749,9 @@
   "page": "https://freesound.org/people/H0wlr/sounds/404903/",
   "url": "https://cdn.freesound.org/previews/404/404903_7758304-hq.mp3",
   "effects": [
-   "rustle"
+   "rustle",
+   "card_down",
+   "card_up"
   ],
   "why": "a comforter being moved about: soft cloth swishes, several short ones to choose from",
   "excerpt": {
