@@ -46,7 +46,7 @@ const char* App::statusLabel(const Simulation& sim) const {
 
 App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
          Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves,
-         ClockSetter* clockSetter)
+         ClockSetter* clockSetter, Power* power)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
       eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
@@ -54,7 +54,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
       needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_),
-      clockSetter_(clockSetter), saves_(saves),
+      clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
 }
@@ -75,6 +75,26 @@ void App::saveIfDue(bool screenWentOff) {
   if (saves_->save(life_)) unsaved_ = false;  // a failed write stays unsaved: tried again later
   lastSaveFrame_ = frame_;
   savedStage_ = life_.stage();
+}
+
+// Battery life (PowerPolicy.h): deep sleep once it has been dark a while, a clean switch-off when
+// nearly flat. Either way the pet is saved first; it carries on from the save when woken.
+void App::managePower() {
+  if (!powerCtl_) return;
+  if (frame_ % tuning::kBatteryPollFrames == 0) {
+    battery_.batteryPercent = powerCtl_->batteryPercent();
+    battery_.externalPower = powerCtl_->externalPower();
+  }
+  battery_.darkFrames = power_.darkFrames();
+  battery_.busy = life_.stage() == LifeStage::Hatching || menu_.isOpen() || credits_.isOpen();
+  const PowerAction action = decidePower(battery_);
+  if (action == PowerAction::Stay) return;
+  saveNow();
+  if (action == PowerAction::DeepSleep) {
+    powerCtl_->deepSleep();
+  } else {
+    powerCtl_->powerOff();
+  }
 }
 
 void App::applyScreenLevel() {
@@ -135,6 +155,7 @@ void App::tick() {
   if (activity || motion.faceDown != lastFaceDown_ || feed_.active()) unsaved_ = true;
   lastFaceDown_ = motion.faceDown;  // face-down naps change the pet even with the screen dark
   saveIfDue(power_.level() == ScreenLevel::Off && before != ScreenLevel::Off);
+  managePower();
   home_.update(life_.localTimeMs(), kFrameDt);  // day/night and the window's weather
 
   if (screenDark) {  // draw one black frame, then nothing until woken

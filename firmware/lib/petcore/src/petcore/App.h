@@ -15,6 +15,7 @@
 #include "petcore/Life.h"
 #include "petcore/PetTraits.h"
 #include "petcore/Platform.h"
+#include "petcore/PowerPolicy.h"
 #include "petcore/Save.h"
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
@@ -34,10 +35,11 @@ class App {
  public:
   // `saves`: where the pet is kept across power-offs (nullptr: never saved). Load the saved
   // Life before making the App. `clockSetter`: how the parent menu sets the real clock
-  // (nullptr: the menu corrects the game's clock only).
+  // (nullptr: the menu corrects the game's clock only). `power`: battery and sleep (nullptr:
+  // always awake, as in the simulator).
   App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
       Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves = nullptr,
-      ClockSetter* clockSetter = nullptr);
+      ClockSetter* clockSetter = nullptr, Power* power = nullptr);
 
   // Call every frame (~30 fps): read input and motion, advance the game, draw.
   void tick();
@@ -99,6 +101,9 @@ class App {
   ParentMenu menu_;  // takes the whole screen and all input while open (PIN first)
   Knock menuKnock_{kMenuKnock, 4, kMenuWindowFrames};
   ClockSetter* clockSetter_;
+  Power* powerCtl_;          // battery and sleep (nullptr: always awake)
+  PowerReading battery_;     // the last battery reading, polled once a second
+  void managePower();
   bool knocked(const InputFrame& in);
   void renderMenu();
   void applyMenuCommits();

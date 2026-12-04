@@ -14,6 +14,8 @@ class ScreenPower {
   // from Off, so the caller should ignore that input.
   bool update(bool activity);
   ScreenLevel level() const { return level_; }
+  // Frames since the screen went off (0 while lit or dimmed).
+  int darkFrames() const;
 
  private:
   ScreenLevel level_ = ScreenLevel::On;

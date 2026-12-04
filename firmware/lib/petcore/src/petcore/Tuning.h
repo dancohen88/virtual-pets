@@ -203,6 +203,12 @@ constexpr int64_t kHatchingMs = 5000;  // the hatching moment, before the baby's
 // --- Screen power-saving (frames at ~30 fps, so independent of game speed) ---
 constexpr int kScreenDimAfterFrames = 20 * 30;  // 20 s idle -> dim
 constexpr int kScreenOffAfterFrames = 60 * 30;  // 60 s idle -> off
+// Battery (PowerPolicy.h). Dark this long (on battery) -> deep sleep until a tap: a quick return
+// within it wakes instantly, a later one takes a boot (~1-2 s, to confirm on the device).
+constexpr int kDeepSleepAfterDarkFrames = 2 * 60 * 30;
+constexpr int kBatteryLowPercent = 15;   // the pet shows it's low (with the next art pass)
+constexpr int kBatteryOffPercent = 3;    // saved and switched off cleanly
+constexpr int kBatteryPollFrames = 30;   // the gauge is read over I2C: once a second is plenty
 constexpr float kWakeTiltDegPerFrame = 5.0f;    // screen on: a lean change this fast = handled
 constexpr float kWakeTiltFromRestDeg = 15.0f;   // screen dark: orientation must really change
                                                 // (desk bumps jolt, but leave it lying the same way)

@@ -96,6 +96,19 @@ class ManualClockSetter : public ClockSetter {
   ManualClock& clock_;
 };
 
+// A battery the test controls; counts the sleeps and switch-offs asked for (they return here).
+class FakePower : public Power {
+ public:
+  int percent = -1;
+  bool usb = false;
+  int deepSleeps = 0;
+  int powerOffs = 0;
+  int batteryPercent() override { return percent; }
+  bool externalPower() override { return usb; }
+  void deepSleep() override { ++deepSleeps; }
+  void powerOff() override { ++powerOffs; }
+};
+
 // A baby on a Saturday at noon (a holiday schedule: no school). With `tired`, it has had six
 // hours of play first, so it can settle in bed.
 struct Rig {
@@ -110,7 +123,7 @@ struct Rig {
     life.devHatchNow();
     life.advanceBy(tuning::kHatchingMs + 1000);
     if (tired) life.advanceBy(6 * timeutil::kMsPerHour);  // energy down; the clock stays put
-    app = std::make_unique<App>(life, *clock, display, input, motion, sound, images, petTraits("husky"), nullptr, &setter);
+    app = std::make_unique<App>(life, *clock, display, input, motion, sound, images, petTraits("husky"), nullptr, &setter, &power);
     tick(2);
   }
 
@@ -166,6 +179,7 @@ struct Rig {
   int64_t start;
   ManualClock base;
   ManualClockSetter setter{base};
+  FakePower power;
   std::unique_ptr<AcceleratedClock> clock;
   Life life;
   FakeDisplay display;

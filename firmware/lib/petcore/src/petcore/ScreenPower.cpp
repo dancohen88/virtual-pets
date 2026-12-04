@@ -20,4 +20,8 @@ bool ScreenPower::update(bool activity) {
   return false;
 }
 
+int ScreenPower::darkFrames() const {
+  return level_ == ScreenLevel::Off ? idleFrames_ - tuning::kScreenOffAfterFrames : 0;
+}
+
 }  // namespace petcore

@@ -91,12 +91,17 @@ class RtcClock : public petcore::Clock, public petcore::ClockSetter {
       prefs.begin("clock", false);
       const bool newBuild = prefs.getString("build", "") != String(kBuildStamp);
       const bool byHand = !newBuild && prefs.getBool("manual", false);
-      if (newBuild || (rtcMs < buildMs && !byHand)) {
+      // The clock chip flags a supply dip that stopped it (the battery ran flat): its time is then
+      // garbage, so start again from the build time (the pet carries on from its save's clock).
+      const bool lostPower = M5.Rtc.getVoltLow();
+      if (newBuild || lostPower || (rtcMs < buildMs && !byHand)) {
         setRtc(buildMs);
         rtcMs = buildMs;
         prefs.putString("build", kBuildStamp);
         prefs.putBool("manual", false);  // a fresh flash replaces any hand-set time
-        source_ = newBuild ? "set from this build's stamp" : "raised to the build time (RTC was behind)";
+        source_ = newBuild    ? "set from this build's stamp"
+                  : lostPower ? "reset to the build time (the clock lost power)"
+                              : "raised to the build time (RTC was behind)";
       } else {
         source_ = byHand ? "kept from the RTC (set by hand)" : "kept from the RTC";
       }
@@ -150,6 +155,26 @@ class ImuMotion : public petcore::Motion {
 };
 
 RtcClock rtcClock;
+
+// Battery and sleep (petcore/PowerPolicy.h decides when). The AXP192 power chip reports the
+// battery and USB power; deep sleep wakes on a touch (the panel's interrupt) or the power button.
+class M5Power : public petcore::Power {
+ public:
+  int batteryPercent() override { return static_cast<int>(M5.Power.getBatteryLevel()); }
+  bool externalPower() override { return M5.Power.getVBUSVoltage() > 4000; }  // mV; <0 unsupported
+  void deepSleep() override {
+    Serial.println("Power: deep sleep until a tap");
+    Serial.flush();
+    M5.Display.sleep();
+    M5.Power.deepSleep(0, true);  // no timer: a touch wakes it; never returns
+  }
+  void powerOff() override {
+    Serial.println("Power: battery nearly flat, switching off");
+    Serial.flush();
+    M5.Power.powerOff();
+  }
+};
+M5Power powerCtl;
 M5CanvasDisplay display;
 M5Input input;
 M5Sound sound;
@@ -195,7 +220,7 @@ void setup() {
   Serial.println(saves.load(*life) ? "Save: loaded the saved pet" : "Save: none, a new egg");
 #endif
   app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images,
-                                       petcore::petTraits(kPetName), &saves, &rtcClock);
+                                       petcore::petTraits(kPetName), &saves, &rtcClock, &powerCtl);
 }
 
 void loop() {
