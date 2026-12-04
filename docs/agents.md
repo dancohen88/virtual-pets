@@ -70,6 +70,7 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-12-04 | device-path-check | 08e6814 | FLASH OK | 0 new for both pets with the bath and icon art; checked the rinse and strip closely; flagged a dark mark that was the jug's baked drips (intended). Reused a stale scratch folder at first, noticed and re-ran clean. Husky flashed |
 | 2026-12-04 | pet-art (Opus) | c18dc5c | Sleep, stir and wake frames for both pets, @zz and sleep head box | Curled husky reads as a dog at 1x; frames JSONs identical, PNGs within EEVEE noise. Caught its own mis-measured points and re-rendered. Self-reported weaknesses: the sausage dog's wake jumps from back to side, the husky's stir paw is lost against its cheek, the rim hides the husky's play-bow legs, the tipped-back sausage head still a little round. ~238K tokens, 43 min |
 | 2026-12-04 | device-path-check | 9de3564 | FLASH OK | 0 new for both pets with the sleep poses; checked bed rim, Zs, stir and wake at contact-sheet scale; noted the bed's last slide frame swapping to the bedless room (expected) |
+| 2026-12-04 | device-path-check | 8ed1e49 | FLASH OK | 0 new for both pets with the one care panel; looked at all 28 care frames per pet (slide, selection pad, low-meter flash, bounce, tuck-away). Noted stale PNGs from removed beats in the scratch folder (excluded from the diff counts) |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
 loaded an older copy of the definition: editing an agent's file takes effect in the next
