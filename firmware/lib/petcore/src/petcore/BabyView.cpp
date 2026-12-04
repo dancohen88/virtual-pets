@@ -22,7 +22,8 @@ constexpr float kDroopShut = 0.85f;  // being rocked: eyes stay shut from here o
 constexpr int kMaxFrames = 16;
 constexpr float kEatFps = 8.0f;  // the pose loops (eat, pat, belly) all run at the art's 8 fps
 constexpr float kSleepLoopFps = 3.0f;  // asleep: a slow breath through the sleep loop
-constexpr float kOnceFps = 8.0f;       // a stir or the morning stretch
+constexpr float kOnceFps = 8.0f;       // a stir
+constexpr float kWakeFps = 6.0f;       // the morning stretch and yawn, unhurried
 constexpr float kSquashPad = 0.12f;  // bounds grow this much each way for squash and stretch
 constexpr float kHopS = 0.5f;        // a hop into or out of bed
 constexpr float kHopPx = 26.0f;      // how high it hops
@@ -65,6 +66,11 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
   sleepFrames_ = countFrames("baby/sleep%d");
   stirFrames_ = countFrames("baby/stir%d");
   wakeFrames_ = countFrames("baby/wake%d");
+  {
+    Sprite zz;
+    hasZz_ = sleepFrames_ > 0 && images_.info("baby/@zz", zz);
+    zzX_ = zz.ox, zzY_ = zz.oy;
+  }
   Sprite probe;
   hasCatch_ = images_.info("baby/catch", probe);
   hasBonk_ = images_.info("baby/bonk", probe);
@@ -146,6 +152,13 @@ void BabyView::stir() {
   if (stirFrames_ > 0 && once_ != BabyPose::Wake) once_ = BabyPose::Stir, onceT_ = 0.0f;
 }
 
+bool BabyView::snoutTop(float& x, float& y) const {
+  if (!hasZz_) return false;
+  x = x_ + static_cast<float>(zzX_);
+  y = yInBed_ + static_cast<float>(zzY_);
+  return true;
+}
+
 void BabyView::wakeUp() {
   if (wakeFrames_ > 0) once_ = BabyPose::Wake, onceT_ = 0.0f;
 }
@@ -185,7 +198,7 @@ void BabyView::update(float dt, bool asleep) {
   if (!available()) return;
   asleep_ = asleep;
   if (once_ != BabyPose::Idle) {  // a stir or the morning stretch, played through once
-    onceT_ += dt * kOnceFps;
+    onceT_ += dt * (once_ == BabyPose::Wake ? kWakeFps : kOnceFps);
     if (onceT_ >= static_cast<float>(once_ == BabyPose::Stir ? stirFrames_ : wakeFrames_)) once_ = BabyPose::Idle;
   }
   sleepT_ += dt * kSleepLoopFps;

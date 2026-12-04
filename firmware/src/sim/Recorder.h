@@ -342,7 +342,7 @@ class Recorder {
     sleepBeat("sleep_zs", 150, still, [](int f) { return f % 5 == 0; });
     sleepBeat("sleep_stir", 24, tapPet, [](int f) { return f % 4 == 0; });
     tired.advanceBy(5 * petcore::timeutil::kMsPerHour / 2);  // rested before bedtime: dozing, waiting to be woken
-    sleepBeat("sleep_wake", 36, tapPet, [](int f) { return f % 3 == 0; });
+    sleepBeat("sleep_wake", 60, tapPet, [](int f) { return f % 3 == 0; });
 
     // The bath (Stage 5) through the same BathScene as the App, by day: a grubby pet with its
     // smell lines; B -> Bath slides the tub in and it hops in; scrubbing piles foam; a tap on the

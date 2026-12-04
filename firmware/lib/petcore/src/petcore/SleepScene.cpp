@@ -117,6 +117,11 @@ void SleepScene::spawnZ(int size) {
   slot->size = size;
   slot->x0 = static_cast<float>(head.x + head.w * 6 / 10) + rng_.range(-3.0f, 3.0f);
   slot->y0 = static_cast<float>(head.y) - 2.0f;
+  float zx, zy;
+  if (baby_.snoutTop(zx, zy)) {  // the sleep pose's own head, wherever the art put it
+    slot->x0 = zx + rng_.range(-3.0f, 3.0f);
+    slot->y0 = zy - 2.0f;
+  }
   slot->life = kZLifeS * rng_.range(0.9f, 1.1f);
   slot->phase = rng_.range(0.0f, 6.28f);
 }

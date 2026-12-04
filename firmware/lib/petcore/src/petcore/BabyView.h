@@ -54,6 +54,9 @@ class BabyView {
   // in bed, then it hops out. Each plays once, when the pack has the frames.
   void stir();
   void wakeUp();
+  // Where a sleeping pet's snores rise from (the art's "baby/@zz" in its sleep pose): false
+  // without sleep art, when the standing head box is the guide.
+  bool snoutTop(float& x, float& y) const;
   // Rolling over (0 standing .. 1 on its back): the Roll pose at that point of the roll.
   void setRoll(float progress);
   // Squash and stretch: a kick of `amount` (0.15 = 15% shorter), springing back with a wobble.
@@ -91,6 +94,8 @@ class BabyView {
   float sleepT_ = 0.0f;               // position in the sleep loop, in frames
   BabyPose once_ = BabyPose::Idle;    // Stir or Wake playing through (Idle: none)
   float onceT_ = 0.0f;
+  bool hasZz_ = false;
+  int zzX_ = 0, zzY_ = 0;
   float roll_ = 0.0f;       // the Roll pose's progress
   Rect head_{};
   bool hasCatch_ = false, hasBonk_ = false;

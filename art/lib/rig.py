@@ -171,11 +171,12 @@ def _euler(rot):
     return Euler([math.radians(a) for a in rot], "XYZ").to_matrix()
 
 
-def measure_box(arm, bones, rot, keys, anchor_world, height_px, tmp_dir, expect_anchor=None, pad=2):
+def measure_box(arm, bones, rot, keys, anchor_world, height_px, tmp_dir, expect_anchor=None, pad=2, loc=None):
     """On-screen box of only the meshes (and their ink) hanging off `bones`, in the given pose, in
     the absolute pixels of render_frames' canvas: (x0, y0, x1, y1), x1/y1 exclusive. The camera
     is fitted exactly as render_frames fits it, and its anchor must match `expect_anchor`. A real
-    render of just those parts (alpha cut at 50%, like the pack), so it is measured, not guessed."""
+    render of just those parts (alpha cut at 50%, like the pack), so it is measured, not guessed.
+    loc: the pose's loc (pose()'s), e.g. a settled root, as the frame was rendered with it."""
     sc = tk.scene()
     cam = sc.camera
     lens0 = cam.data.lens
@@ -193,7 +194,7 @@ def measure_box(arm, bones, rot, keys, anchor_world, height_px, tmp_dir, expect_
     anchor = (round(v.x * W, 2), round((1.0 - v.y) * H, 2))
     if expect_anchor is not None and max(abs(a - b) for a, b in zip(anchor, expect_anchor)) > 0.01:
         raise RuntimeError(f"mask camera does not match the frames': anchor {anchor} vs {expect_anchor}")
-    pose(arm, rot, keys)
+    pose(arm, rot, keys, loc)
     others = [ob for ob in bpy.data.objects
               if ob.type == "MESH" and ob.parent == arm and ob.parent_bone not in bones and not ob.hide_render]
     for ob in others:
@@ -230,19 +231,25 @@ def fit_camera(height_px, tmp_dir):
     return cam.data.lens
 
 
-def render_frames(arm, out_dir, name, frames, overlays, anchor_world, height_px, fps, pad=2):
+def render_frames(arm, out_dir, name, frames, overlays, anchor_world, height_px, fps, pad=2, swap=None):
     """Render each (frame name, rot, keys[, loc]) at device size, plus each overlay per frame.
 
     overlays: {overlay name: {shape key: value}}, e.g. {"blink": {"Blink": 1.0}}. For each frame
     the overlay is rendered with those keys set; only the region that changed is kept, saved as
     "<frame>_<overlay>". Writes <name>_frames.json for art/pack/build_pack.py.
+
+    swap: {frame name: (shown, hidden)}, parts that only some frames have (e.g. a sleeping pose's
+    own tail): every object in any `shown` list stays hidden (the camera fit included, so the
+    anchor is the idle's) except in its frames, and each `hidden` list is hidden in its frame.
     """
     os.makedirs(out_dir, exist_ok=True)
     sc = tk.scene()
     cam = sc.camera
     lens0 = cam.data.lens
     hidden = [ob for ob in bpy.data.objects if ob.name.startswith(STATIC)]
-    for ob in hidden:
+    swap = swap or {}
+    extras = {ob for shown, _ in swap.values() for ob in shown}
+    for ob in hidden + list(extras):
         ob.hide_render = True
     pose(arm)
     lens = fit_camera(height_px, out_dir)
@@ -254,6 +261,12 @@ def render_frames(arm, out_dir, name, frames, overlays, anchor_world, height_px,
 
     files, comps = {}, []
     for fname, rot, keys, *loc in frames:  # an optional 4th item: pose()'s loc
+        shown, gone = swap.get(fname, ((), ()))
+        for ob in extras:
+            ob.hide_render = ob not in shown
+        was = [(ob, ob.hide_render) for ob in gone]
+        for ob in gone:
+            ob.hide_render = True
         for okeys in overlays.values():
             for k in okeys:
                 tk.set_key(k, 0.0)
@@ -283,9 +296,13 @@ def render_frames(arm, out_dir, name, frames, overlays, anchor_world, height_px,
             files[f"{fname}_{oname}"] = ofn
             layers.append(changed)
         comps.append((fname, base, layers))
+        for ob, h in was:
+            ob.hide_render = h
     pose(arm)
     for ob in hidden:
         ob.hide_render = False
+    for ob in extras:  # parts only some frames have go back to hidden
+        ob.hide_render = True
     cam.data.lens = lens0
 
     with open(os.path.join(out_dir, f"{name}_frames.json"), "w") as f:
@@ -337,3 +354,62 @@ setInterval(() => {{
 </script>"""
     with open(os.path.join(out_dir, f"{name}_flipbook.html"), "w") as f:
         f.write(html)
+
+
+# ---------------------------------------------------------------- parts added after the rig
+def attach(arm, objects, bone):
+    """Parent parts made after build_rig (e.g. a sleeping pose's own tail) to `bone`, as build_rig
+    does: built with the rig at rest, they keep their place."""
+    pose(arm)
+    for ob in objects:
+        world = ob.matrix_world.copy()
+        ob.parent, ob.parent_type, ob.parent_bone = arm, "BONE", bone
+        bpy.context.view_layer.update()
+        ob.matrix_world = world
+
+
+def add_key(objects, name, fn):
+    """A shape key added to finished meshes (and their ink shells) after their own frames are
+    rendered, so those stay as they were: fn(local vertex position) -> new position. A mesh with no
+    keys yet gets its Basis first. The key starts at 0."""
+    for ob in objects:
+        if ob.data.shape_keys is None:
+            ob.shape_key_add(name="Basis")
+        kb = ob.shape_key_add(name=name, from_mix=False)
+        for v, d in zip(ob.data.vertices, kb.data):
+            d.co = fn(v.co.copy())
+        kb.value = 0.0
+
+
+def to_rest(arm, bone, p_world):
+    """Where a posed world point sits in `bone`'s rest frame: to build a part that, hung off that
+    bone, lands on the point in this pose (a tail tip over the nose)."""
+    pb = arm.pose.bones[bone]
+    return pb.bone.matrix_local @ pb.matrix.inverted() @ Vector(p_world)
+
+
+def bead_path(points, n=12):
+    """A smooth curve through points (Catmull-Rom), as a dense list of positions."""
+    pts = [Vector(p) for p in points]
+    P = [pts[0] * 2 - pts[1]] + pts + [pts[-1] * 2 - pts[-2]]
+    out = []
+    for i in range(1, len(P) - 2):
+        a, b, c, d = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for k in range(n):
+            t = k / n
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    out.append(pts[-1])
+    return out
+
+
+def along(path, u):
+    """The point a fraction u (0..1) of the way along a bead_path, by length."""
+    lens = [0.0]
+    for a, b in zip(path, path[1:]):
+        lens.append(lens[-1] + (b - a).length)
+    s = u * lens[-1]
+    for i in range(1, len(lens)):
+        if lens[i] >= s:
+            f = (s - lens[i - 1]) / max(1e-9, lens[i] - lens[i - 1])
+            return path[i - 1].lerp(path[i], f)
+    return path[-1]

@@ -12,6 +12,7 @@ Outputs in art/models/renders/sausage_dog/. Shape keys in the .blend:
     Tummy      - the cream tummy comes out (on its back)
     Tongue     - the tongue lolls out (on its back)
     Legs       - the leg stubs stretch into shins with cream paws (legs in the air, on its back)
+    Snore/Yawn - SnoreMouth (only the sleep frames show it) opens wider (added after the other frames)
 
 The rig (lib/rig.py) and the baby idle frames go to art/models/renders/sausage_dog/baby/:
 sausage_dog_baby_frames.json lists them for the asset pack (group "baby").
@@ -351,7 +352,7 @@ def _deg(q):
     return tuple(math.degrees(a) for a in q.to_euler("XYZ"))
 
 
-def belly_pose(t, roll=BELLY, paddle=1.0, legs=1.0):
+def belly_pose(t, roll=BELLY, paddle=1.0, legs=1.0, aim=None):
     w = paddle * rig.wave(t)
     root = (roll + 3.0 * w, 0, 2.0 * w)  # melts into the floor: barely a wriggle
     rot = {"root": root,
@@ -362,7 +363,7 @@ def belly_pose(t, roll=BELLY, paddle=1.0, legs=1.0):
                     (TAIL_BELLY[2] + TAIL_BELLY[3] * paddle * (0.5 + 0.5 * rig.wave(t, lag=0.25))) * legs)}
     loc = {}
     q_root = _quat(root)
-    for leg, (hip, shin, paw) in LEGS.items():
+    for leg, (hip, shin, paw) in (aim or LEGS).items():  # aim: other legs than the belly rub's
         ph = 2.0 * math.pi * (2.0 * t - PADDLE[leg])  # paddling: each shin sways round a circle
         d = screen(*shin) + screen(PADDLE_R * paddle * math.cos(ph), PADDLE_R * paddle * math.sin(ph), 0)
         pd = screen(*paw) + screen(0, 0.3 * paddle * math.sin(ph - 1.0), 0.3 * paddle * math.cos(ph - 1.0))
@@ -421,5 +422,114 @@ tub_spec = props.bath_tub(arm, os.path.join(OUT, "props"), "sausage_dog_tub", CA
                           [(-1.75, -0.55, 0.1), (2.0, 0.5, 0.09)], (TARGET[0], 0, 0), 80, stroke_anchor,
                           outline_width=0.035,
                           rest_keys=dict(rest, Tongue=0.0, Tummy=0.0, Legs=0.0), jug_at=(3.0, -0.3, 0))
+# --- baby sleep (Stage 5 sleep: docs/design.md "Sleep (slice 4)"), from the idle's camera, built
+# after every other output so none of them change. The lazy one sprawls on its back in its bed,
+# the belly rub's pose gone limp: tummy up, front paws flopped on its chest, a hind leg loose in the
+# air, the head tipped back and turned to us, and its mouth hanging open in a snore (SnoreMouth, a
+# part only these frames show; the snore opens it wider on each breath in). It is longer than its
+# bed, so the tail drapes over one end; it sits a little down in the nest, centred on the bed.
+# Loops: sleep (6 frames), stir (3, played once, then back to sleep), wake (5, played once): a
+# stretch on its back, a big yawn, rolling over, and idle0's pose so the cut to idle is clean.
+REST = dict(rest, Tongue=0.0, Tummy=0.0, Legs=0.0, Snore=0.0, Yawn=0.0)
+rig.pose(arm, keys=REST)
+snore_m = tk.flat("SD_snore", (0.42, 0.11, 0.16))  # the husky's mouth colour
+tk.blob("SnoreMouth", S.surface(0.82, -0.12, -0.60, depth=0.9), (0.085, 0.11, 0.075), snore_m, rot=H.rot(y=0.3),
+        segs=(24, 12), keys={"Snore": tk.k_override(radii=(0.10, 0.13, 0.11)),
+                             "Yawn": tk.k_override(radii=(0.13, 0.16, 0.18))}, **O)
+SNORE = [bpy.data.objects["SnoreMouth"], bpy.data.objects["SnoreMouth.Outline"]]
+rig.attach(arm, SNORE, "head")
+SPRAWL_ROLL = -120            # on its back (a little less over than the belly rub's -130: the face turns to us)
+SPRAWL_HEAD = (8, -28, -8)    # the head's world roll, pitch, yaw: tipped back, mouth to us
+EAR_NEAR, EAR_FAR = (-60, 10, 0), (0, 60, 0)  # the near ear flops down its neck (it hid inside the head)
+SPRAWL_X = TARGET[0] - 0.32   # where its back rests along the floor: centred on its bed
+SINK = 0.08                   # down into the nest, the rim over its back
+STRETCH = {  # legs out straight, paws pointed, for the wake's stretch: hip shift, shin, paw (as LEGS)
+    "FL": ((-0.40, 0.0, 0.0), (0.70, 0.10, 0.75), (0.80, 0.10, 0.60)),
+    "FR": ((-0.10, 0.0, 0.0), (0.85, -0.10, 0.55), (0.90, -0.10, 0.40)),
+    "HL": ((0.0, 0.0, 0.0), (-0.70, 0.20, 0.75), (-0.80, 0.20, 0.55)),
+    "HR": ((0.0, 0.0, 0.0), (-0.90, -0.10, 0.45), (-0.95, -0.10, 0.30)),
+}
+
+
+def sprawl(head=SPRAWL_HEAD, aim=None, keys=None, roll=SPRAWL_ROLL, x=SPRAWL_X, sink=SINK):
+    rot, loc = belly_pose(0.0, roll, paddle=0.0, aim=aim)
+    rot["head"] = rig.local_rot(rot["root"], head)
+    rot["ear.R"], rot["ear.L"] = EAR_NEAR, EAR_FAR
+    loc = rig.settle(arm, rot, keys, loc, x=x, x_bones={"body"})
+    loc["root"] = (loc["root"][0], loc["root"][1], loc["root"][2] - sink)
+    return rot, loc
+
+
+def breathing(rot, loc, b):
+    """Its tummy rises on each breath in: the body (and the head on it) and the legs on its rim."""
+    loc = dict(loc)
+    up = tk.Vector(rig.local_shift(rot["root"], (0, 0, 0.07 * b)))
+    for bone in ["body"] + [f"leg.{k}" for k in LEGS]:
+        loc[bone] = tuple(tk.Vector(loc.get(bone, (0, 0, 0))) + up)
+    return rot, loc
+
+
+SLEEP_KEYS = dict(SHUT, Breathe=0.5, Tongue=0.0, Tummy=1.0, Legs=1.0, Snore=0.0, Yawn=0.0)
+base_rot, base_loc = sprawl(keys=SLEEP_KEYS)
+sleep, swap, OPEN = [], {}, (SNORE, [])
+SLEEP_N = 6
+for i in range(SLEEP_N):  # one slow breath a loop, the snore on the breath in
+    t = i / SLEEP_N
+    b = rig.breath(t)
+    rot, loc = breathing(dict(base_rot), base_loc, b)
+    rot["tail"] = (TAIL_BELLY[0], TAIL_BELLY[1], TAIL_BELLY[2] + 4.0 * rig.wave(t, lag=0.25))
+    sleep.append((f"sleep{i}", rot, dict(SLEEP_KEYS, Breathe=b, Snore=b), loc))
+    swap[f"sleep{i}"] = OPEN
+# Stir: a hind leg kicks out, paw flexed, and the near ear twitches as it mumbles (mouth shut), then
+# the leg flops back and the snore comes back.
+KICK = dict(LEGS, HL=((0.0, 0.0, 0.0), (0.45, 0.20, 1.0), (1.0, 0.10, -0.10)),
+            HR=((0.0, 0.0, 0.0), (-0.60, -0.10, 0.80), (-0.60, 0.0, 0.80)))
+HALF = dict(LEGS, HL=((0.0, 0.0, 0.0), (0.0, 0.25, 1.0), (0.40, 0.15, 0.70)))
+STIR = [(KICK, (14, -24, -6), (-100, 35, 0), False), (HALF, (10, -27, -7), (-68, 14, 0), True),
+        (LEGS, SPRAWL_HEAD, (-62, 12, 0), True)]
+for i, (aim, head, ear, snoring) in enumerate(STIR):
+    rot, loc = sprawl(head, aim, SLEEP_KEYS)
+    loc["root"] = base_loc["root"]  # a stir doesn't shift it in the bed
+    rot["ear.R"] = ear
+    rot, loc = breathing(rot, loc, 0.0)
+    sleep.append((f"stir{i}", rot, dict(SLEEP_KEYS, Breathe=0.0, Snore=0.0), loc))
+    swap[f"stir{i}"] = OPEN if snoring else ((), [])
+# Wake: a long stretch on its back, every leg out straight; a huge yawn; over onto its side, then
+# onto its feet, eyes at their usual smug half-mast; idle0.
+rot, loc = sprawl((6, -38, -8), STRETCH, dict(SLEEP_KEYS, Breathe=1.0))
+loc["root"] = base_loc["root"]
+sleep.append(("wake0", rot, dict(SLEEP_KEYS, Breathe=1.0), loc))
+rot, loc = sprawl((4, -34, -12), LEGS, dict(SLEEP_KEYS, Yawn=1.0))
+loc["root"] = base_loc["root"]
+sleep.append(("wake1", rot, dict(SLEEP_KEYS, Breathe=0.6, Yawn=1.0), loc))
+swap["wake1"] = OPEN
+for name, (roll, k, keys) in (("wake2", ROLL[1]), ("wake3", ROLL[0])):
+    rot, loc = belly_pose(0.0, roll, paddle=0.0, legs=k)
+    if name == "wake3":
+        keys = dict(keys, BrowRaise=0.0)  # still sleepy: no cheeky brow yet
+    sleep.append((name, rot, dict(REST, **keys), rig.settle(arm, rot, keys, loc)))
+sleep.append(("wake4", frames[0][1], dict(REST, **frames[0][2]), {}))
+WAKE_N = 5
+
+tk.set_key("Legs", 0.0)  # (render_frames fits its camera to the rest pose with the keys as they are)
+rig.pose(arm, keys=REST)
+sleep_anchor = rig.render_frames(arm, os.path.join(OUT, "baby"), "sausage_dog_baby_sleep", sleep, {},
+                                 anchor_world=(TARGET[0], 0, 0), height_px=80, fps=FPS, swap=swap)
+if max(abs(a - b) for a, b in zip(sleep_anchor, eat_anchor)) > 0.01:
+    raise RuntimeError(f"sleep frames' anchor {sleep_anchor} != the idle/eat anchor {eat_anchor}")
+# Where the game starts the snore's Zs: the top middle of its head (ears included) in sleep0, from a
+# render of just the head's parts from the frames' camera; and that head box, for a touch on it.
+(zx0, zy0, zx1, zy1), _ = rig.measure_box(arm, {"head", "ear.L", "ear.R"}, sleep[0][1], sleep[0][2],
+                                          (TARGET[0], 0, 0), 80, os.path.join(OUT, "baby"),
+                                          expect_anchor=sleep_anchor, loc=sleep[0][3])
+rig.pose(arm, keys=REST)
+sleep_json = os.path.join(OUT, "baby", "sausage_dog_baby_sleep_frames.json")
+with open(sleep_json) as f:
+    spec = json.load(f)
+spec["loops"] = {"sleep": {"frames": SLEEP_N, "fps": 4}, "stir": {"frames": len(STIR), "fps": 8},
+                 "wake": {"frames": WAKE_N, "fps": 6}}
+spec["points"] = {"zz": [(zx0 + zx1) // 2, zy0], "sleepbox0": [zx0, zy0], "sleepbox1": [zx1, zy1]}
+with open(sleep_json, "w") as f:
+    json.dump(spec, f, indent=2)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "sausage_dog.blend"))
 print("DONE ->", OUT)

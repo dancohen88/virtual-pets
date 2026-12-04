@@ -9,6 +9,7 @@ Outputs in art/models/renders/husky/. Shape keys in the .blend:
     Breathe - the chest and belly fill (idle breathing)
     Tummy  - the pink tummy patch comes out (on his back)
     Legs   - shins grow and paws slide out to their ends (legs in the air, on his back)
+    Yawn   - the open mouth stretches wide (the wake's yawn; added after the other frames)
 
 The rig (lib/rig.py) and the baby idle frames go to art/models/renders/husky/baby/:
 husky_baby_frames.json lists them for the asset pack (group "baby").
@@ -418,5 +419,141 @@ tub_spec = props.bath_tub(arm, os.path.join(OUT, "props"), "husky_tub", CAM, ink
                           [(-1.05, -0.68, 0.12), (1.55, 0.35, 0.1)], (TARGET[0], 0, 0), 108, stroke_anchor,
                           outline_width=0.035,
                           rest_keys={"Breathe": 0.0, "Blink": 0.0, "Tummy": 0.0, "Legs": 0.0}, jug_at=(2.45, -0.3, 0))
+# --- baby sleep (Stage 5 sleep: docs/design.md "Sleep (slice 4)"), from the idle's camera, built
+# after every other output so none of them change. He curls up tight in his bed: lying down, turned
+# so his length runs across the screen and the curl's inside (face, tail) faces us, his big head
+# resting at the front, face to us and tilted, and a bushy tail wrapped round the front, its white
+# tip over his nose. The rig's own tail (four balls curled over his back) is far too short to reach
+# his nose, so the sleeping frames swap in a longer one (SleepTail*, hung off the body) and hide his
+# mouth (it is open in every other frame). Sleep breathes; a stir (a touch) twitches the near ear
+# and flexes a paw; the wake lifts his head, yawns, stretches in a play bow and ends at idle0.
+# Loops: sleep (6 frames), stir (3, played once, then back to sleep), wake (5, played once).
+REST = {"Breathe": 0.0, "Blink": 0.0, "Tummy": 0.0, "Legs": 0.0, "Yawn": 0.0}
+TAIL = [ob for ob in bpy.data.objects if ob.name.startswith("Tail")]  # his own tail: Tail0..3 and their ink
+MOUTH = [bpy.data.objects[n] for n in ("Mouth", "Mouth.Outline", "Tongue", "Tongue.Outline")]
+# A yawn: his open mouth stretches wide and deep, the tongue dropping with the lower jaw.
+rig.add_key(MOUTH[:2], "Yawn", lambda co: tk.Vector((co.x * 1.25, co.y * 1.3, co.z * 2.3 - 0.07)))
+rig.add_key(MOUTH[2:], "Yawn", lambda co: co + tk.Vector((0.0, 0.0, -0.13)))
+rig.pose(arm, keys=REST)
+
+CURL_YAW, CURL_ROLL = 30, -8      # root yaw (his length across the screen), body roll (curl's inside up a touch)
+CURL_HEAD = (12, -5, -30)         # the head's world roll, pitch, yaw: tilted, face to us
+CURL_HEAD_AT = (0.25, -0.35, -0.30)  # and moved off the neck to rest at the front of the curl
+CURL_LOW = 0.15                   # body down onto the floor (legs tucked)
+CURL_LEGS = {"leg.FL": (0.30, 0.0, 0.0), "leg.FR": (0.45, -0.20, 0.0),  # front paws under his chin,
+             "leg.HL": (0.15, 0.1, 0.1), "leg.HR": (0.0, 0.0, 0.05)}     # hind ones under him
+LIFT = 0.25  # up onto the cushion: the bed's rim hides everything below it, and the face sits above it
+
+
+def lying(yaw, roll, head, head_at, low, ears=((0, 0, 0), (0, 0, 0)), legs=None, pitch=0.0, lift=LIFT, keys=None):
+    """A lying-down pose settled on the floor (his back over the shadow), then lifted by `lift`.
+    head: the head's world roll, pitch, yaw (kept steady whatever the body does)."""
+    body_w = (roll, pitch, yaw)  # body's world turn: root's yaw over its own roll and pitch
+    rot = {"root": (0, 0, yaw), "body": (roll, pitch, 0), "head": rig.local_rot(body_w, head),
+           "ear.L": ears[0], "ear.R": ears[1]}
+    loc = dict(CURL_LEGS if legs is None else legs, body=(0, 0, -low), head=head_at)
+    loc = rig.settle(arm, rot, keys, loc, bones=FLOOR_BONES, x=0.0, x_bones={"body"})
+    loc["root"] = (loc["root"][0], loc["root"][1], loc["root"][2] + lift)
+    return rot, loc
+
+
+SLEEP_KEYS = dict(REST, Blink=1.0, Breathe=0.5)
+curl_rot, curl_loc = lying(CURL_YAW, CURL_ROLL, CURL_HEAD, CURL_HEAD_AT, CURL_LOW, keys=SLEEP_KEYS)
+# The long tail: overlapping balls along a curve (their inner ink reads as fluff, like his own
+# tail) from his rump round his near side to just under his nose, which is found by posing him.
+rig.pose(arm, curl_rot, SLEEP_KEYS, curl_loc)
+nose = rig.to_rest(arm, "body", bpy.data.objects["Nose"].matrix_world.translation)
+path = rig.bead_path([(-0.80, 0.0, 1.00), (-1.05, -0.45, 0.80), (-0.75, -0.90, 0.62), (-0.10, -1.05, 0.60),
+                      nose + tk.Vector((-0.05, -0.12, -0.16))])
+rig.pose(arm)
+sleep_tail, NB = [], 13
+for i in range(NB):
+    u = i / (NB - 1)
+    r = 0.16 + 0.10 * math.sin(math.pi * min(1.0, u * 1.15)) if u < 0.85 else 0.20 - 0.25 * (u - 0.85)
+    ob = tk.blob(f"SleepTail{i}", rig.along(path, u), (r, r * 0.9, r), white if i >= NB - 3 else grey, **O)
+    sleep_tail += [ob, bpy.data.objects[ob.name + ".Outline"]]
+rig.attach(arm, sleep_tail, "body")
+
+
+def breathing(rot, loc, b, head_bob=1.0):
+    """Sleep's breath on a pose: the body rises and fills (the tail with it), the head rides up."""
+    rot, loc = dict(rot), dict(loc)
+    bx, by, bz = loc["body"]
+    loc["body"] = (bx, by, bz + 0.08 * b)
+    hx, hy, hz = loc["head"]
+    loc["head"] = (hx, hy, hz - 0.02 * b * head_bob)  # (the head is on the body: it rides most of the rise)
+    return rot, loc
+
+
+sleep, swap, CURLED = [], {}, (sleep_tail, TAIL + MOUTH)
+SLEEP_N = 6
+for i in range(SLEEP_N):  # one slow breath a loop
+    b = rig.breath(i / SLEEP_N)
+    rot, loc = breathing(curl_rot, curl_loc, b)
+    rot["ear.L"] = (-2.0 * rig.wave(i / SLEEP_N, lag=0.2), 0, 0)
+    sleep.append((f"sleep{i}", rot, dict(SLEEP_KEYS, Breathe=b), loc))
+    swap[f"sleep{i}"] = CURLED
+# Stir: the near ear flicks back and the head snuggles up a touch, then the ear flicks forward,
+# and settles; a front paw flexes up past his cheek on the way. Ends a step from sleep0.
+STIR = [  # near ear rot, head world rot change, head lift, front paw (FR) loc
+    ((14, -60, 0), (5, -4, 0), 0.06, (0.75, -0.85, 0.55)),
+    ((-10, 22, 0), (2, -2, 0), 0.03, (0.65, -0.70, 0.35)),
+    ((-2, 4, 0), (0, 0, 0), 0.0, CURL_LEGS["leg.FR"]),
+]
+for i, (ear, dh, up, paw) in enumerate(STIR):
+    head = tuple(a + d for a, d in zip(CURL_HEAD, dh))
+    rot, loc = lying(CURL_YAW, CURL_ROLL, head, (CURL_HEAD_AT[0], CURL_HEAD_AT[1], CURL_HEAD_AT[2] + up),
+                     CURL_LOW, ears=((0, 0, 0), ear), legs=dict(CURL_LEGS, **{"leg.FR": paw}), keys=SLEEP_KEYS)
+    loc["root"] = curl_loc["root"]  # settled as the sleep pose: a stir doesn't shift him in the bed
+    rot, loc = breathing(rot, loc, 0.5 - 0.5 * i / (len(STIR) - 1))
+    sleep.append((f"stir{i}", rot, dict(SLEEP_KEYS, Breathe=0.5 - 0.5 * i / (len(STIR) - 1)), loc))
+    swap[f"stir{i}"] = CURLED
+# Wake (a tap in the morning): head up, eyes still shut; a big yawn, head thrown back; up into a
+# play-bow stretch (front down, bum and tail up, eyes squeezed shut, his own tail back); rising,
+# eyes half open; and idle0's pose, eyes open, so the cut to idle is clean.
+rot, loc = lying(CURL_YAW, CURL_ROLL, (6, -16, -26), (0.22, -0.32, -0.12), CURL_LOW, keys=SLEEP_KEYS)
+loc["root"] = curl_loc["root"]
+sleep.append(("wake0", rot, dict(SLEEP_KEYS, Breathe=0.6), loc))
+swap["wake0"] = CURLED
+rot, loc = lying(CURL_YAW, -4, (0, -34, -18), (0.18, -0.25, 0.02), CURL_LOW, keys=dict(SLEEP_KEYS, Yawn=1.0),
+                 ears=((-6, -10, 0), (6, -10, 0)))
+loc["root"] = curl_loc["root"]
+sleep.append(("wake1", rot, dict(SLEEP_KEYS, Breathe=1.0, Yawn=1.0), loc))
+swap["wake1"] = (sleep_tail, TAIL)
+bow = {"body": (0, 22, 0), "head": (0, -14, 0), "ear.L": (-6, -20, 0), "ear.R": (6, -20, 0),
+       "tail.0": (0, -18, 10), "tail.1": (0, 0, 6), "tail.2": (0, 0, 4)}
+bow_loc = {"leg.FL": (0.30, 0, 0), "leg.FR": (0.30, 0, 0), "body": (0.05, 0, -0.06)}
+bow_keys = dict(REST, Blink=1.0, Breathe=1.0, Yawn=0.5)
+sleep.append(("wake2", bow, bow_keys, rig.settle(arm, bow, bow_keys, bow_loc, x=0.0, x_bones={"body"})))
+rise = {"body": (0, -3, 0), "head": (0, -6, 4), "ear.L": (-3, -6, 0), "ear.R": (3, -6, 0),
+        "tail.0": (0, 0, -12), "tail.1": (0, 0, -8), "tail.2": (0, 0, -6)}
+rise_keys = dict(REST, Blink=0.8, Breathe=0.5)
+sleep.append(("wake3", rise, rise_keys, rig.settle(arm, rise, rise_keys, {"body": (0, 0, 0.02)}, x=0.0, x_bones={"body"})))
+sleep.append(("wake4", frames[0][1], dict(REST, **frames[0][2]), {}))
+WAKE_N = 5
+
+rig.pose(arm, keys=REST)
+sleep_anchor = rig.render_frames(arm, os.path.join(OUT, "baby"), "husky_baby_sleep", sleep, {},
+                                 anchor_world=(TARGET[0], 0, 0), height_px=108, fps=FPS, swap=swap)
+if max(abs(a - b) for a, b in zip(sleep_anchor, eat_anchor)) > 0.01:
+    raise RuntimeError(f"sleep frames' anchor {sleep_anchor} != the idle/eat anchor {eat_anchor}")
+# Where the game starts the snore's Zs: the top middle of his head (ears included) in sleep0, from a
+# render of just the head's parts from the frames' camera; and that head box, for a touch on it.
+for ob in MOUTH:  # (closed while asleep)
+    ob.hide_render = True
+(zx0, zy0, zx1, zy1), _ = rig.measure_box(arm, {"head", "ear.L", "ear.R"}, sleep[0][1], sleep[0][2],
+                                          (TARGET[0], 0, 0), 108, os.path.join(OUT, "baby"),
+                                          expect_anchor=sleep_anchor, loc=sleep[0][3])
+for ob in MOUTH:
+    ob.hide_render = False
+rig.pose(arm, keys=REST)
+sleep_json = os.path.join(OUT, "baby", "husky_baby_sleep_frames.json")
+with open(sleep_json) as f:
+    spec = json.load(f)
+spec["loops"] = {"sleep": {"frames": SLEEP_N, "fps": 4}, "stir": {"frames": len(STIR), "fps": 8},
+                 "wake": {"frames": WAKE_N, "fps": 6}}
+spec["points"] = {"zz": [(zx0 + zx1) // 2, zy0], "sleepbox0": [zx0, zy0], "sleepbox1": [zx1, zy1]}
+with open(sleep_json, "w") as f:
+    json.dump(spec, f, indent=2)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "husky.blend"))
 print("DONE ->", OUT)
