@@ -61,6 +61,7 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-12-01 | device-path-check | 18fe971 | FLASH OK | 0 new for both pets; new stroke beats pixel-exact across paths; 4 baseline frames now fixed. Not covered: the in-bed rocking state (not in the tour) |
 | 2026-12-01 | sound-picks (Sonnet) | 100487a | 6 sleep sounds, 3 takes each | Snores per pet, yawn, mumble, grumble, rustle; 13 credit rows. Flagged its own doubts (sausage snore thin on the speaker, husky snores lack an out-breath). ~169K tokens, 16 min. Awaiting the builder's ears |
 | 2026-12-03 | sound-picks (Sonnet) | 5867f1e | 4 bath sounds, 3 takes each | Splash, scrub, rinse, shake-off, all CC0; skipped the curated bath clips as the wrong shape. Cut off by the usage limit once, resumed and finished. ~109K tokens. Awaiting the builder's ears |
+| 2026-12-03 | pet-art (Opus) | 370adba | Legs on both pets' belly-up poses | Husky and sausage dog legs now read in the air, husky tummy pink at 1x, paw off the face, smoother roll; frames JSONs byte-identical. Interrupted three times (usage limit, then the computer sleeping twice); the lead finished the last step (packs) and did not get its final pixel compare |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
 loaded an older copy of the definition: editing an agent's file takes effect in the next

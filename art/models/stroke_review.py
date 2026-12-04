@@ -208,7 +208,7 @@ canvas,img{image-rendering:pixelated;vertical-align:bottom}
 .cap{font-size:13px;color:var(--muted)}
 table{border-collapse:collapse;font-size:13px}td,th{padding:2px 12px 2px 0;text-align:left}
 </style>
-<h1>Stroking art: first pass</h1>
+<h1>Stroking art: second pass</h1>
 <p>Each pet on its home floor, composited as the device draws it (anchors rounded as in the pack,
 alpha cut at 50%, the baby's two-layer shadow from idle0's width). The sequence repeats: head pat
 (two loops, 8 fps, hearts rising from the head), roll over (12 fps), belly up (two loops, 8 fps,

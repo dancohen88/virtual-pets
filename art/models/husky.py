@@ -7,6 +7,8 @@ Outputs in art/models/renders/husky/. Shape keys in the .blend:
     Plump  - overfeeding (body and belly swell together)
     Blink  - eyelids close (for idle blinks)
     Breathe - the chest and belly fill (idle breathing)
+    Tummy  - the pink tummy patch comes out (on his back)
+    Legs   - shins grow and paws slide out to their ends (legs in the air, on his back)
 
 The rig (lib/rig.py) and the baby idle frames go to art/models/renders/husky/baby/:
 husky_baby_frames.json lists them for the asset pack (group "baby").
@@ -37,7 +39,7 @@ COL = {
     "mouth": (0.42, 0.11, 0.16),
     "tongue": (0.96, 0.52, 0.58),
     "inner_ear": (0.93, 0.72, 0.74),
-    "tummy": (0.99, 0.88, 0.88),   # puppy-pink skin through the white fur
+    "tummy": (0.98, 0.78, 0.76),   # puppy-pink skin through the white fur: strong enough to read at 1x
 }
 
 tk.clear_scene()
@@ -56,9 +58,41 @@ tk.blob("Belly", (0.12, 0, 0.58), (0.86, 0.60, 0.48), white,
         keys={"Plump": tk.k_inflate(0.28, 0.86, 0.48), "Breathe": tk.k_inflate(0.05, 0.86, 0.48)}, **O)
 tk.blob("Chest", (0.66, 0, 0.80), (0.40, 0.50, 0.50), white,
         keys={"Breathe": tk.k_inflate(0.04, 0.40, 0.50)}, **O)
+# Legs on his back (Stage 5 stroking, second pass): standing, a leg is just its white paw ball under
+# the body, but on his back four balls read as blobs stuck on the tummy, not legs. So each leg also
+# has a grey shin (husky legs, white socks), a speck buried in the paw until the Legs key grows it
+# from the hip down and slides a slightly smaller paw out to its end. Legs = 0 everywhere else.
+LEG_TOP, LEG_LEN = 0.44, 0.70       # hip/shoulder pivot height; pivot to paw centre with the Legs key
+SHIN_R = 0.105
+# Per leg (front, hind): the paw's radii with the Legs key, and its wrist: how far up from the paw's
+# centre it folds, where the shin ends. Front paws are little ovals, so a folded wrist shows at 1x
+# (a ball turning about a point inside itself barely moves).
+PAW = {1: ((0.14, 0.14, 0.21), 0.14), -1: ((0.165, 0.165, 0.18), 0.12)}
+
+
+def k_paw(radii, drop):
+    def spec(shape, params, coords, normals):
+        return [c + tk.Vector((0, 0, -drop)) for c in shape(dict(params, radii=radii))]
+    return spec
+
+
+def k_shin(paw_z, wrist):
+    top, bottom = LEG_TOP + 0.02, LEG_TOP - LEG_LEN + wrist - 0.03  # from inside the hip to the wrist
+    # thicker at the hip: a negative taper widens toward +Z (the hip) from 0.7 x SHIN_R at the wrist. Not a
+    # flipped positive taper: keys blend vertex positions, and flipped ones would cross mid-way.
+    over = dict(radii=(0.7 * SHIN_R, 0.7 * SHIN_R, (top - bottom) / 2), taper=-3 / 7)
+
+    def spec(shape, params, coords, normals):
+        return [c + tk.Vector((0, 0, (top + bottom) / 2 - paw_z)) for c in shape(dict(params, **over))]
+    return spec
+
+
 for sx in (1, -1):
     for sy in (1, -1):
-        tk.blob(f"Leg{sx:+d}{sy:+d}", (0.52 * sx, 0.40 * sy, 0.20), (0.21, 0.21, 0.24), white, **O)
+        tk.blob(f"Leg{sx:+d}{sy:+d}", (0.52 * sx, 0.40 * sy, 0.20), (0.21, 0.21, 0.24), white,
+                keys={"Legs": k_paw(PAW[sx][0], LEG_LEN - (LEG_TOP - 0.20))}, **O)
+        tk.blob(f"Shin{sx:+d}{sy:+d}", (0.52 * sx, 0.40 * sy, 0.20), (0.003,) * 3, grey, segs=(24, 12),
+                keys={"Legs": k_shin(0.20, PAW[sx][1])}, **O)
 # Tummy (Stage 5 stroking: a belly to rub when he rolls over). Seen from below the body is all grey
 # (the white Belly sits inside it), so a pale tummy patch hides inside the body until the Tummy key
 # slides it out through the underside, as the sausage dog's does. Its ink rim is a second, slightly
@@ -134,10 +168,15 @@ arm = rig.build_rig(
      rig.Bone("tail.2", (-1.00, 0, 1.44), "tail.1")]
     # Legs (Stage 5 stroking: paddling on his back): one bone per leg at its top, off root so the
     # feet stay planted when the body leans. F/H front/hind, L/R the pet's own left/right.
-    + [rig.Bone(f"leg.{'F' if sx > 0 else 'H'}{'L' if sy > 0 else 'R'}", (0.52 * sx, 0.40 * sy, 0.44), "root")
+    + [rig.Bone(f"leg.{'F' if sx > 0 else 'H'}{'L' if sy > 0 else 'R'}", (0.52 * sx, 0.40 * sy, LEG_TOP), "root")
+       for sx in (1, -1) for sy in (1, -1)]
+    # and a wrist per leg, where the paw folds when the Legs key has slid it out to the shin's end
+    + [rig.Bone(f"paw.{'F' if sx > 0 else 'H'}{'L' if sy > 0 else 'R'}",
+                (0.52 * sx, 0.40 * sy, LEG_TOP - LEG_LEN + PAW[sx][1]), f"leg.{'F' if sx > 0 else 'H'}{'L' if sy > 0 else 'R'}")
        for sx in (1, -1) for sy in (1, -1)],
     [(r"Body|Belly|Chest|Tummy|TummyRim", "body"),
-     (r"Leg\+1\+1", "leg.FL"), (r"Leg\+1-1", "leg.FR"), (r"Leg-1\+1", "leg.HL"), (r"Leg-1-1", "leg.HR"),
+     (r"Leg\+1\+1", "paw.FL"), (r"Leg\+1-1", "paw.FR"), (r"Leg-1\+1", "paw.HL"), (r"Leg-1-1", "paw.HR"),
+     (r"Shin\+1\+1", "leg.FL"), (r"Shin\+1-1", "leg.FR"), (r"Shin-1\+1", "leg.HL"), (r"Shin-1-1", "leg.HR"),
      (r"Tail0", "tail.0"), (r"Tail1", "tail.1"), (r"Tail[23]", "tail.2"),
      (r"(Inner)?Ear\.L", "ear.L"), (r"(Inner)?Ear\.R", "ear.R"),
      (r".*", "head")])  # the rest is face: head, mask, eyes, lids, snout, mouth...
@@ -246,31 +285,49 @@ for i in range(N):  # head pat: 8 frames at 8 fps, two pushes up into the hand a
         "tail.0": (0, -6, 30.0 * rig.wave(t, 4)),    # four wags a loop: a blur
         "tail.1": (0, 0, 20.0 * rig.wave(t, 4, lag=0.15)),
         "tail.2": (0, 0, 14.0 * rig.wave(t, 4, lag=0.3)),
-    }, {"Blink": 1.0, "Breathe": push, "Tummy": 0.0},  # (keys are global: the belly frames' settle sets Tummy)
+    }, {"Blink": 1.0, "Breathe": push, "Tummy": 0.0, "Legs": 0.0},  # (keys are global: the belly frames' settle sets them)
         {"body": (0.03, 0, 0.06 + 0.03 * push)}))    # ...lifted, so the rump doesn't sink)
 
 # On his back (redone 2026-12-01: the first pass tumbled at 30 degrees with the face upside down and
 # the paws in one white clump). Lying flat along the floor, turned side-on so the whole tummy faces
 # us (the Tummy key brings out its pink patch and ink rim), the big head stays upright and turned to
 # the camera while the body rolls under it (a counter-rotation, rig.local_rot), eyes shut, tongue
-# out. Front paws curled at his chest beside the head, hind paws up at the tail end: two pairs at
-# either end of the tummy, leaving it clear. Picked by eye from rendered variants.
+# out. Legs in the air (below). Picked by eye from rendered variants.
 BELLY = (-135, 35)            # root roll (onto his back, away from us), then yaw (side-on to the camera)
 HEAD_BELLY = (0, -12, -10)    # the head's world roll, pitch, yaw: upright, chin up a touch, toward us
-HEAD_FWD = 0.20               # and slid forward off his chest, to make room for the front paws
-TAIL_BELLY = (0, -95)         # the tail's world roll and pitch: out behind him along the floor
-LEGS_BELLY = {"leg.FL": (-130, -35), "leg.FR": (-120, -40), "leg.HL": (-200, -10), "leg.HR": (-215, -45)}
-# Where each paw goes, as a shift in screen terms (right, toward the camera, up): placed, since a
-# leg's ball sits so close to its pivot that turning it barely moves the paw.
+HEAD_FWD = 0.27               # and slid forward off his chest, to make room for the front paws
+TAIL_BELLY = (0, -82, -35)     # the tail's world roll and pitch: out behind him along the floor, then
+                              # its curl straightened (curled, its white tip read as a fifth paw). The tip
+                              # comes down to just above the floor on each thump (measured with rig.contact)
 _cam = tk.Vector((CAM[0] - TARGET[0], CAM[1] - TARGET[1], 0)).normalized()
 TO_CAM, SCREEN_R = _cam, tk.Vector((-_cam.y, _cam.x, 0))
-PAWS = {"leg.FL": (0.0, 0.05, 0.0), "leg.FR": (0.0, 0.45, -0.10),
-        "leg.HL": (-0.20, -0.10, 0.20), "leg.HR": (-0.10, 0.05, 0.03)}
-PEDAL = {"leg.FL": 0.0, "leg.FR": 0.5, "leg.HL": 0.25, "leg.HR": 0.75}  # phases: paddling, pairs alternate
+# Legs in the air (second pass, 2026-12-01): each leg is aimed, with its Legs key out, by where its
+# shin points and where its paw points, in screen terms (right, toward the camera, up), plus a shift
+# of the hip along his side. Front legs rise from the chest and fold at the wrist, paws flopping
+# back over the chest; hind legs stand up from the tail end, a little apart. All four lean away from
+# the face, which keeps clear air between paws and cheeks.
+LEGS = {  # leg: (hip shift, shin direction, paw direction)
+    "FL": ((-0.42, 0.0, 0.0), (-0.30, 0.0, 1.0), (-1.0, 0.3, -0.6)),
+    "FR": ((-0.40, 0.0, 0.0), (-0.45, -0.10, 1.0), (-1.0, 0.0, -0.4)),
+    "HL": ((0.0, 0.0, 0.0), (-0.70, 0.10, 0.80), (-0.50, 0.10, 1.0)),
+    "HR": ((0.0, 0.0, 0.0), (-0.10, -0.20, 1.0), (-0.05, 0.0, 1.0)),
+}
+HIP_OUT = 0.18  # and every hip out through the tummy, so more of each shin shows
+PEDAL = {"FL": 0.0, "FR": 0.5, "HL": 0.25, "HR": 0.75}  # phases: paddling, pairs alternate
+PEDAL_R = 0.18                                          # how far a shin sways round its circle
+DOWN = tk.Vector((0, 0, -1))                            # a leg's rest direction, hip to paw
 
 
 def screen(r, c, z):
     return SCREEN_R * r + TO_CAM * c + tk.Vector((0, 0, z))
+
+
+def _quat(rot):
+    return tk.Euler([math.radians(a) for a in rot], "XYZ").to_quaternion()
+
+
+def _deg(q):
+    return tuple(math.degrees(a) for a in q.to_euler("XYZ"))
 
 
 def belly_pose(t, k=1.0, wriggle=1.0):
@@ -287,37 +344,53 @@ def belly_pose(t, k=1.0, wriggle=1.0):
            # thumping: lifts off the floor and back, twice a loop
            "tail.0": rig.local_rot(root, (TAIL_BELLY[0] * k,
                                           (TAIL_BELLY[1] + 14.0 * wriggle * (0.5 + 0.5 * rig.wave(t, 2, lag=0.1))) * k,
-                                          yaw))}
+                                          yaw)),
+           "tail.1": (0, TAIL_BELLY[2] * k, 0), "tail.2": (0, TAIL_BELLY[2] * k, 0)}
     loc = {"head": rig.local_shift(root, tk.Euler((0, 0, math.radians(yaw))).to_matrix() @ tk.Vector((HEAD_FWD * k, 0, 0)))}
-    for b, (r, p) in LEGS_BELLY.items():
-        full = rig.local_rot((BELLY[0], 0, BELLY[1]), (r, p, BELLY[1]))  # the leg's turn off his body
-        rot[b] = tuple(a * k for a in full)
-        ph = 2.0 * math.pi * (2.0 * t - PEDAL[b])
-        paw = screen(*PAWS[b]) + screen(0.05 * wriggle * math.cos(ph), 0, 0.05 * wriggle * math.sin(ph))
-        loc[b] = tuple((tk.Vector((0, 0, -0.16)) + tk.Vector(rig.local_shift(root, paw))) * k)  # out of the fluff, to its place
+    q_root = _quat(root)
+    for leg, (hip, shin, paw) in LEGS.items():
+        ph = 2.0 * math.pi * (2.0 * t - PEDAL[leg])  # paddling: the shin sways round a little circle
+        d = screen(*shin) + screen(PEDAL_R * wriggle * math.cos(ph), PEDAL_R * wriggle * math.sin(ph), 0)
+        pd = screen(*paw) + screen(0, 0.3 * wriggle * math.sin(ph - 1.0), 0.3 * wriggle * math.cos(ph - 1.0))
+        q_leg = q_root.slerp(DOWN.rotation_difference(d.normalized()), k)  # from standing under him
+        q_paw = q_leg.slerp(DOWN.rotation_difference(pd.normalized()), k)
+        rot[f"leg.{leg}"] = _deg(q_root.inverted() @ q_leg)
+        rot[f"paw.{leg}"] = _deg(q_leg.inverted() @ q_paw)
+        loc[f"leg.{leg}"] = tuple((tk.Vector(rig.local_shift(root, screen(*hip))) + tk.Vector((0, 0, -HIP_OUT))) * k)
     return rot, loc
 
 
+# What rests on the floor: everything but the tail. The tail thumps down to just above the floor (it
+# never sinks: checked with rig.contact), and counted as contact it pulled the whole dog ~15 px
+# sideways on every thump, to put the tail tip under the anchor.
+FLOOR_BONES = {b.name for b in arm.pose.bones if not b.name.startswith("tail")}
+
+
 def settled(rot, keys, loc):  # on the floor, his back under the shadow (the body's lowest points at x = 0)
-    return rig.settle(arm, rot, keys, loc, x=0.0, x_bones={"body"})
+    return rig.settle(arm, rot, keys, loc, bones=FLOOR_BONES, x=0.0, x_bones={"body"})
 
 
-# (how far over, Tummy, Blink): eyes shut and tummy out as he goes over
-ROLL = [(0.12, 0.0, 0.0), (0.42, 0.35, 0.0), (0.75, 0.8, 1.0), (1.0, 1.0, 1.0)]
-for i, (k, tummy, shut) in enumerate(ROLL):
+# (how far over, Tummy, Blink, Legs): eyes drooping shut, tummy and legs coming out as he goes over.
+# Even steps across idle0 -> roll0..3 -> belly0 (second pass: roll3 was belly0's pose, so the tummy
+# popped in and the paws resettled in one step at 12 fps): roll3 stops short of all the way over.
+ROLL = [(0.15, 0.0, 0.0, 0.1), (0.35, 0.25, 0.35, 0.3), (0.56, 0.6, 0.8, 0.6), (0.78, 0.85, 1.0, 0.85)]
+for i, (k, tummy, shut, legs) in enumerate(ROLL):
     rot, loc = belly_pose(0.0, k, wriggle=0.0)
-    keys = {"Breathe": 0.0, "Blink": shut, "Tummy": tummy}
+    keys = {"Breathe": 0.0, "Blink": shut, "Tummy": tummy, "Legs": legs}
     stroke.append((f"roll{i}", rot, keys, settled(rot, keys, loc)))
 for i in range(N):  # belly up: 8 frames at 8 fps
     t = i / N
     rot, loc = belly_pose(t)
-    keys = {"Breathe": rig.breath(t), "Blink": 1.0, "Tummy": 1.0}
+    keys = {"Breathe": rig.breath(t), "Blink": 1.0, "Tummy": 1.0, "Legs": 1.0}
     stroke.append((f"belly{i}", rot, keys, settled(rot, keys, loc)))
+# render_frames fits its camera to the rest pose with whatever keys are set: the settles above left
+# Legs out, which would hang the paws below the floor and refit the camera (each frame sets its own).
+tk.set_key("Legs", 0.0)
 stroke_anchor = rig.render_frames(arm, os.path.join(OUT, "baby"), "husky_baby_stroke", stroke, {},
                                   anchor_world=(TARGET[0], 0, 0), height_px=108, fps=FPS)
 if max(abs(a - b) for a, b in zip(stroke_anchor, eat_anchor)) > 0.01:
     raise RuntimeError(f"stroke frames' anchor {stroke_anchor} != the idle/eat anchor {eat_anchor}")
-rig.pose(arm, keys={"Breathe": 0.0, "Blink": 0.0, "Tummy": 0.0})
+rig.pose(arm, keys={"Breathe": 0.0, "Blink": 0.0, "Tummy": 0.0, "Legs": 0.0})
 # The head's on-screen box in idle0 (head, ears, snout: the parts on the head and ear bones), for
 # telling a head pat from a body rub: a render of just those parts from the frames' camera.
 (hx0, hy0, hx1, hy1), _ = rig.measure_box(arm, {"head", "ear.L", "ear.R"}, frames[0][1], frames[0][2],
