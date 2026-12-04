@@ -54,6 +54,8 @@ void HomeView::setBed(bool shown, bool animate) {
   if (!animate || !hasBedSprite_) bedT_ = bedTarget_;
 }
 
+// Whole pixels only, wherever it is drawn or its dirty box worked out: a fractional x would put
+// the sprite a pixel past the box the dirty regions redraw.
 float HomeView::bedOffsetX(float t) const {
   Sprite bed;
   if (!images_.info("home/bed_day", bed)) return 0.0f;
@@ -140,7 +142,8 @@ void HomeView::render(int ox, int oy) {
                      0.0f, 0.0f);
   if (bedMoving()) {
     if (const Image* bed = images_.get(night_ ? "home/bed_night" : "home/bed_day")) {
-      display_.drawImage(bed->pixels.data(), bed->w, bed->h, homeX_ + bedOffsetX(bedT_) + static_cast<float>(bed->ox + ox),
+      display_.drawImage(bed->pixels.data(), bed->w, bed->h,
+                         homeX_ + static_cast<float>(static_cast<int>(bedOffsetX(bedT_)) + bed->ox + ox),
                          static_cast<float>(floorY_ + bed->oy + oy), 0.0f, 0.0f);
     }
   }
@@ -160,7 +163,7 @@ void HomeView::renderFront(int ox, int oy) {
   if (bedT_ <= 0.0f) return;  // no bed in the room
   if (const Image* front = images_.get(night_ ? "home/front_night" : "home/front_day")) {
     display_.drawImage(front->pixels.data(), front->w, front->h,
-                       homeX_ + bedOffsetX(bedT_) + static_cast<float>(front->ox + ox),
+                       homeX_ + static_cast<float>(static_cast<int>(bedOffsetX(bedT_)) + front->ox + ox),
                        static_cast<float>(floorY_ + front->oy + oy), 0.0f, 0.0f);
   }
 }

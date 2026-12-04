@@ -62,6 +62,7 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-12-01 | sound-picks (Sonnet) | 100487a | 6 sleep sounds, 3 takes each | Snores per pet, yawn, mumble, grumble, rustle; 13 credit rows. Flagged its own doubts (sausage snore thin on the speaker, husky snores lack an out-breath). ~169K tokens, 16 min. Awaiting the builder's ears |
 | 2026-12-03 | sound-picks (Sonnet) | 5867f1e | 4 bath sounds, 3 takes each | Splash, scrub, rinse, shake-off, all CC0; skipped the curated bath clips as the wrong shape. Cut off by the usage limit once, resumed and finished. ~109K tokens. Awaiting the builder's ears |
 | 2026-12-03 | pet-art (Opus) | 370adba | Legs on both pets' belly-up poses | Husky and sausage dog legs now read in the air, husky tummy pink at 1x, paw off the face, smoother roll; frames JSONs byte-identical. Interrupted three times (usage limit, then the computer sleeping twice); the lead finished the last step (packs) and did not get its final pixel compare |
+| 2026-12-04 | device-path-check | 81faf79 | DO NOT FLASH | Real catch: the needs card's ink outline sat 1 px outside its dirty box (outline missing or stale on the device), plus a 1 px column at the sliding bed's edge (drawn at a fractional x, box from a whole one). Fixed; the lead re-ran the same diff: 0 new for both pets, 5 baseline frames now fixed and dropped |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
 loaded an older copy of the definition: editing an agent's file takes effect in the next

@@ -68,10 +68,14 @@ void NeedsView::addDirty(DirtyRects& d) {
   const bool flashing = slide_ > 0.0f && flashOn_ != shownFlash_;
   const bool bubble = hintS_ > 0.0f;
   Rect now{};
-  if (slide_ > 0.0f) now = cardRect();
+  if (slide_ > 0.0f) {  // the card plus its ink outline, which sits 1 px outside it
+    const Rect c = cardRect();
+    now = {c.x - 2, c.y - 2, c.w + 4, c.h + 4};
+  }
   if (bubble) now = now.empty() ? bubbleRect() : unite(now, bubbleRect());
   const bool active = slide_ > 0.0f || bubble;
-  if (moving || flashing || bubble || active != wasActive_) {
+  const bool moved = now.x != shown_.x || now.y != shown_.y || now.w != shown_.w || now.h != shown_.h;
+  if (moving || moved || flashing || bubble || active != wasActive_) {  // (moved: the slide's last step too)
     if (!shown_.empty()) d.add(shown_);
     if (!now.empty()) d.add(now);
   }
