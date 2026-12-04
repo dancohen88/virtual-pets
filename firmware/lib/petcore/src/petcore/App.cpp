@@ -2,20 +2,17 @@
 
 #include <cmath>
 #include <cstdio>
-#include <cstring>
 
+#include "petcore/ActionStrip.h"
 #include "petcore/TimeUtil.h"
 
 namespace petcore {
 
 namespace {
-constexpr int kStripY = 196;
-constexpr int kStripH = 40;
 constexpr int kTopStripH = 24;  // a tap up here peeks at the needs meters
 constexpr int kPetCx = 160;
 constexpr int kPetCy = 128;
 
-const char* const kActionLabels[] = {"Feed", "Treat", "Pet", "Sleep", "Bath"};
 const char* const kNeedLabels[] = {"Food", "Love", "Energy", "Clean"};
 const char* const kDays[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
 
@@ -27,6 +24,7 @@ const uint16_t kBarLow = rgb565(220, 90, 70);
 const uint16_t kFur = rgb565(214, 140, 84);
 const uint16_t kFurSick = rgb565(170, 150, 130);
 const uint16_t kHighlight = rgb565(255, 205, 120);
+static_assert(static_cast<int>(Action::Count) == kActionCount, "ActionStrip draws App's actions");
 const uint16_t kWhite = rgb565(255, 255, 255);
 constexpr float kFrameDt = 1.0f / 30.0f;  // presentation runs on real frames, ~30 fps
 
@@ -377,12 +375,7 @@ bool App::hitHead(int x, int y) const {
   return hitPet(x, y) && y < kPetCy - 10;  // the placeholder blob: its top part, where the eyes are
 }
 
-int App::hitStrip(int x, int y) const {
-  if (y < kStripY || y >= kStripY + kStripH) return -1;
-  const int w = display_.width() / static_cast<int>(Action::Count);
-  const int i = x / w;
-  return (i >= 0 && i < static_cast<int>(Action::Count)) ? i : -1;
-}
+int App::hitStrip(int x, int y) const { return actionStripHit(display_, x, y); }
 
 void App::renderBaby() {
   if (!babyView_.available()) {
@@ -427,34 +420,7 @@ void App::renderBaby() {
   });
 }
 
-void App::renderStrip() {
-  // The B strip: a row of action icons; the selected one sits up on a highlighted pad, bigger,
-  // with its name underneath, so it works for a player who can't read yet.
-  static const Icon kActionIcons[] = {Icon::Bowl, Icon::Biscuit, Icon::Hand, Icon::Moon, Icon::Tub};
-  const int count = static_cast<int>(Action::Count);
-  const int w = display_.width(), sw = w / count;
-  display_.fillRect(0, kStripY, w, kStripH, kInk);
-  display_.fillRect(0, kStripY + 2, w, kStripH - 2, kWhite);
-  for (int i = 0; i < count; ++i) {
-    const bool sel = i == selected_;
-    const int cx = i * sw + sw / 2;
-    if (sel) {
-      display_.fillEllipse(cx, kStripY + 15, sw / 2 - 3, 14, kInk);
-      display_.fillEllipse(cx, kStripY + 15, sw / 2 - 4, 13, kHighlight);
-    }
-    drawIcon(display_, home_, kActionIcons[i], cx, kStripY + (sel ? 13 : 16), sel ? 12 : 9, false,
-             sel ? kHighlight : kWhite);
-    if (sel) {
-      const int len = static_cast<int>(std::strlen(kActionLabels[i]));
-      display_.drawText(cx - len * 3, kStripY + 29, kActionLabels[i], kInk);
-    }
-    if (static_cast<Action>(i) == Action::Treat) {
-      char left[8];
-      std::snprintf(left, sizeof left, "x%d", life_.pet().state().treats);  // today's stash
-      display_.drawText(cx + 10, kStripY + 4, left, kInk);
-    }
-  }
-}
+void App::renderStrip() { drawActionStrip(display_, home_, selected_, life_.pet().state().treats); }
 
 // The clock, the hint, and the B strip of action icons; the needs meters are NeedsView. Build with
 // HUD=1 for the developer's status line and needs bars as well.
@@ -525,7 +491,7 @@ void App::renderBabyPlaceholder() {
     for (int i = 0; i < count; ++i) {
       display_.fillRect(i * w + 2, kStripY, w - 4, kStripH, i == selected_ ? kHighlight : kWhite);
       display_.drawRect(i * w + 2, kStripY, w - 4, kStripH, kInk);
-      display_.drawText(i * w + 12, kStripY + 14, kActionLabels[i], kInk);
+      display_.drawText(i * w + 12, kStripY + 14, actionLabel(i), kInk);
     }
   } else {
     display_.drawText(4, 226, "B: actions   stroke the pet", kInk);

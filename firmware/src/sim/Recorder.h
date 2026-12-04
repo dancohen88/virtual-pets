@@ -15,6 +15,7 @@
 #include <string>
 
 #include "../m5/M5Platform.h"
+#include "petcore/ActionStrip.h"
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
@@ -411,9 +412,9 @@ class Recorder {
     // Needs you can see (Stage 5): a peek drops the meters down (the hungry, lonely, sleepy pet's
     // flash), then they tuck away; a thought bubble pops up over it for its lowest need.
     petcore::NeedsView needs(display_, home, baby);
-    auto needsBeat = [&](const char* name, int frames, bool peekAt0, auto keep) {
+    auto needsBeat = [&](const char* name, int frames, auto&& each, auto keep) {
       for (int f = 0; f < frames; ++f) {
-        if (peekAt0 && f == 0) needs.peek();
+        each(f);
         needs.update(kDt, grubby, true);
         home.update(now, kDt);
         baby.update(kDt, false);
@@ -436,8 +437,44 @@ class Recorder {
         if (all_ || keep(f)) save(name, f);
       }
     };
-    needsBeat("needs_peek", 150, true, [](int f) { return f < 12 ? f % 3 == 0 : f % 15 == 0; });
-    needsBeat("thought_bubble", 150, false, [](int f) { return f % 10 == 0; });
+    needsBeat("needs_peek", 150, [&](int f) { if (f == 0) needs.peek(); }, [](int f) { return f < 12 ? f % 3 == 0 : f % 15 == 0; });
+    needsBeat("thought_bubble", 150, [](int) {}, [](int f) { return f % 10 == 0; });
+    // A tap on a meter (docs/design.md, "Tapping a meter starts that care"): the heart, which
+    // only makes the pet perk up, so the beat stays on the card; the icon bounces, the card tucks away.
+    needsBeat("needs_tap", 40, [&](int f) {
+      if (f == 0) needs.peek();
+      if (f == 14) needs.tap(160 - 108 + 54 + 27, 4 + 18);  // the second meter, the heart
+    }, [](int f) { return f == 12 || (f >= 14 && f < 26 && f % 2 == 0) || f == 39; });
+
+    // The B strip (Stage 5): action icons along the bottom, the selected one raised with its name;
+    // the selection steps along one icon a second, as the A/C buttons move it.
+    auto stripBeat = [&](const char* name, int frames, auto keep) {
+      int shown = -1;
+      for (int f = 0; f < frames; ++f) {
+        const int selected = (f / 30) % petcore::kActionCount;
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        auto render = [&] {
+          baby.render();
+          petcore::drawActionStrip(display_, home, selected, 3);
+        };
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          if (selected != shown) dirty_.add({0, petcore::kStripY, display_.width(), display_.height() - petcore::kStripY});
+          petcore::drawDirty(display_, dirty_, kBg, render);
+        }
+        shown = selected;
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    stripBeat("action_strip", 150, [](int f) { return f % 30 == 1; });
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 
