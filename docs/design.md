@@ -2,14 +2,14 @@
 
 Record of the design decisions for two virtual pets on M5Stack Core2 hardware. The design interview is complete (2026-11-23). Remaining details are settled inside the build stage that needs them, and recorded here when they are.
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-12-04_
 
 ## The project
 
 - **What:** a care-sim virtual pet running on the **M5Stack Core2 v1.3** (ESP32, 320×240 capacitive touchscreen, speaker, vibration motor, BMI270 IMU, battery-backed RTC).
 - **Why:** a learning project with two real players. Both expect the pets to have **personality**.
-- **Target:** a polished launch build by late December; adults and more content in a first update in January.
-- **Hardware:** due ~2026-12-05. Until then, everything is built in a desktop simulator.
+- **Target:** a polished launch build by late December, delivered in three drops (see *Build plan*); adults and more content in a first update in January.
+- **Hardware:** both Core2 v1.3 boards are in hand and validated (Stage 4); the desktop simulator stays the main place to build and test.
 
 ## Settled decisions
 
@@ -171,9 +171,16 @@ _Last updated: 2026-11-29_
 6. **Daily life:** schedule, alerts, parent menu, battery.
 7. **Shop, currency & awards book.**
 8. **Teen & growth system.**
-9. **Finish:** second device, soak test with accelerated time, feature freeze, wrap.
+9. **Finish:** soak test with accelerated time, feature freeze, wrap.
 
 After launch: adults, pets meeting, mini-games, more shop stock.
+
+**Three drops (re-planned 2026-12-04):** the stages above don't all fit before launch, and they don't need to. The pet hatches the day after launch and stays a baby for about 3 days, so nobody sees a teen before then. Saves only ever grow by appending (see *Saving*), so a USB reflash keeps each pet exactly as it was.
+1. **Launch build** (feature freeze about a week before launch, then a soak test): Stage 6 (schedule with the holiday switch, a minimal parent menu with clock setting, timer sleep and battery, alerts), the credits screen (#7), sulk and clingy moods, simple sick + medicine, and the smallest shop that still feels like one (coins, a daily allowance, treats, the free ball; play arrives with it). **Care stats and growth points count from the hatch** in this build even though nothing uses them yet: what isn't counted from day one can't be recovered later.
+2. **Reflash a few days after launch** (USB, before the baby is due to grow): teen art and the growth system (Stage 8), plus the rest of the shop and awards book (Stage 7).
+3. **First update** (January, the first over the air): adults, running away, pets meeting.
+
+**Launch-day dry run:** part of the soak test. Flash a fresh egg (`START=egg`, then a normal build), set the clock, simulate days boxed up, then launch morning, the afternoon crack and the next morning's hatch, all at accelerated time.
 
 **Field guides:** each stage ends with a field guide for the builder: an interactive page styled as a naturalist's notebook about "the creatures we're building". Sections: what we built, named ideas, a diagram, things to try, and a **GitHub corner** teaching one skill per stage. Each guide has its own stickers to earn.
 
