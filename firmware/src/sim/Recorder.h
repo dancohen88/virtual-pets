@@ -20,6 +20,7 @@
 #include "petcore/EggView.h"
 #include "petcore/BathScene.h"
 #include "petcore/CarePanel.h"
+#include "petcore/Credits.h"
 #include "petcore/FeedScene.h"
 #include "petcore/NeedsView.h"
 #include "petcore/SleepScene.h"
@@ -476,6 +477,51 @@ class Recorder {
     careBeat("care_idle", 240, [&](int f) {
       if (f == 0) panel.open(grubby.state().needs);
     }, [](int f) { return f == 170 || f == 180 || f == 186 || f == 239; });
+
+    // The credits (GitHub issue #7), both pages through the same CreditsScreen as the App: it
+    // opens over the pet (a full redraw, as on the device), C turns the page, a tap closes it and
+    // the pet comes back whole.
+    petcore::CreditsScreen credits;
+    bool creditsShown = false;
+    auto creditsBeat = [&](const char* name, int frames, auto&& each, auto&& scene, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        petcore::InputFrame in;
+        each(f, in);
+        credits.input(in);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        auto render = [&] {
+          if (credits.isOpen()) {
+            credits.render(display_);
+          } else {
+            scene();
+          }
+        };
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0 || credits.takeRedraw() || credits.isOpen() != creditsShown) dirty_.addFull();  // opened, turned or closed: whole
+          creditsShown = credits.isOpen();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, render);
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    auto pet = [&] { baby.render(); };
+    creditsBeat("credits_pet", 4, [](int, petcore::InputFrame&) {}, pet, [](int f) { return f == 3; });
+    credits.open();
+    creditsBeat("credits_page1", 4, [](int, petcore::InputFrame&) {}, pet, [](int f) { return f == 3; });
+    creditsBeat("credits_page2", 4, [](int f, petcore::InputFrame& in) { in.c = f == 0; }, pet,
+                [](int f) { return f == 3; });
+    creditsBeat("credits_closed", 4, [](int f, petcore::InputFrame& in) {
+      in.tapped = f == 0;
+      in.tapX = in.tapY = 100;
+    }, pet, [](int f) { return f == 3; });
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 

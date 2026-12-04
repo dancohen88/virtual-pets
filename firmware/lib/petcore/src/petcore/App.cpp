@@ -113,7 +113,14 @@ void App::tick() {
   // While dark the egg ignores the world (a jostled bag shouldn't topple it), and the
   // input that wakes the screen is swallowed.
   if (!screenDark && !wakeOnly) {
-    if (life_.stage() == LifeStage::Egg) {
+    // The hidden knock opens the credits from anywhere; it's checked every frame so its 3 s
+    // window runs on real time. Open, the credits take all input (a tap or B closes them).
+    if (credits_.isOpen()) {
+      credits_.input(in);
+    } else if (creditsKnock_.update(buttonIndex(in))) {
+      panel_.close();  // the last tap, A, would have opened the care panel
+      credits_.open();
+    } else if (life_.stage() == LifeStage::Egg) {
       handleEggInput(in, motion);
     } else if (life_.stage() == LifeStage::Baby && eggView_.hatchDone()) {
       handleBabyInput(in, motion);
@@ -137,6 +144,12 @@ void App::tick() {
     return;
   }
   blanked_ = false;
+
+  if (credits_.isOpen()) {  // the credits cover everything; the scenes wait behind them
+    renderCredits();
+    ++frame_;
+    return;
+  }
 
   if (life_.stage() == LifeStage::Egg) {
     eggView_.update(life_.egg().state(), kFrameDt);
@@ -162,6 +175,15 @@ void App::tick() {
     renderBaby();
   }
   ++frame_;
+}
+
+// The credits redraw whole when they open and on each page turn, and nothing in between. Marking
+// the scene as "credits" makes whichever scene comes back after them redraw whole too: on the
+// device only dirty regions are sent, so without that the old frame's leftovers would show.
+void App::renderCredits() {
+  dirty_.clear();
+  if (sceneChanged(4) || credits_.takeRedraw()) dirty_.addFull();
+  drawDirty(display_, dirty_, rgb565(24, 22, 34), [&] { credits_.render(display_); });
 }
 
 // ---------------------------------------------------------------- egg
@@ -275,12 +297,25 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     feed_.input(in, kFrameDt, life_.pet());
     return;
   }
-  // Wet and shaken: it shakes itself dry, whatever else is up. Thumbs gripping the Core2 to
-  // shake it brush the A/B touch buttons, which open the panel, and the panel takes all input.
-  if (bath_.wet() && motion.shake) {
-    if (panel_.isOpen()) panel_.close();
-    bath_.input(in, motion, life_.pet(), false);
+  const Mode mode = life_.pet().mode();
+  // A shake that means something to the pet (wet: shake dry; asleep or dozing: woken, grumpily)
+  // is never the panel's to swallow. Thumbs gripping the Core2 to shake it brush the A/B touch
+  // buttons, which open the panel, and an open panel takes all input.
+  if (motion.shake && (bath_.wet() || mode == Mode::Asleep)) {
+    panel_.close();
+    const bool onPet = hitPet(in.tapX, in.tapY);
+    sleep_.input(in, motion, life_.pet(), onPet);
+    bath_.input(in, motion, life_.pet(), onPet);
     return;
+  }
+  const bool opening = in.a || in.b || (in.tapped && in.tapY < kTopStripH);
+  if (panel_.isOpen() || opening) {
+    // Only touch belongs to the panel. Whole-device motion (rocking in bed) and the scenes' own
+    // clocks (a wet pet shaking itself dry, rinsing, the bed's idle timeout) run inside the
+    // scenes' input(), so keep calling it, with the hands taken off.
+    const InputFrame hands;
+    sleep_.input(hands, motion, life_.pet(), false);
+    bath_.input(hands, motion, life_.pet(), false);
   }
   // The care panel (docs/design.md, "Needs you can see"): A, B or a tap on the clock opens it;
   // open, A/C move, B or a tap on a slot chooses, a tap anywhere else closes it.
@@ -298,11 +333,10 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     }
     return;
   }
-  if (in.a || in.b || (in.tapped && in.tapY < kTopStripH)) {
+  if (opening) {
     panel_.open(life_.pet().state().needs);
     return;
   }
-  const Mode mode = life_.pet().mode();
   // In bed being rocked, or asleep: the sleep scene's (docs/design.md, "Sleep").
   if (sleep_.input(in, motion, life_.pet(), hitPet(in.tapX, in.tapY))) return;
   // In the bath, or wet and shaken: the bath scene's (docs/design.md, "Bath").

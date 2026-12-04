@@ -103,6 +103,7 @@ over, or the pet there is replaced.
 | `]` / `[` | Faster / slower time: paused, ×1, ×60, ×600, ×3600, ×86400 (one day per second) |
 | `J` | Jump forward one hour |
 | `F` | Toggle "lying face-down" (the pet naps) |
+| → → → ← (within 3 s) | Hidden gesture: the credits screen (C, C, C, A on the device's buttons; the same single taps work on the device's touch buttons). ← / → turn its pages; a click or ↓ closes it. The hardware self-test's knock is different (A, C, A, C), and is device-only |
 | `1`–`6`, `R` / `L` | Window zoom and rotation (built into M5GFX's SDL port) |
 
 ## Prerequisites

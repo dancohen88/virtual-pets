@@ -6,10 +6,12 @@
 
 #include "petcore/BabyView.h"
 #include "petcore/Clock.h"
+#include "petcore/Credits.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
 #include "petcore/FeedScene.h"
 #include "petcore/HomeView.h"
+#include "petcore/Knock.h"
 #include "petcore/Life.h"
 #include "petcore/PetTraits.h"
 #include "petcore/Platform.h"
@@ -40,6 +42,12 @@ class App {
   void saveNow();
 
   bool panelOpen() const { return panel_.isOpen(); }
+  bool petWet() const { return bath_.wet(); }  // for tests
+  bool creditsOpen() const { return credits_.isOpen(); }
+
+  // The hidden credits knock: taps C, C, C, A within 3 s (the hardware self-test's is A, C, A, C).
+  static constexpr int kCreditsKnock[4] = {2, 2, 2, 0};
+  static constexpr int kCreditsWindowFrames = 90;
 
  private:
   void handleEggInput(const InputFrame& in, const MotionFrame& motion);
@@ -76,6 +84,9 @@ class App {
   BathScene bath_;       // the tub, foam, rinse and the shake-off; the smelly cloud
   NeedsView needs_;      // thought bubbles over the pet
   CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
+  CreditsScreen credits_;  // takes the whole screen and all input while open
+  Knock creditsKnock_{kCreditsKnock, 4, kCreditsWindowFrames};
+  void renderCredits();
   void choose(int slot);  // a care panel slot chosen
   const char* hint() const {
     if (const char* h = feed_.hint()) return h;
