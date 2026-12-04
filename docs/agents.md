@@ -1,0 +1,100 @@
+# Project agents
+
+Claude Code subagents defined for this repo, in [`.claude/agents/`](../.claude/agents/). Each
+does one recurring job with fixed instructions, so it is checked the same way every time.
+This page records why each exists and how to tell whether it still earns its place.
+
+One-off work (building a stage's first firmware, rigging a model) uses improvised agents
+instead: a definition only pays off for a job that keeps coming back.
+
+## Register
+
+| Agent | Job | Run when | Added | Next review |
+|---|---|---|---|---|
+| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 6 |
+| [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 6 |
+| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | End of Stage 6 |
+| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | End of Stage 6 |
+
+## Reviewing an agent
+
+At each review, answer five questions per agent and record the outcome below.
+
+1. **Still valid?** Do its instructions match the repo today: file paths, commands, the
+   checks' rules, `device-path-check`'s known baseline? Stale instructions are the usual way
+   an agent quietly stops working.
+2. **Performing?** How often did it run since the last review, and what did it find? A real
+   catch (or a credible near miss) is the strongest evidence. A run that missed something
+   later found by hand counts against it. Evidence: each session's transcript in
+   `~/.claude/projects/<this project>/` records every agent launch and its report.
+3. **Still required?** Is the risk still there? (For example, `pr-guard` matters while the
+   repo is public; `device-path-check` matters while the device draws through dirty regions.)
+   Has something else taken the job over, such as a CI check or a test?
+4. **Worth its cost?** Time per run against what it caught. A check that never fires may still
+   be worth it if a miss would be expensive (a private detail published); one that is slow and
+   finds nothing a test would not is a candidate to retire.
+5. **Right model?** Is its `model:` still the cheapest one that does the job well? Recheck
+   whenever a new Claude model comes out. Art stays on the top model: art quality comes first.
+
+Outcomes: **keep**, **revise** (say what changed), or **retire** (delete the file, move it
+to the history below with the reason).
+
+Checks that need no judgement don't belong in an agent: the exact private terms are blocked
+by the pre-push hook (`.githooks/pre-push`), and game-core purity is a CI step
+(`.github/workflows/ci.yml`). Agents keep the judgement calls.
+
+## Run log
+
+Agents are read-only, so the session that runs one adds the line. Session transcripts are
+deleted after about a month, so this table is the lasting record a review relies on.
+
+| Date | Agent | Commit | Verdict | Caught / notes |
+|---|---|---|---|---|
+| 2026-11-29 | pr-guard (stand-in) | c933c55 | PASS | Docs-only commit: proves little |
+| 2026-11-29 | device-path-check (stand-in) | 73ec821 | DO NOT FLASH | False alarm from the first, prose baseline; led to exact baseline files |
+| 2026-11-29 | device-path-check (stale definition) | 73ec821 | FLASH OK | 0 new for both pets |
+| 2026-11-29 | pre-push hook (fault test) | planted | BLOCKED | Caught a planted private term and a non-noreply email; as designed, missed an indirect date hint |
+| 2026-11-29 | pr-guard (stand-in, blind fault test) | planted | FAIL | Caught all planted faults (a name, an occasion via a date, relationship and age hints, a bad email, an uncredited clip). But one hit named the occasion in plain words: tightened to fixed labels only |
+| 2026-11-29 | device-path-check (stand-in, blind fault test) | 94f5d37 + planted | DO NOT FLASH | Caught a planted half-height dirty rectangle: 28 new frames per pet, cause identified, egg baseline still KNOWN |
+| 2026-12-01 | sound-picks (first run, Sonnet) | c9e0437 | 3 takes each for flop and boop | Replaced the two sounds the builder rejected with recordings; credits and review scenes complete, checked by analysis. ~134K tokens, 16 min (the Opus sound jobs used 210-290K output tokens). Awaiting the builder's ears |
+| 2026-12-01 | pet-art (first run, Opus) | b7a9d2a | Husky belly-up and roll redone | Fixed the lead's critique (tilted, upside-down face, bunched paws): lies flat, face upright, tummy patch with an ink rim, paws in pairs; all other outputs pixel-identical up to EEVEE noise. Caught and fixed a shape-key leak into the pat frames. Self-reported weaknesses: ball paws, a paw touching the cheek, faint pink, a jump between roll2 and roll3. ~189K tokens, 29 min |
+| 2026-12-01 | device-path-check | 18fe971 | FLASH OK | 0 new for both pets; new stroke beats pixel-exact across paths; 4 baseline frames now fixed. Not covered: the in-bed rocking state (not in the tour) |
+| 2026-12-01 | sound-picks (Sonnet) | 100487a | 6 sleep sounds, 3 takes each | Snores per pet, yawn, mumble, grumble, rustle; 13 credit rows. Flagged its own doubts (sausage snore thin on the speaker, husky snores lack an out-breath). ~169K tokens, 16 min. Awaiting the builder's ears |
+| 2026-12-03 | sound-picks (Sonnet) | 5867f1e | 4 bath sounds, 3 takes each | Splash, scrub, rinse, shake-off, all CC0; skipped the curated bath clips as the wrong shape. Cut off by the usage limit once, resumed and finished. ~109K tokens. Awaiting the builder's ears |
+| 2026-12-03 | pet-art (Opus) | 370adba | Legs on both pets' belly-up poses | Husky and sausage dog legs now read in the air, husky tummy pink at 1x, paw off the face, smoother roll; frames JSONs byte-identical. Interrupted three times (usage limit, then the computer sleeping twice); the lead finished the last step (packs) and did not get its final pixel compare |
+| 2026-12-04 | device-path-check | 81faf79 | DO NOT FLASH | Real catch: the needs card's ink outline sat 1 px outside its dirty box (outline missing or stale on the device), plus a 1 px column at the sliding bed's edge (drawn at a fractional x, box from a whole one). Fixed; the lead re-ran the same diff: 0 new for both pets, 5 baseline frames now fixed and dropped |
+| 2026-12-04 | device-path-check | a6a71e8 | FLASH OK | 0 new for both pets after the needs card and bed fixes; husky flashed |
+| 2026-12-04 | device-path-check | 664151a | FLASH OK | 0 new; noted the meter bounce and "not sleepy yet" hint aren't in the tour; husky reflashed |
+| 2026-12-04 | sound-picks (Sonnet) | 288cf04 | 6 needs-card and strip sounds, 3 takes each | All recorded cuts from clips already on disk (no Freesound key, so no downloads); 10 credit rows covering every take; flagged its own doubts (reversed swish may read as a suck, mouth pops may sound wet, bubble short, strip tick maybe inaudible). Awaiting the builder's ears |
+| 2026-12-04 | pet-art (Opus) | 4e24b76 | UI icons (8, grey twins, small versions) and bath props (two-layer tub per pet, 6-frame jug, foam, drop) | Read well at 1x on the lead's check; existing outputs unchanged up to EEVEE noise (5 pack entries one RGB565 step). Self-reported weaknesses: tiny foam on the tub water, two pour frames nearly identical, the sausage dog's jug over the tub handle (the lead stepped it clear in the firmware), stream between the husky's ears. ~247K tokens, 35 min |
+| 2026-12-04 | device-path-check | 08e6814 | FLASH OK | 0 new for both pets with the bath and icon art; checked the rinse and strip closely; flagged a dark mark that was the jug's baked drips (intended). Reused a stale scratch folder at first, noticed and re-ran clean. Husky flashed |
+| 2026-12-04 | pet-art (Opus) | c18dc5c | Sleep, stir and wake frames for both pets, @zz and sleep head box | Curled husky reads as a dog at 1x; frames JSONs identical, PNGs within EEVEE noise. Caught its own mis-measured points and re-rendered. Self-reported weaknesses: the sausage dog's wake jumps from back to side, the husky's stir paw is lost against its cheek, the rim hides the husky's play-bow legs, the tipped-back sausage head still a little round. ~238K tokens, 43 min |
+| 2026-12-04 | device-path-check | 9de3564 | FLASH OK | 0 new for both pets with the sleep poses; checked bed rim, Zs, stir and wake at contact-sheet scale; noted the bed's last slide frame swapping to the bedless room (expected) |
+| 2026-12-04 | device-path-check | 8ed1e49 | FLASH OK | 0 new for both pets with the one care panel; looked at all 28 care frames per pet (slide, selection pad, low-meter flash, bounce, tuck-away). Noted stale PNGs from removed beats in the scratch folder (excluded from the diff counts) |
+| 2026-12-04 | device-path-check | 9631e4f | FLASH OK | 0 new for both pets with the bowl hunger meter; checked the bubble, panel and flash rings. Noted the tour only shows the bowl empty (the recorded pet is hungry), so its colour fill is never recorded; said the grey bowl reads like a disc at 1x (the builder accepted grey for empty) |
+| 2026-12-04 | pr-guard | 5cecd4a | PASS WITH OPEN ITEMS | Stage 5 first push and PR draft: all 54 commits, files, credits and PR text clean. Open items: no device credits screen yet for the BigSoundBank line (issue #7, Stage 6); didn't open the guide PNGs (recorder frames, no text but the clock) |
+
+"Stand-in" means a general-purpose agent following the agent's file, because the session had
+loaded an older copy of the definition: editing an agent's file takes effect in the next
+session, as a running session keeps the version it first loaded.
+
+## Review history
+
+**2026-11-29, test runs at creation**
+- `pr-guard`: run on the Stage 5 plan commit. PASS, and it reported hits by category without
+  repeating private details, as intended. Keep.
+- `device-path-check`: the first run flagged the `cold_40` and `cold_22` frames as new. The
+  fault was in its instructions, not the build: the baseline was described in words and
+  missed those beats. **Revised:** the baseline is now an exact list of frames per pet
+  (`art/pack/region_baseline/`), checked by `diff_frames.py --baseline`, so the verdict no
+  longer depends on the agent's judgement. The second run gave FLASH OK, with 0 new
+  differences for both pets. Keep.
+
+**2026-11-29, after a critical review of the setup**
+- Exact-term checks moved to the pre-push hook and game-core purity to CI, since neither needs
+  judgement. `pr-guard` now runs before every push (not only the first), checks the drafted
+  pull request text and relies on a `device-path-check` report for the device path.
+- Region baselines are keyed by beat and frame, so they survive the recorder renumbering.
+- Blind fault tests in throwaway worktrees: all three checks caught their planted faults (run
+  log above). `pr-guard` revised: hits are reported with fixed labels only, after a hit
+  named a private detail in its explanation. Keep all three.

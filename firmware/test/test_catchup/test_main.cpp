@@ -17,12 +17,18 @@ void tearDown() {}
 namespace {
 const int64_t kMondayMorning = timeutil::localMsFromCivil(2026, 11, 23, 6, 0);
 
-Simulation makeSim() { return Simulation(Schedule{}, kMondayMorning); }
+// One treat already given, so the morning top-up of the stash has something to change.
+Simulation makeSim() {
+  Simulation sim(Schedule{}, kMondayMorning);
+  sim.giveTreat();
+  return sim;
+}
 
 bool sameState(const PetState& a, const PetState& b) {
   return std::memcmp(a.needs.level.data(), b.needs.level.data(), sizeof(float) * kNeedCount) ==
              0 &&
-         a.health == b.health && a.plumpness == b.plumpness && a.sleeping == b.sleeping;
+         a.health == b.health && a.plumpness == b.plumpness && a.sleeping == b.sleeping &&
+         a.treats == b.treats && a.treatsTopUpMs == b.treatsTopUpMs;
 }
 }  // namespace
 

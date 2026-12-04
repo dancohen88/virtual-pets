@@ -1,4 +1,4 @@
-"""Build sfx_curate.html: a page for picking REAL RECORDED clips for the egg sound effects.
+"""Build sfx_curate.html: a page for picking REAL RECORDED clips for the device sound effects.
 
 Usage (from sounds/):
     python3 fetch_sounds.py          # once: downloads the candidates into raw/sfx/ (gitignored)
@@ -7,7 +7,7 @@ Usage (from sounds/):
 
 The bark-curation workflow (curate.html), aimed at the device sound effects: the candidates are
 listed in raw/sfx_manifest.json (source page, author, licence, download url, and which effects
-each might suit). For each target effect the page shows when the game plays it, a play button
+each might suit), plus any committed clip in raw/manifest.json that has an "effects" list. For each target effect the page shows when the game plays it, a play button
 for the sound that ships now, and its candidates; each candidate can be played, trimmed (drag on
 the waveform, Mark start / Mark end while it plays, or type the times), heard "as the device
 would" (cut, loudness-matched by a port of export_device.finish(), at each pitch the game uses)
@@ -64,6 +64,57 @@ TARGETS = [
      "just before the shell bursts."),
     ("hatch_pop", "hatch", "About 0.3 to 0.8 s: the shell giving way. A picked clip replaces the whole crack + pop + "
      "sparkle composite (the chime-channel sparkle still plays on top in game)."),
+    ("snap", "treat", "About 0.1 to 0.4 s: jaws snapping shut on a biscuit caught in mid-air. Nothing else plays "
+     "on a catch, so a crisp bite with a little crunch in it is fine; mark one snap, not a run of chewing."),
+    # Stroking: each voice repeats every 2.5 s while a stroke goes on, so mark one clean noise with a
+    # little air either side, never the start of the next one.
+    ("grunt", "stroke_sausage", "About 0.4 to 0.9 s: one contented grunt or groan from a small dog, a happy "
+     "'mmmh', not a growl. Big dogs can work: the pick is played 1.15x faster (export_device.PICK_FILTERS)."),
+    ("sigh", "stroke_sausage", "About 0.4 to 0.8 s: one soft, contented sigh out through the nose, a dog "
+     "settling, not a snort or a sniff."),
+    ("awoo", "stroke_husky", "About 0.5 to 1.0 s: one happy 'awoo' or talky grumble. Nothing piercing: a tiny "
+     "speaker makes high, loud notes shrill."),
+    ("pant", "stroke_husky", "About 0.8 to 1.5 s of happy panting, cut between breaths so it repeats cleanly; "
+     "quiet-ish (it's the polite spot)."),
+    ("flop", "stroke_sausage", "About 0.25 to 0.45 s: a body flopping down, real (a dog or a person on a bed, sofa, "
+     "cushion, rug) or a cartoon 'fwump'. The speaker can't play below ~400 Hz, so mark the landing with its "
+     "mid-range body and fabric rustle (the HP 250 filter in export_device.PICK_FILTERS is applied)."),
+    ("boop", "stroke_boops", "About 0.1 to 0.2 s: one gentle, warm nose boop that is still pleasant on the tenth "
+     "repeat: a rounded attack, little top end, a modest pitch. A softly squeezed plush toy, a muted mouth pop or "
+     "a soft wood 'pok' work; nothing shrill (try ▶ In game for ten in a row)."),
+    # Sleep: the snores repeat every few seconds all night, so each is ONE breath, cut from a clean
+    # stretch (the recording's own silence either side is fine: export trims it).
+    ("snore_sausage", "sleep_bed", "About 1.2 to 1.6 s: ONE breath of a small dog's snore, an in-snore (a buzz or "
+     "rattle) and a soft out-breath. The speaker can't play below ~400 Hz, so it is the buzz's upper harmonics "
+     "and the whistle or breathiness that carry; export lifts the quiet out-breath. Comic is good; it must stay "
+     "pleasant on the 20th repeat (try ▶ In game)."),
+    ("snore_husky", "sleep_bed", "About 1.2 to 1.8 s: ONE breath of a softer, breathier snore, mostly airy swell "
+     "rather than buzz. Cute, never gross or harsh; it repeats all night."),
+    ("rustle", "sleep_bed", "About 0.3 to 0.5 s: one soft cloth or blanket swish with a clean start and end."),
+    ("mumble", "sleep_stir", "About 0.3 to 0.6 s: a tiny sleepy murmur, whimper or soft 'mrrf'; quiet."),
+    ("grumble", "sleep_grumpy", "About 0.4 to 0.8 s: a short grumpy little growl-grumble, a cranky puppy, not "
+     "aggressive. A small dog's mid-range growl reads on the speaker; the pick is played 1.15x faster."),
+    ("yawn", "sleep_morning", "About 0.8 to 1.5 s: a puppy yawn, ideally with a little squeak or yelp at the end. "
+     "A big dog works: the pick is played 1.15x faster."),
+    # Bath: the scrub repeats every 0.5 s and the splash every ~2 s, so both want a clean one-shot.
+    ("bath_splash", "bath_hop", "About 0.3 to 0.6 s: one small, bright water splash with a short fizzy tail; it "
+     "repeats every ~2 s at pitches 0.9-1.1, so nothing heavy or glugging. Try ▶ In game."),
+    ("scrub", "bath_scrub", "About 0.25 to 0.45 s: one soft soapy squelch or lather rub; quiet. It plays every "
+     "0.5 s for as long as a finger scrubs, so subtle beats punchy (try ten in a row)."),
+    ("rinse", "bath_rinse", "About 1.0 to 1.4 s: water poured from a jug or bucket over the pet, a steady pour "
+     "that fades out cleanly."),
+    ("shake_off", "bath_shake", "About 0.8 to 1.2 s: a wet dog shaking itself dry, the flappy-ears 'brrrr' with "
+     "spray; a real recording is ideal."),
+    # Needs UI (slice 6): interface sounds under the pets' noises, all soft and rounded; nothing squeaky.
+    ("card_down", "needs_card", "About 0.2 to 0.3 s: a soft swish as the needs card slides down; a dry cloth or "
+     "hand swish with a gentle swell and fall, no sharp edge."),
+    ("card_up", "needs_card", "About 0.15 to 0.3 s: the same swish, softer or reversed, as the card tucks away."),
+    ("meter_tap", "needs_taps", "About 0.08 to 0.15 s: one soft round pop or tick for tapping a meter icon; "
+     "pleasant when repeated, no squeak or ping."),
+    ("bubble", "needs_bubble", "About 0.1 to 0.3 s: a gentle bubbly blip as a thought bubble pops up; a real "
+     "water bubble works. Nothing shrill."),
+    ("strip_move", "needs_strip", "About 0.05 to 0.1 s: a very quiet dry tick as the B strip's selection steps."),
+    ("strip_open", "needs_strip", "About 0.05 to 0.1 s: a soft click or light pop as the B strip opens."),
 ]
 
 
@@ -124,6 +175,11 @@ def offsets():
 
 def main():
     manifest = json.load(open(MANIFEST, encoding="utf-8"))
+    # Committed pet-sound clips (raw/manifest.json) tagged with "effects" are candidates too.
+    with open(os.path.join(RAW, "manifest.json"), encoding="utf-8") as f:
+        manifest += [dict(c, author=c.get("author", "Joseph Sardin"),
+                          licence_url=c.get("licence_url", "https://bigsoundbank.com/licenses.html"))
+                     for c in json.load(f) if c.get("effects")]
     missing = [c["file"] for c in manifest if not os.path.exists(os.path.join(RAW, c["file"]))]
     if missing:
         sys.exit(f"{len(missing)} candidate recordings missing (e.g. raw/{missing[0]}): run python3 fetch_sounds.py")
@@ -177,7 +233,7 @@ def main():
 
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Egg sound picks</title>
+<title>Sound picks</title>
 <style>
 :root{--bg:#faf6f1;--card:#fff;--ink:#2b211b;--muted:#7a6a5e;--line:#e8ddd2;--accent:#c7743a;--husk:#3d6f9e;--both:#6b8e4e;--rej:#a33;--wave:#b9a898;--sel:rgba(199,116,58,.18)}
 @media (prefers-color-scheme:dark){:root{--bg:#1c1814;--card:#26211c;--ink:#f1e9e1;--muted:#a8998c;--line:#3a322b;--accent:#e0955c;--husk:#7fb0dd;--both:#9cc27a;--rej:#e07070;--wave:#6f6257;--sel:rgba(224,149,92,.22)}}
@@ -204,12 +260,12 @@ input[type=number]{font:inherit;font-size:13px;width:84px;border:1px solid var(-
 .hint{color:var(--muted);font-size:13px;margin:0 0 12px}.ctl{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
 input[type=range]{width:90px;accent-color:var(--accent)}
 </style></head><body>
-<header><h1>Egg sound picks</h1><span class="stats" id="stats"></span>
+<header><h1>Sound picks</h1><span class="stats" id="stats"></span>
 <span class="ctl"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step="0.05"></span>
 <button id="tiny" title="Rolls off the lows below ~400 Hz, roughly what the device's ~1 W speaker can't play">Tiny-speaker filter</button>
 <button id="stop">■ Stop</button><button id="copy">Copy results</button><button id="dl">Download sfx_clips.json</button></header>
 <main>
-<p class="hint">Real recordings to replace the synthesized egg sounds. Each section starts with the effect as it ships now; below it are candidates, already at the
+<p class="hint">Real recordings to replace synthesized sounds (the egg, the treat catch, the stroking noises). Each section starts with the effect as it ships now; below it are candidates, already at the
 device's 16 kHz mono. <b>▶ Play</b> plays the recording (or its excerpt) as recorded. To trim, <b>drag across the waveform</b>, or press <b>Mark start</b> / <b>Mark end</b> while it plays,
 or type the times (seconds into the original recording). A click on the waveform plays from that point. The <b>▶ 1.0</b>-style buttons play just the selection <i>as the device would</i>:
 silence trimmed, loudness-matched to the shipped set, at each pitch the game uses; <b>▶ In game</b> drops it into the real moment with every other sound as shipped.
@@ -432,7 +488,10 @@ function results() {
   return CARDS.map(c => ({ c, s: state[id(c)] })).filter(({ s }) => s && (s.verdict || s.notes))
     // start: an unmarked start means the start of what the card shows (an excerpt may not begin at 0)
     .map(({ c, s }) => ({ effect: c.effect, key: c.key, title: SOURCES[c.key].title, verdict: s.verdict,
-      start: s.start ?? (PREVIEWS[c.pid].off || null), end: s.end, notes: s.notes, updated: s.updated }));
+      start: s.start ?? (PREVIEWS[c.pid].off || null), end: s.end, notes: s.notes, updated: s.updated }))
+    // Rows for clips this page has no card for (e.g. the meal sounds, cut from raw/manifest.json
+    // clips) pass through unchanged, so saving from here never drops them from sfx_clips.json.
+    .concat(PRELOAD.filter(r => !CARDS.some(c => c.effect === r.effect && c.key === r.key)));
 }
 function stats() {
   const picked = TARGETS.filter(T => pickedFor(T.key)).length, v = Object.values(state);

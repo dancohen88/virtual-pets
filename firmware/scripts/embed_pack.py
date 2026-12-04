@@ -1,6 +1,6 @@
 # PlatformIO pre-build script (core2): compile the pet's asset pack into the firmware.
 # PET=husky pio run -e core2 -t upload    (default: sausage_dog)
-# Writes src/core2/PackData.cpp (gitignored) from art/packs/<pet>.pack. With no pack built
+# Writes src/core2/PackData.cpp (gitignored) from art/packs/<pet>.pack, plus the pet's name. With no pack built
 # (e.g. in CI) it writes an empty one, and the device draws its placeholder egg.
 # Embedding is the simple first step; a separate flash data partition can replace it later.
 import os
@@ -19,6 +19,8 @@ lines = [
     "// const data stays in flash on the ESP32 and is read in place (no RAM copy).",
     "extern const uint8_t kPackData[];",
     "extern const size_t kPackSize;",
+    "extern const char kPetName[];  // which pet the pack is: picks its traits (petcore/PetTraits.h)",
+    'const char kPetName[] = "%s";' % pet,
     "alignas(4) const uint8_t kPackData[] = {",
 ]
 for i in range(0, len(data), 24):

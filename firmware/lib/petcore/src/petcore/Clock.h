@@ -28,6 +28,8 @@ class ElapsedTracker {
     return elapsed;
   }
 
+  int64_t last() const { return last_; }  // the last clock reading (saved with the pet)
+
  private:
   int64_t last_;
 };

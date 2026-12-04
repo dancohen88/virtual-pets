@@ -8,7 +8,20 @@
     },
     "home": "art/homes/renders/sausage_dog/tartan_dusk.json",
     "sounds": "sounds/device/sounds.json",
-    "baby": "art/models/renders/sausage_dog/baby/sausage_dog_baby_frames.json"
+    "baby": [
+      "art/models/renders/sausage_dog/baby/sausage_dog_baby_frames.json",
+      "art/models/renders/sausage_dog/baby/sausage_dog_baby_eat_frames.json",
+      "art/models/renders/sausage_dog/baby/sausage_dog_baby_stroke_frames.json",
+      "art/models/renders/sausage_dog/baby/sausage_dog_baby_sleep_frames.json"
+    ],
+    "bowl": "art/models/renders/sausage_dog/props/sausage_dog_bowl_frames.json",
+    "props": [
+      "art/models/renders/props/props_frames.json",
+      "art/models/renders/bath/bath_jug_frames.json",
+      "art/models/renders/bath/bath_bits_frames.json"
+    ],
+    "tub": "art/models/renders/sausage_dog/props/sausage_dog_tub_frames.json",
+    "ui": "art/models/renders/ui/ui_frames.json"
   },
   "husky": {
     "egg": {
@@ -19,6 +32,19 @@
     },
     "home": "art/homes/renders/husky/snowy_window.json",
     "sounds": "sounds/device/sounds.json",
-    "baby": "art/models/renders/husky/baby/husky_baby_frames.json"
+    "baby": [
+      "art/models/renders/husky/baby/husky_baby_frames.json",
+      "art/models/renders/husky/baby/husky_baby_eat_frames.json",
+      "art/models/renders/husky/baby/husky_baby_stroke_frames.json",
+      "art/models/renders/husky/baby/husky_baby_sleep_frames.json"
+    ],
+    "bowl": "art/models/renders/husky/props/husky_bowl_frames.json",
+    "props": [
+      "art/models/renders/props/props_frames.json",
+      "art/models/renders/bath/bath_jug_frames.json",
+      "art/models/renders/bath/bath_bits_frames.json"
+    ],
+    "tub": "art/models/renders/husky/props/husky_tub_frames.json",
+    "ui": "art/models/renders/ui/ui_frames.json"
   }
 }

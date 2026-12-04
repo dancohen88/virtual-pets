@@ -2,10 +2,14 @@
 // How the baby looks while it's just being itself: the idle loop (breathing, ears, tail) from
 // the asset pack's "baby/idle<i>" frames, with a blink now and then. Awake it stands on the
 // floor of a room with no bed in it; asleep, the bed (the egg's nest) is back and it's in it.
+// Going to bed the bed slides in under it as it hops up, and it lands in it; getting up, it hops
+// out as the bed slides away.
 // A blink is a face layer: "baby/idle<i>_blink" holds only the eye region of frame i with the
 // lids shut, drawn over that frame (docs/design.md, "face as swappable layers").
 // Presentation only, like EggView: it reads state and never changes the simulation, and runs on
 // real frames (~30 fps) whatever the game-clock speed.
+
+#include <functional>
 
 #include "petcore/Dirty.h"
 #include "petcore/Fx.h"
@@ -15,6 +19,13 @@
 
 namespace petcore {
 
+// What the baby is doing, which picks its frames. Eat, Pat (a head pat) and Belly (on its back)
+// loop "baby/eat<i>", "baby/pat<i>", "baby/belly<i>"; Roll shows "baby/roll<i>" by how far over
+// it is (setRoll); Catch and Bonk hold "baby/catch" / "baby/bonk". Asleep it loops "baby/sleep<i>";
+// Stir and Wake play "baby/stir<i>" / "baby/wake<i>" once (stir(), wakeUp()). Any pose the pack
+// has no art for shows the idle loop instead (asleep: with its eyes shut).
+enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake };
+
 class BabyView {
  public:
   BabyView(Display& display, ImageCache& images, HomeView& home);
@@ -22,38 +33,106 @@ class BabyView {
   bool available() const { return frames_ > 0; }  // the pack has baby art
   // Once per frame: steps the idle loop and the blink timer. Asleep: eyes shut, slow breaths.
   void update(float dt, bool asleep);
+  // Being settled in bed (Settling), before update: in its bed, eyes drooping (0 open .. 1 shut),
+  // blinking slower and longer, its breathing slowing towards sleep.
+  void setSettling(bool inBed, float droop) {
+    settling_ = inBed;
+    droop_ = inBed ? droop : 0.0f;
+  }
+  // In the bath tub (BathScene), before update: it hops in and sits sunk in the water, and hops
+  // out again when this goes false.
+  void setInTub(bool inTub) { inTub_ = inTub; }
+  // Shaking itself dry (0 .. 1 through the shake-off; negative: not shaking): a fast wiggle.
+  void setShake(float progress) { shake_ = progress; }
+  // Half its width standing (from the idle art), for props sized to it (the tub).
+  float halfWidth() const { return shadowHalfW_ / 0.84f; }
+  // The next update puts it straight where it belongs (in bed or on the floor) with no hop and
+  // the bed already there or gone: a new scene, like booting up.
+  void place() { started_ = false; }
+  void setPose(BabyPose pose);
+  // Asleep and touched: a sleepy stir, back to sleep. Woken in the morning: a stretch and a yawn
+  // in bed, then it hops out. Each plays once, when the pack has the frames.
+  void stir();
+  void wakeUp();
+  // Where a sleeping pet's snores rise from (the art's "baby/@zz" in its sleep pose): false
+  // without sleep art, when the standing head box is the guide.
+  bool snoutTop(float& x, float& y) const;
+  // Rolling over (0 standing .. 1 on its back): the Roll pose at that point of the roll.
+  void setRoll(float progress);
+  // Squash and stretch: a kick of `amount` (0.15 = 15% shorter), springing back with a wobble.
+  void squash(float amount) { squash_.impulse(-amount * 18.0f); }
   // Draw the scene (home, shadow, baby, and the bed's rim when asleep). The caller begins/ends
-  // the frame.
-  void render();
+  // the frame. `behind` draws whatever stands behind the baby (the bowl), over the floor.
+  void render(const std::function<void()>& behind = nullptr);
   // The screen areas this frame changes: the baby's box, only when its picture changed.
   void addDirty(DirtyRects& d);
   bool hit(int x, int y) const;  // generous: a fingertip is ~80 px across
+  // Its head on screen, standing (from the art's "baby/@headbox0/1" points, else a guess): a
+  // finger stroking here is a head pat rather than a body rub. Generous like hit().
+  bool hitHead(int x, int y) const;
+  const Rect& headBox() const { return head_; }
   const Rect& bounds() const { return bounds_; }
+  float anchorX() const { return x_; }        // its feet, standing awake on the floor
+  float anchorY() const { return yAwake_; }
 
  private:
   bool frameName(char* out, size_t n, int frame, bool blink) const;
+  bool poseFrameName(char* out, size_t n) const;  // the current pose's picture
+  int countFrames(const char* pattern) const;
+  int loopFrames() const;  // the current pose's loop length (0: not a loop)
+  int rollFrame() const;
+  void addBounds(const char* name, float y);
 
   Display& display_;
   ImageCache& images_;
   HomeView& home_;
 
   int frames_ = 0;          // idle frames in the pack
+  int eatFrames_ = 0;       // eat loop frames (0: eats in its idle pose for now)
+  int patFrames_ = 0, rollFrames_ = 0, bellyFrames_ = 0;
+  int sleepFrames_ = 0, stirFrames_ = 0, wakeFrames_ = 0;
+  float sleepT_ = 0.0f;               // position in the sleep loop, in frames
+  BabyPose once_ = BabyPose::Idle;    // Stir or Wake playing through (Idle: none)
+  float onceT_ = 0.0f;
+  bool hasZz_ = false;
+  int zzX_ = 0, zzY_ = 0;
+  float roll_ = 0.0f;       // the Roll pose's progress
+  Rect head_{};
+  bool hasCatch_ = false, hasBonk_ = false;
+  BabyPose pose_ = BabyPose::Idle;
+  float poseT_ = 0.0f;      // position in the pose's loop, in frames
+  fx::Spring squash_{0.0f, 5.0f, 0.35f};
+  bool squashing_ = false;  // was squashed last frame: redraw once more as it settles
   float x_ = 160.0f;        // anchor on screen: the home's nest
   float yAwake_ = 206.0f;   // standing on the floor
   float yInBed_ = 206.0f;   // asleep in its bed
   float shadowHalfW_ = 40.0f;
+  // Hopping into or out of bed: from one height to the other over kHopS, arcing up in between.
+  bool started_ = false;    // the first update places it without a hop (booting into bed)
+  float hopT_ = 1.0f;       // 0 .. 1 through the hop (1: not hopping)
+  float hopFrom_ = 206.0f, hopTo_ = 206.0f;
+  bool hopping_ = false;    // was hopping last frame: redraw once more as it lands
   Rect bounds_{};           // every idle frame and blink layer, plus the shadow
 
   float t_ = 0.0f;          // position in the idle loop, in frames
   int frame_ = 0;
   bool asleep_ = false;
+  bool settling_ = false;   // in bed, being rocked to sleep
+  float droop_ = 0.0f;
+  bool inBed_ = false;      // asleep or settling
+  bool inTub_ = false;
+  float shake_ = -1.0f;
+  float hopTarget_ = 0.0f;  // where its feet are heading (in bed, in the tub, on the floor)
   bool blink_ = false;
   float blinkIn_ = 1.5f;    // seconds until the next blink
   float blinkLeft_ = 0.0f;  // seconds the current blink still holds
   fx::Rng rng_{0xB1A4u};    // blink timing (seeded: the preview recorder stays repeatable)
 
-  int shownFrame_ = -1;     // what the screen last showed, to redraw only on a change
+  uint32_t shownFrame_ = 0;     // what the screen last showed, to redraw only on a change
   bool shownBlink_ = false;
+
+  float groundY() const;    // where its feet are (or are heading), under any hop
+  float hopLift() const;    // how high in the air it is
 };
 
 }  // namespace petcore

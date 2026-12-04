@@ -13,7 +13,8 @@ results" (paste to Claude) gets them out, as with curate.html. An existing sfx_c
 preloaded into the page, so re-running this keeps earlier verdicts.
 
 The "when it plays" lines and the in-game sequences are read off EggView.cpp (frame numbers at
-~30 fps); update them here if the juice timing there changes.
+~30 fps); update them here if the juice timing there changes. The meal and treat ones were
+written before their firmware: re-read them off the baby's view once it plays them.
 """
 import base64
 import io
@@ -98,6 +99,129 @@ EFFECTS = [
      "The big moment, about 1.9 s after the pop: the shell lands on the baby's head like a hat, "
      "with a 1.2 sparkle on top.",
      "effect", [("1.0", 1.0)], "synthesized"),
+    # Meals and treats (Stage 5 slice 1). Planned, not yet read off the firmware: the moments are
+    # from docs/design.md, the channels and pitches are suggestions (eating sounds on the voice
+    # channel so they never cut the pour off; a random pitch per bite so 8 crunches don't repeat).
+    ("sniff", "meal",
+     "As the bowl slides in beside the pet: a quick sniff at it.",
+     "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "synthesized"),
+    ("pour", "meal",
+     "When the bowl is tapped: kibble pours into it (one serving).",
+     "effect", [("1.0", 1.0)], "synthesized"),
+    ("crunch", "meal",
+     "The husky's meal: one crunch on every one of its 8 messy bites (3 dB under the rest because it "
+     "repeats), ideally at a random pitch between 0.9 and 1.1.",
+     "voice", [("1.0", 1.0), ("0.9 lowest", 0.9), ("1.1 highest", 1.1)], "synthesized"),
+    ("lick", "meal",
+     "When the bowl is empty: licking it clean.",
+     "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "synthesized"),
+    ("gulp", "gulp",
+     "The sausage dog's meal: one per gulp, 3 big greedy gulps (a carrot chomp slowed 15% + a "
+     "cartoon swallow).",
+     "voice", [("1.0", 1.0), ("0.9", 0.9), ("1.1", 1.1)], "recorded chomp (BigSoundBank 1594) + synthesized swallow"),
+    ("snap", "treat",
+     "A good flick: the biscuit is caught in the mouth with a snap.",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "synthesized"),
+    ("bonk", "treat",
+     "A bad flick: the biscuit bonks the pet's head (comic, not painful), then it eats it off the floor.",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "synthesized"),
+    # Stroking (Stage 5 slice 3). Planned before the firmware, from docs/design.md: the favourite
+    # spot's noise or the polite one plays as a stroke starts, then about every 2.5 s while it goes
+    # on; the flop once as the pet rolls onto its back; the boop on a single tap. Channels and
+    # pitches are suggestions (voices on the voice channel, at the baby's 1.2 like the peek).
+    ("flop", "stroke_sausage",
+     "Rubbing the body rolls the pet onto its back for a belly rub: one soft thump as it lands on the "
+     "rug (both pets; the sausage dog flops over at once, it's its favourite).",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "recorded: a body on a bed (Freesound 428772)"),
+    ("grunt", "stroke_sausage",
+     "The sausage dog's belly rub, its favourite spot: a contented grunt as the rub starts, then about "
+     "every 2.5 s while the finger keeps moving.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded"),
+    ("sigh", "stroke_sausage",
+     "The sausage dog's head pat (polite, not its favourite): a contented sigh through the nose as the "
+     "pat starts, then about every 2.5 s.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded"),
+    ("awoo", "stroke_husky",
+     "The husky's head scratch, its favourite spot: a happy 'awoo' as the scratch starts, then about "
+     "every 2.5 s while the finger keeps moving.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: BigSoundBank 2450"),
+    ("pant", "stroke_husky",
+     "The husky's belly rub (polite, not its favourite): happy panting as the rub starts, then about "
+     "every 2.5 s; mixed 5 dB under the rest.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: BigSoundBank 1547"),
+    ("boop", "stroke_husky",
+     "A single tap on the pet (either pet): a boop, a small reaction and a little affection.",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "recorded: a squeezed plush toy (BigSoundBank 0364)"),
+    # Sleep (Stage 5 slice 4). Planned before the firmware, from docs/design.md: a snore on the voice
+    # channel every few seconds while the pet sleeps (a gap, not a loop, so it can be interrupted
+    # by the stir/grumble/yawn voices); the rustle on the effect channel as it climbs in and out of
+    # bed; the voices at the baby's 1.2 like the other voices. Channels and timings are suggestions.
+    ("rustle", "sleep_bed",
+     "Getting into bed (as the bed comes out and the pet climbs in) and out of it again in the morning: a "
+     "soft fabric rustle, once each time.",
+     "effect", [("1.0", 1.0), ("1.2", 1.2)], "recorded: Freesound 404903"),
+    ("snore_sausage", "sleep_bed",
+     "The sausage dog asleep on its back: one snore (an in-snore and a soft out-breath) every few seconds "
+     "all night; the louder, comic snorer. 6 dB under the rest because it repeats.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 700316"),
+    ("snore_husky", "sleep_bed",
+     "The husky curled up asleep: one softer, breathier snore every few seconds all night; 9 dB under the "
+     "rest because it repeats.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 718996"),
+    ("mumble", "sleep_stir",
+     "A tap on the sleeping pet before wake time: it stirs, murmurs sleepily and settles again (an ear "
+     "twitch); quiet.",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 350593"),
+    ("grumble", "sleep_grumpy",
+     "Shaken awake early: a short cranky grumble as the pet jolts awake grumpy (a cranky puppy, not "
+     "aggressive).",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 427149"),
+    ("yawn", "sleep_morning",
+     "Wake time, a tap on the dozing pet: it wakes with a stretch and a yawn with a little squeak on the "
+     "end, then climbs out of bed (both pets).",
+     "voice", [("1.2 baby pitch", 1.2), ("1.0", 1.0)], "recorded: Freesound 827319"),
+    # Bath (Stage 5 slice 5), read off BathScene.cpp: all four on the effect channel at pitch 1.0 except the
+    # husky's splashes (0.9-1.1, queued, not interrupting).
+    ("bath_splash", "bath_hop",
+     "The husky hops into the tub (interrupting what plays), then splashes about every 1.6 to 2.6 s while it "
+     "is in (queued, at a random pitch from 0.9 to 1.1). Mixed 5 dB under the rest because it repeats.",
+     "effect", [("1.0", 1.0), ("0.9 lowest", 0.9), ("1.1 highest", 1.1)], "recorded: Freesound 398032"),
+    ("scrub", "bath_scrub",
+     "Every 0.5 s while a finger scrubs the pet in the tub (queued, not interrupting): a soft soapy squelch. "
+     "Mixed 9 dB under the rest because it repeats a lot.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 575332"),
+    ("rinse", "bath_rinse",
+     "A tap on the jug pours water over the pet's head for 1.2 s: the pour, interrupting what plays.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 427392"),
+    ("shake_off", "bath_shake",
+     "Shaking the device (or leaving it) after the bath: the wet pet shakes itself dry, interrupting what "
+     "plays; about a second of flappy ears and spray.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 827540"),
+    # Needs you can see (Stage 5 slice 6), planned before the firmware (docs/design.md): small interface
+    # sounds on the effect channel, never interrupting the pet's own voice; all well under the rest.
+    ("card_down", "needs_card",
+     "A tap on the clock strip (or button A): the four icon meters slide down from the top, about 0.2 s. "
+     "Mixed 8 dB under the rest.",
+     "effect", [("1.0", 1.0)], "recorded: BigSoundBank 0663 (hands rubbing)"),
+    ("card_up", "needs_card",
+     "The meters tuck back away after a few seconds: the same slide, softer (11 dB under the rest) and "
+     "higher, so it reads as going up.",
+     "effect", [("1.0", 1.0)], "recorded: BigSoundBank 0663 (hands rubbing), reversed"),
+    ("meter_tap", "needs_taps",
+     "A tap on a meter icon: it bounces and that care starts. A soft round pop (9 dB under the rest); it "
+     "can be tapped several times in a row.",
+     "effect", [("1.0", 1.0), ("1.15", 1.15)], "recorded: Freesound 172067 (a tongue pop)"),
+    ("bubble", "needs_bubble",
+     "A thought bubble with a need's icon pops up over the pet now and then when a need is low: a gentle "
+     "bubbly blip (9 dB under the rest), at the baby's 1.2 like the pet's voices.",
+     "effect", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "recorded: BigSoundBank 0183 (a water bubble)"),
+    ("strip_move", "needs_strip",
+     "The B strip's selection steps to the next icon (it grows and shows its name): a very quiet tick, "
+     "16 dB under the rest.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 692828 (a soft wood block)"),
+    ("strip_open", "needs_strip",
+     "B opens the strip of icons (bowl, biscuit, hand, moon, tub): a soft pop, 13 dB under the rest.",
+     "effect", [("1.0", 1.0)], "recorded: Freesound 768890 (a mouth pop)"),
 ]
 
 
@@ -106,6 +230,36 @@ def rub():
     hear the same pitches (a controlled comparison: only the take changes)."""
     rng = random.Random(3)
     return [[round(0.2 * k, 3), "stroke", round(rng.uniform(0.85, 1.15), 3), "stroke", True] for k in range(12)]
+
+
+def bites(sound, n, start, gap):
+    """`n` bites of `sound` every `gap` seconds from `start`, each at a random pitch in 0.9-1.1
+    (seeded, so every take hears the same pitches)."""
+    rng = random.Random(5)
+    return [[round(start + gap * k, 3), sound, round(rng.uniform(0.9, 1.1), 3), "voice", True] for k in range(n)]
+
+
+def snores(sound, n, start, gap, pitch=1.2):
+    """`n` snores of `sound` from `start`, about every `gap` seconds with a little jitter (seeded, so
+    every take hears the same gaps): the game plays one every few seconds, not on a metronome."""
+    rng = random.Random(9)
+    out, t = [], start
+    for _ in range(n):
+        out.append([round(t, 3), sound, pitch, "voice", False])
+        t += gap + rng.uniform(-0.4, 0.4)
+    return out
+
+
+def scrubs(n, start=0.0, gap=0.5):
+    """`n` scrubs every `gap` seconds from `start`, as BathScene plays them (queued, pitch 1.0)."""
+    return [[round(start + gap * k, 3), "scrub", 1.0, "effect", False] for k in range(n)]
+
+
+def splashes(times, seed=11):
+    """Husky splashes at the given seconds, each at a random pitch from 0.9 to 1.1 (seeded, so every
+    take hears the same pitches), queued like the game's."""
+    rng = random.Random(seed)
+    return [[t, "bath_splash", round(rng.uniform(0.9, 1.1), 3), "effect", False] for t in times]
 
 
 # Each sequence event: [seconds, sound, pitch, channel, interrupt], timed from EggView.cpp at
@@ -137,6 +291,126 @@ GROUPS = [
       [1.3, "strain", 0.8, "effect", True], [1.7, "hatch_pop", 1.0, "effect", True],
       [1.7, "sparkle", 1.0, "chime", False], [2.733, "peek", 1.2, "voice", True],
       [3.6, "fanfare", 1.0, "effect", True], [3.6, "sparkle", 1.2, "chime", False]]),
+    ("meal", "Meal: the husky",
+     "A guess at the timing (the firmware isn't written yet): the bowl slides in and gets a sniff, a "
+     "tap pours the kibble, 8 messy bites at random pitches, then a lick of the empty bowl.",
+     [[0.0, "sniff", 1.0, "voice", True], [0.8, "pour", 1.0, "effect", True]]
+     + bites("crunch", 8, 1.8, 0.38) + [[1.8 + 8 * 0.38 + 0.3, "lick", 1.0, "voice", True]]),
+    ("gulp", "Meal: the sausage dog",
+     "The same meal for the sausage dog: sniff, pour, then the whole bowl in 3 big gulps and a lick.",
+     [[0.0, "sniff", 1.0, "voice", True], [0.8, "pour", 1.0, "effect", True]]
+     + bites("gulp", 3, 1.8, 0.65) + [[1.8 + 3 * 0.65 + 0.2, "lick", 1.0, "voice", True]]),
+    ("treat", "Treats",
+     "Three flicks, as FeedScene plays them: a catch (the snap alone: it's the whole reward); a bonk "
+     "off the head, the biscuit drops and it pounces on it (a crunch 0.6 s after it lands); a short "
+     "toss that lands on the floor, pounced on the same way.",
+     [[0.5, "snap", 1.0, "effect", True],
+      [2.0, "bonk", 1.0, "effect", True], [3.0, "crunch", 1.0, "effect", True],
+      [4.5, "crunch", 1.0, "effect", True]]),
+    ("stroke_sausage", "Stroking: the sausage dog",
+     "A guess at the timing (the firmware isn't written yet): a boop; then a belly rub, its favourite: it "
+     "flops over at once and grunts as the rub starts and every 2.5 s; it rolls back up, then a polite "
+     "head pat with a sigh every 2.5 s.",
+     [[0.0, "boop", 1.0, "effect", True], [1.0, "flop", 1.0, "effect", True],
+      [1.35, "grunt", 1.2, "voice", True], [3.85, "grunt", 1.2, "voice", True], [6.35, "grunt", 1.2, "voice", True],
+      [8.6, "sigh", 1.2, "voice", True], [11.1, "sigh", 1.2, "voice", True]]),
+    ("stroke_husky", "Stroking: the husky",
+     "The same for the husky: a boop; a head scratch, its favourite, with an awoo as it starts and every "
+     "2.5 s; then a polite belly rub: it rolls over (the flop) and pants every 2.5 s.",
+     [[0.0, "boop", 1.0, "effect", True], [1.0, "awoo", 1.2, "voice", True], [3.5, "awoo", 1.2, "voice", True],
+      [6.0, "awoo", 1.2, "voice", True], [8.3, "flop", 1.0, "effect", True],
+      [8.6, "pant", 1.2, "voice", True], [11.1, "pant", 1.2, "voice", True]]),
+    ("stroke_boops", "Stroking: ten boops in a row",
+     "A player tapping the nose over and over (about 3 a second, as fast as a finger goes), then slower "
+     "ones with a sigh between: the boop has to stay pleasant on the tenth.",
+     [[0.35 * i, "boop", 1.0 if i % 3 else 1.2, "effect", True] for i in range(10)]
+     + [[4.2, "boop", 1.0, "effect", True], [5.4, "sigh", 1.2, "voice", True], [6.6, "boop", 1.0, "effect", True]]),
+    # Sleep (Stage 5 slice 4): timings are guesses until the firmware plays them (the sleeping pet's
+    # snore gap is "every few seconds", here about 3.5 s).
+    ("sleep_bed", "Sleep: going to bed",
+     "The bed comes out and the pet climbs in (the rustle), then it snores off: three sausage-dog snores, "
+     "then (a different pet) three husky ones, about 3.5 s apart.",
+     [[0.0, "rustle", 1.0, "effect", True]] + snores("snore_sausage", 3, 1.8, 3.5)
+     + snores("snore_husky", 3, 13.0, 3.5)),
+    ("sleep_stir", "Sleep: stirring",
+     "A tap on the sleeping pet before wake time: a snore, then it stirs and murmurs, and settles into "
+     "another snore. Husky first, then the sausage dog.",
+     [[0.0, "snore_husky", 1.2, "voice", False], [2.6, "mumble", 1.2, "voice", True],
+      [5.2, "snore_husky", 1.2, "voice", False],
+      [9.5, "snore_sausage", 1.2, "voice", False], [12.1, "mumble", 1.2, "voice", True],
+      [14.7, "snore_sausage", 1.2, "voice", False]]),
+    ("sleep_grumpy", "Sleep: woken grumpy",
+     "Shaken awake early: a snore, then a cranky grumble. Sausage dog first, then the husky.",
+     [[0.0, "snore_sausage", 1.2, "voice", False], [3.0, "grumble", 1.2, "voice", True],
+      [7.5, "snore_husky", 1.2, "voice", False], [10.5, "grumble", 1.2, "voice", True]]),
+    ("sleep_morning", "Sleep: morning",
+     "Wake time: a snore, a tap on the dozing pet, a yawn, and the rustle as it climbs out of bed. Husky "
+     "first, then the sausage dog (the yawn is shared).",
+     [[0.0, "snore_husky", 1.2, "voice", False], [3.6, "yawn", 1.2, "voice", True],
+      [5.2, "rustle", 1.0, "effect", True],
+      [9.0, "snore_sausage", 1.2, "voice", False], [12.6, "yawn", 1.2, "voice", True],
+      [14.2, "rustle", 1.0, "effect", True]]),
+    ("sleep_repeat_sausage", "Sleep: eight snores, the sausage dog",
+     "A night's snoring compressed: the sausage dog's snore eight times, about 3.5 s apart. Is the "
+     "eighth (let alone the 200th) still pleasant, or does it grate?",
+     snores("snore_sausage", 8, 0.0, 3.5)),
+    ("sleep_repeat_husky", "Sleep: eight snores, the husky",
+     "The same eight repeats for the husky's softer snore.",
+     snores("snore_husky", 8, 0.0, 3.5)),
+    # Bath (Stage 5 slice 5), timings from BathScene.cpp: the scrub every 0.5 s, the splash every 1.6-2.6 s.
+    ("bath_hop", "Bath: hopping into the tub",
+     "The husky hops in with a splash, then splashes about twice more at the game's random pitches and "
+     "gaps.",
+     [[0.0, "bath_splash", 1.0, "effect", True]] + splashes([2.0, 4.1])),
+    ("bath_scrub", "Bath: scrubbing",
+     "A finger scrubs for 4 s (a scrub every 0.5 s) while the husky splashes twice: the squelch must "
+     "stay soft under the splashes.",
+     scrubs(8) + splashes([0.8, 2.9])),
+    ("bath_rinse", "Bath: rinsing",
+     "A tap on the jug: water pours over the pet's head for 1.2 s.",
+     [[0.0, "rinse", 1.0, "effect", True]]),
+    ("bath_shake", "Bath: the shake-off",
+     "The wet pet shakes itself dry.",
+     [[0.0, "shake_off", 1.0, "effect", True]]),
+    ("bath_wash", "Bath: the whole wash",
+     "Hop in, scrub for 4 s with two splashes, rinse, then the shake-off: the whole slice's sound in order.",
+     [[0.0, "bath_splash", 1.0, "effect", True]] + scrubs(8, 1.0) + splashes([2.0, 4.0])
+     + [[5.4, "rinse", 1.0, "effect", True], [7.4, "shake_off", 1.0, "effect", True]]),
+    ("bath_repeat_scrub", "Bath: ten scrubs",
+     "Repetition check: ten scrubs in a row, 0.5 s apart, as in a long scrub. Is it still pleasant on the "
+     "tenth?",
+     scrubs(10)),
+    ("bath_repeat_splash", "Bath: ten splashes",
+     "Repetition check: the husky's splash ten times, about 2 s apart at random pitches.",
+     splashes([2.0 * k for k in range(10)], seed=13)),
+    # Needs you can see (Stage 5 slice 6): timings are guesses until the firmware plays them.
+    ("needs_card", "Needs: the card",
+     "A tap on the strip: the meters slide down; a few seconds later they tuck away.",
+     [[0.0, "card_down", 1.0, "effect", True], [3.5, "card_up", 1.0, "effect", True]]),
+    ("needs_taps", "Needs: tapping meters",
+     "The card slides down, then a player taps the bone, the heart and the moon in turn, and the bone "
+     "three times quickly: the tap has to stay pleasant repeated.",
+     [[0.0, "card_down", 1.0, "effect", True], [1.0, "meter_tap", 1.0, "effect", True],
+      [2.0, "meter_tap", 1.0, "effect", True], [3.0, "meter_tap", 1.0, "effect", True],
+      [4.2, "meter_tap", 1.0, "effect", True], [4.5, "meter_tap", 1.15, "effect", True],
+      [4.8, "meter_tap", 1.0, "effect", True], [6.0, "card_up", 1.0, "effect", True]]),
+    ("needs_bubble", "Needs: thought bubbles",
+     "Three thought bubbles over the pet a few seconds apart (hunger, then bath, then sleep), the baby's "
+     "pitch; the second with the sausage dog's sigh to hear it under a pet noise.",
+     [[0.0, "bubble", 1.2, "effect", True], [4.0, "bubble", 1.2, "effect", True],
+      [4.1, "sigh", 1.2, "voice", True], [8.0, "bubble", 1.2, "effect", True]]),
+    ("needs_strip", "Needs: the B strip",
+     "B opens the strip, the selection steps right through the five icons (bowl, biscuit, hand, moon, tub) "
+     "and back to the start, then it opens again: the step has to stay barely there.",
+     [[0.0, "strip_open", 1.0, "effect", True]]
+     + [[0.7 + 0.5 * k, "strip_move", 1.0, "effect", True] for k in range(5)]
+     + [[4.0, "strip_open", 1.0, "effect", True]]),
+    ("needs_repeat_move", "Needs: twenty strip steps",
+     "Repetition check: a player flicking through the strip, a step every 0.25 s.",
+     [[0.25 * k, "strip_move", 1.0, "effect", True] for k in range(20)]),
+    ("needs_repeat_tap", "Needs: ten meter taps",
+     "Repetition check: ten taps in a row, 0.35 s apart (as fast as a finger goes).",
+     [[0.35 * k, "meter_tap", 1.0 if k % 3 else 1.15, "effect", True] for k in range(10)]),
 ]
 
 

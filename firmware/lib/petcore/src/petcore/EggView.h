@@ -34,6 +34,7 @@ class EggView {
   void updateHatch(float dt);
   void renderHatch();
   bool hatchDone() const;
+  void skipHatch();  // a pet loaded from a save as a baby: its hatch was seen long ago
 
   int floorY() const { return floorY_; }
 

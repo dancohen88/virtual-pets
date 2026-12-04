@@ -188,5 +188,275 @@
   "end": null,
   "notes": "",
   "updated": "2026-11-26T22:37:12.254Z"
+ },
+ {
+  "effect": "snap",
+  "key": "bsb-0407",
+  "title": "Eat a Rusk",
+  "verdict": "pick",
+  "start": 5.1,
+  "end": 5.811,
+  "notes": "picked on the page at 4.242-5.811; start moved by Claude to 5.10 so the crunch lands with the catch (the picked lead-in was a stray noise and 0.4 s of quiet, putting the crunch 0.75 s late)",
+  "updated": "2026-12-01T17:40:00.000Z"
+ },
+ {
+  "effect": "pour",
+  "key": "bsb-2071",
+  "title": "Cereal in bowl #1",
+  "verdict": "pick",
+  "start": 0.86,
+  "end": 1.68,
+  "notes": "picked by Claude: the pour from its onset to the natural pause at 1.68 s (the tap pours one serving)",
+  "updated": "2026-11-29T18:30:00.000Z"
+ },
+ {
+  "effect": "crunch",
+  "key": "bsb-1594",
+  "title": "Raw carrot crunched #1",
+  "verdict": "pick",
+  "start": 0.93,
+  "end": 1.14,
+  "notes": "picked by Claude: the crispest single crunch (broadband, after the opening bite); plays on every husky bite",
+  "updated": "2026-11-29T18:30:00.000Z"
+ },
+ {
+  "effect": "lick",
+  "key": "bsb-0352",
+  "title": "Mouth Noises #1",
+  "verdict": "pick",
+  "start": 0.26,
+  "end": 1.06,
+  "notes": "picked by Claude: three wet smacks (lick-lick ... lick); avoids the hummed parts, which sit below what the speaker plays",
+  "updated": "2026-11-29T18:30:00.000Z"
+ },
+ {
+  "effect": "sniff",
+  "key": "bsb-0784",
+  "title": "Sniff",
+  "verdict": "pick",
+  "start": 1.4,
+  "end": 1.72,
+  "notes": "picked by Claude: one sniff; export_device.py speeds it up and doubles it into a quick sn-sniff (PICK_FILTERS)",
+  "updated": "2026-11-29T18:30:00.000Z"
+ },
+ {
+  "effect": "awoo",
+  "key": "bsb-2450",
+  "title": "Dog singing #1",
+  "verdict": "pick",
+  "start": 0.4,
+  "end": 1.36,
+  "notes": "picked by Claude: the rising 'a-woo' and its turn back down, without the low rumble either side (which the speaker can't play); high-passed and its top softened (PICK_FILTERS)",
+  "updated": "2026-12-01T20:00:00.000Z"
+ },
+ {
+  "effect": "pant",
+  "key": "bsb-1547",
+  "title": "Dogs Breathing",
+  "verdict": "pick",
+  "start": 4.92,
+  "end": 6.1,
+  "notes": "picked by Claude: about six pants, cut between breaths so it repeats cleanly every 2.5 s; well clear of the thump at 2.5 s",
+  "updated": "2026-12-01T20:00:00.000Z"
+ },
+ {
+  "effect": "grunt",
+  "key": "fs-683970",
+  "title": "Dog groan.wav",
+  "verdict": "pick",
+  "start": 0.38,
+  "end": 1.12,
+  "notes": "picked by Claude: the voiced groan with its falling pitch, a contented 'mmmh'; played 1.15x faster so a big dog reads as a small one (PICK_FILTERS)",
+  "updated": "2026-12-01T20:00:00.000Z"
+ },
+ {
+  "effect": "sigh",
+  "key": "fs-274841",
+  "title": "Koira, huokauksia, tuhinaa sisällä / A dog, hound, medium-size, starting to sleep, sighing, snorting, licking lips, interior",
+  "verdict": "pick",
+  "start": 6.52,
+  "end": 7.18,
+  "notes": "picked by Claude: one clean nose sigh of a hound settling down to sleep, onset to tail",
+  "updated": "2026-12-01T20:00:00.000Z"
+ },
+ {
+  "effect": "flop",
+  "key": "fs-428772",
+  "title": "falling on the bed",
+  "verdict": "pick",
+  "start": 0.935,
+  "end": 1.27,
+  "notes": "picked by Claude: a real body dropping onto a bed, the thump and the covers settling; HP 250 keeps the mid-range body (47% of it sits above 400 Hz)",
+  "updated": "2026-12-01T23:00:00.000Z"
+ },
+ {
+  "effect": "boop",
+  "key": "bsb-0364",
+  "title": "Coin-Coin (Toy)",
+  "verdict": "pick",
+  "start": 1.565,
+  "end": 1.7,
+  "notes": "picked by Claude: one squeak of a plush dog squeezed at the nose; low-passed at 2.4 kHz and given a 12 ms fade-in so it is soft, not shrill",
+  "updated": "2026-12-01T23:00:00.000Z"
+ },
+ {
+  "effect": "snore_sausage",
+  "key": "fs-700316",
+  "title": "French Bulldog snoring",
+  "verdict": "pick",
+  "start": 8.2,
+  "end": 9.5,
+  "notes": "picked by Claude: one breath of a small flat-faced dog, a buzzy in-snore then a soft out-breath (lifted 10 dB by a compander so it survives the speaker); high-passed at 300 Hz",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "snore_husky",
+  "key": "fs-718996",
+  "title": "Dethan snoring",
+  "verdict": "pick",
+  "start": 4.2,
+  "end": 5.9,
+  "notes": "picked by Claude: a bigger dog's snore, one airy swell with its mid-range hump (800-2500 Hz) and no hard buzz, so soft and breathy; high-passed at 480 Hz and given a 0.2 s fade-out so it dies away",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "yawn",
+  "key": "fs-827319",
+  "title": "Malinois Good Morning Yawn Yelp",
+  "verdict": "pick",
+  "start": 0.35,
+  "end": 1.8,
+  "notes": "picked by Claude: a yawn that ends in a little yelp (the squeak on the end), played 1.15x faster to read as a pup",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "mumble",
+  "key": "fs-350593",
+  "title": "Chihuahua Puppy Whine",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.55,
+  "notes": "picked by Claude: a tiny puppy's soft whine, half a second of steady tone; quiet in the mix",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "grumble",
+  "key": "fs-427149",
+  "title": "28-PerritoGruñendo.wav",
+  "verdict": "pick",
+  "start": 0.05,
+  "end": 0.75,
+  "notes": "picked by Claude: a small dog's short grumbly growl, played 1.15x faster so it is a cranky puppy",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "rustle",
+  "key": "fs-404903",
+  "title": "Comforter Rustle.wav",
+  "verdict": "pick",
+  "start": 4.0,
+  "end": 4.45,
+  "notes": "picked by Claude: a single soft cloth swish with a clean start and end",
+  "updated": "2026-12-02T09:00:00.000Z"
+ },
+ {
+  "effect": "bath_splash",
+  "key": "fs-398032",
+  "title": "Splash",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.6,
+  "notes": "picked by Claude: one bright splash with a fizzy tail, sharp attack kept; high-passed at 300 Hz, 0.12 s fade-out; quiet-ish because it repeats",
+  "updated": "2026-12-02T10:00:00.000Z"
+ },
+ {
+  "effect": "scrub",
+  "key": "fs-575332",
+  "title": "squishing and squeezing a wet sponge in a bowl",
+  "verdict": "pick",
+  "start": 0.4,
+  "end": 0.8,
+  "notes": "picked by Claude: one soft soapy squelch of a wet sponge, rounded in and out; high-passed at 300 Hz; mixed 9 dB under the rest",
+  "updated": "2026-12-02T10:00:00.000Z"
+ },
+ {
+  "effect": "rinse",
+  "key": "fs-427392",
+  "title": "Pouring Water (Short)",
+  "verdict": "pick",
+  "start": 1.0,
+  "end": 2.3,
+  "notes": "picked by Claude: a steady jug-like pour of water into water, 1.3 s with a 0.2 s fade-out; high-passed at 300 Hz",
+  "updated": "2026-12-02T10:00:00.000Z"
+ },
+ {
+  "effect": "shake_off",
+  "key": "fs-827540",
+  "title": "Dog Shake Off",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 1.1,
+  "notes": "picked by Claude: a dog shaking itself off: a fast flappy-ears 'brrr' with a pulse every 0.1 s; high-passed at 300 Hz",
+  "updated": "2026-12-02T10:00:00.000Z"
+ },
+ {
+  "effect": "card_down",
+  "key": "bsb-0663",
+  "title": "Rubbing hands",
+  "verdict": "pick",
+  "start": 3.42,
+  "end": 3.7,
+  "notes": "picked by Claude: one stroke of two hands rubbing: a dry soft swish that swells and falls; low-passed at 3.2 kHz, faded in over 50 ms so it slides",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "card_up",
+  "key": "bsb-0663",
+  "title": "Rubbing hands",
+  "verdict": "pick",
+  "start": 3.72,
+  "end": 3.96,
+  "notes": "picked by Claude: the next stroke, played in reverse and 1.15x faster so it reads as sliding back up and away; faded out so it never ends on a click",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "meter_tap",
+  "key": "fs-172067",
+  "title": "Pop with tongue.wav",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.119,
+  "notes": "picked by Claude: a single tongue pop: round and short; band-limited to 350-2400 Hz with a 6 ms fade-in so it is soft and stays pleasant repeated",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "bubble",
+  "key": "bsb-0183",
+  "title": "Water Bubble #2",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.18,
+  "notes": "picked by Claude: one real water bubble from a straw: a round plip with a tiny tail; low-passed so it is bubbly, not squeaky",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "strip_move",
+  "key": "fs-692828",
+  "title": "Woodblock-soft.wav",
+  "verdict": "pick",
+  "start": 0.0,
+  "end": 0.09,
+  "notes": "picked by Claude: a soft wood block tap, a tiny dry \"tok\": band-limited to 600-2200 Hz, faded in over 4 ms and played very quietly; 100% of its energy is above 400 Hz",
+  "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "strip_open",
+  "key": "fs-768890",
+  "title": "Mouth pop",
+  "verdict": "pick",
+  "start": 1.81,
+  "end": 2.01,
+  "notes": "picked by Claude: one mouth pop: a light round pop, band-limited, quieter than the meter tap",
+  "updated": "2026-12-04T12:00:00.000Z"
  }
 ]

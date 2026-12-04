@@ -1,0 +1,122 @@
+#include "petcore/FeedScene.h"
+
+namespace petcore {
+
+namespace {
+constexpr float kCaughtHoldS = 0.9f;  // the catch pose holds this long, then back to idle
+constexpr float kLandedHoldS = 1.6f;  // a landed biscuit: it pounces after 0.6 s, eats for 1 s
+constexpr float kPounceAtS = 1.0f;    // ...when this much of the hold is left
+}  // namespace
+
+FeedScene::FeedScene(Display& display, ImageCache& images, HomeView& home, BabyView& baby,
+                     SoundBank& sfx, const PetTraits& traits)
+    : view_(display, images, home, baby.anchorX(), baby.anchorY(), baby.bounds()), baby_(baby), sfx_(sfx),
+      traits_(traits) {}
+
+void FeedScene::startMeal() {
+  if (active()) return;
+  meal_.emplace(traits_.eating);
+  mealShown_ = Meal::Phase::BowlIn;
+}
+
+void FeedScene::startTreat() {
+  if (active()) return;
+  toss_.emplace(view_.tossTarget(), view_.treatRestX(), view_.treatRestY());
+  tossShown_ = TreatToss::Phase::Waiting;
+  tossEaten_ = false;
+  linger_ = 0.0f;
+}
+
+void FeedScene::input(const InputFrame& in, float dt, Simulation& sim) {
+  if (meal_) {
+    if (in.a) meal_->leave();  // walk away: the bowl goes, leftovers and all
+    if (in.tapped && view_.hitBowl(in.tapX, in.tapY) && meal_->phase() == Meal::Phase::Waiting) {
+      meal_->tapBowl();
+      sfx_.play("pour", kChEffect, 1.0f, true, 520, 120);
+    }
+  }
+  if (toss_) {
+    if (in.a && !toss_->thrown()) {  // put the biscuit away again, unused
+      toss_.reset();
+      return;
+    }
+    if (toss_->touch(in.touching, static_cast<float>(in.touchX), static_cast<float>(in.touchY), dt)) {
+      sim.giveTreat();  // thrown: whatever happens next, it gets eaten
+    }
+  }
+}
+
+void FeedScene::update(float dt, Simulation& sim) {
+  if (meal_) updateMeal(dt, sim);
+  if (toss_) updateToss(dt);
+  view_.update(dt, meal_ ? &*meal_ : nullptr, shownToss());
+}
+
+void FeedScene::updateMeal(float dt, Simulation& sim) {
+  sim.eat(meal_->update(dt));  // food arrives as it's swallowed
+  const Meal::Phase phase = meal_->phase();
+  if (meal_->justGulped()) {
+    const tuning::EatStyle& style = meal_->style();
+    // A slightly different pitch each bite, so eight crunches in a row don't grate.
+    sfx_.play(style.gulpSound, kChEffect, rng_.range(0.9f, 1.1f), true, 300, 60);
+    view_.gulped(style.spillsPerGulp);
+    baby_.squash(0.08f);
+  }
+  if (phase != mealShown_) {
+    if (phase == Meal::Phase::Waiting) sfx_.play("sniff", kChVoice);
+    if (phase == Meal::Phase::Empty) sfx_.play("lick", kChVoice);
+  }
+  mealShown_ = phase;
+  baby_.setPose(phase == Meal::Phase::Eating ? BabyPose::Eat : BabyPose::Idle);
+  if (phase == Meal::Phase::Done) meal_.reset();
+}
+
+void FeedScene::updateToss(float dt) {
+  toss_->update(dt);
+  const TreatToss::Phase phase = toss_->phase();
+  if (phase != tossShown_) {
+    switch (phase) {
+      case TreatToss::Phase::Caught:
+        sfx_.play("snap", kChEffect, 1.0f, true, 900, 40);
+        view_.caught(toss_->x(), toss_->y());
+        baby_.setPose(BabyPose::Catch);
+        baby_.squash(-0.12f);  // stretches up for it
+        linger_ = kCaughtHoldS;
+        break;
+      case TreatToss::Phase::Bonked:
+        sfx_.play("bonk", kChEffect, 1.0f, true, 200, 80);
+        view_.bonked(toss_->x(), toss_->y());
+        baby_.setPose(BabyPose::Bonk);
+        baby_.squash(0.16f);
+        break;
+      case TreatToss::Phase::Landed:
+        // First pass: it pounces on the biscuit where it lies. A trot over to it needs walk art.
+        baby_.setPose(BabyPose::Idle);
+        linger_ = kLandedHoldS;
+        break;
+      default: break;
+    }
+  }
+  tossShown_ = phase;
+  if (!toss_->done()) return;
+  const float before = linger_;
+  linger_ -= dt;
+  if (phase == TreatToss::Phase::Landed && before > kPounceAtS && linger_ <= kPounceAtS) {
+    sfx_.play("crunch", kChEffect, 1.0f, true, 300, 60);  // gobbled off the floor
+    tossEaten_ = true;
+    baby_.setPose(BabyPose::Eat);
+    baby_.squash(0.08f);
+  }
+  if (linger_ <= 0.0f) {
+    toss_.reset();
+    baby_.setPose(BabyPose::Idle);
+  }
+}
+
+const char* FeedScene::hint() const {
+  if (meal_) return meal_->phase() == Meal::Phase::Waiting ? "tap the bowl  A: back" : "A: walk away";
+  if (toss_ && !toss_->thrown()) return "flick it up!  A: back";
+  return nullptr;
+}
+
+}  // namespace petcore

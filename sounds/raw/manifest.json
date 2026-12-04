@@ -49,7 +49,11 @@
   "page": "https://bigsoundbank.com/dog-singing-1-s2450.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/2450.wav",
   "pet": "husky",
-  "role": "talk / howl"
+  "role": "talk / howl",
+  "effects": [
+   "awoo"
+  ],
+  "why": "a singing dog: a rising, talky 'a-woo' that falls back, about 1 s of it"
  },
  {
   "key": "bsb-2451",
@@ -62,7 +66,11 @@
   "page": "https://bigsoundbank.com/dog-singing-2-s2451.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/2451.wav",
   "pet": "husky",
-  "role": "talk / howl"
+  "role": "talk / howl",
+  "effects": [
+   "awoo"
+  ],
+  "why": "the same singing dog: a lower start that steps up into a higher 'woo'"
  },
  {
   "key": "bsb-0682",
@@ -205,7 +213,11 @@
   "page": "https://bigsoundbank.com/dogs-breathing-s1547.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/1547.wav",
   "pet": "both",
-  "role": "panting"
+  "role": "panting",
+  "effects": [
+   "pant"
+  ],
+  "why": "two big dogs out of breath: fast panting, calmer and quieter after 9 s (avoid the thump at 2.5 s)"
  },
  {
   "key": "bsb-2071",
@@ -335,7 +347,11 @@
   "page": "https://bigsoundbank.com/squeaker-toy-2-s0879.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/0879.wav",
   "pet": "both",
-  "role": "squeaky toy"
+  "role": "squeaky toy",
+  "effects": [
+   "boop"
+  ],
+  "why": "a baby's / dog's squeaker toy"
  },
  {
   "key": "bsb-3331",
@@ -348,7 +364,11 @@
   "page": "https://bigsoundbank.com/couinement-jouet-1-s3331.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/3331.wav",
   "pet": "both",
-  "role": "squeaky toy"
+  "role": "squeaky toy",
+  "effects": [
+   "boop"
+  ],
+  "why": "a pear-horn squeak toy: one short squeak"
  },
  {
   "key": "bsb-3336",
@@ -361,7 +381,11 @@
   "page": "https://bigsoundbank.com/couinement-jouet-6-s3336.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/3336.wav",
   "pet": "both",
-  "role": "squeaky toy"
+  "role": "squeaky toy",
+  "effects": [
+   "boop"
+  ],
+  "why": "a pear-horn squeak toy, squeezed several times"
  },
  {
   "key": "bsb-2205",
@@ -452,7 +476,11 @@
   "page": "https://bigsoundbank.com/water-bubble-2-s0183.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/0183.wav",
   "pet": "both",
-  "role": "bath bubbles"
+  "role": "bath bubbles",
+  "effects": [
+   "bubble"
+  ],
+  "why": "real water bubbles blown through a straw: a single round plip is a bubbly blip"
  },
  {
   "key": "commons-about_Signalers__Body_Size_by_Virtue_of_Their_Growls_pone_0015175_s007",

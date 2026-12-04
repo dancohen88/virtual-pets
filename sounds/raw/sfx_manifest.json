@@ -12,7 +12,9 @@
   "page": "https://bigsoundbank.com/rubbing-hands-s0663.html",
   "url": "https://bigsoundbank.com/UPLOAD/mp3/0663.mp3",
   "effects": [
-   "stroke"
+   "stroke",
+   "card_down",
+   "card_up"
   ],
   "why": "skin on skin: a soft dry swish, the closest real thing to a fingertip on a shell",
   "excerpt": {
@@ -119,7 +121,8 @@
   "page": "https://bigsoundbank.com/impatient-finger-tapping-1-s1427.html",
   "url": "https://bigsoundbank.com/UPLOAD/mp3/1427.mp3",
   "effects": [
-   "stroke"
+   "stroke",
+   "strip_move"
   ],
   "why": "not a rub: fingertips tapping a wooden table, a muffled little 'knock knock, wake up'",
   "excerpt": {
@@ -377,7 +380,8 @@
   "page": "https://bigsoundbank.com/suction-cup-on-plastic-s1261.html",
   "url": "https://bigsoundbank.com/UPLOAD/mp3/1261.mp3",
   "effects": [
-   "pop"
+   "pop",
+   "strip_open"
   ],
   "why": "a suction cup pulled off plastic: a soft, real 'pop'"
  },
@@ -394,7 +398,8 @@
   "page": "https://bigsoundbank.com/sucker-s0928.html",
   "url": "https://bigsoundbank.com/UPLOAD/mp3/0928.mp3",
   "effects": [
-   "pop"
+   "pop",
+   "strip_open"
   ],
   "why": "a toothbrush suction cup pulled off a mirror: a smaller, wetter pop"
  },
@@ -625,5 +630,1364 @@
     12
    ]
   }
+ },
+ {
+  "key": "fs-398730",
+  "file": "sfx/freesound/398730.mp3",
+  "source": "Freesound",
+  "title": "dog - eat - treat - grab.wav",
+  "desc": "A dog taking a treat out of my hand. Recorded with a Tascam DR-40.",
+  "length": "00:00",
+  "author": "Anthousai",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Anthousai/sounds/398730/",
+  "url": "https://cdn.freesound.org/previews/398/398730_5923045-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a real dog taking a treat from a hand: the grab itself, under half a second",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-830093",
+  "file": "sfx/freesound/830093.mp3",
+  "source": "Freesound",
+  "title": "Jaw or teeth bite at air",
+  "desc": "I needed a chomping sound for a monster biting at the air. best if layered with additional sounds",
+  "length": "00:12",
+  "author": "Wigglesworth",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Wigglesworth/sounds/830093/",
+  "url": "https://cdn.freesound.org/previews/830/830093_6775466-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a person chomping at the air for a monster bite: hard, clean jaw snaps",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-691909",
+  "file": "sfx/freesound/691909.mp3",
+  "source": "Freesound",
+  "title": "Teeth clack 2",
+  "desc": "The sound of teeth clacking together, recorded with an AKG P220",
+  "length": "00:00",
+  "author": "hollandm",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/hollandm/sounds/691909/",
+  "url": "https://cdn.freesound.org/previews/691/691909_5309408-hq.mp3",
+  "effects": [
+   "snap",
+   "strip_move"
+  ],
+  "why": "teeth clacking together once: the bare snap, very short",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-527489",
+  "file": "sfx/freesound/527489.mp3",
+  "source": "Freesound",
+  "title": "Teeth Snapping.mp3",
+  "desc": "Me chomping down in front of my mic. I needed a sound for mouths forming out of a wall and biting at people but missing.",
+  "length": "00:14",
+  "author": "LucasDuff",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/LucasDuff/sounds/527489/",
+  "url": "https://cdn.freesound.org/previews/527/527489_8272463-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "someone chomping down close to the mic, biting at air and missing: several snaps to choose from",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-841350",
+  "file": "sfx/freesound/841350.mp3",
+  "source": "Freesound",
+  "title": "Dog Teeth Clattering Clicking",
+  "desc": "Dog clicking biting a rubber frisbee in its mouth in a snowy park. Mixed with some breathing/panting. Extracted from Malinois Belgian Shepheard recording made with an iPhone 15 Pro, normalized in Audacity and uploaded with permission. Arrangement of 4 clips from one video. Cut points: 0s 39,331 samp",
+  "length": "00:03",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/841350/",
+  "url": "https://cdn.freesound.org/previews/841/841350_71257-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a real dog's teeth clicking on a frisbee: canine clacks, with some panting to trim around",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-710836",
+  "file": "sfx/freesound/710836.mp3",
+  "source": "Freesound",
+  "title": "dog crunches on a treat",
+  "desc": "my dog zazie eating a treat recorded with a zoom recorder very close to the action",
+  "length": "00:07",
+  "author": "beepoli",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/beepoli/sounds/710836/",
+  "url": "https://cdn.freesound.org/previews/710/710836_13554964-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a real dog crunching a treat, recorded very close: a bite with crunch in it",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-456366",
+  "file": "sfx/freesound/456366.mp3",
+  "source": "Freesound",
+  "title": "Dog Crunching Crackers",
+  "desc": "Recorded with an small Olympus recorder set on the ground next to an open package of crackers. This medium-large dog has a long mouth (like a echoing cave) and all her teeth, which makes for some hearty crunching sounds. There's a full longer version of her munching on the sleeve of crackers uploade",
+  "length": "00:03",
+  "author": "Bon_Vivant_Pictures",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Bon_Vivant_Pictures/sounds/456366/",
+  "url": "https://cdn.freesound.org/previews/456/456366_8812224-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a medium-large dog crunching crackers: hearty, cave-like bites",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-740540",
+  "file": "sfx/freesound/740540.mp3",
+  "source": "Freesound",
+  "title": "dog chewing on a dog treat 2",
+  "desc": "Large dog chewing and eating up his biscuit treat. Raw and unedited recording. Equipment: Zoom H1 essential",
+  "length": "00:07",
+  "author": "FOSSarts",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/FOSSarts/sounds/740540/",
+  "url": "https://cdn.freesound.org/previews/740/740540_14631530-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a large dog chewing a biscuit treat: raw and close",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-714185",
+  "file": "sfx/freesound/714185.mp3",
+  "source": "Freesound",
+  "title": "Dog eating Treat",
+  "desc": "Close up recording of a large dog eating a treat (stereo).",
+  "length": "00:09",
+  "author": "NistuGgner",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/NistuGgner/sounds/714185/",
+  "url": "https://cdn.freesound.org/previews/714/714185_13373037-hq.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "a large dog eating a treat, close up",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-27476",
+  "file": "sfx/freesound/27476.mp3",
+  "source": "Freesound",
+  "title": "jawsingle2.wav",
+  "desc": "recording of my jaw popping",
+  "length": "00:00",
+  "author": "EcoDTR",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/EcoDTR/sounds/27476/",
+  "url": "https://cdn.freesound.org/previews/27/27476_181367-hq.mp3",
+  "effects": [
+   "snap",
+   "meter_tap"
+  ],
+  "why": "a single jaw pop: a dry, bony click that might read as a snap",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "bsb-0789",
+  "file": "sfx/bigsoundbank/0789.mp3",
+  "source": "BigSoundBank",
+  "title": "Chattering teeth",
+  "desc": "Slow teeth chattering.",
+  "length": "00:05",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/chattering-teeth-s0789.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0789.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "slow teeth chattering: single clacks, clean and dry"
+ },
+ {
+  "key": "bsb-1432",
+  "file": "sfx/bigsoundbank/1432.mp3",
+  "source": "BigSoundBank",
+  "title": "Eating potato chips",
+  "desc": "Several chips eaten a little open mouth.",
+  "length": "00:01",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/eating-potato-chips-2-s1432.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/1432.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "crisp bites into chips: a snap and a crunch in one"
+ },
+ {
+  "key": "bsb-0407",
+  "file": "sfx/bigsoundbank/0407.mp3",
+  "source": "BigSoundBank",
+  "title": "Eat a Rusk",
+  "desc": "Sound of someone eating a rusk (3 times). The person crunches once then chews several times.",
+  "length": "01:06",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/eat-a-rusk-s0407.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0407.mp3",
+  "effects": [
+   "snap"
+  ],
+  "why": "the first bite into a rusk, a hard biscuit: three clean first crunches to pick from"
+ },
+ {
+  "key": "fs-683970",
+  "file": "sfx/freesound/683970.mp3",
+  "source": "Freesound",
+  "title": "Dog groan.wav",
+  "desc": "Recording of a Pitbull Amstaff dog groan. Faded in and out in wavelab cast. Redcorded with samsung s20 ultra.",
+  "length": "00:01",
+  "author": "eZZin",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/eZZin/sounds/683970/",
+  "url": "https://cdn.freesound.org/previews/683/683970_2175308-hq.mp3",
+  "effects": [
+   "grunt"
+  ],
+  "why": "a real dog's groan, voiced with a falling pitch: the contented 'mmmh' of a belly rub (a pitbull, so the pick is pitched up a little to read as a small dog)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-829503",
+  "file": "sfx/freesound/829503.mp3",
+  "source": "Freesound",
+  "title": "Short Dog Grunt",
+  "desc": "Dog grunts briefly after swallowing some food. iPhone 15 Pro recording extracted via Audacity 3.7.5.",
+  "length": "00:00",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/829503/",
+  "url": "https://cdn.freesound.org/previews/829/829503_71257-hq.mp3",
+  "effects": [
+   "grunt"
+  ],
+  "why": "a dog's short grunt after swallowing food: content, but very low, so it needs the virtual-bass treatment",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-827669",
+  "file": "sfx/freesound/827669.mp3",
+  "source": "Freesound",
+  "title": "Dog Groan",
+  "desc": "Malinois Belgian Shepherd's good morning groan. iPhone 15 Pro video recording extracted via Audacity 3.7.5.",
+  "length": "00:01",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/827669/",
+  "url": "https://cdn.freesound.org/previews/827/827669_71257-hq.mp3",
+  "effects": [
+   "grunt"
+  ],
+  "why": "a Malinois's good-morning groan: a contented stretch noise",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-377001",
+  "file": "sfx/freesound/377001.mp3",
+  "source": "Freesound",
+  "title": "Pug Dog Grunts, Breaths, Snarls",
+  "desc": "My friend's dog makes these strange and scary sounds, so I had to capture what I could. This is a small selection of up close recordings of a pug grunting, snoring, breathing into a Sony M10. Great for mangling into monster sounds. Let me know what you come up with! And if my sounds have been useful",
+  "length": "00:55",
+  "author": "EpicWizard",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/EpicWizard/sounds/377001/",
+  "url": "https://cdn.freesound.org/previews/377/377001_2291325-hq.mp3",
+  "effects": [
+   "grunt",
+   "grumble"
+  ],
+  "why": "up-close pug grunts, snorts and breaths: a small, flat-faced dog, many takes to pick from (some snarly) (for the grumble: its snarly bursts, pitched up)",
+  "excerpt": {
+   "default": [
+    0,
+    16
+   ],
+   "grumble": [
+    0,
+    16
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-137981",
+  "file": "sfx/freesound/137981.mp3",
+  "source": "Freesound",
+  "title": "A dog groaning, moaning, sniffing, panting and grunting.",
+  "desc": "A dog groaning, moaning, sniffing, panting and grunting. Close recording of a small dog in a house in Mexico City. Sound recorded by a MS setup Schoeps Microphone CMC6MK41+CMC6MK8 Sound Devices 552 mixer & recorder MS is encoded in STEREO Left-Right recorded en june 2011 / sound reference: 11Y06M20-",
+  "length": "00:46",
+  "author": "felix.blume",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/felix.blume/sounds/137981/",
+  "url": "https://cdn.freesound.org/previews/137/137981_1661766-hq.mp3",
+  "effects": [
+   "grunt",
+   "sigh"
+  ],
+  "why": "a small dog groaning, sniffing and grunting, close up (busy: claws and handling between the groans)",
+  "excerpt": {
+   "default": [
+    16,
+    16
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-163282",
+  "file": "sfx/freesound/163282.mp3",
+  "source": "Freesound",
+  "title": "DogGrunt.wav",
+  "desc": "A dog grunt from a labrador retriever",
+  "length": "00:01",
+  "author": "TobiasKosmos",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/TobiasKosmos/sounds/163282/",
+  "url": "https://cdn.freesound.org/previews/163/163282_2183018-hq.mp3",
+  "effects": [
+   "grunt"
+  ],
+  "why": "a labrador's short grunt",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-274841",
+  "file": "sfx/freesound/274841.mp3",
+  "source": "Freesound",
+  "title": "Koira, huokauksia, tuhinaa sisällä / A dog, hound, medium-size, starting to sleep, sighing, snorting, licking lips, interior",
+  "desc": "Ajokoira rupeaa nukkumaan. Huokauksia, tuhahduksia, nuoleskelee huuliaan. Lähiääni. Äänitetty / Rec: Analoginen nauha, Nagra / Analog tape, Nagra Paikka/Place: Suomi / Finland / Lapinjärvi Aika/Date: 10.08.1969",
+  "length": "00:29",
+  "author": "YleArkisto",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/YleArkisto/sounds/274841/",
+  "url": "https://cdn.freesound.org/previews/274/274841_4415905-hq.mp3",
+  "effects": [
+   "sigh"
+  ],
+  "why": "a hound settling down to sleep: clean nose sighs at 6.5 s and 10.3 s, with lip-licking between",
+  "excerpt": {
+   "default": [
+    2.5,
+    10
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-483695",
+  "file": "sfx/freesound/483695.mp3",
+  "source": "Freesound",
+  "title": "Dog Exhaling 1_1",
+  "desc": "Recorded and processed at 24bit 96kHz using the Tascam DR-40 Linear PCM Recorder. Processing: Gain-staging and soft high and low frequency filtering. No EQ boost or cuts anywhere else. Also De-noised.",
+  "length": "00:01",
+  "author": "Joao_Janz",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/483695/",
+  "url": "https://cdn.freesound.org/previews/483/483695_9961300-hq.mp3",
+  "effects": [
+   "sigh"
+  ],
+  "why": "a dog exhaling through its nose: short, clean and breathy",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-642326",
+  "file": "sfx/freesound/642326.mp3",
+  "source": "Freesound",
+  "title": "Dog Sleeping, Breathing",
+  "desc": "A dog breathing while sleeping. Recorded close with a single Sennheiser MKH8040. The original dynamics have been retained, with one loud sigh near the beginning but you might like to normalise each breath individually if you require more even dynamics. Noise gating has been applied to the recording ",
+  "length": "00:51",
+  "author": "iainmccurdy",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/iainmccurdy/sounds/642326/",
+  "url": "https://cdn.freesound.org/previews/642/642326_3655844-hq.mp3",
+  "effects": [
+   "sigh"
+  ],
+  "why": "a sleeping dog's one big sigh (from 9.55 s); the rest is low breathing the speaker can't play",
+  "excerpt": {
+   "default": [
+    8,
+    6
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-827670",
+  "file": "sfx/freesound/827670.mp3",
+  "source": "Freesound",
+  "title": "Dog Huffing",
+  "desc": "Malinois Belgian Shepherd's good morning huff. iPhone 15 Pro video recording extracted via Audacity 3.7.5.",
+  "length": "00:01",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/827670/",
+  "url": "https://cdn.freesound.org/previews/827/827670_71257-hq.mp3",
+  "effects": [
+   "sigh"
+  ],
+  "why": "a Malinois's good-morning huff",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-555136",
+  "file": "sfx/freesound/555136.mp3",
+  "source": "Freesound",
+  "title": "Body Falling on Carpeted Floor 1.wav",
+  "desc": "Recording of me falling on a carpeted floor (wooden floorboards underneath carpet). Low frequency thump against wood, with high frequency content largely muted by carpet. Recorded with a Zoom H4N Pro field recorder. Corrective Eq performed. This could be used for the action the sound suggests, or fo",
+  "length": "00:01",
+  "author": "F.M.Audio",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/F.M.Audio/sounds/555136/",
+  "url": "https://cdn.freesound.org/previews/555/555136_7805242-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a body falling on a carpeted floor: a muted thump (the synth flop's recorded alternative)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-428772",
+  "file": "sfx/freesound/428772.mp3",
+  "source": "Freesound",
+  "title": "falling on the bed",
+  "desc": "Someone falling onto a bed: a soft thump with the mattress and covers settling.",
+  "length": "00:02",
+  "author": "pauliperez1999",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://freesound.org/people/pauliperez1999/sounds/428772/",
+  "url": "https://cdn.freesound.org/previews/428/428772_8328806-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a real body dropping onto a bed: a mid-range thump with fabric in it (flop take A)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-853424",
+  "file": "sfx/freesound/853424.mp3",
+  "source": "Freesound",
+  "title": "Fwump",
+  "desc": "A soft, round 'fwump'.",
+  "length": "00:01",
+  "author": "floomatic",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/floomatic/sounds/853424/",
+  "url": "https://cdn.freesound.org/previews/853/853424_17386116-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a cartoon-friendly soft 'fwump'; mostly low, so given virtual bass (flop take B)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-187569",
+  "file": "sfx/freesound/187569.mp3",
+  "source": "Freesound",
+  "title": "Fall on the floor (v. cushion)",
+  "desc": "A fall onto a cushion, several takes in a row.",
+  "length": "00:35",
+  "author": "Evinawer",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Evinawer/sounds/187569/",
+  "url": "https://cdn.freesound.org/previews/187/187569_2065470-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a body landing on a cushion: a mid-range 'fff-thump' with the air going out of it (flop take C)",
+  "excerpt": {
+   "default": [
+    5.5,
+    5.0
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-449443",
+  "file": "sfx/freesound/449443.mp3",
+  "source": "Freesound",
+  "title": "Pillow hit impact",
+  "desc": "A pillow being hit.",
+  "length": "00:12",
+  "author": "jhamelatejome",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/jhamelatejome/sounds/449443/",
+  "url": "https://cdn.freesound.org/previews/449/449443_6944491-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a soft pillow impact, mostly 400 Hz to 1 kHz",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-872227",
+  "file": "sfx/freesound/872227.mp3",
+  "source": "Freesound",
+  "title": "Soft Impact - Pillow Hit",
+  "desc": "A very short soft pillow hit.",
+  "length": "00:00",
+  "author": "KoimeMatsuchiya",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/KoimeMatsuchiya/sounds/872227/",
+  "url": "https://cdn.freesound.org/previews/872/872227_19256798-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a very short pillow thump (too brief alone; low)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-427973",
+  "file": "sfx/freesound/427973.mp3",
+  "source": "Freesound",
+  "title": "soft impact.wav",
+  "desc": "A run of soft impacts.",
+  "length": "00:41",
+  "author": "lipalearning",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/lipalearning/sounds/427973/",
+  "url": "https://cdn.freesound.org/previews/427/427973_4687265-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "several soft padded impacts to pick from",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-340067",
+  "file": "sfx/freesound/340067.mp3",
+  "source": "Freesound",
+  "title": "Sitting Down in a BeanBag Chair",
+  "desc": "A person sitting down in a beanbag chair.",
+  "length": "00:20",
+  "author": "IESP",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://freesound.org/people/IESP/sounds/340067/",
+  "url": "https://cdn.freesound.org/previews/340/340067_5984982-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a beanbag settling: very quiet, polystyrene-bead rustle",
+  "excerpt": {
+   "default": [
+    0,
+    8
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-332293",
+  "file": "sfx/freesound/332293.mp3",
+  "source": "Freesound",
+  "title": "Divan - Child jumping on.wav",
+  "desc": "A child jumping on a divan.",
+  "length": "00:24",
+  "author": "Sirderf",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/Sirderf/sounds/332293/",
+  "url": "https://cdn.freesound.org/previews/332/332293_2084653-hq.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a sofa taking a body: bouncy springs and fabric",
+  "excerpt": {
+   "default": [
+    0,
+    10
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-691907",
+  "file": "sfx/freesound/691907.mp3",
+  "source": "Freesound",
+  "title": "Mouth pop 2",
+  "desc": "A single mouth pop.",
+  "length": "00:00",
+  "author": "hollandm",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/hollandm/sounds/691907/",
+  "url": "https://cdn.freesound.org/previews/691/691907_5309408-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a round, muted mouth 'pup', warm around 700 Hz (boop take B)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-692828",
+  "file": "sfx/freesound/692828.mp3",
+  "source": "Freesound",
+  "title": "Woodblock-soft.wav",
+  "desc": "A soft woodblock tap.",
+  "length": "00:00",
+  "author": "hollandm",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/hollandm/sounds/692828/",
+  "url": "https://cdn.freesound.org/previews/692/692828_5309408-hq.mp3",
+  "effects": [
+   "boop",
+   "strip_move"
+  ],
+  "why": "a soft wooden 'tok'; played slower for a rounder 'pok' (boop take C)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-172067",
+  "file": "sfx/freesound/172067.mp3",
+  "source": "Freesound",
+  "title": "Pop with tongue.wav",
+  "desc": "A tongue pop.",
+  "length": "00:00",
+  "author": "Jeffijoe",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Jeffijoe/sounds/172067/",
+  "url": "https://cdn.freesound.org/previews/172/172067_1762981-hq.mp3",
+  "effects": [
+   "boop",
+   "meter_tap"
+  ],
+  "why": "a short tongue 'pop' at about 900 Hz",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-768890",
+  "file": "sfx/freesound/768890.mp3",
+  "source": "Freesound",
+  "title": "Mouth pop",
+  "desc": "A long run of mouth pops.",
+  "length": "00:13",
+  "author": "thisusernameis",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/thisusernameis/sounds/768890/",
+  "url": "https://cdn.freesound.org/previews/768/768890_7913959-hq.mp3",
+  "effects": [
+   "boop",
+   "meter_tap",
+   "strip_open"
+  ],
+  "why": "a dozen soft mouth pops, about 1 kHz",
+  "excerpt": {
+   "default": [
+    0,
+    6
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-161594",
+  "file": "sfx/freesound/161594.mp3",
+  "source": "Freesound",
+  "title": "Very soft hit wooden block and sandish noise",
+  "desc": "A very soft wooden block hit.",
+  "length": "00:01",
+  "author": "jorickhoofd",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/jorickhoofd/sounds/161594/",
+  "url": "https://cdn.freesound.org/previews/161/161594_2888453-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a very soft, low wooden knock",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-387799",
+  "file": "sfx/freesound/387799.mp3",
+  "source": "Freesound",
+  "title": "Tongue Mouth Pop 5",
+  "desc": "A tongue mouth pop.",
+  "length": "00:00",
+  "author": "Jagadamba",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/Jagadamba/sounds/387799/",
+  "url": "https://cdn.freesound.org/previews/387/387799_4062622-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a brighter tongue pop",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-391649",
+  "file": "sfx/freesound/391649.mp3",
+  "source": "Freesound",
+  "title": "boop.wav",
+  "desc": "A low synthetic boop.",
+  "length": "00:01",
+  "author": "jeckkech",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/jeckkech/sounds/391649/",
+  "url": "https://cdn.freesound.org/previews/391/391649_7368738-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a literal 'boop': a soft low tone (mostly under 400 Hz, so needs virtual bass)",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-557141",
+  "file": "sfx/freesound/557141.mp3",
+  "source": "Freesound",
+  "title": "Balloon Boop.wav",
+  "desc": "A balloon being booped.",
+  "length": "00:00",
+  "author": "F.M.Audio",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/F.M.Audio/sounds/557141/",
+  "url": "https://cdn.freesound.org/previews/557/557141_7805242-hq.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "a balloon boop: very short and low",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "bsb-0364",
+  "file": "sfx/bigsoundbank/0364.mp3",
+  "source": "BigSoundBank",
+  "title": "Coin-Coin (Toy)",
+  "desc": "Squeak from a plush toy. When you squeeze the dog's nose, it makes this sound.",
+  "length": "00:03",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/coin-coin-toy-s0364.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0364.mp3",
+  "effects": [
+   "boop"
+  ],
+  "why": "squeezing a plush dog's nose: a literal boop; softened with a low-pass and a slow attack (boop take A)"
+ },
+ {
+  "key": "bsb-0576",
+  "file": "sfx/bigsoundbank/0576.mp3",
+  "source": "BigSoundBank",
+  "title": "Canvas bag on floor",
+  "desc": "A canvas bag thrown on the floor. 9x.",
+  "length": "00:07",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/canvas-bag-on-floor-s0576.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0576.mp3",
+  "effects": [
+   "flop"
+  ],
+  "why": "a fabric bag landing: soft slap with mid-range body"
+ },
+ {
+  "key": "fs-700316",
+  "file": "sfx/freesound/700316.mp3",
+  "source": "Freesound",
+  "title": "French Bulldog snoring",
+  "desc": "A small flat-faced dog snoring steadily, one breath every 1.3 s: a clear buzzy in-snore then a soft out-breath; clean recording.",
+  "length": "00:31",
+  "author": "daddy_z",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/daddy_z/sounds/700316/",
+  "url": "https://cdn.freesound.org/previews/700/700316_2345688-hq.mp3",
+  "effects": [
+   "snore_sausage"
+  ],
+  "why": "a small flat-faced dog snoring steadily, one breath every 1.3 s: a clear buzzy in-snore then a soft out-breath; clean recording",
+  "excerpt": {
+   "default": [
+    0,
+    31
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-533761",
+  "file": "sfx/freesound/533761.mp3",
+  "source": "Freesound",
+  "title": "ronquido tobby.wav",
+  "desc": "A small dog's snores, regular at about 1.35 s a breath, rich in mid harmonics (the low rumble is not needed).",
+  "length": "00:11",
+  "author": "laurasduque98",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/laurasduque98/sounds/533761/",
+  "url": "https://cdn.freesound.org/previews/533/533761_11805711-hq.mp3",
+  "effects": [
+   "snore_sausage"
+  ],
+  "why": "a small dog's snores, regular at about 1.35 s a breath, rich in mid harmonics (the low rumble is not needed)",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-509548",
+  "file": "sfx/freesound/509548.mp3",
+  "source": "Freesound",
+  "title": "Small Dog Snoring",
+  "desc": "A small dog's slow, breathy snore: one soft swell about a second long, silent between (a very clean recording).",
+  "length": "00:18",
+  "author": "hinchinbrook",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/hinchinbrook/sounds/509548/",
+  "url": "https://cdn.freesound.org/previews/509/509548_9847211-hq.mp3",
+  "effects": [
+   "snore_husky"
+  ],
+  "why": "a small dog's slow, breathy snore: one soft swell about a second long, silent between (a very clean recording)",
+  "excerpt": {
+   "default": [
+    0,
+    18
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-718996",
+  "file": "sfx/freesound/718996.mp3",
+  "source": "Freesound",
+  "title": "Dethan snoring",
+  "desc": "A bigger dog's breathy snore: a swelling inhale with a lot of airy mid-range, one every 4 s.",
+  "length": "00:11",
+  "author": "sirdethan",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/sirdethan/sounds/718996/",
+  "url": "https://cdn.freesound.org/previews/718/718996_15544831-hq.mp3",
+  "effects": [
+   "snore_husky"
+  ],
+  "why": "a bigger dog's breathy snore: a swelling inhale with a lot of airy mid-range, one every 4 s",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-516871",
+  "file": "sfx/freesound/516871.mp3",
+  "source": "Freesound",
+  "title": "Small Dog Snoring 3",
+  "desc": "A small dog's snores: a firm snore then a softer snort-out, about a second and a half a breath.",
+  "length": "00:44",
+  "author": "Filmscore",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Filmscore/sounds/516871/",
+  "url": "https://cdn.freesound.org/previews/516/516871_843915-hq.mp3",
+  "effects": [
+   "snore_husky"
+  ],
+  "why": "a small dog's snores: a firm snore then a softer snort-out, about a second and a half a breath",
+  "excerpt": {
+   "default": [
+    0,
+    20
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-827319",
+  "file": "sfx/freesound/827319.mp3",
+  "source": "Freesound",
+  "title": "Malinois Good Morning Yawn Yelp",
+  "desc": "A dog's yawn that ends in a little yelp: the squeak on the end the brief asks for (a Malinois, so the pick is pitched up to read as a pup).",
+  "length": "00:02",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/827319/",
+  "url": "https://cdn.freesound.org/previews/827/827319_71257-hq.mp3",
+  "effects": [
+   "yawn"
+  ],
+  "why": "a dog's yawn that ends in a little yelp: the squeak on the end the brief asks for (a Malinois, so the pick is pitched up to read as a pup)",
+  "excerpt": {
+   "default": [
+    0,
+    2.1
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-826022",
+  "file": "sfx/freesound/826022.mp3",
+  "source": "Freesound",
+  "title": "Dog Yawning",
+  "desc": "A dog's long yawn with a sigh out.",
+  "length": "00:02",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/826022/",
+  "url": "https://cdn.freesound.org/previews/826/826022_71257-hq.mp3",
+  "effects": [
+   "yawn"
+  ],
+  "why": "a dog's long yawn with a sigh out",
+  "excerpt": {
+   "default": [
+    0,
+    2.1
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-827660",
+  "file": "sfx/freesound/827660.mp3",
+  "source": "Freesound",
+  "title": "Dog Yawn",
+  "desc": "A short dog yawn.",
+  "length": "00:01",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/827660/",
+  "url": "https://cdn.freesound.org/previews/827/827660_71257-hq.mp3",
+  "effects": [
+   "yawn"
+  ],
+  "why": "a short dog yawn",
+  "excerpt": {
+   "default": [
+    0,
+    1.2
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-350593",
+  "file": "sfx/freesound/350593.mp3",
+  "source": "Freesound",
+  "title": "Chihuahua Puppy Whine",
+  "desc": "A tiny puppy's soft whine, half a second of steady tone: the sleepy murmur when it is stirred.",
+  "length": "00:01",
+  "author": "AustinXYZ",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/AustinXYZ/sounds/350593/",
+  "url": "https://cdn.freesound.org/previews/350/350593_6433555-hq.mp3",
+  "effects": [
+   "mumble"
+  ],
+  "why": "a tiny puppy's soft whine, half a second of steady tone: the sleepy murmur when it is stirred",
+  "excerpt": {
+   "default": [
+    0,
+    1.1
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-110817",
+  "file": "sfx/freesound/110817.mp3",
+  "source": "Freesound",
+  "title": "bsperan-&-pete668__Jake_the_puppy__cut.wav",
+  "desc": "A puppy's run of small whimpers, each an arch of falling pitch about a third of a second long.",
+  "length": "00:15",
+  "author": "bsperan",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/bsperan/sounds/110817/",
+  "url": "https://cdn.freesound.org/previews/110/110817_703160-hq.mp3",
+  "effects": [
+   "mumble"
+  ],
+  "why": "a puppy's run of small whimpers, each an arch of falling pitch about a third of a second long",
+  "excerpt": {
+   "default": [
+    0,
+    15
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-427149",
+  "file": "sfx/freesound/427149.mp3",
+  "source": "Freesound",
+  "title": "28-PerritoGruñendo.wav",
+  "desc": "A small dog's short, grumbly growl, mostly mid-range.",
+  "length": "00:01",
+  "author": "Caap",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Caap/sounds/427149/",
+  "url": "https://cdn.freesound.org/previews/427/427149_8343580-hq.mp3",
+  "effects": [
+   "grumble"
+  ],
+  "why": "a small dog's short, grumbly growl, mostly mid-range",
+  "excerpt": {
+   "default": [
+    0,
+    1.4
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-523296",
+  "file": "sfx/freesound/523296.mp3",
+  "source": "Freesound",
+  "title": "Small dog growls",
+  "desc": "A small dog growling in long low bursts (low, so given virtual bass).",
+  "length": "00:18",
+  "author": "smand",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/smand/sounds/523296/",
+  "url": "https://cdn.freesound.org/previews/523/523296_3657069-hq.mp3",
+  "effects": [
+   "grumble"
+  ],
+  "why": "a small dog growling in long low bursts (low, so given virtual bass)",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-404903",
+  "file": "sfx/freesound/404903.mp3",
+  "source": "Freesound",
+  "title": "Comforter Rustle.wav",
+  "desc": "A comforter being moved about: soft cloth swishes, several short ones to choose from.",
+  "length": "00:11",
+  "author": "H0wlr",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/H0wlr/sounds/404903/",
+  "url": "https://cdn.freesound.org/previews/404/404903_7758304-hq.mp3",
+  "effects": [
+   "rustle",
+   "card_down",
+   "card_up"
+  ],
+  "why": "a comforter being moved about: soft cloth swishes, several short ones to choose from",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-827540",
+  "file": "sfx/freesound/827540.mp3",
+  "source": "Freesound",
+  "title": "Dog Shake Off",
+  "desc": "A dog shaking itself off: a fast flappy-ears 'brrr' with a pulse about every 0.1 s.",
+  "length": "00:01",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/qubodup/sounds/827540/",
+  "url": "https://cdn.freesound.org/previews/827/827540_71257-hq.mp3",
+  "effects": [
+   "shake_off"
+  ],
+  "why": "a dog shaking itself off: a fast flappy-ears 'brrr' with a pulse about every 0.1 s",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-505822",
+  "file": "sfx/freesound/505822.mp3",
+  "source": "Freesound",
+  "title": "Dog shake.wav",
+  "desc": "A dog shaking: a rattly run of flaps and jingles, about a second long.",
+  "length": "00:03",
+  "author": "jedg",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/jedg/sounds/505822/",
+  "url": "https://cdn.freesound.org/previews/505/505822_4024739-hq.mp3",
+  "effects": [
+   "shake_off"
+  ],
+  "why": "a dog shaking: a rattly run of flaps and jingles, about a second long",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-632413",
+  "file": "sfx/freesound/632413.mp3",
+  "source": "Freesound",
+  "title": "DogShakesHimselfWater.wav",
+  "desc": "A dog shaking water off itself: a wetter, pulsing spray.",
+  "length": "00:10",
+  "author": "JKata",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/JKata/sounds/632413/",
+  "url": "https://cdn.freesound.org/previews/632/632413_966329-hq.mp3",
+  "effects": [
+   "shake_off"
+  ],
+  "why": "a dog shaking water off itself: a wetter, pulsing spray",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-398032",
+  "file": "sfx/freesound/398032.mp3",
+  "source": "Freesound",
+  "title": "Splash",
+  "desc": "A single bright water splash with a short fizzy tail.",
+  "length": "00:01",
+  "author": "swordofkings128",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/swordofkings128/sounds/398032/",
+  "url": "https://cdn.freesound.org/previews/398/398032_7586736-hq.mp3",
+  "effects": [
+   "bath_splash"
+  ],
+  "why": "a single bright water splash with a short fizzy tail",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-427392",
+  "file": "sfx/freesound/427392.mp3",
+  "source": "Freesound",
+  "title": "Pouring Water (Short)",
+  "desc": "A steady pour of water from a container into water.",
+  "length": "00:07",
+  "author": "zembacraftworks",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/zembacraftworks/sounds/427392/",
+  "url": "https://cdn.freesound.org/previews/427/427392_8617763-hq.mp3",
+  "effects": [
+   "rinse"
+  ],
+  "why": "a steady pour of water from a container into water",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-508178",
+  "file": "sfx/freesound/508178.mp3",
+  "source": "Freesound",
+  "title": "Water Pouring Out of Bucket",
+  "desc": "Water glugging out of a bucket, several pours.",
+  "length": "00:12",
+  "author": "Breviceps",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Breviceps/sounds/508178/",
+  "url": "https://cdn.freesound.org/previews/508/508178_9159316-hq.mp3",
+  "effects": [
+   "rinse"
+  ],
+  "why": "water glugging out of a bucket, several pours",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-378317",
+  "file": "sfx/freesound/378317.mp3",
+  "source": "Freesound",
+  "title": "pouring bucket",
+  "desc": "A bucket of water poured out, the flow thinning to a trickle.",
+  "length": "00:04",
+  "author": "13F_Panska_Koprivikova_Klara",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/13F_Panska_Koprivikova_Klara/sounds/378317/",
+  "url": "https://cdn.freesound.org/previews/378/378317_7020096-hq.mp3",
+  "effects": [
+   "rinse"
+  ],
+  "why": "a bucket of water poured out, the flow thinning to a trickle",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-575332",
+  "file": "sfx/freesound/575332.mp3",
+  "source": "Freesound",
+  "title": "squishing and squeezing a wet sponge in a bowl",
+  "desc": "A wet sponge squished again and again in a bowl: soft soapy squelches.",
+  "length": "00:31",
+  "author": "breadparticles",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/breadparticles/sounds/575332/",
+  "url": "https://cdn.freesound.org/previews/575/575332_9246516-hq.mp3",
+  "effects": [
+   "scrub"
+  ],
+  "why": "a wet sponge squished again and again in a bowl: soft soapy squelches",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-677290",
+  "file": "sfx/freesound/677290.mp3",
+  "source": "Freesound",
+  "title": "wetter_rag_rub.wav",
+  "desc": "A wet rag rubbed back and forth: a soft rhythmic wet rub.",
+  "length": "00:30",
+  "author": "j1987",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/j1987/sounds/677290/",
+  "url": "https://cdn.freesound.org/previews/677/677290_367313-hq.mp3",
+  "effects": [
+   "scrub"
+  ],
+  "why": "a wet rag rubbed back and forth: a soft rhythmic wet rub",
+  "excerpt": {
+   "default": [
+    0,
+    12
+   ]
+  },
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-516104",
+  "file": "sfx/freesound/516104.mp3",
+  "source": "Freesound",
+  "title": "Wet Sponge Squeezed 01.wav",
+  "desc": "A wet sponge squeezed: a quiet bubbly squelch.",
+  "length": "00:03",
+  "author": "LilMati",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/LilMati/sounds/516104/",
+  "url": "https://cdn.freesound.org/previews/516/516104_6142149-hq.mp3",
+  "effects": [
+   "scrub"
+  ],
+  "why": "a wet sponge squeezed: a quiet bubbly squelch",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-398039",
+  "file": "sfx/freesound/398039.mp3",
+  "source": "Freesound",
+  "title": "water splash 2",
+  "desc": "A single water splash that settles into ripples.",
+  "length": "00:02",
+  "author": "swordofkings128",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/swordofkings128/sounds/398039/",
+  "url": "https://cdn.freesound.org/previews/398/398039_7586736-hq.mp3",
+  "effects": [
+   "bath_splash"
+  ],
+  "why": "a single water splash that settles into ripples",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-390391",
+  "file": "sfx/freesound/390391.mp3",
+  "source": "Freesound",
+  "title": "Small_Splashes.wav",
+  "desc": "Several small water splashes with long gaps between: each a bright splash and a short tail.",
+  "length": "00:18",
+  "author": "N-RAZM",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/N-RAZM/sounds/390391/",
+  "url": "https://cdn.freesound.org/previews/390/390391_6673115-hq.mp3",
+  "effects": [
+   "bath_splash"
+  ],
+  "why": "several small water splashes with long gaps between: each a bright splash and a short tail",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
  }
 ]

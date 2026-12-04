@@ -5,14 +5,20 @@ Run from the repo root (standard library only, no installs):
     python3 art/pack/build_pack.py husky            # one pet
     python3 art/pack/build_pack.py husky --group egg=path/to/egg_husky_frames.json   # override a group
 
-Inputs: packs.json maps pet -> {group: frames-JSON, or {"json": ..., "skip": [frames]}}; the
+Inputs: packs.json maps pet -> {group: frames-JSON, or {"json": ..., "skip": [frames]}, or a list of
+those gathered into one group (e.g. the baby's idle and eat loops)}; the
 special group "sounds" points at sounds/device/sounds.json (made by sounds/export_device.py). Each
 frames JSON (written by the Blender scripts) lists PNG frames and an anchor pixel (the point the
 game positions the sprite by, e.g. where the egg touches the floor). A home JSON (art/homes/)
 has an "egg_ground" anchor instead: its frames (day, night, window-frame and nest-rim overlays,
 and awake_day/awake_night: the room without the bed, shown while the pet is awake) become
 "home/<frame>" (or one "home/bg" for a single background), and its "glass" rect becomes
-"home/glass", a sprite with no pixels whose rectangle the game clips window weather to. Sprites are named "<group>/<frame>", e.g. "egg/stage0", so game code never
+"home/glass", a sprite with no pixels whose rectangle the game clips window weather to. When a home has
+both rooms, the bed itself is cut out as "home/bed_day" / "home/bed_night": the pixels where the
+room with the bed differs from the one without (bed, cushion and its shadow), so the game can slide
+the bed in and out instead of swapping rooms. A frames JSON may
+also list "points" ({"mouth": [x, y], ...}, pixels like the anchor): each becomes "<group>/@<name>", a 1x1
+sprite with no pixels whose offset from the anchor is the point (e.g. "baby/@mouth" for catching treats). Sprites are named "<group>/<frame>", e.g. "egg/stage0", so game code never
 mentions which pet it is.
 
 Output: art/packs/<pet>.pack (gitignored: a build output). Format, all little-endian:
@@ -170,6 +176,11 @@ def load_group(group, frames_json, skip=()):
         gx, gy, gw, gh = (round(v) for v in glass)
         sprites.append(dict(name=f"{group}/glass", w=gw, h=gh, ox=gx - ax, oy=gy - ay,
                             rows=[[None] * gw for _ in range(gh)]))
+    # Named points (e.g. the baby's mouth, where a treat is caught), in the frames' pixels like the
+    # anchor: each becomes "<group>/@<point>", a 1x1 sprite with no pixels whose offset is the point.
+    for point, (px, py) in spec.get("points", {}).items():
+        sprites.append(dict(name=f"{group}/@{point}", w=1, h=1, ox=round(px) - ax, oy=round(py) - ay,
+                            rows=[[None]]))
     for frame, rel in spec["frames"].items():
         if frame in skip:
             continue
@@ -183,7 +194,33 @@ def load_group(group, frames_json, skip=()):
         if len(name) >= NAME_LEN:
             raise ValueError(f"sprite name too long (max {NAME_LEN - 1}): {name}")
         sprites.append(dict(name=name, w=r - l, h=b - t, ox=l - ax, oy=t - ay, rows=cropped))
+    for light in ("day", "night"):
+        if light in spec["frames"] and f"awake_{light}" in spec["frames"]:
+            sprites.append(bed_sprite(group, light, base, spec["frames"], ax, ay))
     return sprites
+
+
+BED_DIFF = 2  # per channel, out of 255: below this the two renders agree (render noise)
+
+
+def bed_sprite(group, light, base, frames, ax, ay):
+    """The bed alone: the room-with-bed's pixels wherever it differs from the room without."""
+    w, h, with_bed = read_png(os.path.join(base, frames[light]))
+    w2, h2, without = read_png(os.path.join(base, frames[f"awake_{light}"]))
+    if (w, h) != (w2, h2):
+        raise ValueError(f"{group}: {light} and awake_{light} differ in size")
+    full = to_pixels(w, h, with_bed)
+    rows = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            i = (y * w + x) * 4
+            differs = max(abs(with_bed[i + k] - without[i + k]) for k in range(3)) > BED_DIFF
+            row.append(full[y][x] if differs else None)
+        rows.append(row)
+    l, t, r, b = crop(rows)
+    return dict(name=f"{group}/bed_{light}", w=r - l, h=b - t, ox=l - ax, oy=t - ay,
+                rows=[row[l:r] for row in rows[t:b]])
 
 
 def load_sounds(sounds_json):
@@ -240,13 +277,15 @@ def main():
         groups = dict(manifest[pet])
         groups.update(overrides)
         sprites = []
-        for group, entry in groups.items():
-            rel, skip = (entry, ()) if isinstance(entry, str) else (entry["json"], entry.get("skip", ()))
-            path = rel if os.path.isabs(rel) else os.path.join(ROOT, rel)
-            if not os.path.exists(path):
-                print(f"  ! {pet}: missing {rel} (run its Blender script first); skipping group '{group}'")
-                continue
-            sprites += load_sounds(path) if group == "sounds" else load_group(group, path, skip)
+        for group, entries in groups.items():
+            # A group may gather several frames JSONs (e.g. the baby's idle and eat loops): a list.
+            for entry in entries if isinstance(entries, list) else [entries]:
+                rel, skip = (entry, ()) if isinstance(entry, str) else (entry["json"], entry.get("skip", ()))
+                path = rel if os.path.isabs(rel) else os.path.join(ROOT, rel)
+                if not os.path.exists(path):
+                    print(f"  ! {pet}: missing {rel} (run its Blender script first); skipping it in '{group}'")
+                    continue
+                sprites += load_sounds(path) if group == "sounds" else load_group(group, path, skip)
         out = os.path.join(ROOT, "art", "packs", f"{pet}.pack")
         blobs = write_pack(out, sprites)
         raw = sum(s["w"] * s["h"] * 2 for s in sprites if "pcm" not in s)

@@ -9,6 +9,7 @@
 
 #include "petcore/Clock.h"
 #include "petcore/Egg.h"
+#include "petcore/Save.h"
 #include "petcore/Schedule.h"
 #include "petcore/Simulation.h"
 
@@ -47,6 +48,12 @@ class Life {
   // Development builds only (START=baby, see scripts/dev_flags.py): skip incubation and hatch
   // day, so the hatch starts now and the baby follows kHatchingMs later. No effect after the egg.
   void devHatchNow();
+
+  // The whole life as save sections (see Save.h; SaveStore does the slots). load() replaces
+  // this life with the saved one and is false if the record isn't a usable pet, in which case
+  // this life may be half-loaded: load into a copy (SaveStore does).
+  void save(SaveWriter& w) const;
+  bool load(const SaveRecord& record);
 
  private:
   Schedule schedule_;

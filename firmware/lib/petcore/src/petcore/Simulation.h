@@ -3,6 +3,7 @@
 
 #include "petcore/Clock.h"
 #include "petcore/Needs.h"
+#include "petcore/Save.h"
 #include "petcore/Schedule.h"
 
 namespace petcore {
@@ -14,8 +15,12 @@ struct PetState {
   Needs needs;
   float health = tuning::kLevelMax;  // hidden; derived from how long needs stay critical
   float plumpness = 0.0f;            // 0..1, from overfeeding
-  bool sleeping = false;             // put to bed by the owner
+  bool sleeping = false;             // in bed: put there by the owner, or by bedtime
+  bool dozing = false;               // asleep but ready to wake (morning, or rested): waits for the owner
   bool faceDown = false;             // device lying face-down -> nap
+  int treats = tuning::kTreatsPerDay;  // today's stash
+  int64_t treatsTopUpMs = 0;           // the next morning's top-up (the next wake time)
+  int64_t bedtimeMs = 0;               // the next bedtime, when it goes to bed by itself
 };
 
 class Simulation {
@@ -33,16 +38,32 @@ class Simulation {
   int64_t localTimeMs() const { return simTimeMs_ + carryMs_; }
   Schedule& schedule() { return schedule_; }
 
-  // Owner actions (placeholders for Stage 1).
-  void feed();
-  void stroke();
+  // Owner actions.
+  // Food the pet has just swallowed (a meal arrives gulp by gulp, see Meal.h); anything past
+  // full turns into plumpness.
+  void eat(float points);
+  // One treat from the stash: happiness and plumpness. False (and no effect) when it's empty.
+  bool giveTreat();
+  // Affection from being stroked or booped (see Stroking.h: it arrives while the finger moves).
+  void stroke(float affection);
+  // Sleep (docs/design.md, "Sleep (slice 4)"). In bed it sleeps until it's wake time (or it's
+  // rested, after a daytime sleep), then dozes on until wake(): the owner's tap. A pet woken in the
+  // night stays up until put back to bed.
   void putToBed();
   void wake();
-  void bathe();
+  // Tired enough to settle when put to bed: low on energy, or it's bedtime.
+  bool readyForBed() const;
+  // Hygiene from being scrubbed in the bath (see Bathing.h: it arrives while the finger scrubs).
+  void wash(float points);
   void setFaceDown(bool faceDown);
+
+  // The Pet section of a save (Save.h). Fields missing from an older save keep their defaults.
+  void save(SaveWriter& w) const;
+  void load(SaveReader& r);
 
  private:
   void step(int64_t ms);
+  void addPlumpness(float amount);
 
   Schedule schedule_;
   PetState pet_;

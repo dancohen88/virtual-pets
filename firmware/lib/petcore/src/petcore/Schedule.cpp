@@ -34,4 +34,14 @@ int64_t Schedule::nextWakeAfter(int64_t localMs) const {
   return dayStart + timeutil::kMsPerDay + profileFor((wd + 1) % 7).wakeMin * timeutil::kMsPerMinute;
 }
 
+int64_t Schedule::nextBedtimeAfter(int64_t localMs) const {
+  const int64_t dayStart = localMs - static_cast<int64_t>(timeutil::minuteOfDay(localMs)) *
+                                         timeutil::kMsPerMinute -
+                           localMs % timeutil::kMsPerMinute;
+  const int wd = timeutil::weekday(localMs);
+  const int64_t tonight = dayStart + profileFor((wd + 1) % 7).bedtimeMin * timeutil::kMsPerMinute;
+  if (tonight > localMs) return tonight;
+  return dayStart + timeutil::kMsPerDay + profileFor((wd + 2) % 7).bedtimeMin * timeutil::kMsPerMinute;
+}
+
 }  // namespace petcore

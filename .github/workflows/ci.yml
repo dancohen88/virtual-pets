@@ -18,6 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The game core reaches hardware only through petcore/Platform.h and Clock.h: that
+      # boundary is what lets the same code run in tests, the simulator and on the device.
+      # A plain text search keeps it honest on every pull request, before the slow steps.
+      - name: Game core stays hardware-free
+        run: |
+          if grep -rnE '#include[[:space:]]*[<"](Arduino|M5[A-Za-z0-9_]*|esp_[A-Za-z0-9_]*|freertos/|driver/|SDL[0-9]*)' lib/petcore; then
+            echo "::error::lib/petcore must not include hardware headers (use the interfaces in petcore/Platform.h)"
+            exit 1
+          fi
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

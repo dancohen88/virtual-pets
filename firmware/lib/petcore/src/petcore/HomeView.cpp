@@ -11,6 +11,8 @@ const uint16_t kRainNight = rgb565(176, 196, 232);
 const uint16_t kSnow = rgb565(255, 255, 255);
 const uint16_t kSnowNight = rgb565(222, 232, 255);
 
+constexpr float kBedSlideS = 0.45f;  // the bed sliding in or out
+
 const Image* background(ImageCache& images, bool night, bool awake) {
   if (awake) {
     if (const Image* img = images.get(night ? "home/awake_night" : "home/awake_day")) return img;
@@ -34,6 +36,8 @@ HomeView::HomeView(Display& display, ImageCache& images)
   }
   Sprite awake;
   hasAwake_ = images_.info("home/awake_day", awake);
+  Sprite bed;
+  hasBedSprite_ = hasAwake_ && images_.info("home/bed_day", bed);
   Sprite glass;
   if (images_.info("home/glass", glass)) {
     hasGlass_ = true;
@@ -44,9 +48,41 @@ HomeView::HomeView(Display& display, ImageCache& images)
   }
 }
 
+void HomeView::setBed(bool shown, bool animate) {
+  if (!hasAwake_) shown = true;  // no bed-less room: the bed is always there
+  bedTarget_ = shown ? 1.0f : 0.0f;
+  if (!animate || !hasBedSprite_) bedT_ = bedTarget_;
+}
+
+// Whole pixels only, wherever it is drawn or its dirty box worked out: a fractional x would put
+// the sprite a pixel past the box the dirty regions redraw.
+float HomeView::bedOffsetX(float t) const {
+  Sprite bed;
+  if (!images_.info("home/bed_day", bed)) return 0.0f;
+  // From just off the right edge; eases into place (and out again from rest).
+  const float away = static_cast<float>(display_.width()) - (homeX_ + static_cast<float>(bed.ox)) + 2.0f;
+  const float u = 1.0f - t;
+  return away * u * u * u;
+}
+
+Rect HomeView::bedRect(float t) const {
+  if (t <= 0.0f) return {};
+  const int off = static_cast<int>(bedOffsetX(t));
+  Rect r{};
+  for (const char* name : {"home/bed_day", "home/front_day"}) {
+    Sprite s;
+    if (!images_.info(name, s)) continue;
+    const Rect sr{static_cast<int>(homeX_) + s.ox + off, floorY_ + s.oy, s.w, s.h};
+    r = r.empty() ? sr : unite(r, sr);
+  }
+  return r;
+}
+
 void HomeView::update(int64_t localMs, float dt) {
   night_ = !isDaylight(localMs);
   weather_ = weatherOn(localMs);
+  if (bedT_ < bedTarget_) bedT_ = bedT_ + dt / kBedSlideS > bedTarget_ ? bedTarget_ : bedT_ + dt / kBedSlideS;
+  if (bedT_ > bedTarget_) bedT_ = bedT_ - dt / kBedSlideS < bedTarget_ ? bedTarget_ : bedT_ - dt / kBedSlideS;
   if (!hasGlass_) return;
   if (!started_) {
     // Pre-warm: run the weather for a few seconds so the window doesn't start empty.
@@ -95,13 +131,22 @@ void HomeView::spawn(float dt) {
 }
 
 void HomeView::render(int ox, int oy) {
-  const Image* bg = background(images_, night_, awake_);
+  // At rest in its place, the room with the bed baked in; otherwise the bare room, plus the bed
+  // sprite wherever it has slid to.
+  const Image* bg = background(images_, night_, bedT_ < 1.0f);
   if (!bg) {
     display_.fillRect(0, floorY_ + oy, display_.width(), display_.height() - floorY_ + 8, floor_);
     return;
   }
   display_.drawImage(bg->pixels.data(), bg->w, bg->h, static_cast<float>(ox), static_cast<float>(oy),
                      0.0f, 0.0f);
+  if (bedMoving()) {
+    if (const Image* bed = images_.get(night_ ? "home/bed_night" : "home/bed_day")) {
+      display_.drawImage(bed->pixels.data(), bed->w, bed->h,
+                         homeX_ + static_cast<float>(static_cast<int>(bedOffsetX(bedT_)) + bed->ox + ox),
+                         static_cast<float>(floorY_ + bed->oy + oy), 0.0f, 0.0f);
+    }
+  }
   if (hasGlass_ && weather_ != Weather::Clear) {
     display_.setClip(gx_ + ox, gy_ + oy, gw_, gh_);
     drops_.render(display_, ox, oy);
@@ -115,23 +160,29 @@ void HomeView::render(int ox, int oy) {
 }
 
 void HomeView::renderFront(int ox, int oy) {
-  if (awake_) return;  // no bed in the room
+  if (bedT_ <= 0.0f) return;  // no bed in the room
   if (const Image* front = images_.get(night_ ? "home/front_night" : "home/front_day")) {
     display_.drawImage(front->pixels.data(), front->w, front->h,
-                       homeX_ + static_cast<float>(front->ox + ox),
+                       homeX_ + static_cast<float>(static_cast<int>(bedOffsetX(bedT_)) + front->ox + ox),
                        static_cast<float>(floorY_ + front->oy + oy), 0.0f, 0.0f);
   }
 }
 
 void HomeView::addDirty(DirtyRects& d) {
-  if (!dirtySeen_ || night_ != dirtyNight_ || weather_ != dirtyWeather_ || awake_ != dirtyAwake_) {
+  const bool bedJumped = (bedT_ <= 0.0f) != (dirtyBedT_ <= 0.0f) && !hasBedSprite_;
+  if (!dirtySeen_ || night_ != dirtyNight_ || weather_ != dirtyWeather_ || bedJumped) {
     d.addFull();
-  } else if (hasGlass_ && weather_ != Weather::Clear) {
-    d.add({gx_, gy_, gw_, gh_});
+  } else {
+    if (hasGlass_ && weather_ != Weather::Clear) d.add({gx_, gy_, gw_, gh_});
+    if (bedT_ != dirtyBedT_) {  // where the bed was, and where it is now
+      const Rect was = bedRect(dirtyBedT_), now = bedRect(bedT_);
+      if (!was.empty()) d.add(was);
+      if (!now.empty()) d.add(now);
+    }
   }
   dirtySeen_ = true;
   dirtyNight_ = night_;
-  dirtyAwake_ = awake_;
+  dirtyBedT_ = bedT_;
   dirtyWeather_ = weather_;
 }
 

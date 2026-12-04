@@ -8,12 +8,10 @@
 namespace petcore {
 
 namespace {
-constexpr int kStripY = 196;
-constexpr int kStripH = 40;
+constexpr int kTopStripH = 24;  // a tap up here peeks at the needs meters
 constexpr int kPetCx = 160;
 constexpr int kPetCy = 128;
 
-const char* const kActionLabels[] = {"Feed", "Pet", "Sleep", "Bath"};
 const char* const kNeedLabels[] = {"Food", "Love", "Energy", "Clean"};
 const char* const kDays[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
 
@@ -25,6 +23,7 @@ const uint16_t kBarLow = rgb565(220, 90, 70);
 const uint16_t kFur = rgb565(214, 140, 84);
 const uint16_t kFurSick = rgb565(170, 150, 130);
 const uint16_t kHighlight = rgb565(255, 205, 120);
+static_assert(static_cast<int>(Action::Count) == kCareCount, "the care panel's slots are App's actions");
 const uint16_t kWhite = rgb565(255, 255, 255);
 constexpr float kFrameDt = 1.0f / 30.0f;  // presentation runs on real frames, ~30 fps
 
@@ -39,11 +38,43 @@ const char* modeLabel(Mode m) {
 }
 }  // namespace
 
+const char* App::statusLabel(const Simulation& sim) const {
+  if (sleep_.settling()) return "in bed - rock it gently";
+  if (sim.state().dozing) return "dozing - tap to wake";
+  return modeLabel(sim.mode());
+}
+
 App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
-         Sound& sound, ImageCache& images)
+         Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
-      eggView_(display, sfx_, images, home_), babyView_(display, images, home_) {}
+      eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
+      feed_(display, images, home_, babyView_, sfx_, traits),
+      strokes_(display, home_, babyView_, sfx_, traits),
+      sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
+      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_),
+      saves_(saves),
+      savedStage_(life.stage()) {
+  if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
+}
+
+// Saving policy (docs/design.md, "Saving"): catch-up replays time exactly, so only what the
+// player did needs keeping. Play marks the pet unsaved; it's written within kSaveMinGapFrames,
+// and at once when the screen goes dark (the likeliest moment before a power-off) or the pet
+// reaches a new stage (the hatch can happen with nobody watching).
+void App::saveNow() {
+  if (saves_ && unsaved_ && saves_->save(life_)) unsaved_ = false;
+}
+
+void App::saveIfDue(bool screenWentOff) {
+  if (!saves_) return;
+  const bool newStage = life_.stage() != savedStage_;
+  const bool due = frame_ - lastSaveFrame_ >= static_cast<unsigned>(tuning::kSaveMinGapFrames);
+  if (!newStage && !(unsaved_ && (screenWentOff || due))) return;
+  if (saves_->save(life_)) unsaved_ = false;  // a failed write stays unsaved: tried again later
+  lastSaveFrame_ = frame_;
+  savedStage_ = life_.stage();
+}
 
 void App::applyScreenLevel() {
   const ScreenLevel level = power_.level();
@@ -67,7 +98,9 @@ void App::tick() {
   const bool tiltWake = power_.level() == ScreenLevel::Off
                             ? std::fabs(lean - leanAtDark_) > tuning::kWakeTiltFromRestDeg
                             : std::fabs(lean - lastLean_) > tuning::kWakeTiltDegPerFrame;
-  const bool activity = in.a || in.b || in.c || in.tapped || in.touching || motion.shake || tiltWake;
+  // Rocking it to sleep is too gentle to read as a pick-up, so being settled keeps the screen on.
+  const bool activity = in.a || in.b || in.c || in.tapped || in.touching || motion.shake || tiltWake ||
+                        sleep_.settling();
   lastLean_ = lean;
   const ScreenLevel before = power_.level();
   const bool wakeOnly = power_.update(activity);
@@ -83,11 +116,14 @@ void App::tick() {
     if (life_.stage() == LifeStage::Egg) {
       handleEggInput(in, motion);
     } else if (life_.stage() == LifeStage::Baby && eggView_.hatchDone()) {
-      handleBabyInput(in);
+      handleBabyInput(in, motion);
     }
   }
 
   life_.advanceTo(clock_.nowMs());
+  if (activity || motion.faceDown != lastFaceDown_ || feed_.active()) unsaved_ = true;
+  lastFaceDown_ = motion.faceDown;  // face-down naps change the pet even with the screen dark
+  saveIfDue(power_.level() == ScreenLevel::Off && before != ScreenLevel::Off);
   home_.update(life_.localTimeMs(), kFrameDt);  // day/night and the window's weather
 
   if (screenDark) {  // draw one black frame, then nothing until woken
@@ -112,7 +148,17 @@ void App::tick() {
     renderHatch();
   } else {
     const Mode mode = life_.pet().mode();
-    babyView_.update(kFrameDt, mode == Mode::Asleep || mode == Mode::Napping);
+    const bool asleep = mode == Mode::Asleep || mode == Mode::Napping;
+    if (asleep && strokes_.active()) strokes_.reset();  // dropped off mid-cuddle: back in its bed
+    feed_.update(kFrameDt, life_.pet());
+    strokes_.update(kFrameDt);
+    sleep_.update(kFrameDt, mode == Mode::Asleep);  // Zs and snores (not for a face-down nap: screen's dark)
+    bath_.update(kFrameDt, life_.pet());
+    const bool free = (mode == Mode::Around || mode == Mode::Away) && !feed_.active() && !bath_.inTub() &&
+                      !bath_.wet() && !sleep_.settling() && !strokes_.active();
+    needs_.update(kFrameDt, life_.pet(), free);
+    panel_.update(kFrameDt, life_.pet().state().needs);
+    babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
   ++frame_;
@@ -153,6 +199,8 @@ void App::renderHeader() {
   if (speed == 0.0) {
     std::snprintf(line, sizeof line, "%s %02d:%02d  PAUSED", kDays[timeutil::weekday(t)],
                   minute / 60, minute % 60);
+  } else if (speed == 1.0) {  // real time: just the clock
+    std::snprintf(line, sizeof line, "%s %02d:%02d", kDays[timeutil::weekday(t)], minute / 60, minute % 60);
   } else {
     std::snprintf(line, sizeof line, "%s %02d:%02d  x%.0f", kDays[timeutil::weekday(t)],
                   minute / 60, minute % 60, speed);
@@ -222,46 +270,93 @@ void App::renderHatch() {
 }
 
 // ---------------------------------------------------------------- baby
-void App::handleBabyInput(const InputFrame& in) {
-  constexpr int count = static_cast<int>(Action::Count);
-  if (stripOpen_) {
-    if (in.a) selected_ = (selected_ + count - 1) % count;
-    if (in.c) selected_ = (selected_ + 1) % count;
-    if (in.b) {
-      perform(static_cast<Action>(selected_));
-      stripOpen_ = false;
-    }
-  } else if (in.b) {
-    stripOpen_ = true;
+void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
+  if (feed_.active()) {  // a meal or a treat is up: its own controls
+    feed_.input(in, kFrameDt, life_.pet());
+    return;
   }
+  // Wet and shaken: it shakes itself dry, whatever else is up. Thumbs gripping the Core2 to
+  // shake it brush the A/B touch buttons, which open the panel, and the panel takes all input.
+  if (bath_.wet() && motion.shake) {
+    if (panel_.isOpen()) panel_.close();
+    bath_.input(in, motion, life_.pet(), false);
+    return;
+  }
+  // The care panel (docs/design.md, "Needs you can see"): A, B or a tap on the clock opens it;
+  // open, A/C move, B or a tap on a slot chooses, a tap anywhere else closes it.
+  if (panel_.isOpen()) {
+    if (in.a) panel_.move(-1);
+    if (in.c) panel_.move(1);
+    if (in.b) choose(panel_.selected());
+    if (in.tapped) {
+      const int hit = panel_.hit(in.tapX, in.tapY);
+      if (hit >= 0) {
+        choose(hit);
+      } else {
+        panel_.close();
+      }
+    }
+    return;
+  }
+  if (in.a || in.b || (in.tapped && in.tapY < kTopStripH)) {
+    panel_.open(life_.pet().state().needs);
+    return;
+  }
+  const Mode mode = life_.pet().mode();
+  // In bed being rocked, or asleep: the sleep scene's (docs/design.md, "Sleep").
+  if (sleep_.input(in, motion, life_.pet(), hitPet(in.tapX, in.tapY))) return;
+  // In the bath, or wet and shaken: the bath scene's (docs/design.md, "Bath").
+  if (bath_.input(in, motion, life_.pet(), hitPet(in.touchX, in.touchY))) return;
+  // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.
+  if (mode != Mode::Asleep && mode != Mode::Napping) {
+    strokes_.input(in, kFrameDt, life_.pet(), hitPet(in.touchX, in.touchY), hitHead(in.touchX, in.touchY));
+  }
+}
 
-  if (in.tapped) {
-    const int hit = stripOpen_ ? hitStrip(in.tapX, in.tapY) : -1;
-    if (hit >= 0) {
-      perform(static_cast<Action>(hit));
-      stripOpen_ = false;
-    } else if (hitPet(in.tapX, in.tapY)) {
-      perform(Action::Stroke);  // touching the pet strokes it
-    } else {
-      stripOpen_ = false;
-    }
-  }
+void App::choose(int slot) {
+  panel_.choose(slot);
+  if (static_cast<Action>(slot) == Action::Stroke) babyView_.squash(-0.08f);  // perks up: stroke me!
+  perform(static_cast<Action>(slot));
 }
 
 void App::perform(Action action) {
   Simulation& sim = life_.pet();
+  const bool asleep = sim.mode() == Mode::Asleep || sim.mode() == Mode::Napping;
+  if (action != Action::Sleep) sleep_.cancel();  // anything else gets it out of bed...
+  if (action != Action::Bath) bath_.cancel();    // ...or out of the tub
   switch (action) {
-    case Action::Feed: sim.feed(); sound_.tone(660, 80); break;
-    case Action::Stroke: sim.stroke(); sound_.tone(880, 40); break;
-    case Action::Sleep:
-      if (sim.state().sleeping) {
-        sim.wake();
-      } else {
-        sim.putToBed();
+    case Action::Feed:
+      strokes_.reset();
+      if (asleep) {
+        sound_.tone(220, 120);  // not now: it's asleep
+        break;
       }
-      sound_.tone(330, 120);
+      feed_.startMeal();
       break;
-    case Action::Bath: sim.bathe(); sound_.tone(990, 100); break;
+    case Action::Treat:
+      strokes_.reset();
+      if (asleep || sim.state().treats <= 0) {
+        sound_.tone(220, 120);  // asleep, or the stash is empty until the morning
+        break;
+      }
+      feed_.startTreat();
+      break;
+    case Action::Stroke:  // from the panel: a boop on the nose (stroking itself is by touch)
+      if (!asleep) strokes_.boop(sim, babyView_.headBox().x + babyView_.headBox().w * 0.5f,
+                                 static_cast<float>(babyView_.headBox().y));
+      break;
+    case Action::Sleep:  // into bed, to be rocked to sleep (SleepScene)
+      strokes_.reset();
+      sleep_.sleepAction(sim);
+      break;
+    case Action::Bath:  // the tub slides in (BathScene)
+      strokes_.reset();
+      if (asleep || bath_.inTub()) {
+        sound_.tone(220, 120);  // asleep, or already in it
+        break;
+      }
+      bath_.start();
+      break;
     case Action::Count: break;
   }
 }
@@ -272,12 +367,11 @@ bool App::hitPet(int x, int y) const {
   return dx * dx + dy * dy < 60 * 60;
 }
 
-int App::hitStrip(int x, int y) const {
-  if (y < kStripY || y >= kStripY + kStripH) return -1;
-  const int w = display_.width() / static_cast<int>(Action::Count);
-  const int i = x / w;
-  return (i >= 0 && i < static_cast<int>(Action::Count)) ? i : -1;
+bool App::hitHead(int x, int y) const {
+  if (babyView_.available()) return babyView_.hitHead(x, y);
+  return hitPet(x, y) && y < kPetCy - 10;  // the placeholder blob: its top part, where the eyes are
 }
+
 
 void App::renderBaby() {
   if (!babyView_.available()) {
@@ -289,24 +383,48 @@ void App::renderBaby() {
   if (sceneChanged(2)) dirty_.addFull();
   home_.addDirty(dirty_);
   babyView_.addDirty(dirty_);
-  if (frame_ % 30 == 0) dirty_.add({0, 0, w, 50});  // header, mode and needs bars (dev HUD)
-  if (stripOpen_ != shownStrip_ || selected_ != shownSelected_) {
-    dirty_.add({0, kStripY, w, display_.height() - kStripY});
-    shownStrip_ = stripOpen_;
-    shownSelected_ = selected_;
+  feed_.addDirty(dirty_);
+  strokes_.addDirty(dirty_);
+  sleep_.addDirty(dirty_);
+  bath_.addDirty(dirty_);
+  needs_.addDirty(dirty_);
+  panel_.addDirty(dirty_);
+  const char* hint = this->hint();
+#ifdef DEV_HUD
+  constexpr int kHudH = 50;  // clock, status line, needs bars
+#else
+  constexpr int kHudH = 28;  // clock and the hint
+#endif
+  if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, kHudH});
+  shownHint_ = hint;
+  if (feed_.active() != shownActivity_) {  // the bottom line's hint comes or goes
+    shownActivity_ = feed_.active();
+    dirty_.add({0, kPanelY, w, display_.height() - kPanelY});
   }
   drawDirty(display_, dirty_, kBg, [&] {
-    babyView_.render();
+    babyView_.render([&] {
+      feed_.renderBehind();
+      bath_.renderBehind();
+    });
+    feed_.render();
+    strokes_.render();
+    sleep_.render();
+    bath_.render();
     renderBabyHud();
+    needs_.render();
+    panel_.render(life_.pet().state().needs, life_.pet().state().treats);  // over the HUD
   });
 }
 
-// Stage 5 replaces this with the tap-to-show icon strip; for now the needs and actions as text.
+
+// The clock, the hint, and the B strip of action icons; the needs meters are NeedsView. Build with
+// HUD=1 for the developer's status line and needs bars as well.
 void App::renderBabyHud() {
+  renderHeader();
+#ifdef DEV_HUD
   const Simulation& sim = life_.pet();
   const PetState& pet = sim.state();
-  renderHeader();
-  display_.drawText(4, 16, modeLabel(sim.mode()), kInk);
+  display_.drawText(4, 16, statusLabel(sim), kInk);
   for (int i = 0; i < kNeedCount; ++i) {
     const int x = 4 + i * 79;
     const float level = pet.needs.level[i];
@@ -315,17 +433,9 @@ void App::renderBabyHud() {
     display_.fillRect(x, 40, static_cast<int>(72 * level / tuning::kLevelMax), 8,
                       level < tuning::kCriticalLevel ? kBarLow : kBarGood);
   }
-  if (stripOpen_) {
-    const int count = static_cast<int>(Action::Count);
-    const int sw = display_.width() / count;
-    for (int i = 0; i < count; ++i) {
-      display_.fillRect(i * sw + 2, kStripY, sw - 4, kStripH, i == selected_ ? kHighlight : kWhite);
-      display_.drawRect(i * sw + 2, kStripY, sw - 4, kStripH, kInk);
-      display_.drawText(i * sw + 12, kStripY + 14, kActionLabels[i], kInk);
-    }
-  } else {
-    display_.drawText(4, 226, "B: actions   tap pet: stroke", kInk);
-  }
+#endif
+  if (!feed_.active()) display_.drawText(4, 226, "A or B: look after me", kInk);  // the panel covers it
+  if (const char* hint = this->hint()) display_.drawText(130, 16, hint, kInk);
 }
 
 void App::renderBabyPlaceholder() {
@@ -334,7 +444,7 @@ void App::renderBabyPlaceholder() {
   const PetState& pet = sim.state();
   display_.beginFrame(kBg);
   renderHeader();
-  display_.drawText(4, 16, modeLabel(sim.mode()), kInk);
+  display_.drawText(4, 16, statusLabel(sim), kInk);
 
   // Needs bars (placeholder for the tap-to-show icon strip).
   for (int i = 0; i < kNeedCount; ++i) {
@@ -358,18 +468,24 @@ void App::renderBabyPlaceholder() {
     display_.fillEllipse(kPetCx - 16, kPetCy - 8, 5, 6, kInk);
     display_.fillEllipse(kPetCx + 16, kPetCy - 8, 5, 6, kInk);
   }
+  feed_.renderBehind();  // the bowl or the biscuit, with placeholder shapes
+  bath_.renderBehind();
+  feed_.render();
+  strokes_.render();
+  sleep_.render();
+  bath_.render();
 
   // Action strip, opened with button B.
-  if (stripOpen_) {
+  if (panel_.isOpen()) {
     const int count = static_cast<int>(Action::Count);
     const int w = display_.width() / count;
     for (int i = 0; i < count; ++i) {
-      display_.fillRect(i * w + 2, kStripY, w - 4, kStripH, i == selected_ ? kHighlight : kWhite);
-      display_.drawRect(i * w + 2, kStripY, w - 4, kStripH, kInk);
-      display_.drawText(i * w + 12, kStripY + 14, kActionLabels[i], kInk);
+      display_.fillRect(i * w + 2, kPanelY, w - 4, kPanelH, i == panel_.selected() ? kHighlight : kWhite);
+      display_.drawRect(i * w + 2, kPanelY, w - 4, kPanelH, kInk);
+      display_.drawText(i * w + 12, kPanelY + 14, careLabel(i), kInk);
     }
   } else {
-    display_.drawText(4, 226, "B: actions   tap pet: stroke", kInk);
+    display_.drawText(4, 226, "A or B: look after me", kInk);
   }
 
   display_.endFrame();

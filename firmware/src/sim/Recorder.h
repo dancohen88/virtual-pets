@@ -9,6 +9,7 @@
 
 #include <M5Unified.h>
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -17,6 +18,12 @@
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
+#include "petcore/BathScene.h"
+#include "petcore/CarePanel.h"
+#include "petcore/FeedScene.h"
+#include "petcore/NeedsView.h"
+#include "petcore/SleepScene.h"
+#include "petcore/StrokeScene.h"
 #include "petcore/HomeView.h"
 #include "petcore/TimeUtil.h"
 #include "petcore/Weather.h"
@@ -29,8 +36,9 @@ class SilentSound : public petcore::Sound {
 
 class Recorder {
  public:
-  Recorder(M5CanvasDisplay& display, petcore::ImageCache& images, std::string dir)
-      : display_(display), images_(images), dir_(std::move(dir)) {}
+  Recorder(M5CanvasDisplay& display, petcore::ImageCache& images, std::string dir,
+           const petcore::PetTraits& traits)
+      : display_(display), images_(images), dir_(std::move(dir)), traits_(traits) {}
 
   void run() {
     std::string cmd = "mkdir -p '" + dir_ + "'";
@@ -133,7 +141,341 @@ class Recorder {
     };
     babyBeat("baby_idle", 96, false, [](int f) { return f % 4 == 0 || (f >= 44 && f <= 50); });
     now = clearDay + night;
+    baby.place();  // a new scene: already in bed, no hop
     babyBeat("baby_asleep", 32, true, [](int f) { return f % 8 == 0; });
+
+    // Meals and treats (Stage 5), by day, played through the same FeedScene as the App with
+    // scripted touches. A throwaway Simulation takes the food.
+    now = clearDay + noon;
+    petcore::Simulation sim(petcore::Schedule{}, now);
+    petcore::FeedScene feed(display_, images_, home, baby, sfx, traits_);
+    baby.place();  // up and standing on the floor, no hop
+    constexpr float kDt = 1.0f / 30.0f;
+    auto feedBeat = [&](const char* name, int maxFrames, auto&& touchAt, auto keep) {
+      for (int f = 0; f < maxFrames && (f == 0 || feed.active()); ++f) {
+        if (f > 0) feed.input(touchAt(f), kDt, sim);
+        feed.update(kDt, sim);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render([&] { feed.renderBehind(); });
+          feed.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          feed.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render([&] { feed.renderBehind(); });
+            feed.render();
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    // A meal: the bowl slides in, waits, is tapped at frame 30, and the pet eats it all.
+    feed.startMeal();
+    const petcore::FeedView& fv = feed.view();
+    feedBeat("meal", 400, [&](int f) {
+      petcore::InputFrame in;
+      if (f == 30) {
+        in.tapped = true;
+        in.tapX = static_cast<int>(fv.bowlX());
+        in.tapY = home.floorY();
+      }
+      return in;
+    }, [](int f) { return f % 6 == 0; });
+
+    // Treats: pick the biscuit up at frame 8, flick it for 3 frames, let go. Each flick is aimed
+    // by working the throw backwards: to arrive at (tx, ty) after `flight` seconds, it needs
+    // this release speed (the flick's own 3 frames of travel included).
+    auto flickAt = [&](float tx, float ty, float flight) {
+      const float rx = fv.treatRestX(), ry = fv.treatRestY(), lead = 3.0f * kDt;
+      const float vx = ((tx - rx) / flight) / (1.0f + lead / flight);
+      const float vy = ((ty - ry) / flight - 0.5f * petcore::tuning::kTreatGravity * flight) /
+                       (1.0f + lead / flight);
+      return [=](int f) {
+        petcore::InputFrame in;
+        if (f >= 8 && f <= 11) {
+          const float k = static_cast<float>(f - 8) * kDt;
+          in.touching = true;
+          in.touchX = static_cast<int>(rx + vx * k);
+          in.touchY = static_cast<int>(ry + vy * k);
+        }
+        return in;
+      };
+    };
+    const petcore::TossTarget t = fv.tossTarget();
+    auto every3 = [](int f) { return f % 3 == 0; };
+    feed.startTreat();
+    feedBeat("treat_catch", 200, flickAt(t.mouthX, t.mouthY, 0.35f), every3);
+    feed.startTreat();
+    feedBeat("treat_bonk", 200, flickAt(t.headX, t.headY, 0.8f), every3);
+    feed.startTreat();  // a feeble flick: short of the pet, onto the floor, then gobbled
+    feedBeat("treat_floor", 200, flickAt(fv.treatRestX() + 40.0f, fv.treatRestY() - 30.0f, 0.5f), every3);
+
+    // Stroking (Stage 5) through the same StrokeScene as the App: a finger rubbing side to side
+    // on the head (a head pat), then on the body (it rolls over for a belly rub, and gets up
+    // again once the finger lifts), then a boop.
+    petcore::StrokeScene strokes(display_, home, baby, sfx, traits_);
+    auto strokeBeat = [&](const char* name, int frames, auto&& touchAt, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        const petcore::InputFrame in = touchAt(f);
+        strokes.input(in, kDt, sim, baby.hit(in.touchX, in.touchY), baby.hitHead(in.touchX, in.touchY));
+        strokes.update(kDt);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render();
+          strokes.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          strokes.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render();
+            strokes.render();
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    // Rub side to side over 40 px around (x, y) at ~300 px/s for `rubFrames`, then lift.
+    auto rubAt = [&](float x, float y, int rubFrames) {
+      return [=](int f) {
+        petcore::InputFrame in;
+        if (f < rubFrames) {
+          const int p = f % 8;
+          in.touching = true;
+          in.touchX = static_cast<int>(x - 20.0f + 10.0f * static_cast<float>(p < 4 ? p : 8 - p));
+          in.touchY = static_cast<int>(y);
+        }
+        return in;
+      };
+    };
+    const petcore::Rect& head = baby.headBox();
+    const float headX = head.x + head.w * 0.5f, headY = head.y + head.h * 0.5f;
+    // The middle of its back, clear of the head box (both pets face right).
+    float bodyX = baby.anchorX(), bodyY = baby.anchorY() - baby.bounds().h * 0.3f;
+    while (baby.hitHead(static_cast<int>(bodyX + 20.0f), static_cast<int>(bodyY)) && bodyX > 40.0f) bodyX -= 10.0f;
+    strokeBeat("stroke_pat", 105, rubAt(headX, headY, 75), [](int f) { return f % 5 == 0; });
+    strokeBeat("stroke_belly", 160, rubAt(bodyX, bodyY, 80), [](int f) { return f % 5 == 0; });
+    strokeBeat("boop", 40, [&](int f) {
+      petcore::InputFrame in;
+      if (f == 3 || f == 4) {
+        in.touching = true;
+        in.touchX = static_cast<int>(bodyX);
+        in.touchY = static_cast<int>(bodyY);
+      }
+      return in;
+    }, [](int f) { return f % 3 == 0; });
+
+    // Sleep (Stage 5) through the same SleepScene as the App, at night: B -> Sleep slides the bed
+    // in as the pet hops into it, rocking droops its eyes until it drifts off, Zs drift up with
+    // each snore, a tap makes it stir, and once it's dozing a tap gets it up: it hops out as the
+    // bed slides away. A tired throwaway Simulation (six hours up) takes it.
+    now = clearDay + night;
+    petcore::Schedule holiday;
+    holiday.holiday = true;  // no school hours slowing the drain: six hours up tires it
+    petcore::Simulation tired(holiday, clearDay + noon);
+    tired.advanceBy(6 * petcore::timeutil::kMsPerHour);
+    if (!tired.readyForBed()) std::printf("Recorder: the sleep beats' pet isn't tired\n");
+    petcore::SleepScene sleep(display_, home, baby, sfx, traits_);
+    struct Touch {
+      petcore::InputFrame in;
+      petcore::MotionFrame motion;
+    };
+    auto sleepBeat = [&](const char* name, int frames, auto&& at, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        const Touch t = at(f);
+        sleep.input(t.in, t.motion, tired, baby.hit(t.in.tapX, t.in.tapY));
+        const bool asleep = tired.mode() == petcore::Mode::Asleep;
+        sleep.update(kDt, asleep);
+        home.update(now, kDt);
+        baby.update(kDt, asleep);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render();
+          sleep.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          sleep.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render();
+            sleep.render();
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    auto still = [](int) { return Touch{}; };
+    // Rocked side to side, 20 degrees each way, once every 1.6 s.
+    auto rocked = [](int f) {
+      Touch t;
+      const float lean = 0.349f * std::sin(6.2832f * static_cast<float>(f) / (30.0f * 1.6f));
+      t.motion.gx = std::sin(lean);
+      t.motion.gy = std::cos(lean);
+      return t;
+    };
+    auto tapPet = [&](int f) {
+      Touch t;
+      if (f == 2) {
+        t.in.tapped = true;
+        t.in.tapX = static_cast<int>(baby.anchorX());
+        t.in.tapY = static_cast<int>(baby.anchorY() - baby.bounds().h * 0.3f);
+      }
+      return t;
+    };
+    sleep.sleepAction(tired);
+    sleepBeat("sleep_into_bed", 210, rocked, [](int f) { return f < 18 ? f % 3 == 0 : f % 15 == 0; });
+    sleepBeat("sleep_zs", 150, still, [](int f) { return f % 5 == 0; });
+    sleepBeat("sleep_stir", 24, tapPet, [](int f) { return f % 4 == 0; });
+    tired.advanceBy(5 * petcore::timeutil::kMsPerHour / 2);  // rested before bedtime: dozing, waiting to be woken
+    sleepBeat("sleep_wake", 60, tapPet, [](int f) { return f % 3 == 0; });
+
+    // The bath (Stage 5) through the same BathScene as the App, by day: a grubby pet with its
+    // smell lines; B -> Bath slides the tub in and it hops in; scrubbing piles foam; a tap on the
+    // jug rinses it; out it hops dripping; a shake and it shakes itself dry, spraying the glass.
+    now = clearDay + noon;
+    petcore::Simulation grubby(holiday, clearDay + noon);
+    for (int h = 0; h < 96 && grubby.state().needs[petcore::Need::Hygiene] >= 25.0f; ++h) {
+      grubby.advanceBy(petcore::timeutil::kMsPerHour);  // hygiene down past the smelly line
+    }
+    petcore::BathScene bath(display_, home, baby, sfx, traits_);
+    auto bathBeat = [&](const char* name, int frames, auto&& at, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        const Touch t = at(f);
+        bath.input(t.in, t.motion, grubby, baby.hit(t.in.touchX, t.in.touchY));
+        bath.update(kDt, grubby);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render([&] { bath.renderBehind(); });
+          bath.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          bath.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render([&] { bath.renderBehind(); });
+            bath.render();
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    bathBeat("smelly", 60, still, [](int f) { return f % 6 == 0; });
+    bath.start();
+    bathBeat("bath_tub", 30, still, [](int f) { return f % 3 == 0; });
+    // Its back, from the head box (the redraw bounds also hold room for hops and the tub).
+    const float scrubY = baby.anchorY() - 0.3f * (baby.anchorY() - static_cast<float>(head.y)) + 4.0f;
+    const float scrubX = baby.anchorX() - 0.25f * baby.halfWidth();
+    bathBeat("bath_scrub", 200, [&](int f) {
+      Touch t;
+      const int p = f % 8;
+      t.in.touching = true;
+      t.in.touchX = static_cast<int>(scrubX - 20.0f + 10.0f * static_cast<float>(p < 4 ? p : 8 - p)) + (f / 40) * 6 - 12;
+      t.in.touchY = static_cast<int>(scrubY) + ((f / 20) % 3) * 6 - 6;
+      return t;
+    }, [](int f) { return f % 20 == 0; });
+    bathBeat("bath_rinse", 50, [&](int f) {
+      Touch t;
+      if (f == 2) {
+        t.in.tapped = true;
+        bath.jugCentre(t.in.tapX, t.in.tapY);
+      }
+      return t;
+    }, [](int f) { return f % 3 == 0; });
+    bathBeat("bath_wet", 30, still, [](int f) { return f % 3 == 0; });
+    bathBeat("bath_shake", 54, [](int f) {
+      Touch t;
+      t.motion.shake = f == 2;
+      return t;
+    }, [](int f) { return f % 3 == 0; });
+
+    // Needs you can see (Stage 5): a thought bubble pops up over the pet for its lowest need.
+    petcore::NeedsView needs(display_, home, baby, sfx);
+    auto needsBeat = [&](const char* name, int frames, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        needs.update(kDt, grubby, true);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          baby.render();
+          needs.render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          needs.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render();
+            needs.render();
+          });
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    needsBeat("thought_bubble", 150, [](int f) { return f % 10 == 0; });
+
+    // The care panel: A/B opens it on the most urgent need (the grubby, hungry pet's lowest); the
+    // selection steps along with A/C; low meters flash; a tap on the heart bounces it as the
+    // panel tucks away; left alone, it tucks itself away.
+    petcore::CarePanel panel(display_, home, sfx);
+    auto careBeat = [&](const char* name, int frames, auto&& each, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        each(f);
+        panel.update(kDt, grubby.state().needs);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        auto render = [&] {
+          baby.render();
+          panel.render(grubby.state().needs, 3);
+        };
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          panel.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, render);
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    careBeat("care_open", 180, [&](int f) {
+      if (f == 0) panel.open(grubby.state().needs);
+      if (f >= 30 && f % 30 == 0) panel.move(1);
+    }, [](int f) { return f < 9 ? f % 2 == 0 : f % 15 == 1; });
+    careBeat("care_tap", 30, [&](int f) {
+      if (f == 0) panel.open(grubby.state().needs);
+      if (f == 12) panel.choose(panel.hit(2 * 64 + 32, petcore::kPanelY + 16));  // the heart
+    }, [](int f) { return f == 10 || (f >= 12 && f < 24 && f % 2 == 0) || f == 29; });
+    careBeat("care_idle", 240, [&](int f) {
+      if (f == 0) panel.open(grubby.state().needs);
+    }, [](int f) { return f == 170 || f == 180 || f == 186 || f == 239; });
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 
@@ -184,6 +526,7 @@ class Recorder {
   M5CanvasDisplay& display_;
   petcore::ImageCache& images_;
   std::string dir_;
+  petcore::PetTraits traits_;
   SilentSound sound_;
   int saved_ = 0;
   bool all_ = std::getenv("RECORD_ALL") != nullptr;

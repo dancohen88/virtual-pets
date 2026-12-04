@@ -22,7 +22,7 @@ constexpr float kNapMultiplier = 0.30f;    // device left face-down
 // --- Rest ---
 constexpr float kEnergyRegenAsleepPerHour = 14.0f;
 constexpr float kEnergyRegenNapPerHour = 6.0f;
-constexpr float kAutoWakeEnergy = 95.0f;  // a pet put to bed wakes once rested (outside bedtime)
+constexpr float kAutoWakeEnergy = 95.0f;  // rested enough to doze, waiting to be woken (outside bedtime)
 
 // --- Hidden health: derived from how long needs stay critical ---
 constexpr float kCriticalLevel = 20.0f;
@@ -30,11 +30,117 @@ constexpr float kHealthLossPerCriticalNeedPerHour = 4.0f;
 constexpr float kHealthRecoveryPerHour = 2.0f;
 
 // --- Actions ---
-constexpr float kFeedAmount = 35.0f;
-constexpr float kStrokeAmount = 8.0f;
 // Food beyond "full" turns into plumpness (0..1), which slowly wears off.
-constexpr float kPlumpnessPerOverflowPoint = 0.004f;  // 25 points over = +0.1
+constexpr float kPlumpnessPerOverflowPoint = 0.001f;  // a whole meal over full = +0.035, under a treat
 constexpr float kPlumpnessLossPerHour = 0.005f;
+
+// --- Meals (Stage 5): B -> Feed -> bowl slides in -> tap it -> kibble pours -> the pet eats ---
+// A meal is the same food for both pets; only the way it's eaten differs.
+constexpr float kMealAmount = 35.0f;  // hunger points in a full bowl
+constexpr float kBowlSlideSeconds = 0.4f;   // the bowl sliding in (and out again)
+constexpr float kPourSeconds = 0.8f;        // kibble pouring after the tap
+constexpr float kBowlEmptySeconds = 1.0f;   // the licked-clean bowl lingers before leaving
+
+// How a pet eats a meal: hunger fills one gulp at a time.
+struct EatStyle {
+  int gulps;              // a full bowl takes this many gulps
+  float secondsPerGulp;
+  int spillsPerGulp;      // kibble bouncing out of the bowl each gulp (presentation)
+  const char* gulpSound;  // "snd/<name>" played on each gulp
+};
+constexpr EatStyle kSausageDogEating{3, 0.75f, 0, "gulp"};  // inhales it: a few big greedy gulps
+constexpr EatStyle kHuskyEating{8, 0.5f, 2, "crunch"};     // messy, boisterous, many small bites
+// (a gulp takes as long as one bite of its eat loop in the art: 6 frames / 4 frames at 8 fps)
+
+// --- Treats (Stage 5): flicked up the screen; caught, bonked or eaten off the floor ---
+// Until the shop exists, a daily stash topped back up (never added to) at wake time.
+constexpr int kTreatsPerDay = 3;
+constexpr float kTreatAffection = 12.0f;  // treats give happiness...
+constexpr float kTreatHunger = 3.0f;      // ...barely feed it...
+constexpr float kTreatPlumpness = 0.05f;  // ...and are the main source of plumpness
+// The flick (presentation, but it decides caught or bonked). Screen px and seconds, y down.
+constexpr float kTreatGrabRadius = 36.0f;    // a fingertip this close to the biscuit picks it up
+constexpr float kTreatFlickWindowS = 0.08f;  // release speed = finger motion over the last 80 ms
+constexpr float kTreatMinFlickSpeed = 120.0f;  // slower than this on release: it's just dropped
+constexpr float kTreatMaxSpeed = 1400.0f;    // a wild flick is capped, so it stays on screen-ish
+constexpr float kTreatGravity = 1100.0f;     // px/s^2
+constexpr float kTreatCatchRadius = 26.0f;   // through the mouth this close: caught
+constexpr float kTreatBonkRadius = 34.0f;    // into the head this close: bonk
+constexpr float kTreatBounce = 0.35f;        // speed kept bouncing off the floor or the walls
+
+// --- Stroking (Stage 5): a moving finger on the head pats it; on the body it rolls over ---
+// Affection fills while the finger keeps moving; each pet has a favourite spot.
+enum class StrokeSpot { Head, Belly };
+constexpr float kStrokeFavouritePerSecond = 6.0f;  // ~17 s from empty to full at its favourite
+constexpr float kStrokeOtherPerSecond = 3.5f;      // the other spot: polite, slower
+constexpr float kBoopAffection = 2.0f;             // a single tap
+// The gesture (presentation, but it decides what counts). Screen px and seconds.
+constexpr float kStrokeMinSpeed = 40.0f;     // a finger slower than this is resting, not stroking
+constexpr float kStrokeGraceS = 0.25f;       // still "stroking" this long after it last moved
+constexpr float kBoopMaxTravel = 12.0f;      // a touch that moved less than this...
+constexpr float kBoopMaxS = 0.35f;           // ...and lifted within this is a tap: a boop
+constexpr float kPatLingerS = 0.4f;          // finger lifted: the head pat pose holds this long
+constexpr float kRollBackAfterS = 1.2f;      // finger lifted: on its back this long, then it gets up
+constexpr float kRollSeconds = 0.33f;        // rolling over (or back up): 4 frames at 12 fps
+constexpr float kStrokeSoundEveryS = 2.5f;   // the happy noise repeats while you keep going
+
+// How a pet takes being stroked.
+struct StrokeStyle {
+  StrokeSpot favourite;
+  float rollDelayS;        // seconds of body rub before it rolls over for a belly rub
+  const char* patSound;    // "snd/<name>" while its head is stroked
+  const char* bellySound;  // while its belly is rubbed
+};
+// The lazy, smug sausage dog melts for belly rubs: over at once. A head pat gets a polite sigh.
+constexpr StrokeStyle kSausageDogStroking{StrokeSpot::Belly, 0.25f, "sigh", "grunt"};
+// The boisterous husky loves head scratches; belly rubs are fine, if you insist.
+constexpr StrokeStyle kHuskyStroking{StrokeSpot::Head, 1.0f, "awoo", "pant"};
+
+// --- Sleep (Stage 5): B -> Sleep -> into bed -> rock the device gently -> it drifts off ---
+// A swing: the (smoothed) lean reverses by at least the hysteresis; it counts as rocking when it
+// spans kRockMinDeg..kRockMaxDeg in kRockMinSwingS..kRockMaxSwingS (faster is rattling it about).
+constexpr float kRockSmoothing = 0.35f;         // low-pass on the lean, as for the egg's tilt
+constexpr float kRockHysteresisDeg = 5.0f;      // tremor below this never makes a swing
+constexpr float kRockMinDeg = 10.0f;
+constexpr float kRockMaxDeg = 90.0f;
+constexpr float kRockMinSwingS = 0.3f;
+constexpr float kRockMaxSwingS = 2.5f;
+constexpr float kRockToSleepS = 4.0f;           // seconds of rocking from eyes open to asleep
+constexpr float kDroopRecoverS = 6.0f;          // stop rocking: drooped eyes open again this slowly
+constexpr float kWriggleAtDroop = 0.35f;        // a wide-awake pet puts up with this much, then out
+constexpr float kSettleGiveUpS = 12.0f;         // in bed and never rocked: it climbs back out
+constexpr float kSettleMaxEnergy = 75.0f;       // tired enough to settle (or it's bedtime)
+// Asleep on screen: a snore every few seconds, and with each one three Zs drift up ("z Z Z").
+struct SleepStyle {
+  const char* snore;    // its snore ("snd/<name>"), one breath
+  float snoreEveryS;    // a slow sleeper's breathing
+};
+constexpr SleepStyle kSausageDogSleeping{"snore_sausage", 3.2f};
+constexpr SleepStyle kHuskySleeping{"snore_husky", 3.8f};
+
+// --- Bath (Stage 5): B -> Bath -> tub -> scrub (foam) -> tap the jug (rinse) -> wet -> shake dry ---
+// Scrubbing is a moving finger on the pet, as for stroking (kStrokeMinSpeed, kStrokeGraceS,
+// past kBoopMaxTravel so a tap isn't a scrub).
+constexpr float kScrubPerSecond = 10.0f;        // hygiene while scrubbing: ~10 s from filthy to clean
+constexpr float kFoamFullS = 6.0f;              // seconds of scrubbing to a full head of foam
+constexpr float kRinseMinFoam = 0.25f;          // the jug rinses once there's this much foam
+constexpr float kRinseS = 1.2f;                 // the rinse, then out it hops
+constexpr float kShakeOffS = 1.0f;              // the shake-off
+constexpr float kSelfShakeS = 25.0f;            // left wet this long, it shakes itself dry
+constexpr float kSmellyLevel = 30.0f;           // hygiene below this: the smelly cloud
+// How each takes its bath: the husky splashes about; the sausage dog sulks (a sigh as it settles).
+struct BathStyle {
+  bool splashy;
+};
+constexpr BathStyle kSausageDogBathing{false};
+constexpr BathStyle kHuskyBathing{true};
+
+// --- Needs you can see (Stage 5): peek at the meters; thought bubbles when a need is low ---
+constexpr float kCareIdleS = 6.0f;              // the care panel tucks itself away after this long untouched
+constexpr float kMeterLowLevel = 30.0f;         // a meter flashes below this
+constexpr float kHintLevel = 35.0f;             // a thought bubble for a need below this...
+constexpr float kHintEveryS = 10.0f;            // ...now and then...
+constexpr float kHintShowS = 3.0f;              // ...for a few seconds
 
 // --- Simulation step ---
 // Catch-up runs in fixed chunks of this size, so 3 days off and back on gives exactly
@@ -87,6 +193,11 @@ constexpr int kScreenOffAfterFrames = 60 * 30;  // 60 s idle -> off
 constexpr float kWakeTiltDegPerFrame = 5.0f;    // screen on: a lean change this fast = handled
 constexpr float kWakeTiltFromRestDeg = 15.0f;   // screen dark: orientation must really change
                                                 // (desk bumps jolt, but leave it lying the same way)
+
+// --- Saving (frames at ~30 fps; docs/design.md, "Saving") ---
+// After play, the pet is saved within this long: what a power cut can lose at most. Time alone
+// never needs a save (catch-up replays it exactly), so an untouched pet isn't written at all.
+constexpr int kSaveMinGapFrames = 10 * 30;
 constexpr uint8_t kBrightnessOn = 128;          // 0..255 backlight
 constexpr uint8_t kBrightnessDim = 24;
 

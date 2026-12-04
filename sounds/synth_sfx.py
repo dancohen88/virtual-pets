@@ -1,4 +1,4 @@
-"""Synthesized sound effects for the egg's juice (standard library only).
+"""Synthesized sound effects for the egg's and the baby's juice (standard library only).
 
 Every sound here is generated from scratch by this script (sine partials, filtered noise and
 envelopes), so it is the project's own original work, under the project's licence; no
@@ -240,6 +240,81 @@ def fanfare(rng, notes=(523.25, 659.25, 783.99), step=0.11, chord=(1046.5, 1318.
     return s[: int(length * RATE)]
 
 
+def snap(rng, body=1300, clack=3200, decay=0.014, crunch=0.45, length=0.14):
+    """Jaws snapping shut on a caught treat: a hard, bright teeth clack (a ringing knock that
+    drops a little in pitch, plus a sharp noise tick), then a quick crumbly crunch of biscuit."""
+    s = tone(length, lambda t: body * (1 + 0.25 * math.exp(-t / 0.01)), ((1.0, 1.0), (2.7, 0.4), (4.1, 0.15)),
+             attack=0.0008, decay=decay)
+    mix(s, noise_burst(0.03, rng, clack, q=1.4, attack=0.0005, decay=0.004), gain=0.9)
+    if crunch:
+        mix(s, noise_burst(0.08, rng, 2200, q=0.6, attack=0.002, decay=0.02), at=0.012, gain=crunch)
+    return s[: int(length * RATE)]
+
+
+def bonk(rng, hi=820, lo=500, fall=0.04, decay=0.07, wood=0.35, wobble=0.0, length=0.26, click=0.3):
+    """A cartoon bonk (a biscuit off a puppy's head): a hollow, coconut-ish knock whose pitch
+    drops fast, an inharmonic "wood" partial for the hollowness, and a soft contact tick.
+    Comic, not painful: no low thud and no crack."""
+    def f(t):
+        return (lo + (hi - lo) * math.exp(-t / fall)) * (1 + wobble * math.sin(TAU * 18 * t) * math.exp(-t / 0.1))
+    s = tone(length, f, ((1.0, 1.0), (2.0, 0.35), (2.92, wood), (4.1, 0.1)), attack=0.001, decay=decay)
+    mix(s, noise_burst(0.03, rng, 1500, q=0.8, decay=0.006), gain=click)
+    return s
+
+
+def gloop(rng, lo=260, hi=620, length=0.14, decay=0.045):
+    """A cartoon swallow ("glk"): a short tone springing up in pitch. The fundamental sits
+    below what the Core2 can play, so the 2nd and 3rd harmonics carry it. Layered onto the
+    sausage dog's gulp by export_device.py."""
+    def f(t):
+        return lo + (hi - lo) * (1 - math.exp(-t / 0.03))
+    return tone(length, f, ((1.0, 0.6), (2.0, 0.9), (3.0, 0.45), (4.0, 0.15)), attack=0.004, decay=decay)
+
+
+def boop(rng, lo=720, hi=1080, glide=0.03, length=0.16, decay=0.045, wobble=0.0, tick=0.15):
+    """A tap on the pet's nose: a tiny round "bwip", a soft sine springing up in pitch (a bit
+    like a water drop), with a felt-soft tick for the touch. Sits well inside what the Core2's
+    speaker plays, and short enough to tap repeatedly."""
+    def f(t):
+        return (lo + (hi - lo) * (1 - math.exp(-t / glide))) * (1 + wobble * math.sin(TAU * 30 * t))
+    s = tone(length, f, ((1.0, 1.0), (2.0, 0.15), (3.0, 0.04)), attack=0.004, decay=decay)
+    mix(s, noise_burst(0.015, rng, 2200, q=0.7, decay=0.003), gain=tick)
+    return s
+
+
+def flop(rng, brush=0.35, f_hi=330, f_lo=170, decay=0.07, muffle=1600, settle=0.0, length=0.34):
+    """The pet flopping onto its back on a rug: a soft brush of fur on rug as it rolls, then a
+    muffled body thump (a falling tone carried by its harmonics, low-passed like a cushioned
+    landing, with a slow 6 ms attack so it never cracks). `settle` adds a smaller second bump
+    as the legs come down."""
+    s = [v * brush for v in noise_burst(0.12, rng, 1200, q=0.6, attack=0.05, decay=0.03)]
+
+    def body(f_hi, f_lo, gain, at):
+        def f(t):
+            return f_lo + (f_hi - f_lo) * math.exp(-t / 0.04)
+        t = tone(0.24, f, ((1.0, 0.35), (2.0, 0.85), (3.0, 0.5), (4.0, 0.2)), attack=0.006, decay=decay)
+        mix(t, noise_burst(0.05, rng, 600, q=0.7, attack=0.004, decay=0.02), gain=0.4)
+        lp = Biquad("lp", muffle, 0.7)
+        mix(s, [lp(v) for v in t], at=at, gain=gain)
+
+    body(f_hi, f_lo, 1.0, 0.07)
+    if settle:
+        body(f_hi * 1.2, f_lo * 1.2, settle, 0.2)
+    return s[: int(length * RATE)]
+
+
+def snore_whistle(rng, f0=1500, f1=1850, length=0.46, vib_hz=6.0, vib_depth=0.02, air=0.5):
+    """A tiny whistle through the nose on a snore's out-breath: a thin sine that glides up a
+    little with a wobble, in a swell of airy noise (layered under the recorded snore by
+    export_device.py, never played alone)."""
+    n = int(length * RATE)
+    s = tone(length, lambda t: (f0 + (f1 - f0) * t / length) * (1 + vib_depth * math.sin(TAU * vib_hz * t)),
+             attack=0.001, decay=10.0)
+    breath = noise_burst(length, rng, f0 * 1.1, q=1.5, attack=0.001, decay=10.0)
+    swell = [math.sin(math.pi * (i / n)) ** 2 for i in range(n)]
+    return [(s[i] + air * breath[i]) * swell[i] for i in range(n)]
+
+
 def generate(seed=7):
     """All synthesized effects: {name: [float samples at RATE]} (unnormalized)."""
     rng = random.Random(seed)
@@ -255,6 +330,16 @@ def generate(seed=7):
         "strain": strain(rng),
         "big_pop": big_pop(rng),  # layered into hatch_pop by export_device.py
         "fanfare": fanfare(rng),
+        # Added for the baby's meals and treats (Stage 5). Appended after the egg set so the
+        # shared generator still gives the egg sounds exactly the noise they had before.
+        "snap": snap(rng),
+        "bonk": bonk(rng),
+        "gloop": gloop(rng),  # layered into gulp by export_device.py
+        # Stroking (Stage 5 slice 3), appended last for the same reason.
+        "boop": boop(rng),
+        "flop": flop(rng),
+        # Sleep (Stage 5 slice 4): the snore's whistle layer, appended last for the same reason.
+        "snore_whistle": snore_whistle(rng),  # layered into snore_sausage take C by export_device.py
     }
 
 
@@ -318,10 +403,22 @@ VARIANTS = {
               dict(notes=(523.25, 659.25, 783.99, 987.77), step=0.12, chord_at=0.48, twinkle_at=0.56,
                    hold=1.0, length=1.5, twinkle=0.45)),
     },
+    "snap": {
+        "b": ("teeth only: a dry clack, no biscuit crunch", dict(crunch=0.0, length=0.09)),
+        "c": ("a lower, chunkier chomp", dict(body=800, clack=2400, decay=0.022, crunch=0.65, length=0.18)),
+    },
+    "bonk": {
+        "b": ("springier: a little boing wobble in the tail", dict(wobble=0.06, decay=0.1, length=0.3)),
+        "c": ("higher and hollower, like a wood block", dict(hi=1100, lo=760, wood=0.6, decay=0.05, length=0.2)),
+    },
+    # boop and flop have no synthesized takes any more: the builder rejected the synthesized
+    # pair on a listen, and their A/B/C are recordings (export_device.py ALT_CUTS). The
+    # functions stay, as the fallback before any pick exists.
 }
 
 EFFECTS = {"stroke": stroke, "sparkle": sparkle, "topple": topple, "bump": bump, "pop": pop, "dizzy": dizzy,
-           "heartbeat": heartbeat, "shiver": shiver, "strain": strain, "big_pop": big_pop, "fanfare": fanfare}
+           "heartbeat": heartbeat, "shiver": shiver, "strain": strain, "big_pop": big_pop, "fanfare": fanfare,
+           "snap": snap, "bonk": bonk, "gloop": gloop, "boop": boop, "flop": flop}
 
 
 def variants(seed=11):
