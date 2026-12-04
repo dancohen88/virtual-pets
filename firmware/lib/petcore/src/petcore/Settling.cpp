@@ -23,10 +23,7 @@ void Settling::swing(float degrees, float seconds) {
 
 Settling::Outcome Settling::update(float dt, float leanDeg, bool shake) {
   if (!active_) return Outcome::None;
-  if (shake) {
-    cancel();
-    return Outcome::WriggledOut;
-  }
+  (void)shake;  // a jolt isn't rough handling: firm rocking reads as a shake on the device
 
   // Follow the lean through a low-pass filter, and find its reversals.
   lean_ = primed_ ? lean_ + (leanDeg - lean_) * kRockSmoothing : leanDeg;

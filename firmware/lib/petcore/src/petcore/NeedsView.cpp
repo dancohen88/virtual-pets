@@ -13,6 +13,7 @@ constexpr float kSlideS = 0.25f;
 constexpr int kCardW = 216, kCardH = 36, kCardTop = 4;
 constexpr int kIcon = 13;  // half-size of a meter icon
 constexpr float kPopS = 0.15f;
+constexpr float kPressS = 0.3f;  // a tapped meter's bounce
 const Icon kMeters[kNeedCount] = {Icon::Bone, Icon::Heart, Icon::Moon, Icon::Bubbles};
 }  // namespace
 
@@ -20,6 +21,24 @@ NeedsView::NeedsView(Display& display, HomeView& home, BabyView& baby)
     : display_(display), home_(home), baby_(baby) {}
 
 void NeedsView::peek() { holdS_ = tuning::kPeekS; }
+
+bool NeedsView::overCard(int x, int y) const {
+  if (slide_ <= 0.0f) return false;
+  const Rect c = cardRect();
+  return x >= c.x && x < c.right() && y >= c.y - 6 && y < c.bottom() + 6;
+}
+
+Need NeedsView::tap(int x, int y) {
+  if (slide_ < 1.0f || !overCard(x, y)) return Need::Count;
+  const Rect c = cardRect();
+  const int i = (x - c.x) * kNeedCount / c.w;
+  if (i < 0 || i >= kNeedCount) return Need::Count;
+  pressed_ = i;
+  pressS_ = kPressS;
+  holdS_ = kPressS;  // tuck away once the bounce is done
+  if (static_cast<Need>(i) == Need::Affection) strokeHintS_ = 3.0f;
+  return static_cast<Need>(i);
+}
 
 Rect NeedsView::cardRect() const {
   const int x = (display_.width() - kCardW) / 2;
@@ -34,6 +53,8 @@ Rect NeedsView::bubbleRect() const {
 
 void NeedsView::update(float dt, const Simulation& sim, bool canHint) {
   t_ += dt;
+  if (pressS_ > 0.0f && (pressS_ -= dt) <= 0.0f) pressed_ = -1;
+  if (strokeHintS_ > 0.0f) strokeHintS_ -= dt;
   if (holdS_ > 0.0f) {
     holdS_ -= dt;
     slide_ = slide_ + dt / kSlideS > 1.0f ? 1.0f : slide_ + dt / kSlideS;
@@ -64,7 +85,7 @@ void NeedsView::update(float dt, const Simulation& sim, bool canHint) {
 }
 
 void NeedsView::addDirty(DirtyRects& d) {
-  const bool moving = slide_ > 0.0f && slide_ < 1.0f;
+  const bool moving = (slide_ > 0.0f && slide_ < 1.0f) || pressed_ >= 0;
   const bool flashing = slide_ > 0.0f && flashOn_ != shownFlash_;
   const bool bubble = hintS_ > 0.0f;
   Rect now{};
@@ -101,7 +122,8 @@ void NeedsView::render(const Simulation& sim) {
     const int step = c.w / kNeedCount;
     for (int i = 0; i < kNeedCount; ++i) {
       const float level = sim.state().needs.level[i] / tuning::kLevelMax;
-      const int x = c.x + step / 2 + i * step, y = c.y + c.h / 2;
+      const int bounce = i == pressed_ ? static_cast<int>(4.0f * std::sin(3.14159f * pressS_ / kPressS)) : 0;
+      const int x = c.x + step / 2 + i * step, y = c.y + c.h / 2 - bounce;
       const bool low = sim.state().needs.level[i] < tuning::kMeterLowLevel;
       if (low && flashOn_) display_.fillEllipse(x, y, kIcon + 5, kIcon + 4, kLow);  // flashing: needs you
       drawMeter(display_, home_, kMeters[i], x, y, kIcon, level, low && flashOn_ ? kLow : kCard);

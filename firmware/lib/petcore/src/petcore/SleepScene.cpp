@@ -44,6 +44,7 @@ bool SleepScene::input(const InputFrame& in, const MotionFrame& motion, Simulati
       case Settling::Outcome::WriggledOut:
         baby_.squash(0.12f);
         sfx_.play("grumble", kChVoice, 1.0f, true, 300, 80);
+        if (!settling_.sleepy()) hintS_ = 3.0f;  // say why, or it just looks broken
         break;
       case Settling::Outcome::None: break;
     }
@@ -67,6 +68,7 @@ bool SleepScene::input(const InputFrame& in, const MotionFrame& motion, Simulati
 }
 
 void SleepScene::update(float dt, bool asleep) {
+  if (hintS_ > 0.0f) hintS_ -= dt;
   baby_.setSettling(settling_.active(), settling_.droop());
   if (asleep && settling_.active()) settling_.cancel();  // bedtime (or a nap) beat the lullaby
 

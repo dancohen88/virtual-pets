@@ -37,8 +37,9 @@ float Stroking::update(float dt, bool touching, float x, float y, bool onPet, bo
     liftS_ = 0.0f;
     spot_ = (onBack || !onHead) ? StrokeSpot::Belly : StrokeSpot::Head;
     if (spot_ == StrokeSpot::Head) {
-      rubS_ = 0.0f;
-      if (pose_ == Pose::None) pose_ = Pose::Pat;
+      // (A body rub that brushes the head box only pauses the count to rolling over: on the
+      // big-headed husky a rub across its body keeps clipping the head.)
+      if (pose_ == Pose::None && rubS_ <= 0.0f) pose_ = Pose::Pat;
     } else if (!onBack) {
       rubS_ += dt;  // rubbing its side: over it goes, sooner for a pet that loves it
       if (rubS_ >= style_.rollDelayS || pose_ == Pose::RollBack) {

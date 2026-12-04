@@ -18,6 +18,12 @@ class NeedsView {
 
   void peek();  // drop the meters down (or keep them down a while longer)
   bool shown() const { return slide_ > 0.0f; }
+  // A tap while the card is down: the need whose meter it hit (Need::Count: none). A hit
+  // bounces that icon and tucks the card away; the caller starts that need's care.
+  Need tap(int x, int y);
+  bool overCard(int x, int y) const;  // on the card at all (so the tap isn't the pet's)
+  // For the HUD after a tap on the heart: "stroke me!" for a few seconds, else nullptr.
+  const char* hint() const { return strokeHintS_ > 0.0f ? "stroke me!" : nullptr; }
   // `canHint`: the pet is up and free (not asleep, in the bath or eating) for a thought bubble.
   void update(float dt, const Simulation& sim, bool canHint);
   void addDirty(DirtyRects& d);
@@ -37,6 +43,9 @@ class NeedsView {
   float hintIn_ = 3.0f;  // seconds to the next thought bubble
   float hintS_ = 0.0f;   // seconds left on the current one
   Icon hint_ = Icon::Bone;
+  int pressed_ = -1;          // the meter just tapped, bouncing
+  float pressS_ = 0.0f;
+  float strokeHintS_ = 0.0f;
   Rect shown_{};         // what was drawn last frame (card and bubble), to erase
   bool wasActive_ = false;
 };

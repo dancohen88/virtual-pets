@@ -26,6 +26,8 @@ class SleepScene {
   void sleepAction(Simulation& sim);
   void cancel();  // another action took over: out of bed at once
   bool settling() const { return settling_.active(); }
+  // For the HUD: why it just climbed out of bed (a few seconds), else nullptr.
+  const char* hint() const { return hintS_ > 0.0f ? "not sleepy yet" : nullptr; }
 
   // Every frame the baby is up and nothing else (a meal) is going on. Returns true when the
   // input was the scene's (it's in bed or asleep), so the caller shouldn't stroke with it.
@@ -53,6 +55,7 @@ class SleepScene {
   tuning::SleepStyle style_;
   Settling settling_;
   bool wasAsleep_ = false;
+  float hintS_ = 0.0f;     // "not sleepy yet" showing
   float snoreIn_ = 0.0f;   // seconds to the next snore
   int zsToCome_ = 0;       // the rest of this snore's "z Z Z"
   float zIn_ = 0.0f;

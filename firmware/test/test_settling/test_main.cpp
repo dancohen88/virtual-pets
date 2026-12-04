@@ -112,13 +112,24 @@ void test_a_wide_awake_pet_wriggles_out_after_a_little_rocking() {
   TEST_ASSERT_FALSE(s.active());
 }
 
-void test_a_shake_in_bed_and_it_climbs_out() {
+// Rocking a handheld firmly jolts it at each turn, which the device reads as a shake (found on the
+// device: the bed slid away mid-lullaby). A jolt doesn't throw it out of bed.
+void test_a_jolt_while_rocking_doesnt_throw_it_out_of_bed() {
   Settling s;
   s.start(true);
   float zero = 0.0f;
   rock(s, 1.5f, 20.0f, 1.6f, &zero);
-  TEST_ASSERT_EQUAL(Outcome::WriggledOut, s.update(kDt, 0.0f, true));
-  TEST_ASSERT_FALSE(s.active());
+  TEST_ASSERT_EQUAL(Outcome::None, s.update(kDt, 0.0f, true));
+  TEST_ASSERT_TRUE(s.active());
+  TEST_ASSERT_EQUAL(Outcome::FellAsleep, rock(s, 8.0f));
+}
+
+void test_it_remembers_whether_it_was_sleepy() {
+  Settling tired, awake;
+  tired.start(true);
+  awake.start(false);
+  TEST_ASSERT_TRUE(tired.sleepy());
+  TEST_ASSERT_FALSE(awake.sleepy());
 }
 
 void test_left_in_bed_unrocked_it_climbs_back_out() {
@@ -149,7 +160,8 @@ int main(int, char**) {
   RUN_TEST(test_slow_big_rocks_count_too);
   RUN_TEST(test_stop_rocking_and_it_slowly_perks_up);
   RUN_TEST(test_a_wide_awake_pet_wriggles_out_after_a_little_rocking);
-  RUN_TEST(test_a_shake_in_bed_and_it_climbs_out);
+  RUN_TEST(test_a_jolt_while_rocking_doesnt_throw_it_out_of_bed);
+  RUN_TEST(test_it_remembers_whether_it_was_sleepy);
   RUN_TEST(test_left_in_bed_unrocked_it_climbs_back_out);
   RUN_TEST(test_not_in_bed_nothing_happens);
   return UNITY_END();

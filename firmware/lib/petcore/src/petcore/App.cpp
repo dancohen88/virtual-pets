@@ -297,6 +297,18 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     stripOpen_ = false;  // a tap anywhere else just closes it
     return;
   }
+  // The meters are down: a tap on one goes straight to that need's care (docs/design.md,
+  // "Needs you can see"); anywhere else on the card is just the card's.
+  if (in.tapped && !stripOpen_ && needs_.overCard(in.tapX, in.tapY)) {
+    switch (needs_.tap(in.tapX, in.tapY)) {
+      case Need::Hunger: perform(Action::Feed); break;
+      case Need::Energy: perform(Action::Sleep); break;
+      case Need::Hygiene: perform(Action::Bath); break;
+      case Need::Affection: babyView_.squash(-0.08f); break;  // perks up: stroke me! (the hint)
+      default: break;
+    }
+    return;
+  }
   if (in.tapped && !stripOpen_ && in.tapY < kTopStripH) {  // the top strip: peek at the needs
     needs_.peek();
     return;

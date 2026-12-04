@@ -80,6 +80,18 @@ void test_rubbing_the_body_rolls_it_over_sooner_if_it_loves_belly_rubs() {
   TEST_ASSERT_EQUAL_FLOAT(1.0f, husky.rollProgress());
 }
 
+// Found on the device: on the big-headed husky a rub across its body keeps brushing the head box,
+// which used to start the roll-over count again every time. Brushing the head only pauses it.
+void test_a_body_rub_that_brushes_the_head_still_rolls_it_over() {
+  Stroking s(tuning::kHuskyStroking);
+  for (int i = 0; i < 90; ++i) {  // 3 s, every fourth frame on the head
+    const float x = 100.0f + static_cast<float>((i % 6) < 3 ? (i % 6) * 10 : (6 - i % 6) * 10);
+    s.update(kDt, true, x, 100.0f, true, i % 4 == 3);
+  }
+  TEST_ASSERT_NOT_EQUAL(Pose::None, s.pose());
+  TEST_ASSERT_NOT_EQUAL(Pose::Pat, s.pose());
+}
+
 void test_rolling_over_is_announced_once() {
   Stroking s(tuning::kSausageDogStroking);
   int rolls = 0;
@@ -182,6 +194,7 @@ int main(int, char**) {
   RUN_TEST(test_the_favourite_spot_fills_affection_faster);
   RUN_TEST(test_about_twenty_seconds_fills_it_at_the_favourite_spot);
   RUN_TEST(test_rubbing_the_body_rolls_it_over_sooner_if_it_loves_belly_rubs);
+  RUN_TEST(test_a_body_rub_that_brushes_the_head_still_rolls_it_over);
   RUN_TEST(test_rolling_over_is_announced_once);
   RUN_TEST(test_on_its_back_anywhere_on_it_is_a_belly_rub);
   RUN_TEST(test_let_go_and_it_rolls_back_up_after_a_moment);

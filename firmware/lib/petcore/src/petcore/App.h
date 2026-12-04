@@ -79,7 +79,12 @@ class App {
   BathScene bath_;       // the tub, foam, rinse and the shake-off; the smelly cloud
   NeedsView needs_;      // the meters (tap the top strip or A) and thought bubbles
   void renderStrip();    // the B strip of action icons
-  const char* hint() const { return feed_.hint() ? feed_.hint() : bath_.hint(); }
+  const char* hint() const {
+    if (const char* h = feed_.hint()) return h;
+    if (const char* h = bath_.hint()) return h;
+    if (const char* h = needs_.hint()) return h;
+    return sleep_.hint();
+  }
   const char* shownHint_ = nullptr;
   bool shownActivity_ = false;
   DirtyRects dirty_;

@@ -2,9 +2,10 @@
 // Settling the pet in bed (docs/design.md, "Sleep (slice 4)"): B -> Sleep puts it in its bed;
 // rocking the device gently makes its eyes droop until it drifts off. Stop rocking and it slowly
 // perks up again. A pet that isn't tired puts up with a little rocking, then wriggles back out;
-// so does any pet that's shaken, or left in bed without being rocked.
+// so does one left in bed without being rocked.
 //
-// Rocking is told apart from holding still, hand tremor and rattling the device by counting
+// A jolt doesn't count as anything: rocking a handheld firmly jolts it at each turn, which the
+// device reads as a shake. Rocking is told apart from holding still, hand tremor and rattling the device by counting
 // swings of the sideways lean (leanDegrees): a reversal past a hysteresis, of a decent size and
 // at a cradle's pace. Pure logic: the caller feeds the lean and the shake flag every frame.
 
@@ -18,12 +19,17 @@ class Settling {
 
   // Into bed. `tired`: it can settle (Simulation::readyForBed); otherwise it wriggles out.
   void start(bool tired);
-  void cancel() { *this = Settling(); }  // out of bed at once (another action took over)
+  void cancel() {  // out of bed at once (another action took over); remembers whether it was sleepy
+    const bool tired = tired_;
+    *this = Settling();
+    tired_ = tired;
+  }
 
   // One frame while in bed. Returns how it ended, on the frame it did.
-  Outcome update(float dt, float leanDeg, bool shake);
+  Outcome update(float dt, float leanDeg, bool shake);  // (`shake`: ignored, see above)
 
   bool active() const { return active_; }
+  bool sleepy() const { return tired_; }  // as it went to bed (not sleepy: it'll wriggle out)
   // Rocking: a good swing lately, and the next one due (it stops counting soon after the hand
   // does, at the pace it was rocking).
   bool rocking() const { return active_ && swings_ > 0 && sinceTurnS_ <= lastSwingS_ * 1.3f + 0.15f; }
