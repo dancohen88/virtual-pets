@@ -93,8 +93,8 @@ over, or the pet there is replaced.
 
 | Key / input | Does |
 |---|---|
-| ← ↓ → | Core2 buttons A / B / C (B opens the action strip; A/C move; B again confirms). With the strip closed, A peeks at the needs meters |
-| Mouse click | Touch: tap the top strip (the clock) to peek at the needs meters; tap the egg (stands a fallen egg up), tap the baby (a boop; in bed it stirs, or wakes once it is dozing), or an action in the strip |
+| ← ↓ → | Core2 buttons A / B / C. A or B opens the care panel (meters and actions in one, on the most urgent need); A/C move, B chooses |
+| Mouse click | Touch: tap the clock to open the care panel, then tap a slot to choose it (a tap elsewhere closes it); tap the egg (stands a fallen egg up), tap the baby (a boop; in bed it stirs, or wakes once it is dozing) |
 | Mouse drag on the egg | Rub it to warm it up |
 | Mouse drag on the baby | Stroke it: on the head a head pat; on the body it rolls over for a belly rub. In the bath (B → Bath) it scrubs: foam builds up; then click the jug to rinse |
 | `A` / `D` | Tilt the device left / right by 10° (the egg leans; past 30° it falls over). With the baby in bed (B → Sleep), press them in turn about once a second to rock it to sleep |

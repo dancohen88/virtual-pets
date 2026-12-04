@@ -282,10 +282,10 @@ const SLICES = [
     you: "B → Bath: a tub slides in. Scrub to pile foam, tap the jug to rinse, then shake the device.",
     pet: "The sausage dog sulks in the water; the husky splashes about. Wet, it drips until it shakes itself dry, droplets spraying the glass.",
     learned: "One gesture, three meanings: a shake while wet dries it, while asleep wakes it grumpy, while rocking is ignored." },
-  { n: 6, title: "Needs you can see", img: "needs-peek",
-    you: "Tap the clock (or A) and four icon meters drop down. Tap one to start that care. B opens a strip of action icons.",
-    pet: "No numbers: each icon fills with colour like a glass and flashes when low. A thought bubble shows its lowest need now and then.",
-    learned: "On the device the meters were look-but-don't-touch, so tapping one now starts that care." },
+  { n: 6, title: "Needs you can see", img: "care-open",
+    you: "A, B or a tap on the clock slides up one care panel: Feed, Treat, Pet, Sleep, Bath. Tap one, or move with A/C and press B.",
+    pet: "No numbers: four of the icons are meters that fill with colour like a glass and flash when low. It opens on the most urgent need, and a thought bubble shows that need now and then.",
+    learned: "It began as two menus, a drop-down of meters and a strip of actions. Once the meters could be tapped they did the same job twice, so they became one panel." },
 ];
 
 const LOG = [
@@ -301,10 +301,10 @@ const LOG = [
     saw: "Back-and-forth rubs on the husky's body did nothing much.",
     why: "Its big head box overlaps the body, so each rub clipped the head, and touching the head reset the roll-over count.",
     fix: "Brushing the head now only pauses the count. About a second of body rubbing rolls it over." },
-  { title: "The meters couldn't be touched",
-    saw: "Pressing A dropped the meters down, but tapping them did nothing.",
-    why: "They were built as a display only.",
-    fix: "Tapping a meter starts that care: the bone brings the bowl, the moon the bed, the bubbles the bath; the heart makes it perk up and say \"stroke me!\"." },
+  { title: "The meters couldn't be touched, then there were two menus",
+    saw: "Pressing A dropped the meters down, but tapping them did nothing. Once they could be tapped, they did the same job as the B strip.",
+    why: "They were built as a display only, beside a separate menu of actions.",
+    fix: "One care panel: the meters are the buttons. It opens on the most urgent need, with Treat beside them, and works by touch or by the buttons alone." },
   { ok: true, title: "Caught before flashing: a 1-pixel ghost",
     saw: "The device-path-check agent said DO NOT FLASH. In its device-style frames the needs card's outline was missing, and a sliver of bed stayed behind.",
     why: "The device redraws only changed rectangles. The outline sat 1 px outside its rectangle, and the sliding bed was drawn at a fractional x but boxed at a whole one.",
@@ -347,7 +347,7 @@ const IDEAS = [
 
 const TRIALS = [
   { id: "rock", title: "Rock it to sleep in the simulator",
-    body: "Start a fresh baby, open the strip with ↓ (button B), pick the moon and confirm. Then press A and D in turn about once a second: watch the eyes droop and the Zs start. Note START=baby replaces the simulator's saved pet.",
+    body: "Start a fresh baby, open the care panel with ↓ (button B), step to the moon with → (button C) and press ↓ again. Then press A and D in turn about once a second: watch the eyes droop and the Zs start. Note START=baby replaces the simulator's saved pet.",
     code: "START=baby pio run -e sim -t exec" },
   { id: "spot", title: "Find each pet's favourite spot",
     body: "Drag the mouse across the husky's head, then its body. Which one gets the hearts and the awoo? Try the sausage dog too.",

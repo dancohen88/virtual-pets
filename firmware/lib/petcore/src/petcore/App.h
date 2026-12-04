@@ -17,6 +17,7 @@
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
 #include "petcore/BathScene.h"
+#include "petcore/CarePanel.h"
 #include "petcore/NeedsView.h"
 #include "petcore/SleepScene.h"
 #include "petcore/StrokeScene.h"
@@ -38,8 +39,7 @@ class App {
   // Save now if anything's unsaved (the simulator calls it as its window closes).
   void saveNow();
 
-  bool stripOpen() const { return stripOpen_; }
-  int selected() const { return selected_; }
+  bool panelOpen() const { return panel_.isOpen(); }
 
  private:
   void handleEggInput(const InputFrame& in, const MotionFrame& motion);
@@ -57,7 +57,6 @@ class App {
   bool hitPet(int x, int y) const;
   bool hitHead(int x, int y) const;
   void applyScreenLevel();
-  int hitStrip(int x, int y) const;  // action index or -1
   void saveIfDue(bool screenWentOff);
 
   Life& life_;
@@ -66,8 +65,6 @@ class App {
   Input& input_;
   Motion& motion_;
   Sound& sound_;
-  bool stripOpen_ = false;
-  int selected_ = 0;
 
   HomeView home_;
   SoundBank sfx_;
@@ -77,12 +74,13 @@ class App {
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
   SleepScene sleep_;     // into bed, rocked to sleep, Zs and snores
   BathScene bath_;       // the tub, foam, rinse and the shake-off; the smelly cloud
-  NeedsView needs_;      // the meters (tap the top strip or A) and thought bubbles
-  void renderStrip();    // the B strip of action icons
+  NeedsView needs_;      // thought bubbles over the pet
+  CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
+  void choose(int slot);  // a care panel slot chosen
   const char* hint() const {
     if (const char* h = feed_.hint()) return h;
     if (const char* h = bath_.hint()) return h;
-    if (const char* h = needs_.hint()) return h;
+    if (const char* h = panel_.hint()) return h;
     return sleep_.hint();
   }
   const char* shownHint_ = nullptr;
@@ -97,8 +95,6 @@ class App {
   float smoothLean_ = 0.0f;  // low-passed lean for the egg (raw lean still drives screen wake)
   float leanAtDark_ = 0.0f;  // lean when the screen went dark, to notice being picked up
   bool blanked_ = false;   // screen-off frame already drawn
-  bool shownStrip_ = false;  // the action strip as last drawn, to redraw it on a change
-  int shownSelected_ = -1;
 
   SaveStore* saves_;
   bool unsaved_ = true;  // saved soon after boot too, so even an untouched new egg is kept

@@ -15,11 +15,11 @@
 #include <string>
 
 #include "../m5/M5Platform.h"
-#include "petcore/ActionStrip.h"
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
 #include "petcore/BathScene.h"
+#include "petcore/CarePanel.h"
 #include "petcore/FeedScene.h"
 #include "petcore/NeedsView.h"
 #include "petcore/SleepScene.h"
@@ -408,19 +408,17 @@ class Recorder {
       return t;
     }, [](int f) { return f % 3 == 0; });
 
-    // Needs you can see (Stage 5): a peek drops the meters down (the hungry, lonely, sleepy pet's
-    // flash), then they tuck away; a thought bubble pops up over it for its lowest need.
+    // Needs you can see (Stage 5): a thought bubble pops up over the pet for its lowest need.
     petcore::NeedsView needs(display_, home, baby, sfx);
-    auto needsBeat = [&](const char* name, int frames, auto&& each, auto keep) {
+    auto needsBeat = [&](const char* name, int frames, auto keep) {
       for (int f = 0; f < frames; ++f) {
-        each(f);
         needs.update(kDt, grubby, true);
         home.update(now, kDt);
         baby.update(kDt, false);
         if (!regions_) {
           display_.beginFrame(kBg);
           baby.render();
-          needs.render(grubby);
+          needs.render();
           display_.endFrame();
         } else {
           dirty_.clear();
@@ -430,32 +428,27 @@ class Recorder {
           needs.addDirty(dirty_);
           petcore::drawDirty(display_, dirty_, kBg, [&] {
             baby.render();
-            needs.render(grubby);
+            needs.render();
           });
         }
         if (all_ || keep(f)) save(name, f);
       }
     };
-    needsBeat("needs_peek", 150, [&](int f) { if (f == 0) needs.peek(); }, [](int f) { return f < 12 ? f % 3 == 0 : f % 15 == 0; });
-    needsBeat("thought_bubble", 150, [](int) {}, [](int f) { return f % 10 == 0; });
-    // A tap on a meter (docs/design.md, "Tapping a meter starts that care"): the heart, which
-    // only makes the pet perk up, so the beat stays on the card; the icon bounces, the card tucks away.
-    needsBeat("needs_tap", 40, [&](int f) {
-      if (f == 0) needs.peek();
-      if (f == 14) needs.tap(160 - 108 + 54 + 27, 4 + 18);  // the second meter, the heart
-    }, [](int f) { return f == 12 || (f >= 14 && f < 26 && f % 2 == 0) || f == 39; });
+    needsBeat("thought_bubble", 150, [](int f) { return f % 10 == 0; });
 
-    // The B strip (Stage 5): action icons along the bottom, the selected one raised with its name;
-    // the selection steps along one icon a second, as the A/C buttons move it.
-    auto stripBeat = [&](const char* name, int frames, auto keep) {
-      int shown = -1;
+    // The care panel: A/B opens it on the most urgent need (the grubby, hungry pet's lowest); the
+    // selection steps along with A/C; low meters flash; a tap on the heart bounces it as the
+    // panel tucks away; left alone, it tucks itself away.
+    petcore::CarePanel panel(display_, home, sfx);
+    auto careBeat = [&](const char* name, int frames, auto&& each, auto keep) {
       for (int f = 0; f < frames; ++f) {
-        const int selected = (f / 30) % petcore::kActionCount;
+        each(f);
+        panel.update(kDt, grubby.state().needs);
         home.update(now, kDt);
         baby.update(kDt, false);
         auto render = [&] {
           baby.render();
-          petcore::drawActionStrip(display_, home, selected, 3);
+          panel.render(grubby.state().needs, 3);
         };
         if (!regions_) {
           display_.beginFrame(kBg);
@@ -466,14 +459,23 @@ class Recorder {
           if (f == 0) dirty_.addFull();
           home.addDirty(dirty_);
           baby.addDirty(dirty_);
-          if (selected != shown) dirty_.add({0, petcore::kStripY, display_.width(), display_.height() - petcore::kStripY});
+          panel.addDirty(dirty_);
           petcore::drawDirty(display_, dirty_, kBg, render);
         }
-        shown = selected;
         if (all_ || keep(f)) save(name, f);
       }
     };
-    stripBeat("action_strip", 150, [](int f) { return f % 30 == 1; });
+    careBeat("care_open", 180, [&](int f) {
+      if (f == 0) panel.open(grubby.state().needs);
+      if (f >= 30 && f % 30 == 0) panel.move(1);
+    }, [](int f) { return f < 9 ? f % 2 == 0 : f % 15 == 1; });
+    careBeat("care_tap", 30, [&](int f) {
+      if (f == 0) panel.open(grubby.state().needs);
+      if (f == 12) panel.choose(panel.hit(2 * 64 + 32, petcore::kPanelY + 16));  // the heart
+    }, [](int f) { return f == 10 || (f >= 12 && f < 24 && f % 2 == 0) || f == 29; });
+    careBeat("care_idle", 240, [&](int f) {
+      if (f == 0) panel.open(grubby.state().needs);
+    }, [](int f) { return f == 170 || f == 180 || f == 186 || f == 239; });
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 

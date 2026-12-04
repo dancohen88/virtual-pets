@@ -3,7 +3,6 @@
 #include <cmath>
 #include <cstdio>
 
-#include "petcore/ActionStrip.h"
 #include "petcore/TimeUtil.h"
 
 namespace petcore {
@@ -24,7 +23,7 @@ const uint16_t kBarLow = rgb565(220, 90, 70);
 const uint16_t kFur = rgb565(214, 140, 84);
 const uint16_t kFurSick = rgb565(170, 150, 130);
 const uint16_t kHighlight = rgb565(255, 205, 120);
-static_assert(static_cast<int>(Action::Count) == kActionCount, "ActionStrip draws App's actions");
+static_assert(static_cast<int>(Action::Count) == kCareCount, "the care panel's slots are App's actions");
 const uint16_t kWhite = rgb565(255, 255, 255);
 constexpr float kFrameDt = 1.0f / 30.0f;  // presentation runs on real frames, ~30 fps
 
@@ -53,7 +52,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
-      needs_(display, home_, babyView_, sfx_),
+      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_),
       saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
@@ -158,6 +157,7 @@ void App::tick() {
     const bool free = (mode == Mode::Around || mode == Mode::Away) && !feed_.active() && !bath_.inTub() &&
                       !bath_.wet() && !sleep_.settling() && !strokes_.active();
     needs_.update(kFrameDt, life_.pet(), free);
+    panel_.update(kFrameDt, life_.pet().state().needs);
     babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
@@ -275,53 +275,41 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     feed_.input(in, kFrameDt, life_.pet());
     return;
   }
-  constexpr int count = static_cast<int>(Action::Count);
-  if (stripOpen_) {
-    if (in.a) selected_ = (selected_ + count - 1) % count;
-    if (in.c) selected_ = (selected_ + 1) % count;
-    if (in.a || in.c) sfx_.play("strip_move", kChChime, 1.0f, true);
-    if (in.b) {
-      perform(static_cast<Action>(selected_));
-      stripOpen_ = false;
-    }
-  } else if (in.b) {
-    stripOpen_ = true;
-    sfx_.play("strip_open", kChChime, 1.0f, true);
-  } else if (in.a) {
-    needs_.peek();  // A on its own: how is it doing?
-  }
-
-  if (in.tapped && stripOpen_) {
-    const int hit = hitStrip(in.tapX, in.tapY);
-    if (hit >= 0) perform(static_cast<Action>(hit));
-    stripOpen_ = false;  // a tap anywhere else just closes it
-    return;
-  }
-  // The meters are down: a tap on one goes straight to that need's care (docs/design.md,
-  // "Needs you can see"); anywhere else on the card is just the card's.
-  if (in.tapped && !stripOpen_ && needs_.overCard(in.tapX, in.tapY)) {
-    switch (needs_.tap(in.tapX, in.tapY)) {
-      case Need::Hunger: perform(Action::Feed); break;
-      case Need::Energy: perform(Action::Sleep); break;
-      case Need::Hygiene: perform(Action::Bath); break;
-      case Need::Affection: babyView_.squash(-0.08f); break;  // perks up: stroke me! (the hint)
-      default: break;
+  // The care panel (docs/design.md, "Needs you can see"): A, B or a tap on the clock opens it;
+  // open, A/C move, B or a tap on a slot chooses, a tap anywhere else closes it.
+  if (panel_.isOpen()) {
+    if (in.a) panel_.move(-1);
+    if (in.c) panel_.move(1);
+    if (in.b) choose(panel_.selected());
+    if (in.tapped) {
+      const int hit = panel_.hit(in.tapX, in.tapY);
+      if (hit >= 0) {
+        choose(hit);
+      } else {
+        panel_.close();
+      }
     }
     return;
   }
-  if (in.tapped && !stripOpen_ && in.tapY < kTopStripH) {  // the top strip: peek at the needs
-    needs_.peek();
+  if (in.a || in.b || (in.tapped && in.tapY < kTopStripH)) {
+    panel_.open(life_.pet().state().needs);
     return;
   }
   const Mode mode = life_.pet().mode();
   // In bed being rocked, or asleep: the sleep scene's (docs/design.md, "Sleep").
-  if (sleep_.input(in, motion, life_.pet(), !stripOpen_ && hitPet(in.tapX, in.tapY))) return;
+  if (sleep_.input(in, motion, life_.pet(), hitPet(in.tapX, in.tapY))) return;
   // In the bath, or wet and shaken: the bath scene's (docs/design.md, "Bath").
-  if (!stripOpen_ && bath_.input(in, motion, life_.pet(), hitPet(in.touchX, in.touchY))) return;
+  if (bath_.input(in, motion, life_.pet(), hitPet(in.touchX, in.touchY))) return;
   // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.
-  if (!stripOpen_ && mode != Mode::Asleep && mode != Mode::Napping) {
+  if (mode != Mode::Asleep && mode != Mode::Napping) {
     strokes_.input(in, kFrameDt, life_.pet(), hitPet(in.touchX, in.touchY), hitHead(in.touchX, in.touchY));
   }
+}
+
+void App::choose(int slot) {
+  panel_.choose(slot);
+  if (static_cast<Action>(slot) == Action::Stroke) babyView_.squash(-0.08f);  // perks up: stroke me!
+  perform(static_cast<Action>(slot));
 }
 
 void App::perform(Action action) {
@@ -346,7 +334,7 @@ void App::perform(Action action) {
       }
       feed_.startTreat();
       break;
-    case Action::Stroke:  // from the strip: a boop on the nose (stroking itself is by touch)
+    case Action::Stroke:  // from the panel: a boop on the nose (stroking itself is by touch)
       if (!asleep) strokes_.boop(sim, babyView_.headBox().x + babyView_.headBox().w * 0.5f,
                                  static_cast<float>(babyView_.headBox().y));
       break;
@@ -377,7 +365,6 @@ bool App::hitHead(int x, int y) const {
   return hitPet(x, y) && y < kPetCy - 10;  // the placeholder blob: its top part, where the eyes are
 }
 
-int App::hitStrip(int x, int y) const { return actionStripHit(display_, x, y); }
 
 void App::renderBaby() {
   if (!babyView_.available()) {
@@ -394,6 +381,7 @@ void App::renderBaby() {
   sleep_.addDirty(dirty_);
   bath_.addDirty(dirty_);
   needs_.addDirty(dirty_);
+  panel_.addDirty(dirty_);
   const char* hint = this->hint();
 #ifdef DEV_HUD
   constexpr int kHudH = 50;  // clock, status line, needs bars
@@ -402,11 +390,9 @@ void App::renderBaby() {
 #endif
   if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, kHudH});
   shownHint_ = hint;
-  if (stripOpen_ != shownStrip_ || selected_ != shownSelected_ || feed_.active() != shownActivity_) {
+  if (feed_.active() != shownActivity_) {  // the bottom line's hint comes or goes
     shownActivity_ = feed_.active();
-    dirty_.add({0, kStripY, w, display_.height() - kStripY});
-    shownStrip_ = stripOpen_;
-    shownSelected_ = selected_;
+    dirty_.add({0, kPanelY, w, display_.height() - kPanelY});
   }
   drawDirty(display_, dirty_, kBg, [&] {
     babyView_.render([&] {
@@ -418,11 +404,11 @@ void App::renderBaby() {
     sleep_.render();
     bath_.render();
     renderBabyHud();
-    needs_.render(life_.pet());  // over the HUD: the meters drop down over the clock
+    needs_.render();
+    panel_.render(life_.pet().state().needs, life_.pet().state().treats);  // over the HUD
   });
 }
 
-void App::renderStrip() { drawActionStrip(display_, home_, selected_, life_.pet().state().treats); }
 
 // The clock, the hint, and the B strip of action icons; the needs meters are NeedsView. Build with
 // HUD=1 for the developer's status line and needs bars as well.
@@ -441,11 +427,7 @@ void App::renderBabyHud() {
                       level < tuning::kCriticalLevel ? kBarLow : kBarGood);
   }
 #endif
-  if (stripOpen_) {
-    renderStrip();
-  } else if (!feed_.active()) {
-    display_.drawText(4, 226, "B: actions   A: how am I?", kInk);
-  }
+  if (!feed_.active()) display_.drawText(4, 226, "A or B: look after me", kInk);  // the panel covers it
   if (const char* hint = this->hint()) display_.drawText(130, 16, hint, kInk);
 }
 
@@ -487,16 +469,16 @@ void App::renderBabyPlaceholder() {
   bath_.render();
 
   // Action strip, opened with button B.
-  if (stripOpen_) {
+  if (panel_.isOpen()) {
     const int count = static_cast<int>(Action::Count);
     const int w = display_.width() / count;
     for (int i = 0; i < count; ++i) {
-      display_.fillRect(i * w + 2, kStripY, w - 4, kStripH, i == selected_ ? kHighlight : kWhite);
-      display_.drawRect(i * w + 2, kStripY, w - 4, kStripH, kInk);
-      display_.drawText(i * w + 12, kStripY + 14, actionLabel(i), kInk);
+      display_.fillRect(i * w + 2, kPanelY, w - 4, kPanelH, i == panel_.selected() ? kHighlight : kWhite);
+      display_.drawRect(i * w + 2, kPanelY, w - 4, kPanelH, kInk);
+      display_.drawText(i * w + 12, kPanelY + 14, careLabel(i), kInk);
     }
   } else {
-    display_.drawText(4, 226, "B: actions   stroke the pet", kInk);
+    display_.drawText(4, 226, "A or B: look after me", kInk);
   }
 
   display_.endFrame();
