@@ -209,6 +209,14 @@ constexpr int kDeepSleepAfterDarkFrames = 2 * 60 * 30;
 constexpr int kBatteryLowPercent = 15;   // the pet shows it's low (with the next art pass)
 constexpr int kBatteryOffPercent = 3;    // saved and switched off cleanly
 constexpr int kBatteryPollFrames = 30;   // the gauge is read over I2C: once a second is plenty
+
+// --- Alerts (Stage 6, AlertPolicy.h): the pet calls when it needs you, only while you're around ---
+constexpr int kAlertGapRareMin = 180;       // Rare: critical needs (or sick) only, at most every 3 h
+constexpr int kAlertGapNormalMin = 90;      // Normal: a low need, at most every 90 min
+constexpr int kAlertGapPersistentMin = 30;  // Persistent: every 30 min while a need is low
+constexpr int kAlertCheckMin = 30;          // a sleeping device wakes this often (while you're around) to check
+constexpr int kAlertBuzzMs = 150;           // the vibration motor's pulse with the bark
+constexpr int kTimerWakeAwakeFrames = 4 * 30;  // woken by its timer: dark, back to sleep after ~4 s unless tapped
 constexpr float kWakeTiltDegPerFrame = 5.0f;    // screen on: a lean change this fast = handled
 constexpr float kWakeTiltFromRestDeg = 15.0f;   // screen dark: orientation must really change
                                                 // (desk bumps jolt, but leave it lying the same way)

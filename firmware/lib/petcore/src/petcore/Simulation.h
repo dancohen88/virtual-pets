@@ -24,6 +24,7 @@ struct PetState {
   int64_t bedtimeMs = 0;               // the next bedtime, when it goes to bed by itself
   bool sick = false;                   // health fell under kSickHealth; cured by medicine, then a sleep
   bool medicated = false;              // sick and has had its medicine: the next sleep cures it
+  int64_t lastAlertMs = -(int64_t{1} << 50);  // when it last called for you (AlertPolicy.h)
   CareStats stats;                     // how it's been raised since the hatch (saved in its own section)
 };
 
@@ -62,6 +63,7 @@ class Simulation {
   // Medicine (docs/design.md, "Stakes"): only a sick pet takes it (false otherwise, no effect).
   // It doesn't cure on the spot: health recovers faster, and the next sleep until rested cures it.
   bool giveMedicine();
+  void alerted(int64_t atMs) { pet_.lastAlertMs = atMs; }  // it just called for you
   void setFaceDown(bool faceDown);
 
   // Parent menu: the clock was corrected by deltaMs (no time passes for the pet; its next bedtime

@@ -77,6 +77,18 @@ void App::saveIfDue(bool screenWentOff) {
   savedStage_ = life_.stage();
 }
 
+// Alerts (AlertPolicy.h): with the screen dark, a pet that needs something calls (a bark and a
+// buzz) while the owner is around, as often as the parent's alert level allows.
+void App::callIfDue(bool screenDark) {
+  if (!screenDark || life_.stage() != LifeStage::Baby) return;
+  const int64_t now = life_.localTimeMs();
+  if (!alertDue(life_.pet().state(), life_.schedule(), life_.settings().alerts, now)) return;
+  sfx_.play("alert", kChVoice, 1.0f, true, 880, 180);  // until a bark is packed: a beep
+  if (powerCtl_) powerCtl_->buzz(tuning::kAlertBuzzMs);
+  life_.pet().alerted(now);
+  unsaved_ = true;  // saved before it sleeps, so a timer wake doesn't call again straight away
+}
+
 // Battery life (PowerPolicy.h): deep sleep once it has been dark a while, a clean switch-off when
 // nearly flat. Either way the pet is saved first; it carries on from the save when woken.
 void App::managePower() {
@@ -91,7 +103,14 @@ void App::managePower() {
   if (action == PowerAction::Stay) return;
   saveNow();
   if (action == PowerAction::DeepSleep) {
-    powerCtl_->deepSleep();
+    // Wake on a timer too if the pet may want to call before anyone taps (AlertPolicy.h).
+    int64_t wakeAfterMs = 0;
+    if (life_.stage() == LifeStage::Baby) {
+      const int64_t now = life_.localTimeMs();
+      const int64_t at = nextAlertCheckMs(life_.pet().state(), life_.schedule(), life_.settings().alerts, now);
+      if (at > now) wakeAfterMs = at - now;
+    }
+    powerCtl_->deepSleep(wakeAfterMs);
   } else {
     powerCtl_->powerOff();
   }
@@ -106,7 +125,11 @@ void App::applyScreenLevel() {
 }
 
 void App::tick() {
-  if (frame_ == 0) applyScreenLevel();
+  if (frame_ == 0) {
+    // Woken by its own timer to see whether the pet wants to call: stay dark, sleep again soon.
+    if (powerCtl_ && powerCtl_->wokeByTimer()) power_.startDark(tuning::kTimerWakeAwakeFrames);
+    applyScreenLevel();
+  }
   const InputFrame in = input_.poll();
   const MotionFrame motion = motion_.read();
   life_.setFaceDown(motion.faceDown);
@@ -155,6 +178,7 @@ void App::tick() {
   if (activity || motion.faceDown != lastFaceDown_ || feed_.active()) unsaved_ = true;
   lastFaceDown_ = motion.faceDown;  // face-down naps change the pet even with the screen dark
   saveIfDue(power_.level() == ScreenLevel::Off && before != ScreenLevel::Off);
+  callIfDue(screenDark);
   managePower();
   home_.update(life_.localTimeMs(), kFrameDt);  // day/night and the window's weather
 

@@ -17,7 +17,7 @@ constexpr int kPinDigits = 4;
 struct Settings {
   bool pinSet = false;
   int pin = 0;  // 0..9999, meaningful only if pinSet
-  AlertLevel alerts = AlertLevel::Normal;  // stored for later: alerts themselves come in a later stage
+  AlertLevel alerts = AlertLevel::Normal;  // how often the pet may call (AlertPolicy.h)
 
   // Fields in this order forever; append new ones at the end (see Save.h). A save without the
   // section (older firmware) leaves the defaults: no PIN chosen yet.

@@ -102,10 +102,18 @@ class FakePower : public Power {
   int percent = -1;
   bool usb = false;
   int deepSleeps = 0;
+  int64_t lastWakeAfterMs = -1;
+  bool timerWake = false;
+  int buzzes = 0;
   int powerOffs = 0;
   int batteryPercent() override { return percent; }
   bool externalPower() override { return usb; }
-  void deepSleep() override { ++deepSleeps; }
+  void deepSleep(int64_t wakeAfterMs) override {
+    ++deepSleeps;
+    lastWakeAfterMs = wakeAfterMs;
+  }
+  bool wokeByTimer() override { return timerWake; }
+  void buzz(int) override { ++buzzes; }
   void powerOff() override { ++powerOffs; }
 };
 
@@ -114,7 +122,7 @@ class FakePower : public Power {
 struct Rig {
   static constexpr float kDt = 1.0f / 30.0f;
 
-  explicit Rig(bool tired = false)
+  explicit Rig(bool tired = false, bool timerWake = false)
       : start(timeutil::localMsFromCivil(2026, 12, 5) + 12 * timeutil::kMsPerHour),
         life(holidays(), start),
         images(nullptr) {
@@ -123,6 +131,7 @@ struct Rig {
     life.devHatchNow();
     life.advanceBy(tuning::kHatchingMs + 1000);
     if (tired) life.advanceBy(6 * timeutil::kMsPerHour);  // energy down; the clock stays put
+    power.timerWake = timerWake;  // this boot came from deep sleep's alert timer
     app = std::make_unique<App>(life, *clock, display, input, motion, sound, images, petTraits("husky"), nullptr, &setter, &power);
     tick(2);
   }

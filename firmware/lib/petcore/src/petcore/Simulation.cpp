@@ -173,6 +173,7 @@ void Simulation::setFaceDown(bool faceDown) { pet_.faceDown = faceDown; }
 
 void Simulation::retime(int64_t deltaMs) {
   simTimeMs_ += deltaMs;
+  pet_.lastAlertMs += deltaMs;
   tracker_ = ElapsedTracker(tracker_.last() + deltaMs);
   setSchedule(schedule_);
 }
@@ -200,6 +201,7 @@ void Simulation::save(SaveWriter& w) const {
   w.i64(pet_.bedtimeMs);
   w.flag(pet_.sick);
   w.flag(pet_.medicated);
+  w.i64(pet_.lastAlertMs);
 }
 
 void Simulation::load(SaveReader& r) {
@@ -220,6 +222,7 @@ void Simulation::load(SaveReader& r) {
   r.i64(pet_.bedtimeMs);
   r.flag(pet_.sick);
   r.flag(pet_.medicated);
+  r.i64(pet_.lastAlertMs);
 }
 
 }  // namespace petcore

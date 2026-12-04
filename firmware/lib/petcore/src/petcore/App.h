@@ -15,6 +15,7 @@
 #include "petcore/Life.h"
 #include "petcore/PetTraits.h"
 #include "petcore/Platform.h"
+#include "petcore/AlertPolicy.h"
 #include "petcore/PowerPolicy.h"
 #include "petcore/Save.h"
 #include "petcore/Sounds.h"
@@ -104,6 +105,7 @@ class App {
   Power* powerCtl_;          // battery and sleep (nullptr: always awake)
   PowerReading battery_;     // the last battery reading, polled once a second
   void managePower();
+  void callIfDue(bool screenDark);
   bool knocked(const InputFrame& in);
   void renderMenu();
   void applyMenuCommits();

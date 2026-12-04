@@ -2,6 +2,7 @@
 
 #include <M5Unified.h>
 #include <Preferences.h>
+#include <esp_sleep.h>
 #include <esp_timer.h>
 
 #include <cmath>
@@ -162,11 +163,18 @@ class M5Power : public petcore::Power {
  public:
   int batteryPercent() override { return static_cast<int>(M5.Power.getBatteryLevel()); }
   bool externalPower() override { return M5.Power.getVBUSVoltage() > 4000; }  // mV; <0 unsupported
-  void deepSleep() override {
-    Serial.println("Power: deep sleep until a tap");
+  void deepSleep(int64_t wakeAfterMs) override {
+    Serial.printf("Power: deep sleep until a tap%s\n", wakeAfterMs > 0 ? " or the alert timer" : "");
     Serial.flush();
     M5.Display.sleep();
-    M5.Power.deepSleep(0, true);  // no timer: a touch wakes it; never returns
+    // A touch wakes it; with a timer it also wakes to see whether the pet wants to call. Never returns.
+    M5.Power.deepSleep(wakeAfterMs > 0 ? static_cast<uint64_t>(wakeAfterMs) * 1000ULL : 0, true);
+  }
+  bool wokeByTimer() override { return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER; }
+  void buzz(int ms) override {
+    M5.Power.setVibration(200);
+    M5.delay(ms);
+    M5.Power.setVibration(0);
   }
   void powerOff() override {
     Serial.println("Power: battery nearly flat, switching off");

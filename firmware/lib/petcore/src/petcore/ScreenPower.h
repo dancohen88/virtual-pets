@@ -16,6 +16,8 @@ class ScreenPower {
   ScreenLevel level() const { return level_; }
   // Frames since the screen went off (0 while lit or dimmed).
   int darkFrames() const;
+  // Start dark, `framesToSleep` frames short of deep sleep (woken by its timer: a check, not a visit).
+  void startDark(int framesToSleep);
 
  private:
   ScreenLevel level_ = ScreenLevel::On;
