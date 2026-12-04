@@ -99,6 +99,15 @@ void Egg::tilt(int64_t nowMs, float leanDeg) {
   }
 }
 
+void Egg::retime(int64_t deltaMs, const Schedule& schedule) {
+  if (s_.crackedAtMs >= 0) s_.crackedAtMs += deltaMs;
+  if (s_.hatchDayOpensMs >= 0) s_.hatchDayOpensMs += deltaMs;
+  s_.wobbleUntilMs += deltaMs;
+  attentionSince_ += deltaMs;
+  attentionUntil_ += deltaMs;
+  if (s_.cracks > 0 && !hatchDay_) s_.hatchDayOpensMs = schedule.nextWakeAfter(s_.crackedAtMs);
+}
+
 void Egg::setScreenOn(bool on) {
   screenOn_ = on;
   if (!on) attentionUntil_ = 0;

@@ -158,6 +158,18 @@ void Simulation::wash(float points) {
 }
 void Simulation::setFaceDown(bool faceDown) { pet_.faceDown = faceDown; }
 
+void Simulation::retime(int64_t deltaMs) {
+  simTimeMs_ += deltaMs;
+  tracker_ = ElapsedTracker(tracker_.last() + deltaMs);
+  setSchedule(schedule_);
+}
+
+void Simulation::setSchedule(const Schedule& schedule) {
+  schedule_ = schedule;
+  pet_.bedtimeMs = schedule_.nextBedtimeAfter(simTimeMs_);
+  pet_.treatsTopUpMs = schedule_.nextWakeAfter(simTimeMs_);
+}
+
 // Save fields, in this order forever: append new ones at the end (see Save.h). The schedule
 // isn't here: Life saves it once and hands it back on load.
 void Simulation::save(SaveWriter& w) const {

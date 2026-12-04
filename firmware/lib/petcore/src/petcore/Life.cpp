@@ -59,6 +59,21 @@ void Life::setFaceDown(bool faceDown) {
 
 void Life::setScreenOn(bool on) { egg_.setScreenOn(on); }
 
+void Life::setClock(int64_t newNowMs) {
+  const int64_t delta = newNowMs - tracker_.last();
+  timeMs_ += delta;
+  if (hatchingStartMs_ >= 0) hatchingStartMs_ += delta;
+  tracker_ = ElapsedTracker(newNowMs);
+  egg_.retime(delta, schedule_);
+  if (pet_) pet_->retime(delta);
+}
+
+void Life::setSchedule(const Schedule& schedule) {
+  schedule_ = schedule;
+  egg_.retime(0, schedule_);
+  if (pet_) pet_->setSchedule(schedule_);
+}
+
 void Life::devHatchNow() {
   if (stage_ != LifeStage::Egg) return;
   stage_ = LifeStage::Hatching;

@@ -59,6 +59,11 @@ class Simulation {
   void wash(float points);
   void setFaceDown(bool faceDown);
 
+  // Parent menu: the clock was corrected by deltaMs (no time passes for the pet; its next bedtime
+  // and treat top-up follow the corrected clock), or the routine changed.
+  void retime(int64_t deltaMs);
+  void setSchedule(const Schedule& schedule);
+
   // The Pet section of a save (Save.h). Fields missing from an older save keep their defaults.
   void save(SaveWriter& w) const;
   void load(SaveReader& r);

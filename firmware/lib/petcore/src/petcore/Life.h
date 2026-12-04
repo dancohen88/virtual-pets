@@ -45,6 +45,14 @@ class Life {
   void setFaceDown(bool faceDown);
   void setScreenOn(bool on);
 
+  // Parent menu (docs/design.md, "Time"). A clock correction isn't time passing: the whole life
+  // moves with the clock, so setting it 3 h forward doesn't make the pet 3 h hungrier, and
+  // bedtimes, the treat top-up and hatch day follow the corrected clock. Call after
+  // advanceTo(the old reading); later readings continue from newNowMs.
+  void setClock(int64_t newNowMs);
+  // The parent changed the routine: deadlines still ahead follow the new one.
+  void setSchedule(const Schedule& schedule);
+
   // Development builds only (START=baby, see scripts/dev_flags.py): skip incubation and hatch
   // day, so the hatch starts now and the baby follows kHatchingMs later. No effect after the egg.
   void devHatchNow();
