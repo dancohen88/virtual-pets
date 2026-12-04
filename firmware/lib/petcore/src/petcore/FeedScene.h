@@ -26,6 +26,12 @@ class FeedScene {
   bool active() const { return meal_.has_value() || toss_.has_value(); }
   void startMeal();
   void startTreat();  // the caller checks there's a treat in the stash
+  // Gone at once, nothing eaten (the parent menu's new egg; walking away is A, through input()).
+  void cancel() {
+    meal_.reset();
+    toss_.reset();
+    tossEaten_ = false;
+  }
 
   void input(const InputFrame& in, float dt, Simulation& sim);
   void update(float dt, Simulation& sim);

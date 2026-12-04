@@ -66,13 +66,16 @@ void setRtc(int64_t localMs) {
   M5.Rtc.setDateTime(dt);
 }
 
-class RtcClock : public petcore::Clock {
+class RtcClock : public petcore::Clock, public petcore::ClockSetter {
  public:
   // Every fresh flash sets the clock once: the device remembers (in flash, via Preferences)
   // which build last set it. A new build sets the RTC from its build stamp whether the clock
   // was ahead or behind (a factory clock can be either); later boots keep the RTC's time,
   // except that it may never read earlier than the build (flat backup battery).
   // Until Wi-Fi time sync (Stage 6) this is how a board gets the right time.
+  // The parent menu's "Date & time" (setLocalMs) also sets the RTC, and flags it in flash as set
+  // by hand: such a setting survives reboots, even if it is earlier than the build, and is only
+  // replaced by the next fresh flash.
   void begin() {
     const BuildTime b = buildTime();
     const int64_t buildMs =
@@ -87,19 +90,33 @@ class RtcClock : public petcore::Clock {
       Preferences prefs;
       prefs.begin("clock", false);
       const bool newBuild = prefs.getString("build", "") != String(kBuildStamp);
-      if (newBuild || rtcMs < buildMs) {
+      const bool byHand = !newBuild && prefs.getBool("manual", false);
+      if (newBuild || (rtcMs < buildMs && !byHand)) {
         setRtc(buildMs);
         rtcMs = buildMs;
         prefs.putString("build", kBuildStamp);
+        prefs.putBool("manual", false);  // a fresh flash replaces any hand-set time
         source_ = newBuild ? "set from this build's stamp" : "raised to the build time (RTC was behind)";
       } else {
-        source_ = "kept from the RTC";
+        source_ = byHand ? "kept from the RTC (set by hand)" : "kept from the RTC";
       }
       prefs.end();
     }
     offsetMs_ = rtcMs - esp_timer_get_time() / 1000;
   }
   int64_t nowMs() override { return offsetMs_ + esp_timer_get_time() / 1000; }
+  void setLocalMs(int64_t localMs) override {
+    if (M5.Rtc.isEnabled()) {
+      setRtc(localMs);
+      Preferences prefs;
+      prefs.begin("clock", false);
+      prefs.putString("build", kBuildStamp);  // keep this build as the one that last set the clock
+      prefs.putBool("manual", true);
+      prefs.end();
+    }
+    offsetMs_ = localMs - esp_timer_get_time() / 1000;
+    source_ = "set by hand";
+  }
   const char* source() const { return source_; }
 
  private:
@@ -178,7 +195,7 @@ void setup() {
   Serial.println(saves.load(*life) ? "Save: loaded the saved pet" : "Save: none, a new egg");
 #endif
   app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images,
-                                       petcore::petTraits(kPetName), &saves);
+                                       petcore::petTraits(kPetName), &saves, &rtcClock);
 }
 
 void loop() {

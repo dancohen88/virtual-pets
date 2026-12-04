@@ -11,6 +11,7 @@
 #include "petcore/Egg.h"
 #include "petcore/Save.h"
 #include "petcore/Schedule.h"
+#include "petcore/Settings.h"
 #include "petcore/Simulation.h"
 
 namespace petcore {
@@ -53,6 +54,10 @@ class Life {
   // The parent changed the routine: deadlines still ahead follow the new one.
   void setSchedule(const Schedule& schedule);
 
+  // The parent menu's PIN and alert level; saved with the life (SaveTag::Settings).
+  Settings& settings() { return settings_; }
+  const Settings& settings() const { return settings_; }
+
   // Development builds only (START=baby, see scripts/dev_flags.py): skip incubation and hatch
   // day, so the hatch starts now and the baby follows kHatchingMs later. No effect after the egg.
   void devHatchNow();
@@ -65,6 +70,7 @@ class Life {
 
  private:
   Schedule schedule_;
+  Settings settings_;
   Egg egg_;
   std::optional<Simulation> pet_;
   LifeStage stage_ = LifeStage::Egg;

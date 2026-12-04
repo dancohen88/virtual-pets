@@ -45,7 +45,8 @@ const char* App::statusLabel(const Simulation& sim) const {
 }
 
 App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
-         Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves)
+         Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves,
+         ClockSetter* clockSetter)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
       eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
@@ -53,7 +54,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
       needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_),
-      saves_(saves),
+      clockSetter_(clockSetter), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
 }
@@ -103,7 +104,8 @@ void App::tick() {
                         sleep_.settling();
   lastLean_ = lean;
   const ScreenLevel before = power_.level();
-  const bool wakeOnly = power_.update(activity);
+  // The parent menu keeps the screen lit however long it sits (its own 30 s timeout closes it).
+  const bool wakeOnly = power_.update(activity || menu_.isOpen());
   if (power_.level() != before) {
     applyScreenLevel();
     if (power_.level() == ScreenLevel::Off) leanAtDark_ = lean;
@@ -115,11 +117,13 @@ void App::tick() {
   if (!screenDark && !wakeOnly) {
     // The hidden knock opens the credits from anywhere; it's checked every frame so its 3 s
     // window runs on real time. Open, the credits take all input (a tap or B closes them).
-    if (credits_.isOpen()) {
+    if (menu_.isOpen()) {
+      menu_.update(in, clock_.nowMs());
+      applyMenuCommits();
+    } else if (credits_.isOpen()) {
       credits_.input(in);
-    } else if (creditsKnock_.update(buttonIndex(in))) {
-      panel_.close();  // the last tap, A, would have opened the care panel
-      credits_.open();
+    } else if (knocked(in)) {
+      // a knock completed: its screen is open, and the tap that finished it is spent
     } else if (life_.stage() == LifeStage::Egg) {
       handleEggInput(in, motion);
     } else if (life_.stage() == LifeStage::Baby && eggView_.hatchDone()) {
@@ -144,6 +148,12 @@ void App::tick() {
     return;
   }
   blanked_ = false;
+
+  if (menu_.isOpen()) {  // the parent menu covers everything too; time keeps passing behind it
+    renderMenu();
+    ++frame_;
+    return;
+  }
 
   if (credits_.isOpen()) {  // the credits cover everything; the scenes wait behind them
     renderCredits();
@@ -184,6 +194,78 @@ void App::renderCredits() {
   dirty_.clear();
   if (sceneChanged(4) || credits_.takeRedraw()) dirty_.addFull();
   drawDirty(display_, dirty_, rgb565(24, 22, 34), [&] { credits_.render(display_); });
+}
+
+// Both knocks see every frame, so each one's 3 s window runs on real time. True if one completed
+// (and opened its screen). The taps, A, A, A or C, C, C, A, opened the care panel on the way.
+bool App::knocked(const InputFrame& in) {
+  const int pressed = buttonIndex(in);
+  const bool credits = creditsKnock_.update(pressed);
+  const bool menu = menuKnock_.update(pressed);
+  if (menu) {
+    panel_.close();
+    menu_.open(life_.settings(), life_.schedule(), clock_.nowMs());
+  } else if (credits) {
+    panel_.close();
+    credits_.open();
+  }
+  return menu || credits;
+}
+
+// The parent menu redraws whole when it opens, on each change and when it closes (the scene that
+// comes back redraws whole through the same scene-changed trick as the credits).
+void App::renderMenu() {
+  dirty_.clear();
+  if (sceneChanged(5) || menu_.takeRedraw()) dirty_.addFull();
+  drawDirty(display_, dirty_, rgb565(24, 22, 34), [&] { menu_.render(display_); });
+}
+
+void App::saveAtOnce() {  // a parent's change is worth keeping now, not within the play-save gap
+  unsaved_ = true;
+  if (saves_ && saves_->save(life_)) unsaved_ = false;
+  lastSaveFrame_ = frame_;
+  savedStage_ = life_.stage();
+}
+
+void App::applyMenuCommits() {
+  ParentMenu::Commit c;
+  while (menu_.takeCommit(c)) {
+    switch (c.kind) {
+      case ParentMenu::Commit::Kind::TimeSet:
+        // A correction isn't time passing: bring the life up to the old reading, then move the
+        // whole life with the clock (Life::setClock). The real clock goes first, so the game
+        // clock re-anchors to its new reading.
+        life_.advanceTo(clock_.nowMs());
+        if (clockSetter_) clockSetter_->setLocalMs(c.timeMs);
+        clock_.setNowMs(c.timeMs);
+        life_.setClock(c.timeMs);
+        break;
+      case ParentMenu::Commit::Kind::ScheduleSet:
+        life_.advanceTo(clock_.nowMs());  // what has happened so far happened under the old routine
+        life_.setSchedule(c.schedule);
+        break;
+      case ParentMenu::Commit::Kind::SettingsSet: life_.settings() = c.settings; break;
+      case ParentMenu::Commit::Kind::NewEgg: startOver(); break;
+      case ParentMenu::Commit::Kind::None: break;
+    }
+    saveAtOnce();
+  }
+}
+
+// Starting over replaces the Life with a fresh egg built from the old one's schedule and
+// settings (the PIN and alert level survive), then resets what the views remember.
+void App::startOver() {
+  const Schedule schedule = life_.schedule();
+  const Settings settings = life_.settings();
+  life_ = Life(schedule, clock_.nowMs());
+  life_.settings() = settings;
+  panel_.close();
+  strokes_.reset();
+  sleep_.cancel();
+  bath_.cancel();
+  feed_.cancel();
+  eggView_.restartHatch();  // the new egg's hatch hasn't been seen yet
+  lastScene_ = -1;
 }
 
 // ---------------------------------------------------------------- egg

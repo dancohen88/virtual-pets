@@ -128,6 +128,10 @@ void Life::save(SaveWriter& w) const {
     pet_->state().stats.save(w);
     w.endSection();
   }
+
+  w.beginSection(SaveTag::Settings);  // section 6, after the pet's: older saves simply lack it
+  settings_.save(w);
+  w.endSection();
 }
 
 bool Life::load(const SaveRecord& record) {
@@ -149,6 +153,8 @@ bool Life::load(const SaveRecord& record) {
     loadDay(r, schedule_.weekend);
     r.flag(schedule_.holiday);
   }
+  settings_ = Settings();  // an older save has none: no PIN chosen yet
+  if (record.section(SaveTag::Settings, r)) settings_.load(r);
   egg_ = Egg();
   if (record.section(SaveTag::Egg, r)) egg_.load(r);
 

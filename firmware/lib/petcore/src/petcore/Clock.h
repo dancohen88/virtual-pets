@@ -11,6 +11,16 @@ class Clock {
   virtual int64_t nowMs() = 0;
 };
 
+// Something that can set the real clock (the parent menu's "Date & time"). Device: writes the
+// battery-backed RTC and remembers that a person set it. Simulator: an offset on the computer's
+// clock. Kept apart from Clock so only the code that needs to set time is handed the power to.
+class ClockSetter {
+ public:
+  virtual ~ClockSetter() = default;
+  // After this the Clock this sets reads `localMs` (local wall-clock milliseconds), then runs on.
+  virtual void setLocalMs(int64_t localMs) = 0;
+};
+
 // Turns clock readings into elapsed time, treating a clock that goes backwards
 // (flat RTC battery, someone changing the time) as "no time passed".
 // This is monotonic time: game time only ever moves forward.
@@ -55,6 +65,13 @@ class AcceleratedClock : public Clock {
   }
 
   double speed() const { return speed_; }
+
+  // The clock was corrected: read `ms` from now on, whatever speed it runs at. Call after the
+  // base clock itself was set (ClockSetter), since this re-anchors to the base's new reading.
+  void setNowMs(int64_t ms) {
+    anchorBase_ = base_.nowMs();
+    anchorVirtual_ = ms;
+  }
 
   // Skip ahead instantly (e.g. "one hour later") without changing speed.
   void jump(int64_t ms) { anchorVirtual_ += ms; }

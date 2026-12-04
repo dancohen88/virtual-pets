@@ -38,7 +38,7 @@ class FakeDisplay : public Display {
   void setClip(int, int, int, int) override {}
   void clearClip() override {}
   void endFrame() override { ++frames; }
-  void setBrightness(uint8_t) override {}
+  void setBrightness(uint8_t level) override { brightness = level; }
 
   bool drew(const std::string& line) const {
     for (const std::string& t : text) {
@@ -49,6 +49,7 @@ class FakeDisplay : public Display {
   std::vector<std::string> text;  // what the latest whole frame drew
   int minTextSize = 99;
   int frames = 0;
+  int brightness = 255;  // the backlight level last set
 };
 
 class ScriptedInput : public Input {
@@ -85,6 +86,16 @@ class ManualClock : public Clock {
   int64_t nowMs() override { return now; }
 };
 
+// The real clock the parent menu sets: here, the manual clock.
+class ManualClockSetter : public ClockSetter {
+ public:
+  explicit ManualClockSetter(ManualClock& c) : clock_(c) {}
+  void setLocalMs(int64_t ms) override { clock_.now = ms; }
+
+ private:
+  ManualClock& clock_;
+};
+
 // A baby on a Saturday at noon (a holiday schedule: no school). With `tired`, it has had six
 // hours of play first, so it can settle in bed.
 struct Rig {
@@ -99,7 +110,7 @@ struct Rig {
     life.devHatchNow();
     life.advanceBy(tuning::kHatchingMs + 1000);
     if (tired) life.advanceBy(6 * timeutil::kMsPerHour);  // energy down; the clock stays put
-    app = std::make_unique<App>(life, *clock, display, input, motion, sound, images, petTraits("husky"));
+    app = std::make_unique<App>(life, *clock, display, input, motion, sound, images, petTraits("husky"), nullptr, &setter);
     tick(2);
   }
 
@@ -154,6 +165,7 @@ struct Rig {
 
   int64_t start;
   ManualClock base;
+  ManualClockSetter setter{base};
   std::unique_ptr<AcceleratedClock> clock;
   Life life;
   FakeDisplay display;
