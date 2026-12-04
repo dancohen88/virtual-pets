@@ -25,5 +25,11 @@
  {"key": "sigh", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T22:14:08.402Z"},
  {"key": "awoo", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T22:14:40.861Z", "take": "awoo_b", "take_desc": "Dog singing #2: a shorter, higher 'woo' that falls away (bsb-2451, 1.26-2.06 s)"},
  {"key": "pant", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T22:14:55.076Z", "take": "pant_b", "take_desc": "calmer, slower panting from later in the recording (bsb-1547, 10.06-11.06 s)"},
- {"key": "boop", "verdict": null, "volume": null, "notes": "these boop type sounds are very jarring", "updated": "2026-12-01T22:15:19.689Z"}
+ {"key": "boop", "verdict": "b", "volume": null, "notes": "these boop type sounds are very jarring", "updated": "2026-12-01T22:34:09.110Z", "take": "boop_b", "take_desc": "a muted mouth 'pup': a round little pop (fs-691907, 0.05-0.20 s)"},
+ {"key": "rustle", "verdict": "c", "volume": null, "notes": "", "updated": "2026-12-04T10:26:18.589Z", "take": "rustle_c", "take_desc": "the comforter being pulled up: a softer, rolling rustle (fs-404903, 1.20-1.70 s)"},
+ {"key": "snore_sausage", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-04T10:26:07.256Z"},
+ {"key": "snore_husky", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-04T10:26:53.173Z"},
+ {"key": "mumble", "verdict": "c", "volume": null, "notes": "", "updated": "2026-12-04T10:30:55.758Z", "take": "mumble_c", "take_desc": "two tiny puppy whimpers in a row (fs-110817, 2.25-2.70 s)"},
+ {"key": "grumble", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-04T10:31:09.396Z"},
+ {"key": "yawn", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-04T10:31:34.800Z"}
 ]
