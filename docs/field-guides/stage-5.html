@@ -1,0 +1,490 @@
+<title>Stage 5 Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field notebook on grid paper; specimen cards are drawn like the pets,
+   with a thick ink outline and a flat offset shadow (the cel-shaded look). */
+:root {
+  --paper: #eaf1f5;      /* husky-ice grid paper */
+  --grid: #d3e0e8;
+  --card: #fbfdfe;
+  --ink: #3b2518;        /* cocoa outline, same family as the pets' ink */
+  --muted: #5f5249;
+  --caramel: #c9732f;    /* sausage dog */
+  --slate: #4f6688;      /* husky */
+  --leaf: #3f7d4e;       /* spotted / done */
+  --shade: #cbd8e1;      /* flat cel shadow */
+  --f-display: "Fredoka", "Avenir Next Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+    --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+  --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font: 17px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.page { max-width: 980px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0; max-width: 65ch; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+code { background: var(--grid); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--slate); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible + label { outline: 3px solid var(--caramel); outline-offset: 3px; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.section { display: grid; gap: 20px; }
+.lede { color: var(--muted); font-size: 1.08rem; }
+
+/* Ink-outlined object: the one bold device on the page. */
+.inked { background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--shade); }
+
+/* Hero */
+.hero { display: grid; gap: 18px; }
+.specimens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.specimen { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.specimen img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; image-rendering: auto; }
+.tag { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.tag.saus { color: var(--caramel); } .tag.husk { color: var(--slate); }
+.specimen p { font-size: 0.95rem; color: var(--muted); }
+.strip { padding: 12px 14px 14px; display: grid; gap: 8px; margin: 0; }
+.strip img { width: 100%; height: auto; aspect-ratio: 8 / 3; object-fit: contain; border-radius: 10px; }
+.strip figcaption { font-size: 0.92rem; color: var(--muted); }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--f-mono); font-size: 0.88rem; color: var(--muted); }
+.tally b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.note { border-left: 4px solid var(--slate); background: var(--card); border-radius: 0 12px 12px 0; padding: 12px 16px; font-size: 0.97rem; max-width: none; }
+
+/* Habitat map */
+.map { padding: 18px; overflow-x: auto; }
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; list-style: none; padding: 0; margin: 0; }
+.parts li { display: grid; gap: 2px; min-width: 0; }
+.parts li strong { font-family: var(--f-display); font-weight: 500; font-size: 1.05rem; }
+.parts li span { color: var(--muted); font-size: 0.95rem; }
+
+/* Ideas */
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.idea { padding: 16px 18px; display: grid; gap: 10px; align-content: start; transition: transform 0.15s ease; }
+.idea.spotted { border-color: var(--leaf); }
+.idea dl { margin: 0; display: grid; gap: 6px; font-size: 0.95rem; }
+.idea dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.idea dd { margin: 0; min-width: 0; }
+.spot { justify-self: start; font: 600 0.9rem var(--f-display); color: var(--ink); background: transparent; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.spot[aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf); color: var(--card); }
+
+/* Experiments */
+.trials { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.trial { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border-left: 4px solid var(--caramel); background: var(--card); border-radius: 0 12px 12px 0; }
+.trial input { width: 22px; height: 22px; margin-top: 3px; accent-color: var(--leaf); }
+.trial label { display: grid; gap: 4px; cursor: pointer; }
+.trial label strong { font-family: var(--f-display); font-weight: 500; font-size: 1.08rem; }
+.trial pre { margin: 4px 0 0; padding: 8px 10px; background: var(--grid); border-radius: 8px; overflow-x: auto; font: 0.85rem/1.5 var(--f-mono); }
+
+/* GitHub corner */
+.corner { padding: 20px 22px; display: grid; gap: 16px; }
+.terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; margin: 0; }
+.terms div { min-width: 0; }
+.terms dt { font-family: var(--f-display); font-weight: 600; }
+.terms dd { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+.quiz { display: grid; gap: 18px; }
+.q { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.q legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { font: 0.95rem var(--f-body); color: var(--ink); background: var(--paper); border: 2px solid var(--grid); border-radius: 10px; padding: 6px 12px; cursor: pointer; text-align: left; }
+.opt.right { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 16%, var(--card)); }
+.opt.wrong { border-color: var(--caramel); }
+.why { font-size: 0.93rem; color: var(--muted); }
+
+/* Sticker book */
+.book { padding: 20px; display: grid; gap: 16px; }
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+.sticker { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.sticker svg { width: 104px; height: 104px; transition: transform 0.25s ease, filter 0.25s ease; }
+.sticker.locked svg { filter: grayscale(1) opacity(0.35); }
+.sticker.got svg { transform: rotate(-4deg); }
+.sticker b { font-family: var(--f-display); font-weight: 600; }
+.sticker span { font-size: 0.85rem; color: var(--muted); }
+.progress { font-family: var(--f-mono); font-size: 0.9rem; color: var(--muted); }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .specimens { grid-template-columns: 1fr; }
+  body { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Bring-up log: field notes down a timeline */
+.log { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: note; }
+.entry { position: relative; padding: 14px 16px 14px 56px; background: var(--card); border-radius: 12px; border: 2px solid var(--grid); display: grid; gap: 6px; }
+.entry::before { counter-increment: note; content: counter(note); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--ink); background: var(--caramel); color: var(--card); font: 600 0.9rem/22px var(--f-display); text-align: center; }
+.entry.ok::before { background: var(--leaf); }
+.entry h3 { font-size: 1.1rem; }
+.entry dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.95rem; }
+.entry dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.entry dd { margin: 0; min-width: 0; }
+.device svg { width: 100%; height: auto; max-height: 260px; }
+.facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 0.97rem; }
+.facts li { display: grid; gap: 1px; }
+.facts b { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+@media (max-width: 560px) { .entry dl { grid-template-columns: 1fr; } .entry dt { padding-top: 0; } }
+
+/* Six slices: a gallery of specimen pairs */
+.slices { display: grid; gap: 20px; }
+.slice { padding: 16px 18px; display: grid; gap: 12px; }
+.slice .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.slice img { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 10px; border: 2px solid var(--grid); image-rendering: pixelated; }
+.slice h3 { display: flex; gap: 10px; align-items: baseline; }
+.slice h3 .num { font: 600 0.8rem var(--f-mono); color: var(--muted); letter-spacing: 0.1em; }
+.slice dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.95rem; }
+.slice dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.slice dd { margin: 0; min-width: 0; }
+.entry.open::before { background: var(--slate); }
+.flow { font-family: var(--f-mono); font-size: 0.85rem; background: var(--grid); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; margin: 0; }
+@media (max-width: 560px) { .slice dl { grid-template-columns: 1fr; } .slice dt { padding-top: 0; } }
+</style>
+
+<div class="page">
+
+  <header class="hero">
+    <span class="eyebrow">Virtual Pets · Field guide · Stage 5 of 9</span>
+    <h1>The baby loop: a pet you can look after</h1>
+    <p class="lede">The egg hatched in Stage 3. In Stage 5 the baby got its daily needs and a way to meet each one: a meal, a treat to toss, a stroke, a bed to be rocked in, a bath and a shake, and meters you can peek at and tap. Each arrived as a thin slice through the whole game, tried on a real Core2, and fixed from what hands found.</p>
+    <div class="specimens">
+      <figure class="specimen inked" style="margin:0">
+        <img src="img/stage-5/sd-stroke-belly.png" alt="The sausage dog rolled onto its back for a belly rub, legs in the air, hearts floating up" width="320" height="240">
+        <span class="tag saus">Specimen · the sausage dog, belly up</span>
+        <p>Field marks: melts for belly rubs. Rubbing its body rolls it over at once, legs paddling, with a contented grunt.</p>
+      </figure>
+      <figure class="specimen inked" style="margin:0">
+        <img src="img/stage-5/hu-sleep-zs.png" alt="The husky asleep in its bed at night, a Z rising from its head" width="320" height="240">
+        <span class="tag husk">Specimen · the husky, asleep</span>
+        <p>Field marks: rocked to sleep by tilting the device gently from side to side. Snores softly, Zs drifting up.</p>
+      </figure>
+    </div>
+    <div class="tally" aria-label="Stage 5 in numbers">
+      <span><b>6</b> slices</span>
+      <span><b>170</b> host tests (<b>88</b> new)</span>
+      <span><b>~40</b> commits on one branch</span>
+      <span><b>4</b> project agents</span>
+      <span><b>1</b> of 2 devices flashed so far</span>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="slices-h">
+    <span class="eyebrow">What we built</span>
+    <h2 id="slices-h">Six slices, one care action each</h2>
+    <p>A <em>vertical slice</em> goes all the way through: the prop, the pet's animation, the gesture, the sound and the need it changes. Each was finished and checked on a device before the next began. Frames are from the simulator's preview recorder, the size of the real screen.</p>
+    <div class="slices" id="slices"></div>
+  </section>
+
+  <section class="section" aria-labelledby="log-h">
+    <span class="eyebrow">Field notes</span>
+    <h2 id="log-h">What real hands found</h2>
+    <p>The simulator can't feel a wrist rocking or a thumb brushing a head. Each note: what we saw, why it happened, what changed.</p>
+    <ol class="log" id="log"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="ideas-h">
+    <span class="eyebrow">Ideas spotted in the wild</span>
+    <h2 id="ideas-h">Nine ideas living in this code</h2>
+    <p>Each has a real name you can look up. Find it in its habitat, then mark it spotted.</p>
+    <div class="ideas" id="ideas"></div>
+  </section>
+
+  <section class="section" aria-labelledby="trials-h">
+    <span class="eyebrow">Things to try</span>
+    <h2 id="trials-h">Five experiments, five minutes each</h2>
+    <p>Run firmware commands from the <code>firmware/</code> folder. Undo any edits afterwards with <code>git restore .</code> from the repo root.</p>
+    <ol class="trials" id="trials"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="gh-h">
+    <span class="eyebrow">GitHub corner · skill 5 of 9</span>
+    <h2 id="gh-h">Three ways to merge a pull request</h2>
+    <div class="corner inked">
+      <p>Stage 5's branch holds about forty small commits: each slice, each device fix, each art pass. The green button on a pull request has a menu beside it with three ways to bring them into <code>main</code>. They end with the same files; what differs is the history left behind.</p>
+      <pre class="flow">main:   o---o-----------------M      merge commit: all 40 kept, joined by M
+              \               /
+branch:        a--b--c-- … --z
+
+main:   o---o---S                    squash: the 40 become one commit S
+
+main:   o---o---a'--b'--c'-- … --z'  rebase: the 40 replayed onto main, no M</pre>
+      <dl class="terms">
+        <div><dt>Create a merge commit</dt><dd>Keeps every commit and adds one that joins the branch in. <code>git log --first-parent main</code> still reads as one line per stage. What Stages 1 to 4 used.</dd></div>
+        <div><dt>Squash and merge</dt><dd>One tidy commit on <code>main</code>. But the story goes: <code>git blame</code> on the rocking code points at "Stage 5", not at the commit that explained the jolt fix.</dd></div>
+        <div><dt>Rebase and merge</dt><dd>Copies each commit onto the tip of <code>main</code> (new IDs, marked with a prime above), so history is a straight line with no join.</dd></div>
+        <div><dt>Reading a branch first</dt><dd><code>git log --oneline main..HEAD</code> lists what the branch adds; <code>git show 664151a</code> shows one commit, message and change together.</dd></div>
+        <div><dt>Why small commits pay off</dt><dd>With history kept, <code>git blame</code> on any line leads to the commit and the reason, like "a body rub that brushes the head only pauses the count".</dd></div>
+      </dl>
+      <div class="quiz" id="quiz"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="book-h">
+    <span class="eyebrow">Sticker book</span>
+    <h2 id="book-h">Stage 5 stickers</h2>
+    <div class="book inked">
+      <p class="progress" id="progress"></p>
+      <div class="stickers" id="stickers"></div>
+      <p class="why">Locked stickers show as grey silhouettes, the same trick the pets' awards book will use. Progress is saved in this browser only.</p>
+    </div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/design.md">Design decisions</a>
+    <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/agents.md">Project agents</a>
+    <span>Next stage: daily life (Stage 6).</span>
+  </footer>
+</div>
+
+<script>
+const SLICES = [
+  { n: 1, title: "Meals and treats", img: "meal",
+    you: "B → Feed: a bowl slides in; tap it and kibble pours. B → Treat: flick a biscuit up and it's caught on the way down, or bonks its head.",
+    pet: "Each eats in character: the sausage dog in a few big gulps, the husky in many messy bites. Hunger fills gulp by gulp; food past full becomes a little plumpness.",
+    learned: "A catch only counts on the way down. The mouth is close to the floor, so catching it rising made a nudge enough." },
+  { n: 2, title: "Saving the pet", img: null,
+    you: "Nothing to do: switch it off and on and it carries on exactly where it was.",
+    pet: "Only play is saved; time alone is replayed by catch-up. Two save slots with a checksum mean a power cut loses a few seconds at most.",
+    learned: "It came second on purpose, so every later slice could be tested on the same pet across power cycles." },
+  { n: 3, title: "Stroking", img: "stroke-belly",
+    you: "Stroke the head for a head pat; rub the body and it rolls over for a belly rub. A quick tap is a boop.",
+    pet: "Each has a favourite spot: the sausage dog's belly, the husky's head. Affection fills while the finger keeps moving, hearts floating past it.",
+    learned: "On the big-headed husky a body rub kept clipping the head and never rolled it (see the field notes)." },
+  { n: 4, title: "Sleep", img: "sleep-zs",
+    you: "B → Sleep: the bed slides in and the pet hops up. Rock the device gently side to side.",
+    pet: "Its eyes droop over about 4 s of rocking, then it snores, Zs drifting up. In the morning it dozes until you tap it, then stretches and yawns.",
+    learned: "\"Too subtle\" the first time, so it gained Zs, snores and a bed that slides instead of popping in." },
+  { n: 5, title: "Bath and shake-dry", img: "bath-scrub",
+    you: "B → Bath: a tub slides in. Scrub to pile foam, tap the jug to rinse, then shake the device.",
+    pet: "The sausage dog sulks in the water; the husky splashes about. Wet, it drips until it shakes itself dry, droplets spraying the glass.",
+    learned: "One gesture, three meanings: a shake while wet dries it, while asleep wakes it grumpy, while rocking is ignored." },
+  { n: 6, title: "Needs you can see", img: "needs-peek",
+    you: "Tap the clock (or A) and four icon meters drop down. Tap one to start that care. B opens a strip of action icons.",
+    pet: "No numbers: each icon fills with colour like a glass and flashes when low. A thought bubble shows its lowest need now and then.",
+    learned: "On the device the meters were look-but-don't-touch, so tapping one now starts that care." },
+];
+
+const LOG = [
+  { title: "Sleep was too subtle, and the bed popped in",
+    saw: "Asleep looked almost the same as awake, and the bed appeared and vanished in one frame.",
+    why: "The first version only closed its eyes. Nothing moved or made a sound.",
+    fix: "Gentle snores, a trail of Zs per snore, a sigh as it drifts off. The packer cuts the bed out of the room art so it can slide in from the right as the pet hops up." },
+  { title: "Rocking threw it out of bed",
+    saw: "Rocking firmly made the bed slide away mid-lullaby.",
+    why: "A handheld jolts at each turn of a firm rock. That spike passed the 0.45 g shake threshold, and a shake in bed meant \"get up\".",
+    fix: "While being rocked, a jolt is ignored: rough handling just doesn't count as rocking. A pet that isn't tired now says \"not sleepy yet\" as it wriggles out, so it never looks broken." },
+  { title: "Rubbing the husky never rolled it over",
+    saw: "Back-and-forth rubs on the husky's body did nothing much.",
+    why: "Its big head box overlaps the body, so each rub clipped the head, and touching the head reset the roll-over count.",
+    fix: "Brushing the head now only pauses the count. About a second of body rubbing rolls it over." },
+  { title: "The meters couldn't be touched",
+    saw: "Pressing A dropped the meters down, but tapping them did nothing.",
+    why: "They were built as a display only.",
+    fix: "Tapping a meter starts that care: the bone brings the bowl, the moon the bed, the bubbles the bath; the heart makes it perk up and say \"stroke me!\"." },
+  { ok: true, title: "Caught before flashing: a 1-pixel ghost",
+    saw: "The device-path-check agent said DO NOT FLASH. In its device-style frames the needs card's outline was missing, and a sliver of bed stayed behind.",
+    why: "The device redraws only changed rectangles. The outline sat 1 px outside its rectangle, and the sliding bed was drawn at a fractional x but boxed at a whole one.",
+    fix: "Pad the box, draw at whole pixels. Re-run: 0 new differences for either pet, then flash." },
+  { open: true, title: "Still open: the jug and the icons look crude",
+    saw: "The rinse jug and the strip's icons didn't read as what they are.",
+    why: "They were drawn in code as placeholders while the slices were being built.",
+    fix: "Proper art from the pet-art agent (a tipping jug, a two-layer tub, painted icons) goes in before the stage closes." },
+];
+
+const IDEAS = [
+  { id: "slices", name: "Vertical slices", where: "docs/design.md · Baby loop (Stage 5)",
+    marks: "Build one feature end to end (art, input, sound, rules) before starting the next.",
+    why: "Each slice could be tried on a device while fresh, so what hands found shaped the next one." },
+  { id: "humble", name: "Humble object", where: "Settling.* (rules) · SleepScene.* (screen)",
+    marks: "The decisions live in a small class with no drawing at all; the scene that draws it is kept thin.",
+    why: "Rocking, stroking and bathing rules are unit-tested on a laptop in milliseconds, with no screen." },
+  { id: "fsm", name: "State machine", where: "Bathing.h · None → InTub → Rinsing → Wet → Shaking",
+    marks: "A fixed set of phases and the events that move between them.",
+    why: "Each phase says exactly what a touch or a shake means then, so no gesture can do two things at once." },
+  { id: "hysteresis", name: "Hysteresis", where: "Tuning.h · kRockHysteresisDeg = 5",
+    marks: "A swing only counts once the lean has turned back by at least 5°.",
+    why: "Hand tremor wobbles the lean by a degree or two; without the dead band each wobble would look like a rock." },
+  { id: "window", name: "Telling signals apart by timing", where: "Tuning.h · kRockMinSwingS .. kRockMaxSwingS",
+    marks: "A rock swings at a cradle's pace, 0.3 to 2.5 s each way. Faster is rattling; slower is just holding it.",
+    why: "The same sensor sees rocking, rattling and stillness; timing is what tells them apart." },
+  { id: "context", name: "Context-dependent input", where: "App.cpp · handleBabyInput() order",
+    marks: "One gesture, routed by what's happening: a shake dries a wet pet, wakes a sleeping one, is ignored in bed.",
+    why: "A small device has few gestures, so each has to mean the obvious thing in the moment." },
+  { id: "schema", name: "Append-only save format", where: "Save.* · Simulation::save()/load()",
+    marks: "New fields go only at the end of a section, with a default for older saves (sleep's dozing flag, its bedtime).",
+    why: "Each slice added state, yet the pet on the device survived every reflash." },
+  { id: "dirty", name: "Dirty rectangles", where: "Dirty.h · addDirty() in each view",
+    marks: "Only rectangles that changed are redrawn; everything drawn must sit inside one.",
+    why: "Fast enough for the Core2, but a pixel outside its box leaves a ghost, the bug caught before flashing." },
+  { id: "golden", name: "Approval testing", where: "art/pack/region_baseline/ · diff_frames.py --baseline",
+    marks: "Compare the whole-frame and device-style renders pixel for pixel; only differences already on the approved list may remain.",
+    why: "Turns \"does it look right on the device?\" into a yes/no a machine can answer before every flash." },
+];
+
+const TRIALS = [
+  { id: "rock", title: "Rock it to sleep in the simulator",
+    body: "Start a fresh baby, open the strip with ↓ (button B), pick the moon and confirm. Then press A and D in turn about once a second: watch the eyes droop and the Zs start. Note START=baby replaces the simulator's saved pet.",
+    code: "START=baby pio run -e sim -t exec" },
+  { id: "spot", title: "Find each pet's favourite spot",
+    body: "Drag the mouse across the husky's head, then its body. Which one gets the hearts and the awoo? Try the sausage dog too.",
+    code: "PET=husky pio run -e sim -t exec" },
+  { id: "tests", title: "Run the rocking tests",
+    body: "Twelve tests describe rocking in plain words, including the one added after the bed slid away.",
+    code: "pio test -e native -f test_settling -v" },
+  { id: "tune", title: "Make rocking fussier",
+    body: "In lib/petcore/src/petcore/Tuning.h, change kRockToSleepS from 4.0f to 10.0f and rock it again in the simulator. How long does a lullaby feel now? Put it back afterwards." },
+  { id: "hud", title: "Watch the needs drain",
+    body: "Build with the developer's HUD for the numbers, then press ] a few times to speed time up and watch the meters (tap the clock) empty.",
+    code: "HUD=1 pio run -e sim -t exec" },
+];
+
+const QUIZ = [
+  { id: "q1", text: "You want main to keep every Stage 5 commit, so git blame can explain each line later. Which button?",
+    opts: ["Squash and merge", "Create a merge commit", "Close the pull request"], right: 1,
+    why: "A merge commit keeps all the branch's commits and joins them in; squash folds them into one." },
+  { id: "q2", text: "After squash-merging, what does git blame show for a line changed in the stage?",
+    opts: ["The original small commit and its message", "The one squashed commit", "Nothing: blame stops working"], right: 1,
+    why: "Squash replaces the branch's commits with one, so every line points at it." },
+  { id: "q3", text: "Which command lists only what the branch adds on top of main?",
+    opts: ["git log --oneline main..HEAD", "git log --oneline", "git status"], right: 0,
+    why: "main..HEAD means \"reachable from HEAD but not from main\": the branch's own commits." },
+];
+
+const STICKERS = [
+  { id: "carer", name: "Pet Carer", how: "Open the Stage 5 guide", color: "--caramel", glyph: "bowl" },
+  { id: "naturalist", name: "Naturalist", how: "Spot all nine ideas", color: "--slate", glyph: "lens" },
+  { id: "lullaby", name: "Lullaby", how: "Tick off all five experiments", color: "--leaf", glyph: "moon" },
+  { id: "merger", name: "Merge Master", how: "Answer the GitHub corner right", color: "--slate", glyph: "merge" },
+  { id: "complete", name: "Stage 5 Complete", how: "Earn the other four", color: "--caramel", glyph: "paw" },
+];
+
+const KEY = "vp-field-guide-stage-5";
+let state = { spotted: {}, trials: {}, quiz: {} };
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} renderStickers(); };
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+
+// Slices
+const slicesEl = document.getElementById("slices");
+for (const s of SLICES) {
+  const card = el("article", "slice inked");
+  const pics = s.img ? `<div class="pair">
+      <img src="img/stage-5/sd-${s.img}.png" alt="The sausage dog: ${s.title.toLowerCase()}" width="320" height="240" loading="lazy">
+      <img src="img/stage-5/hu-${s.img}.png" alt="The husky: ${s.title.toLowerCase()}" width="320" height="240" loading="lazy"></div>` : "";
+  card.innerHTML = `<h3><span class="num">SLICE ${s.n}</span>${s.title}</h3>${pics}
+    <dl><dt>You</dt><dd>${s.you}</dd><dt>The pet</dt><dd>${s.pet}</dd><dt>Learned</dt><dd>${s.learned}</dd></dl>`;
+  slicesEl.appendChild(card);
+}
+
+// Field notes
+const logEl = document.getElementById("log");
+for (const e of LOG) {
+  const li = el("li", "entry" + (e.ok ? " ok" : "") + (e.open ? " open" : ""));
+  li.innerHTML = `<h3>${e.title}</h3><dl><dt>Saw</dt><dd>${e.saw}</dd><dt>Why</dt><dd>${e.why}</dd><dt>Fix</dt><dd>${e.fix}</dd></dl>`;
+  logEl.appendChild(li);
+}
+
+// Ideas
+const ideasEl = document.getElementById("ideas");
+for (const i of IDEAS) {
+  const card = el("article", "idea inked");
+  card.innerHTML = `<h3>${i.name}</h3>
+    <dl><div><dt>Habitat</dt><dd><code>${i.where}</code></dd></div>
+    <div><dt>Field marks</dt><dd>${i.marks}</dd></div>
+    <div><dt>Why it matters</dt><dd>${i.why}</dd></div></dl>`;
+  const btn = el("button", "spot");
+  btn.type = "button";
+  const paint = () => { const on = !!state.spotted[i.id]; btn.setAttribute("aria-pressed", on); btn.textContent = on ? "Spotted ✓" : "Mark spotted"; card.classList.toggle("spotted", on); };
+  btn.addEventListener("click", () => { state.spotted[i.id] = !state.spotted[i.id]; paint(); save(); });
+  paint(); card.appendChild(btn); ideasEl.appendChild(card);
+}
+
+// Experiments
+const trialsEl = document.getElementById("trials");
+for (const t of TRIALS) {
+  const li = el("li", "trial");
+  const id = "trial-" + t.id;
+  li.innerHTML = `<input type="checkbox" id="${id}"><label for="${id}"><strong>${t.title}</strong><span>${t.body}</span>${t.code ? `<pre>${t.code}</pre>` : ""}</label>`;
+  const box = li.querySelector("input");
+  box.checked = !!state.trials[t.id];
+  box.addEventListener("change", () => { state.trials[t.id] = box.checked; save(); });
+  trialsEl.appendChild(li);
+}
+
+// Quiz
+const quizEl = document.getElementById("quiz");
+for (const q of QUIZ) {
+  const fs = el("fieldset", "q");
+  fs.innerHTML = `<legend>${q.text}</legend>`;
+  const opts = el("div", "opts"); const why = el("p", "why");
+  const paint = () => {
+    const pick = state.quiz[q.id];
+    [...opts.children].forEach((b, n) => { b.classList.toggle("right", pick != null && n === q.right); b.classList.toggle("wrong", pick === n && n !== q.right); });
+    why.textContent = pick == null ? "" : (pick === q.right ? "Right. " : "Not quite. ") + q.why;
+  };
+  q.opts.forEach((o, n) => {
+    const b = el("button", "opt"); b.type = "button"; b.textContent = o;
+    b.addEventListener("click", () => { state.quiz[q.id] = n; paint(); save(); });
+    opts.appendChild(b);
+  });
+  fs.append(opts, why); quizEl.appendChild(fs); paint();
+}
+
+// Stickers
+function glyph(kind) {
+  const g = {
+    bowl: '<path d="M28 50 H76 Q74 72 52 74 Q30 72 28 50 Z" stroke-linejoin="round" /><circle cx="44" cy="44" r="5" /><circle cx="56" cy="42" r="5" /><circle cx="50" cy="36" r="5" />',
+    lens: '<circle cx="46" cy="46" r="15" /><path d="M57 57 L74 74" fill="none" stroke-linecap="round" stroke-width="7" />',
+    moon: '<path d="M62 28 A24 24 0 1 0 76 62 A19 19 0 1 1 62 28 Z" stroke-linejoin="round" />',
+    merge: '<circle cx="36" cy="32" r="6" /><circle cx="36" cy="72" r="6" /><circle cx="68" cy="50" r="6" /><path d="M36 38 V66 M36 44 Q36 50 62 50" fill="none" stroke-linecap="round" />',
+    paw: '<ellipse cx="52" cy="62" rx="13" ry="11" /><circle cx="36" cy="46" r="6" /><circle cx="46" cy="38" r="6" /><circle cx="58" cy="38" r="6" /><circle cx="68" cy="46" r="6" />',
+  };
+  return g[kind];
+}
+function earned() {
+  const all = (obj, list) => list.every(x => obj[x.id]);
+  const carer = true, naturalist = all(state.spotted, IDEAS), lullaby = all(state.trials, TRIALS);
+  const merger = QUIZ.every(q => state.quiz[q.id] === q.right);
+  return { carer, naturalist, lullaby, merger, complete: carer && naturalist && lullaby && merger };
+}
+function renderStickers() {
+  const got = earned(); const box = document.getElementById("stickers"); box.innerHTML = "";
+  let n = 0;
+  for (const s of STICKERS) {
+    const has = got[s.id]; if (has) n++;
+    const d = el("div", "sticker " + (has ? "got" : "locked"));
+    d.innerHTML = `<svg viewBox="0 0 104 104" role="img" aria-label="${s.name} sticker${has ? "" : " (locked)"}">
+      <circle cx="52" cy="52" r="46" fill="var(${s.color})" stroke="var(--ink)" stroke-width="5" />
+      <circle cx="52" cy="52" r="38" fill="none" stroke="var(--card)" stroke-width="3" stroke-dasharray="4 6" />
+      <g fill="var(--card)" stroke="var(--ink)" stroke-width="4">${glyph(s.glyph)}</g></svg>
+      <b>${has ? s.name : "???"}</b><span>${s.how}</span>`;
+    box.appendChild(d);
+  }
+  document.getElementById("progress").textContent = `${n} of ${STICKERS.length} stickers earned · ${Object.values(state.spotted).filter(Boolean).length}/9 ideas spotted · ${Object.values(state.trials).filter(Boolean).length}/5 experiments done`;
+}
+renderStickers();
+</script>
