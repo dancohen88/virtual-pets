@@ -29,6 +29,11 @@ constexpr float kCriticalLevel = 20.0f;
 constexpr float kHealthLossPerCriticalNeedPerHour = 4.0f;
 constexpr float kHealthRecoveryPerHour = 2.0f;
 
+// --- Care stats (CareStats.h): how the pet is being raised, counted from the hatch ---
+// Facts only; growth points and the adult it becomes are worked out from them later.
+constexpr float kBalancedLevel = 40.0f;     // a minute counts as balanced with every need at least this...
+constexpr float kSpoiledPlumpness = 0.5f;   // ...and plumpness under this (at or over it counts as spoiled)
+
 // --- Actions ---
 // Food beyond "full" turns into plumpness (0..1), which slowly wears off.
 constexpr float kPlumpnessPerOverflowPoint = 0.001f;  // a whole meal over full = +0.035, under a treat

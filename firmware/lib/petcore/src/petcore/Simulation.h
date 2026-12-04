@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 
+#include "petcore/CareStats.h"
 #include "petcore/Clock.h"
 #include "petcore/Needs.h"
 #include "petcore/Save.h"
@@ -21,6 +22,7 @@ struct PetState {
   int treats = tuning::kTreatsPerDay;  // today's stash
   int64_t treatsTopUpMs = 0;           // the next morning's top-up (the next wake time)
   int64_t bedtimeMs = 0;               // the next bedtime, when it goes to bed by itself
+  CareStats stats;                     // how it's been raised since the hatch (saved in its own section)
 };
 
 class Simulation {
@@ -60,6 +62,8 @@ class Simulation {
   // The Pet section of a save (Save.h). Fields missing from an older save keep their defaults.
   void save(SaveWriter& w) const;
   void load(SaveReader& r);
+  // The Stats section (CareStats.h). A save from before stats keeps them at zero.
+  void loadStats(SaveReader& r) { pet_.stats.load(r); }
 
  private:
   void step(int64_t ms);

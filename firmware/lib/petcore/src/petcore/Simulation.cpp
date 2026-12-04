@@ -35,6 +35,7 @@ Mode Simulation::mode() const {
 void Simulation::step(int64_t ms) {
   const float hours = static_cast<float>(ms) / static_cast<float>(timeutil::kMsPerHour);
   const Mode m = mode();
+  const Activity activityBefore = schedule_.activityAt(simTimeMs_);
   Needs& n = pet_.needs;
 
   float drain = 1.0f;
@@ -72,7 +73,14 @@ void Simulation::step(int64_t ms) {
   if (pet_.health < 0.0f) pet_.health = 0.0f;
   if (pet_.health > kLevelMax) pet_.health = kLevelMax;
 
+  pet_.stats.countMinute(m, n, pet_.plumpness, pet_.health);  // ms is always one kStepMs minute
   simTimeMs_ += ms;
+
+  // A night slept: still in bed when the schedule's night ends (before bedtime below can reset it).
+  if (pet_.sleeping && activityBefore == Activity::Asleep &&
+      schedule_.activityAt(simTimeMs_) != Activity::Asleep) {
+    ++pet_.stats.nightsSlept;
+  }
 
   // Bedtime: off to bed by itself (the owner is asleep too).
   if (simTimeMs_ >= pet_.bedtimeMs) {
@@ -84,6 +92,7 @@ void Simulation::step(int64_t ms) {
   if (pet_.sleeping && !pet_.dozing && n[Need::Energy] >= kAutoWakeEnergy &&
       schedule_.activityAt(simTimeMs_) != Activity::Asleep) {
     pet_.dozing = true;
+    ++pet_.stats.sleepsCompleted;
   }
 
   // Morning top-up of the treat stash: back up to a day's worth, never more, however many
@@ -96,6 +105,7 @@ void Simulation::step(int64_t ms) {
 
 void Simulation::eat(float points) {
   if (points <= 0.0f) return;
+  pet_.stats.foodEaten += points;
   float& hunger = pet_.needs[Need::Hunger];
   hunger += points;
   if (hunger > kLevelMax) {
@@ -107,6 +117,8 @@ void Simulation::eat(float points) {
 bool Simulation::giveTreat() {
   if (pet_.treats <= 0) return false;
   --pet_.treats;
+  ++pet_.stats.treatsGiven;
+  pet_.stats.affectionGiven += kTreatAffection;
   pet_.needs[Need::Affection] += kTreatAffection;
   pet_.needs.clampAll();
   eat(kTreatHunger);
@@ -121,6 +133,7 @@ void Simulation::addPlumpness(float amount) {
 
 void Simulation::stroke(float affection) {
   if (affection <= 0.0f) return;
+  pet_.stats.affectionGiven += affection;
   pet_.needs[Need::Affection] += affection;
   pet_.needs.clampAll();
 }
@@ -139,6 +152,7 @@ void Simulation::wake() {
 }
 void Simulation::wash(float points) {
   if (points <= 0.0f) return;
+  pet_.stats.hygieneScrubbed += points;
   pet_.needs[Need::Hygiene] += points;
   pet_.needs.clampAll();
 }

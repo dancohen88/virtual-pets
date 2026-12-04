@@ -123,7 +123,7 @@ over, or the pet there is replaced.
 
 ## How saving works
 
-- The whole `Life` (egg, hatch, baby, schedule) is saved as a ~250-byte record: a header,
+- The whole `Life` (egg, hatch, baby, schedule, care stats) is saved as a ~340-byte record: a header,
   tagged sections, then a CRC-32. `SaveStore` writes it to two slots in turn (`pet_a`,
   `pet_b`), never over the newest good one, so a power cut mid-write loses only that write.
 - Only play needs saving: catch-up replays time exactly, so the pet is saved within 10 s of
@@ -134,6 +134,10 @@ over, or the pet there is replaced.
   new sections under new tag numbers (never reuse one). Older saves then load with defaults for
   the new fields, and older firmware skips what it doesn't know. Bump `kSaveFormat` only for a
   change that can't work that way (it makes older firmware refuse the save).
+- **Care stats** (`CareStats.h`, section 5) count how the pet is raised from the hatch:
+  minutes by mode, need-level sums, minutes critical, balanced and plump, food, affection and
+  scrubbing given, treats, sleeps and nights slept. Facts only, no scores: growth and the adult
+  stage are worked out from them later. A save from before them loads with zeros.
 
 ## How the egg works
 

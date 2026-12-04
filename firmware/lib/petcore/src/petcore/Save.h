@@ -23,9 +23,9 @@
 namespace petcore {
 
 constexpr uint16_t kSaveFormat = 1;
-constexpr size_t kSaveCapacity = 1024;  // a whole record; today's is ~250 bytes
+constexpr size_t kSaveCapacity = 1024;  // a whole record; today's is ~340 bytes
 
-enum class SaveTag : uint8_t { Life = 1, Schedule = 2, Egg = 3, Pet = 4 };
+enum class SaveTag : uint8_t { Life = 1, Schedule = 2, Egg = 3, Pet = 4, Stats = 5 };
 
 uint32_t crc32(const uint8_t* data, size_t length);
 

@@ -398,6 +398,28 @@ void test_the_crc_matches_the_standard_check_value() {
   TEST_ASSERT_EQUAL_HEX32(0xCBF43926u, crc32(reinterpret_cast<const uint8_t*>(text), 9));
 }
 
+void test_a_save_from_before_care_stats_loads_with_them_at_zero_and_counts_on() {
+  // A baby saved by Stage 5 firmware has no Stats section: it loads, starts counting from now.
+  MemoryStorage storage;
+  int64_t clock = 0;
+  Life baby = babyAt(clock);
+  TEST_ASSERT_TRUE(baby.pet().state().stats.totalMinutes() > 0);
+  std::vector<Section> s = sectionsOf(baby);
+  std::vector<Section> without;
+  for (const Section& sec : s) {
+    if (sec.tag != static_cast<uint8_t>(SaveTag::Stats)) without.push_back(sec);
+  }
+  TEST_ASSERT_EQUAL(s.size() - 1, without.size());
+  storage.blobs["pet_a"] = recordOf(without);
+
+  Life loaded(Schedule{}, kMondayNight);
+  TEST_ASSERT_TRUE(SaveStore(storage).load(loaded));
+  TEST_ASSERT_TRUE(CareStats{} == loaded.pet().state().stats);
+  TEST_ASSERT_EQUAL_FLOAT(baby.pet().state().plumpness, loaded.pet().state().plumpness);
+  loaded.advanceTo(clock + kMsPerHour);
+  TEST_ASSERT_EQUAL_UINT32(60, loaded.pet().state().stats.totalMinutes());
+}
+
 void test_a_whole_save_is_small() {
   int64_t clock = 0;
   Life baby = babyAt(clock);
@@ -425,6 +447,7 @@ int main(int, char**) {
   RUN_TEST(test_a_save_in_a_newer_format_is_refused_not_misread);
   RUN_TEST(test_out_of_range_values_fall_back_to_defaults);
   RUN_TEST(test_the_crc_matches_the_standard_check_value);
+  RUN_TEST(test_a_save_from_before_care_stats_loads_with_them_at_zero_and_counts_on);
   RUN_TEST(test_a_whole_save_is_small);
   return UNITY_END();
 }

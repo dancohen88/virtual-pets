@@ -108,6 +108,10 @@ void Life::save(SaveWriter& w) const {
     w.beginSection(SaveTag::Pet);
     pet_->save(w);
     w.endSection();
+
+    w.beginSection(SaveTag::Stats);
+    pet_->state().stats.save(w);
+    w.endSection();
   }
 }
 
@@ -138,6 +142,7 @@ bool Life::load(const SaveRecord& record) {
     if (!record.section(SaveTag::Pet, r)) return false;  // a baby with no pet data: not usable
     pet_.emplace(schedule_, timeMs_);
     pet_->load(r);
+    if (record.section(SaveTag::Stats, r)) pet_->loadStats(r);  // older saves: none, zeros
   }
   return true;
 }
