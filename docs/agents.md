@@ -72,6 +72,7 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-12-04 | device-path-check | 9de3564 | FLASH OK | 0 new for both pets with the sleep poses; checked bed rim, Zs, stir and wake at contact-sheet scale; noted the bed's last slide frame swapping to the bedless room (expected) |
 | 2026-12-04 | device-path-check | 8ed1e49 | FLASH OK | 0 new for both pets with the one care panel; looked at all 28 care frames per pet (slide, selection pad, low-meter flash, bounce, tuck-away). Noted stale PNGs from removed beats in the scratch folder (excluded from the diff counts) |
 | 2026-12-04 | device-path-check | 9631e4f | FLASH OK | 0 new for both pets with the bowl hunger meter; checked the bubble, panel and flash rings. Noted the tour only shows the bowl empty (the recorded pet is hungry), so its colour fill is never recorded; said the grey bowl reads like a disc at 1x (the builder accepted grey for empty) |
+| 2026-12-04 | pr-guard | 5cecd4a | PASS WITH OPEN ITEMS | Stage 5 first push and PR draft: all 54 commits, files, credits and PR text clean. Open items: no device credits screen yet for the BigSoundBank line (issue #7, Stage 6); didn't open the guide PNGs (recorder frames, no text but the clock) |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
 loaded an older copy of the definition: editing an agent's file takes effect in the next
