@@ -58,9 +58,11 @@ bool SleepScene::input(const InputFrame& in, const MotionFrame& motion, Simulati
   } else if (in.tapped && tapOnPet) {
     if (sim.state().dozing) {  // morning: up it gets, with a stretch and a yawn
       sim.wake();
+      baby_.wakeUp();  // a stretch and a yawn in bed, then out it hops
       sfx_.play("yawn", kChVoice, 1.0f, true, 660, 120);
     } else {  // stirs, and settles again
       baby_.squash(0.05f);
+      baby_.stir();
       sfx_.play("mumble", kChVoice, 1.0f, true, 260, 80);
     }
   }

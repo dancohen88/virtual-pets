@@ -21,9 +21,10 @@ namespace petcore {
 
 // What the baby is doing, which picks its frames. Eat, Pat (a head pat) and Belly (on its back)
 // loop "baby/eat<i>", "baby/pat<i>", "baby/belly<i>"; Roll shows "baby/roll<i>" by how far over
-// it is (setRoll); Catch and Bonk hold "baby/catch" / "baby/bonk". Any pose the pack has no art
-// for shows the idle loop instead.
-enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly };
+// it is (setRoll); Catch and Bonk hold "baby/catch" / "baby/bonk". Asleep it loops "baby/sleep<i>";
+// Stir and Wake play "baby/stir<i>" / "baby/wake<i>" once (stir(), wakeUp()). Any pose the pack
+// has no art for shows the idle loop instead (asleep: with its eyes shut).
+enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake };
 
 class BabyView {
  public:
@@ -49,6 +50,10 @@ class BabyView {
   // the bed already there or gone: a new scene, like booting up.
   void place() { started_ = false; }
   void setPose(BabyPose pose);
+  // Asleep and touched: a sleepy stir, back to sleep. Woken in the morning: a stretch and a yawn
+  // in bed, then it hops out. Each plays once, when the pack has the frames.
+  void stir();
+  void wakeUp();
   // Rolling over (0 standing .. 1 on its back): the Roll pose at that point of the roll.
   void setRoll(float progress);
   // Squash and stretch: a kick of `amount` (0.15 = 15% shorter), springing back with a wobble.
@@ -82,6 +87,10 @@ class BabyView {
   int frames_ = 0;          // idle frames in the pack
   int eatFrames_ = 0;       // eat loop frames (0: eats in its idle pose for now)
   int patFrames_ = 0, rollFrames_ = 0, bellyFrames_ = 0;
+  int sleepFrames_ = 0, stirFrames_ = 0, wakeFrames_ = 0;
+  float sleepT_ = 0.0f;               // position in the sleep loop, in frames
+  BabyPose once_ = BabyPose::Idle;    // Stir or Wake playing through (Idle: none)
+  float onceT_ = 0.0f;
   float roll_ = 0.0f;       // the Roll pose's progress
   Rect head_{};
   bool hasCatch_ = false, hasBonk_ = false;
@@ -114,7 +123,7 @@ class BabyView {
   float blinkLeft_ = 0.0f;  // seconds the current blink still holds
   fx::Rng rng_{0xB1A4u};    // blink timing (seeded: the preview recorder stays repeatable)
 
-  int shownFrame_ = -1;     // what the screen last showed, to redraw only on a change
+  uint32_t shownFrame_ = 0;     // what the screen last showed, to redraw only on a change
   bool shownBlink_ = false;
 
   float groundY() const;    // where its feet are (or are heading), under any hop

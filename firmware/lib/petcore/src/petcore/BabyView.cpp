@@ -21,6 +21,8 @@ constexpr float kBlinkGapMin = 2.0f, kBlinkGapMax = 5.0f;  // seconds between bl
 constexpr float kDroopShut = 0.85f;  // being rocked: eyes stay shut from here on
 constexpr int kMaxFrames = 16;
 constexpr float kEatFps = 8.0f;  // the pose loops (eat, pat, belly) all run at the art's 8 fps
+constexpr float kSleepLoopFps = 3.0f;  // asleep: a slow breath through the sleep loop
+constexpr float kOnceFps = 8.0f;       // a stir or the morning stretch
 constexpr float kSquashPad = 0.12f;  // bounds grow this much each way for squash and stretch
 constexpr float kHopS = 0.5f;        // a hop into or out of bed
 constexpr float kHopPx = 26.0f;      // how high it hops
@@ -60,6 +62,9 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
   patFrames_ = countFrames("baby/pat%d");
   rollFrames_ = countFrames("baby/roll%d");
   bellyFrames_ = countFrames("baby/belly%d");
+  sleepFrames_ = countFrames("baby/sleep%d");
+  stirFrames_ = countFrames("baby/stir%d");
+  wakeFrames_ = countFrames("baby/wake%d");
   Sprite probe;
   hasCatch_ = images_.info("baby/catch", probe);
   hasBonk_ = images_.info("baby/bonk", probe);
@@ -78,7 +83,8 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
     }
     const struct { const char* pattern; int n; } loops[] = {
         {"baby/eat%d", eatFrames_}, {"baby/pat%d", patFrames_}, {"baby/roll%d", rollFrames_},
-        {"baby/belly%d", bellyFrames_}};
+        {"baby/belly%d", bellyFrames_}, {"baby/sleep%d", sleepFrames_}, {"baby/stir%d", stirFrames_},
+        {"baby/wake%d", wakeFrames_}};
     for (const auto& loop : loops) {
       for (int i = 0; i < loop.n; ++i) {
         std::snprintf(name, sizeof name, loop.pattern, i);
@@ -136,9 +142,23 @@ int BabyView::rollFrame() const {
   return static_cast<int>(roll_ * static_cast<float>(rollFrames_ - 1) + 0.5f);
 }
 
+void BabyView::stir() {
+  if (stirFrames_ > 0 && once_ != BabyPose::Wake) once_ = BabyPose::Stir, onceT_ = 0.0f;
+}
+
+void BabyView::wakeUp() {
+  if (wakeFrames_ > 0) once_ = BabyPose::Wake, onceT_ = 0.0f;
+}
+
 bool BabyView::poseFrameName(char* out, size_t n) const {
   int len = 0;
-  if (pose_ == BabyPose::Eat && eatFrames_ > 0) {
+  if (once_ == BabyPose::Stir) {
+    len = std::snprintf(out, n, "baby/stir%d", static_cast<int>(onceT_));
+  } else if (once_ == BabyPose::Wake) {
+    len = std::snprintf(out, n, "baby/wake%d", static_cast<int>(onceT_));
+  } else if (asleep_ && sleepFrames_ > 0 && pose_ == BabyPose::Idle) {
+    len = std::snprintf(out, n, "baby/sleep%d", static_cast<int>(sleepT_) % sleepFrames_);
+  } else if (pose_ == BabyPose::Eat && eatFrames_ > 0) {
     len = std::snprintf(out, n, "baby/eat%d", static_cast<int>(poseT_) % eatFrames_);
   } else if (pose_ == BabyPose::Pat && patFrames_ > 0) {
     len = std::snprintf(out, n, "baby/pat%d", static_cast<int>(poseT_) % patFrames_);
@@ -164,7 +184,13 @@ bool BabyView::frameName(char* out, size_t n, int frame, bool blink) const {
 void BabyView::update(float dt, bool asleep) {
   if (!available()) return;
   asleep_ = asleep;
-  inBed_ = asleep || settling_;
+  if (once_ != BabyPose::Idle) {  // a stir or the morning stretch, played through once
+    onceT_ += dt * kOnceFps;
+    if (onceT_ >= static_cast<float>(once_ == BabyPose::Stir ? stirFrames_ : wakeFrames_)) once_ = BabyPose::Idle;
+  }
+  sleepT_ += dt * kSleepLoopFps;
+  if (sleepFrames_ > 0 && sleepT_ >= static_cast<float>(sleepFrames_)) sleepT_ -= static_cast<float>(sleepFrames_);
+  inBed_ = asleep || settling_ || once_ == BabyPose::Wake;  // it stretches in bed, then hops out
   home_.setBed(inBed_, started_);  // the bed is only in the room at bedtime (or being put to bed)
   const float target = inBed_ ? yInBed_ : inTub_ ? yAwake_ + kTubSinkPx : yAwake_;
   if (!started_ || target != hopTarget_) {  // into or out of bed or the tub: a hop
@@ -246,11 +272,16 @@ void BabyView::render(const std::function<void()>& behind) {
 
 void BabyView::addDirty(DirtyRects& d) {
   if (!available()) return;
-  // A pose's frame is part of what's shown: fold it into one number to compare.
+  // What's shown, folded into one number to compare: a pose's picture by its name (FNV-1a), the
+  // idle loop by its frame.
   char name[24];
   const bool posed = poseFrameName(name, sizeof name);
-  const int poseFrame = pose_ == BabyPose::Roll ? rollFrame() : static_cast<int>(poseT_);
-  const int shown = posed ? 100 * static_cast<int>(pose_) + poseFrame : frame_;
+  uint32_t shown = 2166136261u;
+  if (posed) {
+    for (const char* c = name; *c; ++c) shown = (shown ^ static_cast<uint8_t>(*c)) * 16777619u;
+  } else {
+    shown = static_cast<uint32_t>(frame_) + 1u;
+  }
   const bool squashing = !squash_.settled(0.002f);
   const bool hopping = hopT_ < 1.0f || shake_ >= 0.0f;  // (a shake moves it too)
   if (shown != shownFrame_ || (!posed && blink_ != shownBlink_) || squashing || squashing_ || hopping ||
