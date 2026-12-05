@@ -125,7 +125,7 @@ over, or the pet there is replaced.
 
 ## How saving works
 
-- The whole `Life` (egg, hatch, baby, schedule, care stats) is saved as a ~340-byte record: a header,
+- The whole `Life` (egg, hatch, baby, schedule, care stats, settings, what was bought) is saved as a ~420-byte record: a header,
   tagged sections, then a CRC-32. `SaveStore` writes it to two slots in turn (`pet_a`,
   `pet_b`), never over the newest good one, so a power cut mid-write loses only that write.
 - Only play needs saving: catch-up replays time exactly, so the pet is saved within 10 s of

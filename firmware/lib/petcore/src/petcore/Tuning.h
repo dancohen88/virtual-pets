@@ -53,6 +53,18 @@ constexpr int kAllowanceBase = 5;
 constexpr int kAllowanceCareBonus = 10;  // the whole day balanced
 constexpr int kAllowanceLuck = 3;        // plus 0..this
 
+// --- Shop (Stage 7, Shop.h). A balanced day earns ~15-18 coins: treats are a few a day's care,
+// toys a few days, skins about a week of good care ("the big goal").
+constexpr int kPriceTreatCheap = 3;
+constexpr int kPriceTreatMid = 4;
+constexpr int kPriceTreatDear = 6;
+constexpr int kPriceSqueakyToy = 40;
+constexpr int kPriceRope = 50;
+constexpr int kPriceSkin1 = 100;
+constexpr int kPriceSkin2 = 120;
+constexpr int kShopTreatMax = 9;               // a full tin of each treat
+constexpr float kFavouriteTreatMultiplier = 2.0f;  // the secret favourite: twice the happiness
+
 // --- Care stats (CareStats.h): how the pet is being raised, counted from the hatch ---
 // Facts only; growth points and the adult it becomes are worked out from them later.
 constexpr float kBalancedLevel = 40.0f;     // a minute counts as balanced with every need at least this...

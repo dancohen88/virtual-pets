@@ -423,7 +423,7 @@ void test_a_save_from_before_care_stats_loads_with_them_at_zero_and_counts_on() 
 void test_a_whole_save_is_small() {
   int64_t clock = 0;
   Life baby = babyAt(clock);
-  TEST_ASSERT_LESS_THAN(400, static_cast<int>(bytesOf(baby).size()));
+  TEST_ASSERT_LESS_THAN(600, static_cast<int>(bytesOf(baby).size()));  // the buffer holds 1024
 }
 
 int main(int, char**) {

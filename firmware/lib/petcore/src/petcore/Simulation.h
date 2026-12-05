@@ -6,6 +6,7 @@
 #include "petcore/Needs.h"
 #include "petcore/Save.h"
 #include "petcore/Schedule.h"
+#include "petcore/Shop.h"
 
 namespace petcore {
 
@@ -33,6 +34,7 @@ struct PetState {
   uint32_t luck = 0;                   // xorshift32 state for the allowance's luck (saved: deterministic)
   uint32_t paidBalancedMinutes = 0;    // stats at the last allowance, so each pays for its own day
   uint32_t paidTotalMinutes = 0;
+  Inventory inventory;                 // what's been bought (saved in its own section)
   CareStats stats;                     // how it's been raised since the hatch (saved in its own section)
 };
 
@@ -72,6 +74,16 @@ class Simulation {
   // It doesn't cure on the spot: health recovers faster, and the next sleep until rested cures it.
   bool giveMedicine();
   void alerted(int64_t atMs) { pet_.lastAlertMs = atMs; }  // it just called for you
+  // The shop (Shop.h). False, and nothing spent, if it can't be afforded or is already owned
+  // (or the tin's full).
+  bool buy(ShopItem item);
+  // A bought treat from the tin (slot 0..2). The secret favourite (the caller knows it, from
+  // PetTraits) gives twice the happiness. False if none left. Like biscuits, it won't end a sulk.
+  bool giveShopTreat(int slot, bool favourite);
+  // Dress the home in a skin it owns (-1: as it came). False if not owned.
+  bool wearSkin(int slot);
+  // The Shop section (Shop.h). A save from before the shop keeps an empty inventory.
+  void loadInventory(SaveReader& r) { pet_.inventory.load(r); }
   void setFaceDown(bool faceDown);
 
   // Parent menu: the clock was corrected by deltaMs (no time passes for the pet; its next bedtime

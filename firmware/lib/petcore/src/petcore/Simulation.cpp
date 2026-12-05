@@ -201,6 +201,33 @@ void Simulation::wash(float points) {
   pet_.needs[Need::Hygiene] += points;
   pet_.needs.clampAll();
 }
+bool Simulation::buy(ShopItem item) {
+  const ItemInfo& info = itemInfo(item);
+  if (pet_.coins < info.price || !pet_.inventory.canAdd(item)) return false;
+  pet_.coins -= info.price;
+  pet_.inventory.add(item);
+  return true;
+}
+
+bool Simulation::giveShopTreat(int slot, bool favourite) {
+  if (slot < 0 || slot >= kShopTreatCount || pet_.inventory.treats[slot] <= 0) return false;
+  --pet_.inventory.treats[slot];
+  ++pet_.stats.treatsGiven;
+  const float affection = kTreatAffection * (favourite ? kFavouriteTreatMultiplier : 1.0f);
+  pet_.stats.affectionGiven += affection;
+  pet_.needs[Need::Affection] += affection;
+  pet_.needs.clampAll();
+  eat(kTreatHunger);
+  addPlumpness(kTreatPlumpness);
+  return true;
+}
+
+bool Simulation::wearSkin(int slot) {
+  if (slot >= kShopSkinCount || (slot >= 0 && !pet_.inventory.skins[slot])) return false;
+  pet_.inventory.skinWorn = slot < 0 ? -1 : slot;
+  return true;
+}
+
 bool Simulation::giveMedicine() {
   if (!pet_.sick || pet_.medicated) return false;
   pet_.medicated = true;
