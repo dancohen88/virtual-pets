@@ -161,6 +161,7 @@ bool BathScene::input(const InputFrame& in, const MotionFrame& motion, Simulatio
   }
   if (bathing_.justRinsed()) sfx_.play("rinse", kChEffect, 1.0f, true, 700, 150);
   if (bathing_.justShook()) {
+    if (bathing_.shookByOwner()) sim.note(PetEvent::ShookDry);
     sfx_.play("shake_off", kChEffect, 1.0f, true, 400, 200);
     const float cx = baby_.anchorX(), cy = baby_.anchorY() - static_cast<float>(baby_.bounds().h) * 0.3f;
     fx::Emit drop;

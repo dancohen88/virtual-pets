@@ -36,6 +36,7 @@ struct CareStats {
   uint32_t medicineGiven = 0;
   uint32_t sulkMinutes = 0;      // minutes spent sulking
   uint32_t coinsEarned = 0;      // allowance (and later bones) over the whole life
+  float mealFood = 0.0f;         // hunger points from meals only (foodEaten includes treats)
 
   uint32_t totalMinutes() const { return minutes[0] + minutes[1] + minutes[2] + minutes[3]; }
 

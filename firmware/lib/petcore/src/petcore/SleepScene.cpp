@@ -53,6 +53,7 @@ bool SleepScene::input(const InputFrame& in, const MotionFrame& motion, Simulati
   if (sim.mode() != Mode::Asleep) return false;
   if (motion.shake) {  // woken early: grumpy
     sim.wake();
+    sim.note(PetEvent::ShakenAwake);
     baby_.squash(0.15f);
     sfx_.play("grumble", kChVoice, 1.0f, true, 180, 220);
   } else if (in.tapped && tapOnPet) {

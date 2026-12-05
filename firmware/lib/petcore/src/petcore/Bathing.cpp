@@ -76,6 +76,7 @@ float Bathing::update(float dt, bool touching, float x, float y, bool onPet, boo
         phase_ = Phase::Shaking;
         phaseS_ = 0.0f;
         shook_ = true;
+        shookByOwner_ = shake && phaseS_ < kSelfShakeS;
       }
       break;
     case Phase::Shaking:

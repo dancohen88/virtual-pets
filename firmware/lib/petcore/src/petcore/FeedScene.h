@@ -47,7 +47,7 @@ class FeedScene {
  private:
   const TreatToss* shownToss() const { return toss_ && !tossEaten_ ? &*toss_ : nullptr; }
   void updateMeal(float dt, Simulation& sim);
-  void updateToss(float dt);
+  void updateToss(float dt, Simulation& sim);
 
   FeedView view_;
   BabyView& baby_;

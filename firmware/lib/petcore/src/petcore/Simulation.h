@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 
+#include "petcore/Awards.h"
 #include "petcore/CareStats.h"
 #include "petcore/Clock.h"
 #include "petcore/Needs.h"
@@ -35,6 +36,7 @@ struct PetState {
   uint32_t paidBalancedMinutes = 0;    // stats at the last allowance, so each pays for its own day
   uint32_t paidTotalMinutes = 0;
   Inventory inventory;                 // what's been bought (saved in its own section)
+  AwardsBook awards;                   // stickers earned and their counters (its own section)
   CareStats stats;                     // how it's been raised since the hatch (saved in its own section)
 };
 
@@ -54,8 +56,8 @@ class Simulation {
   Schedule& schedule() { return schedule_; }
 
   // Owner actions.
-  // Food the pet has just swallowed (a meal arrives gulp by gulp, see Meal.h); anything past
-  // full turns into plumpness.
+  // A meal the pet has just swallowed (it arrives gulp by gulp, see Meal.h); anything past full
+  // turns into plumpness. Meals count for breakfast (Awards.h); treats feed through feed().
   void eat(float points);
   // One treat from the stash: happiness and plumpness. False (and no effect) when it's empty.
   bool giveTreat();
@@ -84,6 +86,15 @@ class Simulation {
   bool wearSkin(int slot);
   // The Shop section (Shop.h). A save from before the shop keeps an empty inventory.
   void loadInventory(SaveReader& r) { pet_.inventory.load(r); }
+  // Something a scene saw that the simulation can't (Awards.h): catches, the favourite spot...
+  void note(PetEvent event);
+  // The awards book's moments: the next sticker to celebrate on screen, and marking it shown.
+  int nextStickerMoment() const { return pet_.awards.nextUnseen(); }
+  void stickerShown(Sticker s) { pet_.awards.seen(s); }
+  void loadAwards(SaveReader& r) {
+    pet_.awards.load(r);
+    checkAwards();  // anything already true (an older save) is earned straight away
+  }
   void setFaceDown(bool faceDown);
 
   // Parent menu: the clock was corrected by deltaMs (no time passes for the pet; its next bedtime
@@ -101,6 +112,8 @@ class Simulation {
   void step(int64_t ms);
   void addPlumpness(float amount);
   void payAllowance();
+  void feed(float points);  // food from any source; eat() is meals
+  void checkAwards();
 
   Schedule schedule_;
   PetState pet_;

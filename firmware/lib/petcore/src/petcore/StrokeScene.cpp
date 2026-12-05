@@ -18,7 +18,9 @@ StrokeScene::StrokeScene(Display& display, HomeView& home, BabyView& baby, Sound
 
 void StrokeScene::input(const InputFrame& in, float dt, Simulation& sim, bool onPet, bool onHead) {
   const float x = static_cast<float>(in.touchX), y = static_cast<float>(in.touchY);
-  sim.stroke(stroking_.update(dt, in.touching, x, y, onPet, onHead));
+  const float affection = stroking_.update(dt, in.touching, x, y, onPet, onHead);
+  sim.stroke(affection);
+  if (affection > 0.0f && stroking_.favourite()) sim.note(PetEvent::FavouriteSpot);
   if (in.touching) {
     fingerX_ = x;
     fingerY_ = y;

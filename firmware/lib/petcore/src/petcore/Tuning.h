@@ -65,6 +65,18 @@ constexpr int kPriceSkin2 = 120;
 constexpr int kShopTreatMax = 9;               // a full tin of each treat
 constexpr float kFavouriteTreatMultiplier = 2.0f;  // the secret favourite: twice the happiness
 
+// --- Awards book (Stage 7, Awards.h): what each sticker takes ---
+constexpr int kBreakfastByMin = 10 * 60;  // a meal before 10:00 is breakfast
+constexpr int kBreakfastClubDays = 7;
+constexpr int kSqueakyCleanDays = 7;      // never under kSmellyLevel
+constexpr int kEarlyToBedNights = 7;
+constexpr int kBestFriendsDays = 3;       // affection never under kBalancedLevel
+constexpr int kPerfectBalanceHours = 24;  // balanced (every need at kBalancedLevel+, not plump) throughout
+constexpr int kOldPalsDays = 30;
+constexpr int kSnackNinjaCatches = 5;
+constexpr int kSqueakAThonSqueaks = 50;
+constexpr int kTugChampionWins = 10;
+
 // --- Care stats (CareStats.h): how the pet is being raised, counted from the hatch ---
 // Facts only; growth points and the adult it becomes are worked out from them later.
 constexpr float kBalancedLevel = 40.0f;     // a minute counts as balanced with every need at least this...

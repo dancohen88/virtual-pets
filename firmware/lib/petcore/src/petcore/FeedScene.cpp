@@ -48,7 +48,7 @@ void FeedScene::input(const InputFrame& in, float dt, Simulation& sim) {
 
 void FeedScene::update(float dt, Simulation& sim) {
   if (meal_) updateMeal(dt, sim);
-  if (toss_) updateToss(dt);
+  if (toss_) updateToss(dt, sim);
   view_.update(dt, meal_ ? &*meal_ : nullptr, shownToss());
 }
 
@@ -71,13 +71,14 @@ void FeedScene::updateMeal(float dt, Simulation& sim) {
   if (phase == Meal::Phase::Done) meal_.reset();
 }
 
-void FeedScene::updateToss(float dt) {
+void FeedScene::updateToss(float dt, Simulation& sim) {
   toss_->update(dt);
   const TreatToss::Phase phase = toss_->phase();
   if (phase != tossShown_) {
     switch (phase) {
       case TreatToss::Phase::Caught:
         sfx_.play("snap", kChEffect, 1.0f, true, 900, 40);
+        sim.note(PetEvent::TreatCaught);
         view_.caught(toss_->x(), toss_->y());
         baby_.setPose(BabyPose::Catch);
         baby_.squash(-0.12f);  // stretches up for it
@@ -85,11 +86,13 @@ void FeedScene::updateToss(float dt) {
         break;
       case TreatToss::Phase::Bonked:
         sfx_.play("bonk", kChEffect, 1.0f, true, 200, 80);
+        sim.note(PetEvent::TreatBonked);
         view_.bonked(toss_->x(), toss_->y());
         baby_.setPose(BabyPose::Bonk);
         baby_.squash(0.16f);
         break;
       case TreatToss::Phase::Landed:
+        if (tossShown_ != TreatToss::Phase::Bonked) sim.note(PetEvent::TreatMissed);  // short or wide
         // First pass: it pounces on the biscuit where it lies. A trot over to it needs walk art.
         baby_.setPose(BabyPose::Idle);
         linger_ = kLandedHoldS;
