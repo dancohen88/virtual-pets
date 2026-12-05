@@ -7,7 +7,7 @@
       ]
     },
     "home": "art/homes/renders/sausage_dog/tartan_dusk.json",
-    "sounds": "sounds/device/sounds.json",
+    "sounds": "sounds/device/sounds_sausage_dog.json",
     "baby": [
       "art/models/renders/sausage_dog/baby/sausage_dog_baby_frames.json",
       "art/models/renders/sausage_dog/baby/sausage_dog_baby_eat_frames.json",
@@ -31,7 +31,7 @@
       ]
     },
     "home": "art/homes/renders/husky/snowy_window.json",
-    "sounds": "sounds/device/sounds.json",
+    "sounds": "sounds/device/sounds_husky.json",
     "baby": [
       "art/models/renders/husky/baby/husky_baby_frames.json",
       "art/models/renders/husky/baby/husky_baby_eat_frames.json",

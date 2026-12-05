@@ -1989,5 +1989,29 @@
   ],
   "why": "several small water splashes with long gaps between: each a bright splash and a short tail",
   "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "wc-howling-husky",
+  "file": "sfx/commons/Howling_Husky_Dog.webm",
+  "source": "Wikimedia Commons",
+  "title": "Howling Husky Dog.webm",
+  "desc": "A husky howling and talking, 47 s (a video's audio track).",
+  "length": "00:47",
+  "author": "Klaudya Teodora (Pexels)",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Howling_Husky_Dog.webm",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Howling_Husky_Dog.webm",
+  "effects": [
+   "alert_husky"
+  ],
+  "why": "a real husky 'talking': short two-note 'a-woo' phrases with the fundamental at 450-650 Hz, so the speaker plays all of it",
+  "excerpt": {
+   "default": [
+    0,
+    47
+   ]
+  },
+  "copy": "the video's audio track (Opus); only the audio is used"
  }
 ]

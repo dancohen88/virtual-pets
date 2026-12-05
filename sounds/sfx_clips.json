@@ -458,5 +458,25 @@
   "end": 2.01,
   "notes": "picked by Claude: one mouth pop: a light round pop, band-limited, quieter than the meter tap",
   "updated": "2026-12-04T12:00:00.000Z"
+ },
+ {
+  "effect": "alert_sausage",
+  "key": "bsb-0612",
+  "title": "Small dog barking",
+  "verdict": "pick",
+  "start": 7.33,
+  "end": 7.95,
+  "notes": "picked by Claude: a quick double bark ('ruf-ruf') from a small herding dog: bright, all above 400 Hz, a cheeky 'hey, you'; low-passed at 4.5 kHz so it isn't harsh",
+  "updated": "2026-12-05T12:00:00.000Z"
+ },
+ {
+  "effect": "alert_husky",
+  "key": "wc-howling-husky",
+  "title": "Howling Husky Dog.webm",
+  "verdict": "pick",
+  "start": 3.76,
+  "end": 4.9,
+  "notes": "picked by Claude: a real husky 'talking': a short arched 'wa' then a longer falling 'woo', fundamental 450-650 Hz so no virtual bass is needed; high-passed and its top softened (PICK_FILTERS)",
+  "updated": "2026-12-05T12:00:00.000Z"
  }
 ]

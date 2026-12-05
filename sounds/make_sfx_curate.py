@@ -115,6 +115,13 @@ TARGETS = [
      "water bubble works. Nothing shrill."),
     ("strip_move", "needs_strip", "About 0.05 to 0.1 s: a very quiet dry tick as the B strip's selection steps."),
     ("strip_open", "needs_strip", "About 0.05 to 0.1 s: a soft click or light pop as the B strip opens."),
+    # Alert calls (Stage 6): the pet calls you when the screen is dark; heard across a room, at most every
+    # 30 min, so noticeable but not harsh. Both pets' packs name theirs "snd/alert".
+    ("alert_sausage", "alert_sausage", "About 0.5 to 1.2 s: the sausage dog's cheeky 'hey, you': a single bark or a "
+     "quick double, bright, not a howl or a growl. Small dogs work best; everything above ~400 Hz (the speaker's "
+     "floor) is what carries."),
+    ("alert_husky", "alert_husky", "About 0.5 to 1.2 s: the husky 'talking': a short 'awoo-woo' or a bright double "
+     "bark, conversational and calling you, not a long mournful howl. The fundamental should sit above ~400 Hz."),
 ]
 
 
