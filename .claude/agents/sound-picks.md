@@ -14,7 +14,10 @@ stroking sounds are the model to follow.
 Recipe:
 1. Source: curated committed clips first; else BigSoundBank, Freesound or Wikimedia Commons,
    licences CC0 / public domain / CC BY / BY-SA / BigSoundBank only. Generic User-Agent,
-   spaced requests, no personal details in any request.
+   spaced requests, no personal details in any request. Check the licence at its origin, not
+   only where it's hosted: a clip re-uploaded from a site with its own licence (Pexels, Pixabay,
+   YouTube) is only as free as that site's terms. Prefer clips with a clean origin; flag any doubt.
+   No Freesound key (~/.config/freesound/api_key)? Say so in the report and use the others.
 2. Recorded picks: rows in sfx_clips.json (verdict "pick", notes "picked by Claude: ...").
    Synthesized: synth_sfx.py, appended at the end of generate() so older sounds keep
    their noise. Every sound gets B and C takes (ALT_CUTS / VARIANTS).
@@ -22,7 +25,11 @@ Recipe:
    to make_sfx_curate.py TARGETS.
 4. Run export_device.py, export_device.py --variants, make_sfx_review.py,
    make_sfx_curate.py. Check by analysis: length, onset, no clicks, energy above ~400 Hz
-   (the speaker can't play below that). Never run art/pack/build_pack.py.
+   (the speaker can't play below that).
+   Each pet's pack reads its own list, sounds/device/sounds_<pet>.json (wired in
+   art/pack/packs.json): shared sounds go in both, a pet's own sound only in its list.
+   Never run art/pack/build_pack.py and never edit packs.json: the lead rebuilds the packs.
+   If a new sound needs a packs.json change, say exactly what in the report.
 5. Credit every clip that could ship (alternative takes included) in CREDITS.md.
 
 Hard limits: touch only sounds/ and CREDITS.md; no git commits, pushes or other outward actions.

@@ -13,6 +13,9 @@ bullet), art/models/husky.py and sausage_dog.py (the eat and stroke passes are t
 template), art/lib/rig.py, toon.py, props.py, art/pack/build_pack.py, art/pack/packs.json.
 
 Recipe:
+0. Runs get interrupted (usage limits, the computer sleeping). Work one pet at a time, and
+   keep a short progress note in the scratchpad (done / next / backups taken) after each
+   step, so a resumed run reads it and carries on instead of starting over.
 1. Render new loops with rig.render_frames from the idle's camera; assert the returned anchor
    equals the idle anchor. Use rig.settle so every pose sits on the floor line.
 2. Points go into the frames JSON in absolute render pixels (spec["points"]), measured from
