@@ -51,7 +51,8 @@
   "pet": "husky",
   "role": "talk / howl",
   "effects": [
-   "awoo"
+   "awoo",
+   "alert_husky"
   ],
   "why": "a singing dog: a rising, talky 'a-woo' that falls back, about 1 s of it"
  },

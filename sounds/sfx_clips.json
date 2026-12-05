@@ -471,12 +471,12 @@
  },
  {
   "effect": "alert_husky",
-  "key": "wc-howling-husky",
-  "title": "Howling Husky Dog.webm",
+  "key": "bsb-2450",
+  "title": "Dog singing #1",
   "verdict": "pick",
-  "start": 3.76,
-  "end": 4.9,
-  "notes": "picked by Claude: a real husky 'talking': a short arched 'wa' then a longer falling 'woo', fundamental 450-650 Hz so no virtual bass is needed; high-passed and its top softened (PICK_FILTERS)",
+  "start": 0.42,
+  "end": 1.22,
+  "notes": "picked by Claude: the rising 'a-woo' of the singing dog cut off while still up, so it calls rather than settles; played 1.25x faster (fundamental ~300-425 Hz, so the 2nd harmonic carries on the speaker), high-passed and its top softened (PICK_FILTERS)",
   "updated": "2026-12-05T12:00:00.000Z"
  }
 ]

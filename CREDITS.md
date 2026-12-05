@@ -44,7 +44,7 @@ Excerpts of these recordings ship inside the firmware's asset packs, trimmed, fi
 
 | Used for | Recording | Author | Licence |
 |---|---|---|---|
-| Awoo (the husky's head scratch) | ["Dog singing #1"](https://bigsoundbank.com/dog-singing-1-s2450.html) (alternative takes: ["Dog singing #2"](https://bigsoundbank.com/dog-singing-2-s2451.html)) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Awoo (the husky's head scratch), and the husky's alert call (a different cut, played faster) | ["Dog singing #1"](https://bigsoundbank.com/dog-singing-1-s2450.html) (alternative takes: ["Dog singing #2"](https://bigsoundbank.com/dog-singing-2-s2451.html)) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 | Pant (the husky's belly rub) | ["Dogs Breathing"](https://bigsoundbank.com/dogs-breathing-s1547.html) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 | Grunt (the sausage dog's belly rub) | ["Dog groan.wav"](https://freesound.org/people/eZZin/sounds/683970/) (Freesound) | eZZin | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Grunt, alternative takes | ["Short Dog Grunt"](https://freesound.org/people/qubodup/sounds/829503/) and ["Dog Groan"](https://freesound.org/people/qubodup/sounds/827669/) (Freesound) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -116,12 +116,11 @@ Excerpts of these recordings ship inside the firmware's asset packs (the needs c
 
 ## Recorded alert calls in the device build
 
-Excerpts of these recordings ship inside the firmware's asset packs (each pet's pack carries only its own call, as `snd/alert`), trimmed, high-passed at 300 Hz, low-passed at 4.5 kHz, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py` (take C of the sausage dog's call is also played 1.15× faster). The BigSoundBank clips are committed (in `sounds/raw/bigsoundbank/`); the husky recording is fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)), only its audio track is used. Alternative takes are credited too, since the review can ship any of them.
+Excerpts of these recordings ship inside the firmware's asset packs (each pet's pack carries only its own call, as `snd/alert`), trimmed, high-passed at 300 Hz, low-passed at 4.5 kHz, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py` (take C of the sausage dog's call is also played 1.15× faster). The BigSoundBank clips are committed (in `sounds/raw/bigsoundbank/`); Alternative takes are credited too, since the review can ship any of them.
 
 | Used for | Recording | Author | Licence |
 |---|---|---|---|
 | Alert call (the sausage dog: a quick double bark), and its alternative takes (a triple bark, a second double) | ["Small dog barking"](https://bigsoundbank.com/small-dog-barking-s0612.html) (BigSoundBank; Mudi breed; three different cuts of one recording) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
-| Alert call (the husky: a talky "a-woo"), and its alternative takes | ["Howling Husky Dog.webm"](https://commons.wikimedia.org/wiki/File:Howling_Husky_Dog.webm) (Wikimedia Commons; the audio of a Pexels video; three different cuts of one recording) | Klaudya Teodora | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 ## Tools
 

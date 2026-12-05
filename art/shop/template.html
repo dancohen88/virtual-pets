@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shop screen mockup</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#2a2530; --mute:#6b6575; --card:#fff; --line:#e4ded6; --yes:#2e8b57; --no:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; padding:10px 20px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  header label { font-size:13px; opacity:.9; }
+  header button { font:inherit; font-size:13px; border:1px solid #fff4; background:transparent; color:#fff; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  header button.on { background:#fff; color:var(--ink); }
+  main { max-width:1200px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:22px; }
+  section h2 { font-size:18px; margin:0 0 4px; }
+  .note { color:var(--mute); font-size:13.5px; margin:0 0 12px; max-width:78ch; }
+  .row { display:flex; flex-wrap:wrap; gap:22px; align-items:flex-start; }
+  .screen { background:#000; padding:6px; border-radius:10px; display:inline-block; }
+  .screen canvas { display:block; image-rendering:pixelated; cursor:pointer; }
+  .ctl { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; font-size:13.5px; }
+  .ctl button { font:inherit; font-size:13px; border:1px solid var(--line); background:#faf8f5; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  .review { border-top:1px dashed var(--line); margin-top:12px; padding-top:10px; display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+  .review .q { font-weight:600; font-size:13.5px; min-width:220px; max-width:340px; }
+  .review button { font:inherit; font-size:13px; padding:4px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .review button.yes.on { background:var(--yes); color:#fff; border-color:var(--yes); }
+  .review button.no.on { background:var(--no); color:#fff; border-color:var(--no); }
+  .review textarea { flex:1; min-width:260px; min-height:38px; font:inherit; font-size:13.5px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  #exportText { width:100%; min-height:120px; font:12.5px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Shop mockup</h1>
+  <label>Scale</label><span id="scales"></span>
+  <label>True size <input id="trueSlider" type="range" min="0.3" max="1.4" step="0.01" value="0.64"></label>
+  <span id="trueInfo" style="font-size:12px;opacity:.8"></span>
+  <label>Pet</label><span id="pets"></span>
+</header>
+<main>
+<section>
+  <h2>How to read this page</h2>
+  <p class="note">Each screen is the Core2's 320×240, pixel for pixel. Judge readability at <b>True size</b>: drag the slider until the black screen is <b>41 mm wide</b> on a ruler. The treat and toy pictures are <b>placeholders</b> (their art comes later); the home skins are real art, the alternative homes from Stage 3. The coin is a stand-in drawing. Buttons on the device: <b>A</b> left, <b>B</b> choose, <b>C</b> right. Here: click the screen's left third (A), middle (B) or right third (C). You start with <b>27 coins</b>, about two good days of allowance.</p>
+</section>
+
+<section>
+  <h2>1. Two shop layouts</h2>
+  <p class="note">Both show your coins, the seven items, what each costs, and whether you own it. A/C move, B buys (after a check). Treats show how many are in the tin; toys and skins say Owned once bought.</p>
+  <div class="row">
+    <div>
+      <div class="ctl"><b>A. Big item + shelf</b> (like the sticker book)</div>
+      <div class="screen"><canvas id="shopA" width="320" height="240"></canvas></div>
+      <div data-review="layout_a" data-q="Layout A: one big item beside a shelf"></div>
+    </div>
+    <div>
+      <div class="ctl"><b>B. List</b> (icon, name, price per row)</div>
+      <div class="screen"><canvas id="shopB" width="320" height="240"></canvas></div>
+      <div data-review="layout_b" data-q="Layout B: a list"></div>
+    </div>
+  </div>
+  <div class="ctl"><button id="reset">Reset coins and purchases</button></div>
+</section>
+
+<section>
+  <h2>2. Buying</h2>
+  <p class="note">Press B on an item (in either layout above) to see the check, then B again to buy: coins fly from the counter to the item, which bounces, with a sound. Not enough coins: the price and counter shake and it says how many more you need. These stills show each step on its own.</p>
+  <div class="row">
+    <div><div class="ctl"><b>The check</b></div><div class="screen"><canvas id="stillConfirm" width="320" height="240"></canvas></div></div>
+    <div><div class="ctl"><b>Bought!</b> (click to replay)</div><div class="screen"><canvas id="stillBought" width="320" height="240"></canvas></div></div>
+    <div><div class="ctl"><b>Not enough coins</b> (click to replay)</div><div class="screen"><canvas id="stillPoor" width="320" height="240"></canvas></div></div>
+  </div>
+  <div data-review="confirm" data-q="The check before buying (B = yes, A = no)"></div>
+  <div data-review="bought" data-q="The bought moment (coins fly, item bounces)"></div>
+  <div data-review="poor" data-q="Not enough coins (shake, how many more)"></div>
+  <div data-review="owned" data-q="Owned / tin counts on items"></div>
+</section>
+
+<section>
+  <h2>3. Getting to the shop and the book</h2>
+  <p class="note">The care panel already has five slots (Feed, Treat, Pet, Sleep, Bath). Where should the shop and the sticker book live? Tell me in the box: for example, two more slots on the panel (seven is crowded on 41 mm), a single "More" slot that opens Shop / Book, or paging with A/C from the pet's room.</p>
+  <div data-review="entry" data-q="How should the shop and book be reached?"></div>
+</section>
+
+<section>
+  <h2>Your feedback</h2>
+  <div class="ctl"><button id="copy">Copy my feedback</button> <button id="clear">Clear all answers</button> <span id="copied" class="note"></span></div>
+  <textarea id="exportText" readonly placeholder="Your answers appear here after Copy."></textarea>
+</section>
+</main>
+
+<script>
+/*IMG*/
+/*SND*/
+const W = 320, H = 240;
+const PRICE = [3, 4, 6, 40, 50, 100, 120];
+const ITEMS = [
+  { name: "Cheese cube", kind: "treat", art: "ui_biscuit", tint: "#f4c542" },
+  { name: "Chicken jerky", kind: "treat", art: "ui_biscuit", tint: "#c9773a" },
+  { name: "Peanut cookie", kind: "treat", art: "ui_biscuit", tint: "#d9a066" },
+  { name: "Squeaky toy", kind: "toy", art: "ui_hand", tint: "#e86a8a" },
+  { name: "Rope", kind: "toy", art: "ui_bone", tint: "#7fb0e0" },
+  { name: "Home skin 1", kind: "skin", art: "skin0" },
+  { name: "Home skin 2", kind: "skin", art: "skin1" },
+];
+let scale = 3, useTrue = false, pet = "sausage";
+let coins = 27, tin = [1, 0, 0], owned = [false, false, false, false];  // toys 0-1, skins 2-3
+let sel = { shopA: 0, shopB: 0 }, mode = { shopA: "browse", shopB: "browse" }, anim = {};
+const images = {};
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+
+function loadAll() {
+  return Promise.all(Object.entries(IMG).map(([k, src]) => new Promise(res => { const im = new Image(); im.onload = () => { images[k] = im; res(); }; im.onerror = res; im.src = src; })));
+}
+function mk(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function text(g, s, x, y, size, colour, align = "left") {
+  g.save(); g.font = `bold ${8 * size}px Menlo, Consolas, monospace`; g.textBaseline = "top"; g.fillStyle = colour;
+  const adv = 6 * size, w = s.length * adv; let sx = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+  for (let i = 0; i < s.length; i++) { const cw = g.measureText(s[i]).width; g.fillText(s[i], Math.round(sx + i * adv + (adv - cw) / 2), Math.round(y)); }
+  g.restore();
+}
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const trimCache = {};
+function trimmed(k) {
+  if (trimCache[k]) return trimCache[k];
+  const im = images[k], c = mk(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const t = x1 < 0 ? c : mk(x1 - x0 + 1, y1 - y0 + 1); if (x1 >= 0) t.getContext("2d").drawImage(c, -x0, -y0);
+  return (trimCache[k] = t);
+}
+// An item's picture in a box of size s (placeholders tinted so the three treats differ).
+function itemArt(i, s) {
+  const it = ITEMS[i], c = mk(s, s), g = c.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  if (it.kind === "skin") {
+    const im = images[`${pet}_${it.art}`];
+    rrect(g, 2, s * .12, s - 4, s * .76, 6); g.save(); g.clip();
+    g.drawImage(im, 0, 0, im.width, im.height, 2, s * .12, s - 4, s * .76); g.restore();
+    rrect(g, 2, s * .12, s - 4, s * .76, 6); g.lineWidth = Math.max(2, s / 30); g.strokeStyle = "#2a2230"; g.stroke();
+    return c;
+  }
+  const t = trimmed(it.art), f = s * .8 / Math.max(t.width, t.height), w = t.width * f, h = t.height * f;
+  g.drawImage(t, (s - w) / 2, (s - h) / 2, w, h);
+  const tint = mk(s, s), tg = tint.getContext("2d"); tg.drawImage(c, 0, 0); tg.globalCompositeOperation = "source-atop"; tg.globalAlpha = .45; tg.fillStyle = it.tint; tg.fillRect(0, 0, s, s);
+  return tint;
+}
+function coin(g, x, y, r) {
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = "#2a2230"; g.fill();
+  g.beginPath(); g.arc(x, y, r - 2, 0, 7); g.fillStyle = "#f2b84b"; g.fill();
+  g.beginPath(); g.arc(x, y, r - 5, 0, 7); g.lineWidth = 1.5; g.strokeStyle = "#b07a18"; g.stroke();
+}
+function status(i) {
+  const it = ITEMS[i];
+  if (it.kind === "treat") return { owned: false, label: tin[i] ? `In tin: ${tin[i]}` : "" };
+  const o = owned[i - 3]; return { owned: o, label: o ? "Owned" : "" };
+}
+function header(g, shake) {
+  g.fillStyle = "#1d1b2b"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#6cc3a0"; g.fillRect(0, 0, W, 26);
+  text(g, "Shop", 8, 5, 2, "#1f5c45");
+  const dx = shake ? Math.sin(shake * 40) * 4 * (1 - shake) : 0;
+  rrect(g, W - 92 + dx, 3, 86, 20, 10); g.fillStyle = "#1f5c45"; g.fill();
+  coin(g, W - 80 + dx, 13, 8);
+  text(g, String(coins), W - 12 + dx, 5, 2, "#ffffff", "right");
+}
+function priceTag(g, i, x, y, align, shake) {
+  const st = status(i);
+  if (st.owned) { text(g, "Owned", x, y, 2, "#9fd8bf", align); return; }
+  const dx = shake ? Math.sin(shake * 40) * 4 * (1 - shake) : 0;
+  const s = String(PRICE[i]), w = s.length * 12 + 20;
+  const left = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
+  coin(g, left + 7 + dx, y + 8, 7);
+  text(g, s, left + 18 + dx, y, 2, coins >= PRICE[i] ? "#ffffff" : "#ff8a7a");
+}
+function infoLine(g, i, shake) {
+  const st = status(i);
+  text(g, ITEMS[i].name, W / 2, 194, 2, "#ffffff", "center");
+  if (shake) { text(g, `Need ${PRICE[i] - coins} more`, W / 2, 216, 2, "#ff8a7a", "center"); return; }
+  if (st.owned) { text(g, "Owned", W / 2, 216, 2, "#9fd8bf", "center"); return; }
+  text(g, st.label || "B: buy", W / 2, 216, 2, "#8e8aa0", "center");
+}
+function drawA(g, i, t) {
+  const shake = t.poor ? clamp(t.poor) : 0;
+  header(g, shake);
+  rrect(g, 6, 32, 140, 156, 12); g.fillStyle = "#2a2840"; g.fill();
+  let k = 1; if (t.bought != null) k = 1 + Math.sin(clamp(t.bought) * Math.PI) * .18;
+  const big = itemArt(i, 104); g.save(); g.translate(76, 96); g.scale(k, k); g.drawImage(big, -52, -52); g.restore();
+  priceTag(g, i, 76, 162, "center", shake);
+  const cw = 54, ch = 52, x0 = 152;
+  ITEMS.forEach((it, n) => {
+    const cx = x0 + (n % 3) * cw, cy = 34 + Math.floor(n / 3) * ch;
+    if (n === i) { rrect(g, cx, cy, cw - 4, ch - 4, 8); g.fillStyle = "#3b3852"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#6cc3a0"; g.stroke(); }
+    g.drawImage(itemArt(n, 40), cx + 5, cy + 2);
+    if (status(n).owned) { g.beginPath(); g.arc(cx + cw - 12, cy + 10, 7, 0, 7); g.fillStyle = "#6cc3a0"; g.fill(); text(g, "✓", cx + cw - 12, cy + 4, 1, "#1d1b2b", "center"); }
+  });
+  infoLine(g, i, shake);
+}
+function drawB(g, i, t) {
+  const shake = t.poor ? clamp(t.poor) : 0;
+  header(g, shake);
+  const rowH = 33, top = Math.max(0, Math.min(i - 2, ITEMS.length - 5));
+  for (let r = 0; r < 5; r++) {
+    const n = top + r, y = 30 + r * rowH;
+    if (n === i) { rrect(g, 4, y, W - 8, rowH - 3, 8); g.fillStyle = "#3b3852"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#6cc3a0"; g.stroke(); }
+    let k = 1; if (n === i && t.bought != null) k = 1 + Math.sin(clamp(t.bought) * Math.PI) * .25;
+    g.save(); g.translate(24, y + 15); g.scale(k, k); g.drawImage(itemArt(n, 28), -14, -14); g.restore();
+    text(g, ITEMS[n].name, 46, y + 7, 2, "#ffffff");
+    priceTag(g, n, W - 12, y + 7, "right", n === i ? shake : 0);
+  }
+  if (top > 0) text(g, "^", W / 2, 26, 1, "#8e8aa0", "center");
+  if (top + 5 < ITEMS.length) text(g, "v", W / 2, 196, 1, "#8e8aa0", "center");
+  const st = status(i);
+  text(g, shake ? `Need ${PRICE[i] - coins} more` : st.owned ? "Owned" : st.label || "B: buy", W / 2, 216, 2, shake ? "#ff8a7a" : "#8e8aa0", "center");
+}
+function confirmOverlay(g, i) {
+  g.fillStyle = "rgba(10,8,20,.72)"; g.fillRect(0, 0, W, H);
+  rrect(g, 26, 34, 268, 172, 14); g.fillStyle = "#2a2840"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#6cc3a0"; g.stroke();
+  g.drawImage(itemArt(i, 72), 124, 44);
+  text(g, ITEMS[i].name, W / 2, 122, 2, "#ffffff", "center");
+  const s = `Buy for ${PRICE[i]}?`; text(g, s, W / 2 + 8, 144, 2, "#f2b84b", "center"); coin(g, W / 2 - s.length * 6 - 4, 152, 7);
+  rrect(g, 46, 170, 100, 26, 8); g.fillStyle = "#3b3852"; g.fill(); text(g, "A: No", 96, 175, 2, "#c8c4d8", "center");
+  rrect(g, 174, 170, 100, 26, 8); g.fillStyle = "#6cc3a0"; g.fill(); text(g, "B: Yes", 224, 175, 2, "#1f5c45", "center");
+}
+function flyingCoins(g, t, toX, toY) {
+  for (let k = 0; k < 5; k++) {
+    const p = clamp((t - k * .06) / .5); if (p <= 0 || p >= 1) continue;
+    const x = (W - 80) + (toX - (W - 80)) * p, y = 13 + (toY - 13) * p - Math.sin(p * Math.PI) * 30;
+    coin(g, x, y, 7);
+  }
+}
+function render(id, i, overlay, now) {
+  const g = document.getElementById(id).getContext("2d"), a = anim[id] || {};
+  const t = { bought: null, poor: null };
+  if (a.kind === "bought") { const e = (now - a.start) / 1000; if (e < 1.4) { t.bought = clamp((e - .5) / .45); } }
+  if (a.kind === "poor") { const e = (now - a.start) / 1000; if (e < .7) t.poor = e / .7; }
+  (id === "shopB" ? drawB : drawA)(g, i, t);
+  if (a.kind === "bought") { const e = (now - a.start) / 1000; if (e < .8) flyingCoins(g, e, id === "shopB" ? 24 : 76, id === "shopB" ? 45 : 96); }
+  if (overlay) confirmOverlay(g, i);
+  if ((a.kind && (now - a.start) < 1500)) requestAnimationFrame(n => render(id, i, overlay, n));
+}
+function buy(i) {
+  coins -= PRICE[i];
+  if (ITEMS[i].kind === "treat") tin[i] = Math.min(9, tin[i] + 1); else owned[i - 3] = true;
+}
+function canBuy(i) { const st = status(i); return !st.owned && !(ITEMS[i].kind === "treat" && tin[i] >= 9); }
+function play(k) { new Audio(SND[k]).play().catch(() => {}); }
+function press(id, btn) {
+  const n = ITEMS.length;
+  if (mode[id] === "confirm") {
+    if (btn === "B") { buy(sel[id]); mode[id] = "browse"; anim[id] = { kind: "bought", start: performance.now() }; play("snap"); setTimeout(() => play("sparkle"), 450); }
+    else if (btn === "A") { mode[id] = "browse"; play("meter_tap"); }
+  } else if (btn === "A") { sel[id] = (sel[id] + n - 1) % n; play("meter_tap"); }
+  else if (btn === "C") { sel[id] = (sel[id] + 1) % n; play("meter_tap"); }
+  else if (btn === "B") {
+    const i = sel[id];
+    if (!canBuy(i)) { play("bonk"); }
+    else if (coins < PRICE[i]) { anim[id] = { kind: "poor", start: performance.now() }; play("bonk"); }
+    else { mode[id] = "confirm"; play("pop"); }
+  }
+  drawAll();
+}
+for (const id of ["shopA", "shopB"]) {
+  document.getElementById(id).addEventListener("click", e => {
+    const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    press(id, x < 1 / 3 ? "A" : x > 2 / 3 ? "C" : "B");
+  });
+}
+// Stills: the check, the bought moment, not enough coins.
+function stills(now) {
+  const saved = [coins, tin.slice(), owned.slice()];
+  coins = 27; tin = [1, 0, 0]; owned = [false, false, false, false];
+  render("stillConfirm", 1, true, now);
+  coins = 23; tin = [1, 1, 0];
+  const gb = document.getElementById("stillBought").getContext("2d"), ab = anim.stillBought;
+  const eb = ab ? (now - ab.start) / 1000 : 9;
+  drawA(gb, 1, { bought: eb < 1.4 ? clamp((eb - .5) / .45) : null });
+  if (eb < .8) flyingCoins(gb, eb, 76, 96);
+  if (eb >= .5 && eb < 1.6) { text(gb, "Bought!", 76, 40, 3, "#f2b84b", "center"); }
+  coins = 27;
+  const gp = document.getElementById("stillPoor").getContext("2d"), ap = anim.stillPoor;
+  const ep = ap ? (now - ap.start) / 1000 : 9;
+  drawA(gp, 3, { poor: ep < .7 ? ep / .7 : null });
+  if (ep < .7) {} else infoLine(gp, 3, 0);
+  [coins, tin, owned] = saved;
+  if ((ab && eb < 1.7) || (ap && ep < .8)) requestAnimationFrame(stills);
+}
+document.getElementById("stillBought").onclick = () => { anim.stillBought = { start: performance.now() }; play("snap"); setTimeout(() => play("sparkle"), 450); requestAnimationFrame(stills); };
+document.getElementById("stillPoor").onclick = () => { anim.stillPoor = { start: performance.now() }; play("bonk"); requestAnimationFrame(stills); };
+document.getElementById("reset").onclick = () => { coins = 27; tin = [1, 0, 0]; owned = [false, false, false, false]; mode.shopA = mode.shopB = "browse"; drawAll(); };
+
+// Reviews (kept in this browser)
+const STORE = "virtual-pets-shop-review";
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+const saveAns = () => localStorage.setItem(STORE, JSON.stringify(answers));
+document.querySelectorAll("[data-review]").forEach(el => {
+  const id = el.dataset.review, a = answers[id] || (answers[id] = { verdict: "", note: "" });
+  el.className = "review";
+  el.innerHTML = `<div class="q">${el.dataset.q}</div><button class="yes">Yes</button><button class="no">No</button><textarea placeholder="Feedback (optional)"></textarea>`;
+  const yes = el.querySelector(".yes"), no = el.querySelector(".no"), ta = el.querySelector("textarea");
+  const paint = () => { yes.classList.toggle("on", a.verdict === "yes"); no.classList.toggle("on", a.verdict === "no"); };
+  yes.onclick = () => { a.verdict = a.verdict === "yes" ? "" : "yes"; paint(); saveAns(); };
+  no.onclick = () => { a.verdict = a.verdict === "no" ? "" : "no"; paint(); saveAns(); };
+  ta.value = a.note; ta.oninput = () => { a.note = ta.value; saveAns(); }; paint();
+});
+document.getElementById("copy").onclick = () => {
+  const lines = Object.entries(answers).filter(([, a]) => a.verdict || a.note.trim()).map(([id, a]) => `${id}: ${a.verdict || "-"}${a.note.trim() ? " | " + a.note.trim().replace(/\s+/g, " ") : ""}`);
+  const txt = "Shop mockup feedback\n" + (lines.join("\n") || "(no answers yet)");
+  document.getElementById("exportText").value = txt;
+  navigator.clipboard.writeText(txt).then(() => document.getElementById("copied").textContent = "Copied: paste it into the chat.", () => document.getElementById("copied").textContent = "Select the text below and copy it.");
+};
+document.getElementById("clear").onclick = () => { if (confirm("Clear every answer on this page?")) { localStorage.removeItem(STORE); location.reload(); } };
+
+function seg(id, opts, get, set) {
+  const el = document.getElementById(id); el.innerHTML = "";
+  for (const [v, label] of opts) { const b = document.createElement("button"); b.textContent = label; b.className = get() === v ? "on" : ""; b.onclick = () => { set(v); seg(id, opts, get, set); drawAll(); }; el.appendChild(b); }
+}
+function applyScale() {
+  const k = useTrue ? +document.getElementById("trueSlider").value : scale;
+  document.querySelectorAll(".screen canvas").forEach(c => { c.style.width = W * k + "px"; c.style.height = H * k + "px"; });
+  document.getElementById("trueInfo").textContent = useTrue ? "measure the black screen: 41 mm wide" : "";
+}
+function drawAll() {
+  const now = performance.now();
+  render("shopA", sel.shopA, mode.shopA === "confirm", now);
+  render("shopB", sel.shopB, mode.shopB === "confirm", now);
+  stills(now); applyScale();
+}
+loadAll().then(() => {
+  seg("scales", [[1, "1×"], [2, "2×"], [3, "3×"], ["true", "True size"]], () => useTrue ? "true" : scale, v => { if (v === "true") useTrue = true; else { useTrue = false; scale = v; } });
+  seg("pets", [["sausage", "Sausage dog"], ["husky", "Husky"]], () => pet, v => { pet = v; });
+  document.getElementById("trueSlider").oninput = applyScale;
+  drawAll();
+});
+</script>
+</body>
+</html>

@@ -16,7 +16,7 @@ sfx_clips.json) then replace those sounds outright; see apply_clip_picks(). No p
 means the synthesized set ships unchanged.
 
 Alert calls (Stage 6): alert_sausage (a quick double bark) and alert_husky (a talky "a-woo") are recorded
-picks (BigSoundBank 0612, a Commons husky recording) with B/C takes in ALT_CUTS. Each pet's pack carries
+picks (BigSoundBank 0612 and 2450, the singing dog) with B/C takes in ALT_CUTS. Each pet's pack carries
 only its own, named "snd/alert": see write_pet_manifests(), which writes device/sounds_<pet>.json.
 
 Sources: synthesized effects from synth_sfx.py (original, the project's own) plus three
@@ -370,7 +370,7 @@ ALERT_BARK = ALERT_BAND + ",areverse,afade=t=in:d=0.06,areverse"
 ALERT_HOWL = ALERT_BAND + ",afade=t=in:d=0.01,areverse,afade=t=in:d=0.15,areverse"
 PICK_FILTERS = {
     "alert_sausage": ALERT_BARK,
-    "alert_husky": ALERT_HOWL,
+    "alert_husky": PITCH_1_25 + "," + ALERT_HOWL,
     "snore_sausage": SNORE_LIFT,
     "snore_husky": SNORE_LIFT + SOFT_ENDS_LONG,
     # A big dog's yawn and a Malinois's yelp: 1.15x faster reads as a pup's (the baby pitch goes
@@ -415,8 +415,10 @@ ALT_CUTS = {
               "another double bark from the same dog, played 1.15x faster: a smaller, yippier dog"),
     },
     "alert_husky": {
-        "b": ("wc-howling-husky", 19.03, 20.17, ALERT_HOWL, "a sharp 'ah!' then one long steady 'woooo' that starts to fall"),
-        "c": ("wc-howling-husky", 8.43, 9.60, ALERT_HOWL, "a rising 'a-' into a long 'woo' that slides down"),
+        "b": ("bsb-2451", 0.88, 1.88, PITCH_UP_FWUMP + "," + ALERT_HOWL,
+              "Dog singing #2: a low 'a-' stepping up into a higher 'roo', played 1.4x faster so it sits above the speaker's floor"),
+        "c": ("bsb-2451", 1.26, 2.10, PITCH_1_25 + "," + ALERT_HOWL,
+              "Dog singing #2: the rising 'roo' with a short bark-like tail, played 1.25x faster"),
     },
     "pour": {
         "b": ("bsb-2072", 2.44, 3.28, None, "Cereal in bowl #2: the end of a long pour, trailing off"),
