@@ -6,19 +6,24 @@
 
 #include "petcore/BabyView.h"
 #include "petcore/Clock.h"
+#include "petcore/Credits.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
 #include "petcore/FeedScene.h"
 #include "petcore/HomeView.h"
+#include "petcore/Knock.h"
 #include "petcore/Life.h"
 #include "petcore/PetTraits.h"
 #include "petcore/Platform.h"
+#include "petcore/AlertPolicy.h"
+#include "petcore/PowerPolicy.h"
 #include "petcore/Save.h"
 #include "petcore/Sounds.h"
 #include "petcore/Sprites.h"
 #include "petcore/BathScene.h"
 #include "petcore/CarePanel.h"
 #include "petcore/NeedsView.h"
+#include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
@@ -30,9 +35,12 @@ enum class Action { Feed, Treat, Stroke, Sleep, Bath, Count };
 class App {
  public:
   // `saves`: where the pet is kept across power-offs (nullptr: never saved). Load the saved
-  // Life before making the App.
+  // Life before making the App. `clockSetter`: how the parent menu sets the real clock
+  // (nullptr: the menu corrects the game's clock only). `power`: battery and sleep (nullptr:
+  // always awake, as in the simulator).
   App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
-      Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves = nullptr);
+      Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves = nullptr,
+      ClockSetter* clockSetter = nullptr, Power* power = nullptr);
 
   // Call every frame (~30 fps): read input and motion, advance the game, draw.
   void tick();
@@ -40,6 +48,18 @@ class App {
   void saveNow();
 
   bool panelOpen() const { return panel_.isOpen(); }
+  bool petWet() const { return bath_.wet(); }  // for tests
+  bool creditsOpen() const { return credits_.isOpen(); }
+  bool menuOpen() const { return menu_.isOpen(); }
+  const ParentMenu& menu() const { return menu_; }  // for tests
+
+  // The hidden credits knock: taps C, C, C, A within 3 s (the hardware self-test's is A, C, A, C).
+  static constexpr int kCreditsKnock[4] = {2, 2, 2, 0};
+  static constexpr int kCreditsWindowFrames = 90;
+  // The hidden parent-menu knock: A, A, A, C within 3 s (not the credits' C, C, C, A nor the
+  // self-test's A, C, A, C). The PIN is what actually guards it: the repo is public.
+  static constexpr int kMenuKnock[4] = {0, 0, 0, 2};
+  static constexpr int kMenuWindowFrames = 90;
 
  private:
   void handleEggInput(const InputFrame& in, const MotionFrame& motion);
@@ -76,6 +96,21 @@ class App {
   BathScene bath_;       // the tub, foam, rinse and the shake-off; the smelly cloud
   NeedsView needs_;      // thought bubbles over the pet
   CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
+  CreditsScreen credits_;  // takes the whole screen and all input while open
+  Knock creditsKnock_{kCreditsKnock, 4, kCreditsWindowFrames};
+  void renderCredits();
+  ParentMenu menu_;  // takes the whole screen and all input while open (PIN first)
+  Knock menuKnock_{kMenuKnock, 4, kMenuWindowFrames};
+  ClockSetter* clockSetter_;
+  Power* powerCtl_;          // battery and sleep (nullptr: always awake)
+  PowerReading battery_;     // the last battery reading, polled once a second
+  void managePower();
+  void callIfDue(bool screenDark);
+  bool knocked(const InputFrame& in);
+  void renderMenu();
+  void applyMenuCommits();
+  void startOver();  // a new egg: the schedule and settings carry over
+  void saveAtOnce();
   void choose(int slot);  // a care panel slot chosen
   const char* hint() const {
     if (const char* h = feed_.hint()) return h;

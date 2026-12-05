@@ -29,6 +29,35 @@ constexpr float kCriticalLevel = 20.0f;
 constexpr float kHealthLossPerCriticalNeedPerHour = 4.0f;
 constexpr float kHealthRecoveryPerHour = 2.0f;
 
+// --- Sick and medicine (Stage 6): docs/design.md, "Stakes" and "Recovery takes effort" ---
+// Health under kSickHealth makes it sick, and it stays sick until it's had medicine AND then
+// slept until rested: never one tap. Medicine speeds health's recovery meanwhile.
+constexpr float kSickHealth = 40.0f;            // at one critical need (-4/h) that's ~15 h of neglect
+constexpr float kMedicineRecoveryMultiplier = 3.0f;
+constexpr float kCuredHealth = 60.0f;           // a cure lifts health at least this far
+constexpr float kSickEnergyMultiplier = 1.5f;   // a sick pet tires faster (sleepy, under the weather)
+
+// --- Sulking (Stage 6): docs/design.md, "Stakes" and "Recovery takes effort" ---
+// Affection under kSulkAffection and it sulks (back turned) until a few affectionate VISITS:
+// stroking worth kSulkVisitAffection, at least kSulkVisitGapMin after the last visit that counted,
+// so one long session can't fix it. Treats don't count: it won't be bribed.
+constexpr float kSulkAffection = 20.0f;
+constexpr int kSulkVisits = 3;
+constexpr float kSulkVisitAffection = 10.0f;
+constexpr int kSulkVisitGapMin = 20;
+
+// --- Coins (Stage 7 groundwork): a daily allowance at each morning's wake time ---
+// Never taken away. Base + a bonus for the share of the day spent balanced (kBalancedLevel) +
+// a little luck, from a saved pseudo-random generator so catch-up stays deterministic.
+constexpr int kAllowanceBase = 5;
+constexpr int kAllowanceCareBonus = 10;  // the whole day balanced
+constexpr int kAllowanceLuck = 3;        // plus 0..this
+
+// --- Care stats (CareStats.h): how the pet is being raised, counted from the hatch ---
+// Facts only; growth points and the adult it becomes are worked out from them later.
+constexpr float kBalancedLevel = 40.0f;     // a minute counts as balanced with every need at least this...
+constexpr float kSpoiledPlumpness = 0.5f;   // ...and plumpness under this (at or over it counts as spoiled)
+
 // --- Actions ---
 // Food beyond "full" turns into plumpness (0..1), which slowly wears off.
 constexpr float kPlumpnessPerOverflowPoint = 0.001f;  // a whole meal over full = +0.035, under a treat
@@ -190,6 +219,20 @@ constexpr int64_t kHatchingMs = 5000;  // the hatching moment, before the baby's
 // --- Screen power-saving (frames at ~30 fps, so independent of game speed) ---
 constexpr int kScreenDimAfterFrames = 20 * 30;  // 20 s idle -> dim
 constexpr int kScreenOffAfterFrames = 60 * 30;  // 60 s idle -> off
+// Battery (PowerPolicy.h). Dark this long (on battery) -> deep sleep until a tap: a quick return
+// within it wakes instantly, a later one takes a boot (~1-2 s, to confirm on the device).
+constexpr int kDeepSleepAfterDarkFrames = 2 * 60 * 30;
+constexpr int kBatteryLowPercent = 15;   // the pet shows it's low (with the next art pass)
+constexpr int kBatteryOffPercent = 3;    // saved and switched off cleanly
+constexpr int kBatteryPollFrames = 30;   // the gauge is read over I2C: once a second is plenty
+
+// --- Alerts (Stage 6, AlertPolicy.h): the pet calls when it needs you, only while you're around ---
+constexpr int kAlertGapRareMin = 180;       // Rare: critical needs (or sick) only, at most every 3 h
+constexpr int kAlertGapNormalMin = 90;      // Normal: a low need, at most every 90 min
+constexpr int kAlertGapPersistentMin = 30;  // Persistent: every 30 min while a need is low
+constexpr int kAlertCheckMin = 30;          // a sleeping device wakes this often (while you're around) to check
+constexpr int kAlertBuzzMs = 150;           // the vibration motor's pulse with the bark
+constexpr int kTimerWakeAwakeFrames = 4 * 30;  // woken by its timer: dark, back to sleep after ~4 s unless tapped
 constexpr float kWakeTiltDegPerFrame = 5.0f;    // screen on: a lean change this fast = handled
 constexpr float kWakeTiltFromRestDeg = 15.0f;   // screen dark: orientation must really change
                                                 // (desk bumps jolt, but leave it lying the same way)

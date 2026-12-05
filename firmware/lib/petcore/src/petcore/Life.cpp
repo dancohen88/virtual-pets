@@ -59,6 +59,21 @@ void Life::setFaceDown(bool faceDown) {
 
 void Life::setScreenOn(bool on) { egg_.setScreenOn(on); }
 
+void Life::setClock(int64_t newNowMs) {
+  const int64_t delta = newNowMs - tracker_.last();
+  timeMs_ += delta;
+  if (hatchingStartMs_ >= 0) hatchingStartMs_ += delta;
+  tracker_ = ElapsedTracker(newNowMs);
+  egg_.retime(delta, schedule_);
+  if (pet_) pet_->retime(delta);
+}
+
+void Life::setSchedule(const Schedule& schedule) {
+  schedule_ = schedule;
+  egg_.retime(0, schedule_);
+  if (pet_) pet_->setSchedule(schedule_);
+}
+
 void Life::devHatchNow() {
   if (stage_ != LifeStage::Egg) return;
   stage_ = LifeStage::Hatching;
@@ -108,7 +123,15 @@ void Life::save(SaveWriter& w) const {
     w.beginSection(SaveTag::Pet);
     pet_->save(w);
     w.endSection();
+
+    w.beginSection(SaveTag::Stats);
+    pet_->state().stats.save(w);
+    w.endSection();
   }
+
+  w.beginSection(SaveTag::Settings);  // section 6, after the pet's: older saves simply lack it
+  settings_.save(w);
+  w.endSection();
 }
 
 bool Life::load(const SaveRecord& record) {
@@ -130,6 +153,8 @@ bool Life::load(const SaveRecord& record) {
     loadDay(r, schedule_.weekend);
     r.flag(schedule_.holiday);
   }
+  settings_ = Settings();  // an older save has none: no PIN chosen yet
+  if (record.section(SaveTag::Settings, r)) settings_.load(r);
   egg_ = Egg();
   if (record.section(SaveTag::Egg, r)) egg_.load(r);
 
@@ -138,6 +163,7 @@ bool Life::load(const SaveRecord& record) {
     if (!record.section(SaveTag::Pet, r)) return false;  // a baby with no pet data: not usable
     pet_.emplace(schedule_, timeMs_);
     pet_->load(r);
+    if (record.section(SaveTag::Stats, r)) pet_->loadStats(r);  // older saves: none, zeros
   }
   return true;
 }

@@ -20,4 +20,13 @@ bool ScreenPower::update(bool activity) {
   return false;
 }
 
+void ScreenPower::startDark(int framesToSleep) {
+  level_ = ScreenLevel::Off;
+  idleFrames_ = tuning::kScreenOffAfterFrames + tuning::kDeepSleepAfterDarkFrames - framesToSleep;
+}
+
+int ScreenPower::darkFrames() const {
+  return level_ == ScreenLevel::Off ? idleFrames_ - tuning::kScreenOffAfterFrames : 0;
+}
+
 }  // namespace petcore

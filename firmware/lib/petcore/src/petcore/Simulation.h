@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 
+#include "petcore/CareStats.h"
 #include "petcore/Clock.h"
 #include "petcore/Needs.h"
 #include "petcore/Save.h"
@@ -21,6 +22,18 @@ struct PetState {
   int treats = tuning::kTreatsPerDay;  // today's stash
   int64_t treatsTopUpMs = 0;           // the next morning's top-up (the next wake time)
   int64_t bedtimeMs = 0;               // the next bedtime, when it goes to bed by itself
+  bool sick = false;                   // health fell under kSickHealth; cured by medicine, then a sleep
+  bool medicated = false;              // sick and has had its medicine: the next sleep cures it
+  int64_t lastAlertMs = -(int64_t{1} << 50);  // when it last called for you (AlertPolicy.h)
+  bool sulking = false;                // affection ran out: back turned until a few affectionate visits
+  int sulkVisitsLeft = 0;
+  int64_t lastSulkVisitMs = -(int64_t{1} << 50);
+  float visitAffection = 0.0f;         // stroking so far towards the visit being counted
+  int coins = 0;                       // the shop's currency (Stage 7); the allowance arrives each morning
+  uint32_t luck = 0;                   // xorshift32 state for the allowance's luck (saved: deterministic)
+  uint32_t paidBalancedMinutes = 0;    // stats at the last allowance, so each pays for its own day
+  uint32_t paidTotalMinutes = 0;
+  CareStats stats;                     // how it's been raised since the hatch (saved in its own section)
 };
 
 class Simulation {
@@ -55,15 +68,27 @@ class Simulation {
   bool readyForBed() const;
   // Hygiene from being scrubbed in the bath (see Bathing.h: it arrives while the finger scrubs).
   void wash(float points);
+  // Medicine (docs/design.md, "Stakes"): only a sick pet takes it (false otherwise, no effect).
+  // It doesn't cure on the spot: health recovers faster, and the next sleep until rested cures it.
+  bool giveMedicine();
+  void alerted(int64_t atMs) { pet_.lastAlertMs = atMs; }  // it just called for you
   void setFaceDown(bool faceDown);
+
+  // Parent menu: the clock was corrected by deltaMs (no time passes for the pet; its next bedtime
+  // and treat top-up follow the corrected clock), or the routine changed.
+  void retime(int64_t deltaMs);
+  void setSchedule(const Schedule& schedule);
 
   // The Pet section of a save (Save.h). Fields missing from an older save keep their defaults.
   void save(SaveWriter& w) const;
   void load(SaveReader& r);
+  // The Stats section (CareStats.h). A save from before stats keeps them at zero.
+  void loadStats(SaveReader& r) { pet_.stats.load(r); }
 
  private:
   void step(int64_t ms);
   void addPlumpness(float amount);
+  void payAllowance();
 
   Schedule schedule_;
   PetState pet_;

@@ -28,7 +28,7 @@ bool sameState(const PetState& a, const PetState& b) {
   return std::memcmp(a.needs.level.data(), b.needs.level.data(), sizeof(float) * kNeedCount) ==
              0 &&
          a.health == b.health && a.plumpness == b.plumpness && a.sleeping == b.sleeping &&
-         a.treats == b.treats && a.treatsTopUpMs == b.treatsTopUpMs;
+         a.treats == b.treats && a.treatsTopUpMs == b.treatsTopUpMs && a.stats == b.stats;
 }
 }  // namespace
 

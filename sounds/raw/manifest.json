@@ -68,7 +68,8 @@
   "pet": "husky",
   "role": "talk / howl",
   "effects": [
-   "awoo"
+   "awoo",
+   "alert_husky"
   ],
   "why": "the same singing dog: a lower start that steps up into a higher 'woo'"
  },
@@ -96,7 +97,17 @@
   "page": "https://bigsoundbank.com/small-dog-barking-s0612.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/0612.wav",
   "pet": "sausage",
-  "role": "bark"
+  "role": "bark",
+  "effects": [
+   "alert_sausage"
+  ],
+  "why": "a small herding dog's sharp, bright barks, many of them in pairs and trios: a quick 'ruf-ruf' calls you",
+  "excerpt": {
+   "default": [
+    0,
+    47.2
+   ]
+  }
  },
  {
   "key": "bsb-3537",
@@ -122,7 +133,17 @@
   "page": "https://bigsoundbank.com/small-dogs-bark-growl-s1060.html",
   "wav": "https://bigsoundbank.com/UPLOAD/wav/1060.wav",
   "pet": "sausage",
-  "role": "bark + growl"
+  "role": "bark + growl",
+  "effects": [
+   "alert_sausage"
+  ],
+  "why": "two small dogs yipping through a fence: short, high, cheeky barks (a bit distant)",
+  "excerpt": {
+   "default": [
+    0,
+    30
+   ]
+  }
  },
  {
   "key": "bsb-0868",

@@ -3,6 +3,7 @@
 // itself dry after a while).
 #include <unity.h>
 
+#include "../support/AppHarness.h"
 #include "petcore/Bathing.h"
 
 using namespace petcore;
@@ -148,6 +149,49 @@ void test_called_away_mid_bath_it_hops_out_wet_if_it_was_scrubbed() {
   TEST_ASSERT_EQUAL(Phase::None, dry.phase());
 }
 
+// ---- through the whole App: the care panel must not freeze the bath's clock or eat its shake.
+
+namespace {
+// Bathe, scrub, then call the pet away (the Pet slot): it hops out wet. Returns with the panel shut.
+void makeWet(harness::Rig& r) {
+  r.chooseSlot(4);  // Bath
+  r.scrub(2.0f);
+  r.chooseSlot(2);  // Pet: the tub goes, wet because it was scrubbed
+  r.tick(5);
+}
+// Keep the panel up for `seconds` the way a player's resting thumb would: a press of C every
+// 3 s (anything pressed keeps it open; left alone it tucks itself away after 6 s).
+void holdPanelOpen(harness::Rig& r, float seconds) {
+  for (float t = 0.0f; t < seconds; t += 3.0f) {
+    r.pressC();
+    r.tick(88);
+  }
+}
+}  // namespace
+
+void test_app_wet_pet_dries_itself_even_while_the_panel_is_held_open() {
+  harness::Rig r;
+  makeWet(r);
+  TEST_ASSERT_TRUE(r.app->petWet());
+  r.pressA();  // thumb on A: the panel opens
+  TEST_ASSERT_TRUE(r.app->panelOpen());
+  holdPanelOpen(r, tuning::kSelfShakeS + 5.0f);
+  TEST_ASSERT_TRUE(r.app->panelOpen());  // it never closed, yet...
+  TEST_ASSERT_FALSE(r.app->petWet());    // ...the self-shake timer ran
+}
+
+void test_app_a_shake_dries_a_wet_pet_with_the_panel_open() {
+  harness::Rig r;
+  makeWet(r);
+  r.pressA();
+  TEST_ASSERT_TRUE(r.app->panelOpen());
+  r.shake();
+  r.tick(5);
+  TEST_ASSERT_FALSE(r.app->panelOpen());
+  r.tick(static_cast<int>(tuning::kShakeOffS * 30.0f) + 5);
+  TEST_ASSERT_FALSE(r.app->petWet());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_scrubbing_for_about_ten_seconds_cleans_it_fully);
@@ -160,5 +204,7 @@ int main(int, char**) {
   RUN_TEST(test_left_wet_it_shakes_itself_dry_eventually);
   RUN_TEST(test_shaking_in_the_tub_doesnt_dry_it);
   RUN_TEST(test_called_away_mid_bath_it_hops_out_wet_if_it_was_scrubbed);
+  RUN_TEST(test_app_wet_pet_dries_itself_even_while_the_panel_is_held_open);
+  RUN_TEST(test_app_a_shake_dries_a_wet_pet_with_the_panel_open);
   return UNITY_END();
 }

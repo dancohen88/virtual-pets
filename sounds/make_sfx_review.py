@@ -222,6 +222,17 @@ EFFECTS = [
     ("strip_open", "needs_strip",
      "B opens the strip of icons (bowl, biscuit, hand, moon, tub): a soft pop, 13 dB under the rest.",
      "effect", [("1.0", 1.0)], "recorded: Freesound 768890 (a mouth pop)"),
+    # Alert calls (Stage 6), read off App::callIfDue: with the screen dark, "snd/alert" plays once on the
+    # voice channel (pitch 1.0, interrupting) with a 150 ms buzz, at most every 30 min at the
+    # Persistent level. Each pet's pack carries only its own call, named "alert".
+    ("alert_sausage", "alert_sausage",
+     "The sausage dog needs something and the screen is dark: its call, a cheeky 'hey, you', with a buzz "
+     "(not heard here). Heard from across a room, so 1 dB above the other voices; at most every 30 min.",
+     "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "recorded"),
+    ("alert_husky", "alert_husky",
+     "The husky needs something and the screen is dark: its call, a talky 'a-woo', with a buzz (not heard "
+     "here). 1 dB above the other voices; at most every 30 min.",
+     "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "recorded"),
 ]
 
 
@@ -411,6 +422,18 @@ GROUPS = [
     ("needs_repeat_tap", "Needs: ten meter taps",
      "Repetition check: ten taps in a row, 0.35 s apart (as fast as a finger goes).",
      [[0.35 * k, "meter_tap", 1.0 if k % 3 else 1.15, "effect", True] for k in range(10)]),
+    # Alert calls (Stage 6): one call, then the same call at the Persistent level's next check, with
+    # the pet's other voices for loudness (the call should be noticed but not startling next to them).
+    ("alert_sausage", "Alert: the sausage dog",
+     "The call alone; then, 4 s later, its grunt and sigh for loudness (the call should sit a touch above "
+     "them); then the call again, as at the Persistent level's next check.",
+     [[0.0, "alert_sausage", 1.0, "voice", True], [4.0, "grunt", 1.0, "voice", True],
+      [6.0, "sigh", 1.0, "voice", True], [9.0, "alert_sausage", 1.0, "voice", True]]),
+    ("alert_husky", "Alert: the husky",
+     "The call alone; then, 4 s later, its awoo and yawn for loudness (the call should sit a touch above "
+     "them); then the call again, as at the Persistent level's next check.",
+     [[0.0, "alert_husky", 1.0, "voice", True], [4.0, "awoo", 1.0, "voice", True],
+      [6.0, "yawn", 1.0, "voice", True], [9.0, "alert_husky", 1.0, "voice", True]]),
 ]
 
 

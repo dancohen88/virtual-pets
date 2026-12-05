@@ -114,6 +114,15 @@ Excerpts of these recordings ship inside the firmware's asset packs (the needs c
 | Strip step, alternative take | ["Teeth clack 2"](https://freesound.org/people/hollandm/sounds/691909/) (Freesound) | hollandm | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Strip open, alternative takes | ["Suction cup on plastic"](https://bigsoundbank.com/suction-cup-on-plastic-s1261.html) and ["Sucker"](https://bigsoundbank.com/sucker-s0928.html) (BigSoundBank) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 
+## Recorded alert calls in the device build
+
+Excerpts of these recordings ship inside the firmware's asset packs (each pet's pack carries only its own call, as `snd/alert`), trimmed, high-passed at 300 Hz, low-passed at 4.5 kHz, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py` (take C of the sausage dog's call is also played 1.15× faster). The BigSoundBank clips are committed (in `sounds/raw/bigsoundbank/`); the husky recording is fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)), only its audio track is used. Alternative takes are credited too, since the review can ship any of them.
+
+| Used for | Recording | Author | Licence |
+|---|---|---|---|
+| Alert call (the sausage dog: a quick double bark), and its alternative takes (a triple bark, a second double) | ["Small dog barking"](https://bigsoundbank.com/small-dog-barking-s0612.html) (BigSoundBank; Mudi breed; three different cuts of one recording) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Alert call (the husky: a talky "a-woo"), and its alternative takes | ["Howling Husky Dog.webm"](https://commons.wikimedia.org/wiki/File:Howling_Husky_Dog.webm) (Wikimedia Commons; the audio of a Pexels video; three different cuts of one recording) | Klaudya Teodora | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
 ## Tools
 
 Built with [PlatformIO](https://platformio.org), [M5Unified / M5GFX](https://github.com/m5stack/M5Unified), [Blender](https://www.blender.org), and [FFmpeg](https://ffmpeg.org).

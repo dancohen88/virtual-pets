@@ -12,10 +12,12 @@
 #include <cmath>
 
 #include "HardwareTuning.h"
+#include "petcore/Knock.h"
 
 namespace selftest {
 
 // Call once per frame after M5.update(); true once the knock A, C, A, C is completed in time.
+// The detector is petcore::Knock, shared with the game's hidden credits knock (C, C, C, A).
 class SecretKnock {
  public:
   bool update() {
@@ -23,24 +25,12 @@ class SecretKnock {
     if (M5.BtnA.wasPressed()) pressed = 0;
     if (M5.BtnB.wasPressed()) pressed = 1;
     if (M5.BtnC.wasPressed()) pressed = 2;
-    ++frame_;
-    if (step_ > 0 && frame_ - startFrame_ > kWindowFrames) step_ = 0;  // too slow: start over
-    if (pressed < 0) return false;
-    if (pressed == kPattern[step_]) {
-      if (step_ == 0) startFrame_ = frame_;
-      if (++step_ == kLength) return true;
-    } else {
-      step_ = (pressed == kPattern[0]) ? 1 : 0;  // a wrong tap restarts the knock
-      if (step_ == 1) startFrame_ = frame_;
-    }
-    return false;
+    return knock_.update(pressed);
   }
 
  private:
-  static constexpr int kLength = 4;
-  static constexpr int kPattern[kLength] = {0, 2, 0, 2};  // A, C, A, C
-  static constexpr int kWindowFrames = 90;                // ~3 s at 30 fps
-  int step_ = 0, frame_ = 0, startFrame_ = 0;
+  static constexpr int kPattern[4] = {0, 2, 0, 2};  // A, C, A, C
+  petcore::Knock knock_{kPattern, 4, 90};            // ~3 s at 30 fps
 };
 
 inline void run() {  // never returns

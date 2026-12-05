@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 
 #include "../m5/M5Platform.h"
@@ -20,8 +21,10 @@
 #include "petcore/EggView.h"
 #include "petcore/BathScene.h"
 #include "petcore/CarePanel.h"
+#include "petcore/Credits.h"
 #include "petcore/FeedScene.h"
 #include "petcore/NeedsView.h"
+#include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/HomeView.h"
@@ -476,6 +479,106 @@ class Recorder {
     careBeat("care_idle", 240, [&](int f) {
       if (f == 0) panel.open(grubby.state().needs);
     }, [](int f) { return f == 170 || f == 180 || f == 186 || f == 239; });
+
+    // The credits (GitHub issue #7), both pages through the same CreditsScreen as the App: it
+    // opens over the pet (a full redraw, as on the device), C turns the page, a tap closes it and
+    // the pet comes back whole.
+    petcore::CreditsScreen credits;
+    bool creditsShown = false;
+    auto creditsBeat = [&](const char* name, int frames, auto&& each, auto&& scene, auto keep) {
+      for (int f = 0; f < frames; ++f) {
+        petcore::InputFrame in;
+        each(f, in);
+        credits.input(in);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        auto render = [&] {
+          if (credits.isOpen()) {
+            credits.render(display_);
+          } else {
+            scene();
+          }
+        };
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0 || credits.takeRedraw() || credits.isOpen() != creditsShown) dirty_.addFull();  // opened, turned or closed: whole
+          creditsShown = credits.isOpen();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, render);
+        }
+        if (all_ || keep(f)) save(name, f);
+      }
+    };
+    auto pet = [&] { baby.render(); };
+    creditsBeat("credits_pet", 4, [](int, petcore::InputFrame&) {}, pet, [](int f) { return f == 3; });
+    credits.open();
+    creditsBeat("credits_page1", 4, [](int, petcore::InputFrame&) {}, pet, [](int f) { return f == 3; });
+    creditsBeat("credits_page2", 4, [](int f, petcore::InputFrame& in) { in.c = f == 0; }, pet,
+                [](int f) { return f == 3; });
+    creditsBeat("credits_closed", 4, [](int f, petcore::InputFrame& in) {
+      in.tapped = f == 0;
+      in.tapX = in.tapY = 100;
+    }, pet, [](int f) { return f == 3; });
+
+    // The parent menu: PIN entry, the list, the time editor and the new-egg question, through the
+    // same ParentMenu as the App (it covers the pet; closing brings it back whole). Each beat is a
+    // string of presses, one per frame (A, B, C, or T for a tap outside the list); its last frame
+    // is saved. PIN 1234.
+    petcore::ParentMenu menu;
+    bool menuShown = false;
+    auto menuBeat = [&](const char* name, const char* keys) {
+      const int n = static_cast<int>(std::strlen(keys));
+      for (int f = 0; f < n; ++f) {
+        petcore::InputFrame in;
+        in.a = keys[f] == 'A';
+        in.b = keys[f] == 'B';
+        in.c = keys[f] == 'C';
+        in.tapped = keys[f] == 'T';
+        in.tapX = in.tapY = 5;
+        if (menu.isOpen()) menu.update(in, now);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        auto render = [&] {
+          if (menu.isOpen()) {
+            menu.render(display_);
+          } else {
+            pet();
+          }
+        };
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0 || menu.takeRedraw() || menu.isOpen() != menuShown) dirty_.addFull();
+          menuShown = menu.isOpen();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, render);
+        }
+        if (all_ || f == n - 1) save(name, f);
+      }
+    };
+    {
+      petcore::Settings settings;
+      settings.pinSet = true;
+      settings.pin = 1234;
+      petcore::Schedule schedule;
+      menu.open(settings, schedule, petcore::timeutil::localMsFromCivil(2026, 12, 5, 12, 0));
+    }
+    menuBeat("menu_pin", "CBCCB");  // 1, 2 entered and masked; the third digit's turn
+    menuBeat("menu_pin_done", "CCCBCCCCB");  // 3, 4: the right PIN opens the list
+    menuBeat("menu_list", "C");              // on Weekdays
+    menuBeat("menu_time", "ABBBBCC");        // Date & time, on the hour, nudged up two
+    menuBeat("menu_weekdays", "BBCB");       // saved; the Weekdays editor on its second field
+    menuBeat("menu_new_egg", "BBBBCCCCB");   // saved; the question, No highlighted
+    menuBeat("menu_closed", "BT");           // No, then a tap outside the list: the pet is back
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 

@@ -11,10 +11,10 @@ instead: a definition only pays off for a job that keeps coming back.
 
 | Agent | Job | Run when | Added | Next review |
 |---|---|---|---|---|
-| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 6 |
-| [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 6 |
-| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | End of Stage 6 |
-| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | End of Stage 6 |
+| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 8 |
+| [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 8 |
+| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | End of Stage 8 |
+| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | End of Stage 8 |
 
 ## Reviewing an agent
 
@@ -73,12 +73,39 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-12-04 | device-path-check | 8ed1e49 | FLASH OK | 0 new for both pets with the one care panel; looked at all 28 care frames per pet (slide, selection pad, low-meter flash, bounce, tuck-away). Noted stale PNGs from removed beats in the scratch folder (excluded from the diff counts) |
 | 2026-12-04 | device-path-check | 9631e4f | FLASH OK | 0 new for both pets with the bowl hunger meter; checked the bubble, panel and flash rings. Noted the tour only shows the bowl empty (the recorded pet is hungry), so its colour fill is never recorded; said the grey bowl reads like a disc at 1x (the builder accepted grey for empty) |
 | 2026-12-04 | pr-guard | 5cecd4a | PASS WITH OPEN ITEMS | Stage 5 first push and PR draft: all 54 commits, files, credits and PR text clean. Open items: no device credits screen yet for the BigSoundBank line (issue #7, Stage 6); didn't open the guide PNGs (recorder frames, no text but the clock) |
+| 2026-12-05 | sound-picks (Sonnet) | ecbe103 | Alert call per pet (`snd/alert`): sausage dog double bark (BigSoundBank 0612), husky talky "a-woo" (Commons CC0) | Judged by spectrogram only (no listening); B/C takes on the review page. Caught that both packs shared one sound list, which would have dropped the alert on the next rebuild; added per-pet lists (wired into `packs.json` by hand). Flagged the husky clip's Pexels-derived CC0 as the least certain provenance. ~131K tokens, 6 min |
+| 2026-12-05 | pr-guard | c35ea36 | PASS WITH OPEN ITEMS | Stage 6 first push and PR draft: 14 commits, images, guide, credits clean; the only PIN literal is the simulator demo. Flagged two mild timing hints ("before it's given", "the day after launch"), reworded before the push; confirmed drawing files identical to the device-path-checked 60ece67 |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
 loaded an older copy of the definition: editing an agent's file takes effect in the next
 session, as a running session keeps the version it first loaded.
 
 ## Review history
+
+**2026-12-05, end of Stage 6** (evidence: the run log above; transcripts not re-read)
+- `pr-guard`: 1 real run (Stage 5, PASS WITH OPEN ITEMS) plus the blind test. Still valid: its
+  credits-screen rule was written conditionally and now applies (#7 is built this stage).
+  Still required while the repo is public; a miss would be expensive, so a quiet record is
+  fine. Sonnet still right (it passed the blind privacy test). **Keep.**
+- `device-path-check`: about 12 runs since 2026-12-01, cheap, and one real catch (the needs
+  card's outline 1 px outside its dirty box, 81faf79), which would have shown on the device.
+  Still required while the device draws through dirty regions. Valid: its rule for new tour
+  beats covers the credits and parent-menu frames added this stage. **Keep.**
+- `sound-picks`: 5 runs, all delivered complete and credited at ~110-170K tokens on Sonnet,
+  and the last one caught that both packs shared one sound list. But it broke its own "never
+  run build_pack.py" rule, because nothing covered pet-only sounds; and it accepted a
+  Pexels-derived "CC0" clip. **Revised:** per-pet sound lists (`sounds_<pet>.json`) in the
+  recipe, the lead rebuilds packs, licences checked at their origin, a missing Freesound key
+  reported. The real bottleneck is listening: four batches still await the builder's ears.
+- `pet-art`: 4 runs on Opus (~190-250K tokens each), good art judged at 1x, honest
+  self-reported weaknesses. Interrupted 4 times over 2 runs (usage limits, the computer
+  sleeping), once leaving the lead to finish. **Revised:** one pet at a time with a progress
+  note in the scratchpad, so a resumed run carries on. Stays on Opus: art quality first.
+- **Improvised agents this stage** (four Sonnet briefs: panel fixes + credits, parent menu,
+  and the two above were defined): worktree isolation starts the agent's worktree from
+  `main`, not the current stage branch, so briefs must have it `git reset --hard
+  <stage branch>` first; changes come back as a patch applied with `git apply -3`.
+- Next review: end of Stage 8 (after the reflash a few days after launch).
 
 **2026-11-29, test runs at creation**
 - `pr-guard`: run on the Stage 5 plan commit. PASS, and it reported hits by category without

@@ -4,6 +4,8 @@
 // Keys: arrows Left/Down/Right = buttons A/B/C, mouse click/drag = touch,
 //       ] faster, [ slower (0 = paused), J jump one hour, F toggle face-down,
 //       A / D tilt left / right 10 degrees, S level, X shake.
+// Hidden knocks (single taps): C C C A credits, A A A C parent menu (arrows: right right right left /
+// left left left right).
 // (M5GFX's SDL port already uses keys 1-6 for window zoom and R/L for rotation.)
 
 #include <M5Unified.h>
@@ -30,10 +32,15 @@
 
 namespace {
 
-// Local wall-clock time from the computer.
-class SystemClock : public petcore::Clock {
+// Local wall-clock time from the computer, plus an offset the parent menu can set ("Date & time"
+// moves the simulator's clock; it isn't remembered once the simulator quits).
+class SystemClock : public petcore::Clock, public petcore::ClockSetter {
  public:
-  int64_t nowMs() override {
+  int64_t nowMs() override { return computerMs() + offsetMs_; }
+  void setLocalMs(int64_t localMs) override { offsetMs_ = localMs - computerMs(); }
+
+ private:
+  static int64_t computerMs() {
     using namespace std::chrono;
     const int64_t utcMs =
         duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
@@ -42,6 +49,7 @@ class SystemClock : public petcore::Clock {
     localtime_r(&seconds, &local);
     return utcMs + static_cast<int64_t>(local.tm_gmtoff) * 1000;
   }
+  int64_t offsetMs_ = 0;
 };
 
 // Stand-in for the IMU: keys set a tilt angle, a shake and "lying face-down".
@@ -172,7 +180,7 @@ void setup() {
   }
 #endif
   app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, *images,
-                                       petcore::petTraits(std::getenv("PET")), saves.get());
+                                       petcore::petTraits(std::getenv("PET")), saves.get(), &systemClock);
 }
 
 void loop() {

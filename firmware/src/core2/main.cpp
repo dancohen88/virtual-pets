@@ -2,6 +2,7 @@
 
 #include <M5Unified.h>
 #include <Preferences.h>
+#include <esp_sleep.h>
 #include <esp_timer.h>
 
 #include <cmath>
@@ -66,13 +67,16 @@ void setRtc(int64_t localMs) {
   M5.Rtc.setDateTime(dt);
 }
 
-class RtcClock : public petcore::Clock {
+class RtcClock : public petcore::Clock, public petcore::ClockSetter {
  public:
   // Every fresh flash sets the clock once: the device remembers (in flash, via Preferences)
   // which build last set it. A new build sets the RTC from its build stamp whether the clock
   // was ahead or behind (a factory clock can be either); later boots keep the RTC's time,
   // except that it may never read earlier than the build (flat backup battery).
   // Until Wi-Fi time sync (Stage 6) this is how a board gets the right time.
+  // The parent menu's "Date & time" (setLocalMs) also sets the RTC, and flags it in flash as set
+  // by hand: such a setting survives reboots, even if it is earlier than the build, and is only
+  // replaced by the next fresh flash.
   void begin() {
     const BuildTime b = buildTime();
     const int64_t buildMs =
@@ -87,19 +91,38 @@ class RtcClock : public petcore::Clock {
       Preferences prefs;
       prefs.begin("clock", false);
       const bool newBuild = prefs.getString("build", "") != String(kBuildStamp);
-      if (newBuild || rtcMs < buildMs) {
+      const bool byHand = !newBuild && prefs.getBool("manual", false);
+      // The clock chip flags a supply dip that stopped it (the battery ran flat): its time is then
+      // garbage, so start again from the build time (the pet carries on from its save's clock).
+      const bool lostPower = M5.Rtc.getVoltLow();
+      if (newBuild || lostPower || (rtcMs < buildMs && !byHand)) {
         setRtc(buildMs);
         rtcMs = buildMs;
         prefs.putString("build", kBuildStamp);
-        source_ = newBuild ? "set from this build's stamp" : "raised to the build time (RTC was behind)";
+        prefs.putBool("manual", false);  // a fresh flash replaces any hand-set time
+        source_ = newBuild    ? "set from this build's stamp"
+                  : lostPower ? "reset to the build time (the clock lost power)"
+                              : "raised to the build time (RTC was behind)";
       } else {
-        source_ = "kept from the RTC";
+        source_ = byHand ? "kept from the RTC (set by hand)" : "kept from the RTC";
       }
       prefs.end();
     }
     offsetMs_ = rtcMs - esp_timer_get_time() / 1000;
   }
   int64_t nowMs() override { return offsetMs_ + esp_timer_get_time() / 1000; }
+  void setLocalMs(int64_t localMs) override {
+    if (M5.Rtc.isEnabled()) {
+      setRtc(localMs);
+      Preferences prefs;
+      prefs.begin("clock", false);
+      prefs.putString("build", kBuildStamp);  // keep this build as the one that last set the clock
+      prefs.putBool("manual", true);
+      prefs.end();
+    }
+    offsetMs_ = localMs - esp_timer_get_time() / 1000;
+    source_ = "set by hand";
+  }
   const char* source() const { return source_; }
 
  private:
@@ -133,6 +156,33 @@ class ImuMotion : public petcore::Motion {
 };
 
 RtcClock rtcClock;
+
+// Battery and sleep (petcore/PowerPolicy.h decides when). The AXP192 power chip reports the
+// battery and USB power; deep sleep wakes on a touch (the panel's interrupt) or the power button.
+class M5Power : public petcore::Power {
+ public:
+  int batteryPercent() override { return static_cast<int>(M5.Power.getBatteryLevel()); }
+  bool externalPower() override { return M5.Power.getVBUSVoltage() > 4000; }  // mV; <0 unsupported
+  void deepSleep(int64_t wakeAfterMs) override {
+    Serial.printf("Power: deep sleep until a tap%s\n", wakeAfterMs > 0 ? " or the alert timer" : "");
+    Serial.flush();
+    M5.Display.sleep();
+    // A touch wakes it; with a timer it also wakes to see whether the pet wants to call. Never returns.
+    M5.Power.deepSleep(wakeAfterMs > 0 ? static_cast<uint64_t>(wakeAfterMs) * 1000ULL : 0, true);
+  }
+  bool wokeByTimer() override { return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER; }
+  void buzz(int ms) override {
+    M5.Power.setVibration(200);
+    M5.delay(ms);
+    M5.Power.setVibration(0);
+  }
+  void powerOff() override {
+    Serial.println("Power: battery nearly flat, switching off");
+    Serial.flush();
+    M5.Power.powerOff();
+  }
+};
+M5Power powerCtl;
 M5CanvasDisplay display;
 M5Input input;
 M5Sound sound;
@@ -178,7 +228,7 @@ void setup() {
   Serial.println(saves.load(*life) ? "Save: loaded the saved pet" : "Save: none, a new egg");
 #endif
   app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images,
-                                       petcore::petTraits(kPetName), &saves);
+                                       petcore::petTraits(kPetName), &saves, &rtcClock, &powerCtl);
 }
 
 void loop() {

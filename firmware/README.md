@@ -103,6 +103,8 @@ over, or the pet there is replaced.
 | `]` / `[` | Faster / slower time: paused, ×1, ×60, ×600, ×3600, ×86400 (one day per second) |
 | `J` | Jump forward one hour |
 | `F` | Toggle "lying face-down" (the pet naps) |
+| → → → ← (within 3 s) | Hidden gesture: the credits screen (C, C, C, A on the device's buttons; the same single taps work on the device's touch buttons). ← / → turn its pages; a click or ↓ closes it. The hardware self-test's knock is different (A, C, A, C), and is device-only |
+| ← ← ← → (within 3 s) | Hidden gesture: the parent menu (A, A, A, C on the device's buttons; single taps only, never holds). The first time it asks the parent to choose a 4-digit PIN (twice; there is no default PIN), after that it asks for it on every open (a wrong PIN closes it). PIN digits: ← / → change the digit, ↓ confirms it and moves on. Then a list (← / → move, ↓ chooses, or click a row; Exit, a click outside the list or 30 s untouched closes it): Date & time (sets the simulator's clock; on the device it also sets the RTC and survives reboots until the next flash), Weekdays and Weekends (wake, school and bed times in 15-minute steps), Holiday, Alerts (how often the pet may call: off, rare, normal, persistent), New egg (asks first; the schedule, PIN and alert level carry over), Change PIN. Time keeps passing while it is open; it never changes the pet's needs |
 | `1`–`6`, `R` / `L` | Window zoom and rotation (built into M5GFX's SDL port) |
 
 ## Prerequisites
@@ -123,7 +125,7 @@ over, or the pet there is replaced.
 
 ## How saving works
 
-- The whole `Life` (egg, hatch, baby, schedule) is saved as a ~250-byte record: a header,
+- The whole `Life` (egg, hatch, baby, schedule, care stats) is saved as a ~340-byte record: a header,
   tagged sections, then a CRC-32. `SaveStore` writes it to two slots in turn (`pet_a`,
   `pet_b`), never over the newest good one, so a power cut mid-write loses only that write.
 - Only play needs saving: catch-up replays time exactly, so the pet is saved within 10 s of
@@ -134,6 +136,10 @@ over, or the pet there is replaced.
   new sections under new tag numbers (never reuse one). Older saves then load with defaults for
   the new fields, and older firmware skips what it doesn't know. Bump `kSaveFormat` only for a
   change that can't work that way (it makes older firmware refuse the save).
+- **Care stats** (`CareStats.h`, section 5) count how the pet is raised from the hatch:
+  minutes by mode, need-level sums, minutes critical, balanced and plump, food, affection and
+  scrubbing given, treats, sleeps and nights slept. Facts only, no scores: growth and the adult
+  stage are worked out from them later. A save from before them loads with zeros.
 
 ## How the egg works
 

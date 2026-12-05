@@ -41,6 +41,10 @@ class Egg {
   // Attention only counts with the screen on; turning it off ends the current engagement.
   void setScreenOn(bool on);
 
+  // The clock was corrected by deltaMs, or the routine changed (deltaMs 0): every timestamp moves
+  // with the correction (no time passes), and a hatch day not yet open follows the schedule.
+  void retime(int64_t deltaMs, const Schedule& schedule);
+
   EggPhase phase() const;
   const EggState& state() const { return s_; }
   bool wobbling(int64_t nowMs) const { return nowMs < s_.wobbleUntilMs; }

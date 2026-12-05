@@ -45,7 +45,8 @@ const char* App::statusLabel(const Simulation& sim) const {
 }
 
 App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Motion& motion,
-         Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves)
+         Sound& sound, ImageCache& images, const PetTraits& traits, SaveStore* saves,
+         ClockSetter* clockSetter, Power* power)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
       eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
@@ -53,7 +54,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
       needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_),
-      saves_(saves),
+      clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
 }
@@ -76,6 +77,45 @@ void App::saveIfDue(bool screenWentOff) {
   savedStage_ = life_.stage();
 }
 
+// Alerts (AlertPolicy.h): with the screen dark, a pet that needs something calls (a bark and a
+// buzz) while the owner is around, as often as the parent's alert level allows.
+void App::callIfDue(bool screenDark) {
+  if (!screenDark || life_.stage() != LifeStage::Baby) return;
+  const int64_t now = life_.localTimeMs();
+  if (!alertDue(life_.pet().state(), life_.schedule(), life_.settings().alerts, now)) return;
+  sfx_.play("alert", kChVoice, 1.0f, true, 880, 180);  // until a bark is packed: a beep
+  if (powerCtl_) powerCtl_->buzz(tuning::kAlertBuzzMs);
+  life_.pet().alerted(now);
+  unsaved_ = true;  // saved before it sleeps, so a timer wake doesn't call again straight away
+}
+
+// Battery life (PowerPolicy.h): deep sleep once it has been dark a while, a clean switch-off when
+// nearly flat. Either way the pet is saved first; it carries on from the save when woken.
+void App::managePower() {
+  if (!powerCtl_) return;
+  if (frame_ % tuning::kBatteryPollFrames == 0) {
+    battery_.batteryPercent = powerCtl_->batteryPercent();
+    battery_.externalPower = powerCtl_->externalPower();
+  }
+  battery_.darkFrames = power_.darkFrames();
+  battery_.busy = life_.stage() == LifeStage::Hatching || menu_.isOpen() || credits_.isOpen();
+  const PowerAction action = decidePower(battery_);
+  if (action == PowerAction::Stay) return;
+  saveNow();
+  if (action == PowerAction::DeepSleep) {
+    // Wake on a timer too if the pet may want to call before anyone taps (AlertPolicy.h).
+    int64_t wakeAfterMs = 0;
+    if (life_.stage() == LifeStage::Baby) {
+      const int64_t now = life_.localTimeMs();
+      const int64_t at = nextAlertCheckMs(life_.pet().state(), life_.schedule(), life_.settings().alerts, now);
+      if (at > now) wakeAfterMs = at - now;
+    }
+    powerCtl_->deepSleep(wakeAfterMs);
+  } else {
+    powerCtl_->powerOff();
+  }
+}
+
 void App::applyScreenLevel() {
   const ScreenLevel level = power_.level();
   display_.setBrightness(level == ScreenLevel::On    ? tuning::kBrightnessOn
@@ -85,7 +125,11 @@ void App::applyScreenLevel() {
 }
 
 void App::tick() {
-  if (frame_ == 0) applyScreenLevel();
+  if (frame_ == 0) {
+    // Woken by its own timer to see whether the pet wants to call: stay dark, sleep again soon.
+    if (powerCtl_ && powerCtl_->wokeByTimer()) power_.startDark(tuning::kTimerWakeAwakeFrames);
+    applyScreenLevel();
+  }
   const InputFrame in = input_.poll();
   const MotionFrame motion = motion_.read();
   life_.setFaceDown(motion.faceDown);
@@ -103,7 +147,8 @@ void App::tick() {
                         sleep_.settling();
   lastLean_ = lean;
   const ScreenLevel before = power_.level();
-  const bool wakeOnly = power_.update(activity);
+  // The parent menu keeps the screen lit however long it sits (its own 30 s timeout closes it).
+  const bool wakeOnly = power_.update(activity || menu_.isOpen());
   if (power_.level() != before) {
     applyScreenLevel();
     if (power_.level() == ScreenLevel::Off) leanAtDark_ = lean;
@@ -113,7 +158,16 @@ void App::tick() {
   // While dark the egg ignores the world (a jostled bag shouldn't topple it), and the
   // input that wakes the screen is swallowed.
   if (!screenDark && !wakeOnly) {
-    if (life_.stage() == LifeStage::Egg) {
+    // The hidden knock opens the credits from anywhere; it's checked every frame so its 3 s
+    // window runs on real time. Open, the credits take all input (a tap or B closes them).
+    if (menu_.isOpen()) {
+      menu_.update(in, clock_.nowMs());
+      applyMenuCommits();
+    } else if (credits_.isOpen()) {
+      credits_.input(in);
+    } else if (knocked(in)) {
+      // a knock completed: its screen is open, and the tap that finished it is spent
+    } else if (life_.stage() == LifeStage::Egg) {
       handleEggInput(in, motion);
     } else if (life_.stage() == LifeStage::Baby && eggView_.hatchDone()) {
       handleBabyInput(in, motion);
@@ -124,6 +178,8 @@ void App::tick() {
   if (activity || motion.faceDown != lastFaceDown_ || feed_.active()) unsaved_ = true;
   lastFaceDown_ = motion.faceDown;  // face-down naps change the pet even with the screen dark
   saveIfDue(power_.level() == ScreenLevel::Off && before != ScreenLevel::Off);
+  callIfDue(screenDark);
+  managePower();
   home_.update(life_.localTimeMs(), kFrameDt);  // day/night and the window's weather
 
   if (screenDark) {  // draw one black frame, then nothing until woken
@@ -137,6 +193,18 @@ void App::tick() {
     return;
   }
   blanked_ = false;
+
+  if (menu_.isOpen()) {  // the parent menu covers everything too; time keeps passing behind it
+    renderMenu();
+    ++frame_;
+    return;
+  }
+
+  if (credits_.isOpen()) {  // the credits cover everything; the scenes wait behind them
+    renderCredits();
+    ++frame_;
+    return;
+  }
 
   if (life_.stage() == LifeStage::Egg) {
     eggView_.update(life_.egg().state(), kFrameDt);
@@ -162,6 +230,87 @@ void App::tick() {
     renderBaby();
   }
   ++frame_;
+}
+
+// The credits redraw whole when they open and on each page turn, and nothing in between. Marking
+// the scene as "credits" makes whichever scene comes back after them redraw whole too: on the
+// device only dirty regions are sent, so without that the old frame's leftovers would show.
+void App::renderCredits() {
+  dirty_.clear();
+  if (sceneChanged(4) || credits_.takeRedraw()) dirty_.addFull();
+  drawDirty(display_, dirty_, rgb565(24, 22, 34), [&] { credits_.render(display_); });
+}
+
+// Both knocks see every frame, so each one's 3 s window runs on real time. True if one completed
+// (and opened its screen). The taps, A, A, A or C, C, C, A, opened the care panel on the way.
+bool App::knocked(const InputFrame& in) {
+  const int pressed = buttonIndex(in);
+  const bool credits = creditsKnock_.update(pressed);
+  const bool menu = menuKnock_.update(pressed);
+  if (menu) {
+    panel_.close();
+    menu_.open(life_.settings(), life_.schedule(), clock_.nowMs());
+  } else if (credits) {
+    panel_.close();
+    credits_.open();
+  }
+  return menu || credits;
+}
+
+// The parent menu redraws whole when it opens, on each change and when it closes (the scene that
+// comes back redraws whole through the same scene-changed trick as the credits).
+void App::renderMenu() {
+  dirty_.clear();
+  if (sceneChanged(5) || menu_.takeRedraw()) dirty_.addFull();
+  drawDirty(display_, dirty_, rgb565(24, 22, 34), [&] { menu_.render(display_); });
+}
+
+void App::saveAtOnce() {  // a parent's change is worth keeping now, not within the play-save gap
+  unsaved_ = true;
+  if (saves_ && saves_->save(life_)) unsaved_ = false;
+  lastSaveFrame_ = frame_;
+  savedStage_ = life_.stage();
+}
+
+void App::applyMenuCommits() {
+  ParentMenu::Commit c;
+  while (menu_.takeCommit(c)) {
+    switch (c.kind) {
+      case ParentMenu::Commit::Kind::TimeSet:
+        // A correction isn't time passing: bring the life up to the old reading, then move the
+        // whole life with the clock (Life::setClock). The real clock goes first, so the game
+        // clock re-anchors to its new reading.
+        life_.advanceTo(clock_.nowMs());
+        if (clockSetter_) clockSetter_->setLocalMs(c.timeMs);
+        clock_.setNowMs(c.timeMs);
+        life_.setClock(c.timeMs);
+        break;
+      case ParentMenu::Commit::Kind::ScheduleSet:
+        life_.advanceTo(clock_.nowMs());  // what has happened so far happened under the old routine
+        life_.setSchedule(c.schedule);
+        break;
+      case ParentMenu::Commit::Kind::SettingsSet: life_.settings() = c.settings; break;
+      case ParentMenu::Commit::Kind::NewEgg: startOver(); break;
+      case ParentMenu::Commit::Kind::None: break;
+    }
+    saveAtOnce();
+  }
+}
+
+// Starting over replaces the Life with a fresh egg built from the old one's schedule and
+// settings (the PIN and alert level survive), then resets what the views remember.
+void App::startOver() {
+  const Schedule schedule = life_.schedule();
+  const Settings settings = life_.settings();
+  life_ = Life(schedule, clock_.nowMs());
+  life_.settings() = settings;
+  panel_.close();
+  strokes_.reset();
+  sleep_.cancel();
+  bath_.cancel();
+  feed_.cancel();
+  eggView_.restartHatch();  // the new egg's hatch hasn't been seen yet
+  lastScene_ = -1;
 }
 
 // ---------------------------------------------------------------- egg
@@ -275,12 +424,25 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     feed_.input(in, kFrameDt, life_.pet());
     return;
   }
-  // Wet and shaken: it shakes itself dry, whatever else is up. Thumbs gripping the Core2 to
-  // shake it brush the A/B touch buttons, which open the panel, and the panel takes all input.
-  if (bath_.wet() && motion.shake) {
-    if (panel_.isOpen()) panel_.close();
-    bath_.input(in, motion, life_.pet(), false);
+  const Mode mode = life_.pet().mode();
+  // A shake that means something to the pet (wet: shake dry; asleep or dozing: woken, grumpily)
+  // is never the panel's to swallow. Thumbs gripping the Core2 to shake it brush the A/B touch
+  // buttons, which open the panel, and an open panel takes all input.
+  if (motion.shake && (bath_.wet() || mode == Mode::Asleep)) {
+    panel_.close();
+    const bool onPet = hitPet(in.tapX, in.tapY);
+    sleep_.input(in, motion, life_.pet(), onPet);
+    bath_.input(in, motion, life_.pet(), onPet);
     return;
+  }
+  const bool opening = in.a || in.b || (in.tapped && in.tapY < kTopStripH);
+  if (panel_.isOpen() || opening) {
+    // Only touch belongs to the panel. Whole-device motion (rocking in bed) and the scenes' own
+    // clocks (a wet pet shaking itself dry, rinsing, the bed's idle timeout) run inside the
+    // scenes' input(), so keep calling it, with the hands taken off.
+    const InputFrame hands;
+    sleep_.input(hands, motion, life_.pet(), false);
+    bath_.input(hands, motion, life_.pet(), false);
   }
   // The care panel (docs/design.md, "Needs you can see"): A, B or a tap on the clock opens it;
   // open, A/C move, B or a tap on a slot chooses, a tap anywhere else closes it.
@@ -298,11 +460,10 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     }
     return;
   }
-  if (in.a || in.b || (in.tapped && in.tapY < kTopStripH)) {
+  if (opening) {
     panel_.open(life_.pet().state().needs);
     return;
   }
-  const Mode mode = life_.pet().mode();
   // In bed being rocked, or asleep: the sleep scene's (docs/design.md, "Sleep").
   if (sleep_.input(in, motion, life_.pet(), hitPet(in.tapX, in.tapY))) return;
   // In the bath, or wet and shaken: the bath scene's (docs/design.md, "Bath").
