@@ -25,6 +25,14 @@ struct PetState {
   bool sick = false;                   // health fell under kSickHealth; cured by medicine, then a sleep
   bool medicated = false;              // sick and has had its medicine: the next sleep cures it
   int64_t lastAlertMs = -(int64_t{1} << 50);  // when it last called for you (AlertPolicy.h)
+  bool sulking = false;                // affection ran out: back turned until a few affectionate visits
+  int sulkVisitsLeft = 0;
+  int64_t lastSulkVisitMs = -(int64_t{1} << 50);
+  float visitAffection = 0.0f;         // stroking so far towards the visit being counted
+  int coins = 0;                       // the shop's currency (Stage 7); the allowance arrives each morning
+  uint32_t luck = 0;                   // xorshift32 state for the allowance's luck (saved: deterministic)
+  uint32_t paidBalancedMinutes = 0;    // stats at the last allowance, so each pays for its own day
+  uint32_t paidTotalMinutes = 0;
   CareStats stats;                     // how it's been raised since the hatch (saved in its own section)
 };
 
@@ -80,6 +88,7 @@ class Simulation {
  private:
   void step(int64_t ms);
   void addPlumpness(float amount);
+  void payAllowance();
 
   Schedule schedule_;
   PetState pet_;

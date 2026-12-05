@@ -34,11 +34,13 @@ struct CareStats {
   uint32_t nightsSlept = 0;      // in bed when the night ended at the schedule's wake time
   uint32_t sickMinutes = 0;      // minutes spent sick
   uint32_t medicineGiven = 0;
+  uint32_t sulkMinutes = 0;      // minutes spent sulking
+  uint32_t coinsEarned = 0;      // allowance (and later bones) over the whole life
 
   uint32_t totalMinutes() const { return minutes[0] + minutes[1] + minutes[2] + minutes[3]; }
 
   // One simulated minute in this state, after its needs have changed.
-  void countMinute(Mode mode, const Needs& needs, float plumpness, float health, bool sick);
+  void countMinute(Mode mode, const Needs& needs, float plumpness, float health, bool sick, bool sulking);
 
   // The Stats section of a save: fields in this order forever, new ones appended (Save.h).
   void save(SaveWriter& w) const;

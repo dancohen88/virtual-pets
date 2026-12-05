@@ -37,6 +37,22 @@ constexpr float kMedicineRecoveryMultiplier = 3.0f;
 constexpr float kCuredHealth = 60.0f;           // a cure lifts health at least this far
 constexpr float kSickEnergyMultiplier = 1.5f;   // a sick pet tires faster (sleepy, under the weather)
 
+// --- Sulking (Stage 6): docs/design.md, "Stakes" and "Recovery takes effort" ---
+// Affection under kSulkAffection and it sulks (back turned) until a few affectionate VISITS:
+// stroking worth kSulkVisitAffection, at least kSulkVisitGapMin after the last visit that counted,
+// so one long session can't fix it. Treats don't count: it won't be bribed.
+constexpr float kSulkAffection = 20.0f;
+constexpr int kSulkVisits = 3;
+constexpr float kSulkVisitAffection = 10.0f;
+constexpr int kSulkVisitGapMin = 20;
+
+// --- Coins (Stage 7 groundwork): a daily allowance at each morning's wake time ---
+// Never taken away. Base + a bonus for the share of the day spent balanced (kBalancedLevel) +
+// a little luck, from a saved pseudo-random generator so catch-up stays deterministic.
+constexpr int kAllowanceBase = 5;
+constexpr int kAllowanceCareBonus = 10;  // the whole day balanced
+constexpr int kAllowanceLuck = 3;        // plus 0..this
+
 // --- Care stats (CareStats.h): how the pet is being raised, counted from the hatch ---
 // Facts only; growth points and the adult it becomes are worked out from them later.
 constexpr float kBalancedLevel = 40.0f;     // a minute counts as balanced with every need at least this...

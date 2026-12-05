@@ -11,6 +11,9 @@ Simulation::Simulation(const Schedule& schedule, int64_t startLocalMs)
   pet_.treatsTopUpMs = schedule_.nextWakeAfter(startLocalMs);
   pet_.bedtimeMs = schedule_.nextBedtimeAfter(startLocalMs);
   pet_.sleeping = schedule_.activityAt(startLocalMs) == Activity::Asleep;  // born into the night: in bed
+  // Each pet its own luck: the hatch time's bits mixed by a golden-ratio multiply (as in splitmix).
+  pet_.luck = static_cast<uint32_t>((static_cast<uint64_t>(startLocalMs) * 0x9E3779B97F4A7C15ull) >> 32);
+  if (pet_.luck == 0) pet_.luck = 0x9E3779B9u;  // xorshift's one stuck state
 }
 
 void Simulation::advanceTo(int64_t localNowMs) { advanceBy(tracker_.elapsedSince(localNowMs)); }
@@ -73,8 +76,13 @@ void Simulation::step(int64_t ms) {
   if (pet_.health < 0.0f) pet_.health = 0.0f;
   if (pet_.health > kLevelMax) pet_.health = kLevelMax;
   if (!pet_.sick && pet_.health < kSickHealth) pet_.sick = true;
+  if (!pet_.sulking && n[Need::Affection] < kSulkAffection) {
+    pet_.sulking = true;
+    pet_.sulkVisitsLeft = kSulkVisits;
+    pet_.visitAffection = 0.0f;
+  }
 
-  pet_.stats.countMinute(m, n, pet_.plumpness, pet_.health, pet_.sick);  // ms is always one kStepMs minute
+  pet_.stats.countMinute(m, n, pet_.plumpness, pet_.health, pet_.sick, pet_.sulking);  // ms is always one kStepMs minute
   simTimeMs_ += ms;
 
   // A night slept: still in bed when the schedule's night ends (before bedtime below can reset it).
@@ -106,7 +114,29 @@ void Simulation::step(int64_t ms) {
   if (simTimeMs_ >= pet_.treatsTopUpMs) {
     pet_.treats = kTreatsPerDay;
     pet_.treatsTopUpMs = schedule_.nextWakeAfter(simTimeMs_);
+    payAllowance();
   }
+}
+
+// The morning allowance: base + care bonus for the day since the last one + a little luck.
+void Simulation::payAllowance() {
+  const CareStats& s = pet_.stats;
+  const uint32_t minutes = s.totalMinutes() - pet_.paidTotalMinutes;
+  const uint32_t balanced = s.balancedMinutes - pet_.paidBalancedMinutes;
+  pet_.paidTotalMinutes = s.totalMinutes();
+  pet_.paidBalancedMinutes = s.balancedMinutes;
+  int bonus = 0;
+  if (minutes > 0) bonus = static_cast<int>(kAllowanceCareBonus * balanced / minutes);
+  // xorshift32 (Marsaglia): tiny, and the same sequence every time from the same saved state.
+  uint32_t x = pet_.luck ? pet_.luck : 0x9E3779B9u;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  pet_.luck = x;
+  const int luck = static_cast<int>(x % (kAllowanceLuck + 1));
+  const int paid = kAllowanceBase + bonus + luck;
+  pet_.coins += paid;
+  pet_.stats.coinsEarned += static_cast<uint32_t>(paid);
 }
 
 void Simulation::eat(float points) {
@@ -140,6 +170,15 @@ void Simulation::addPlumpness(float amount) {
 void Simulation::stroke(float affection) {
   if (affection <= 0.0f) return;
   pet_.stats.affectionGiven += affection;
+  // Sulking: enough stroking in one visit, long enough after the last, counts towards forgiving.
+  if (pet_.sulking && simTimeMs_ - pet_.lastSulkVisitMs >= kSulkVisitGapMin * timeutil::kMsPerMinute) {
+    pet_.visitAffection += affection;
+    if (pet_.visitAffection >= kSulkVisitAffection) {
+      pet_.visitAffection = 0.0f;
+      pet_.lastSulkVisitMs = simTimeMs_;
+      if (--pet_.sulkVisitsLeft <= 0) pet_.sulking = false;
+    }
+  }
   pet_.needs[Need::Affection] += affection;
   pet_.needs.clampAll();
 }
@@ -174,6 +213,7 @@ void Simulation::setFaceDown(bool faceDown) { pet_.faceDown = faceDown; }
 void Simulation::retime(int64_t deltaMs) {
   simTimeMs_ += deltaMs;
   pet_.lastAlertMs += deltaMs;
+  pet_.lastSulkVisitMs += deltaMs;
   tracker_ = ElapsedTracker(tracker_.last() + deltaMs);
   setSchedule(schedule_);
 }
@@ -202,6 +242,14 @@ void Simulation::save(SaveWriter& w) const {
   w.flag(pet_.sick);
   w.flag(pet_.medicated);
   w.i64(pet_.lastAlertMs);
+  w.flag(pet_.sulking);
+  w.i32(pet_.sulkVisitsLeft);
+  w.i64(pet_.lastSulkVisitMs);
+  w.f32(pet_.visitAffection);
+  w.i32(pet_.coins);
+  w.u32(pet_.luck);
+  w.u32(pet_.paidBalancedMinutes);
+  w.u32(pet_.paidTotalMinutes);
 }
 
 void Simulation::load(SaveReader& r) {
@@ -223,6 +271,14 @@ void Simulation::load(SaveReader& r) {
   r.flag(pet_.sick);
   r.flag(pet_.medicated);
   r.i64(pet_.lastAlertMs);
+  r.flag(pet_.sulking);
+  r.i32(pet_.sulkVisitsLeft, 0, kSulkVisits);
+  r.i64(pet_.lastSulkVisitMs);
+  r.f32(pet_.visitAffection);
+  r.i32(pet_.coins, 0, 1000000);
+  r.u32(pet_.luck);
+  r.u32(pet_.paidBalancedMinutes);
+  r.u32(pet_.paidTotalMinutes);
 }
 
 }  // namespace petcore
