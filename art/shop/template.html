@@ -166,7 +166,14 @@ function header(g, shake) {
 }
 function priceTag(g, i, x, y, align, shake) {
   const st = status(i);
-  if (st.owned) { text(g, "Owned", x, y, 2, "#9fd8bf", align); return; }
+  if (st.owned) {  // a tick badge where the price was
+    const cx = align === "right" ? x - 11 : align === "center" ? x : x + 11;
+    g.beginPath(); g.arc(cx, y + 8, 10, 0, 7); g.fillStyle = "#2a2230"; g.fill();
+    g.beginPath(); g.arc(cx, y + 8, 8.5, 0, 7); g.fillStyle = "#6cc3a0"; g.fill();
+    g.beginPath(); g.moveTo(cx - 4.5, y + 8); g.lineTo(cx - 1, y + 11.5); g.lineTo(cx + 5, y + 4.5);
+    g.lineWidth = 2.6; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#1d1b2b"; g.stroke();
+    return;
+  }
   const dx = shake ? Math.sin(shake * 40) * 4 * (1 - shake) : 0;
   const s = String(PRICE[i]), w = s.length * 12 + 20;
   const left = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
@@ -205,13 +212,16 @@ function drawB(g, i, t) {
     if (n === i) { rrect(g, 4, y, W - 8, rowH - 3, 8); g.fillStyle = "#3b3852"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#6cc3a0"; g.stroke(); }
     let k = 1; if (n === i && t.bought != null) k = 1 + Math.sin(clamp(t.bought) * Math.PI) * .25;
     g.save(); g.translate(24, y + 15); g.scale(k, k); g.drawImage(itemArt(n, 28), -14, -14); g.restore();
+    if (ITEMS[n].kind === "treat" && tin[n]) {  // how many in the tin, by the icon
+      rrect(g, 28, y + 15, 18, 13, 6); g.fillStyle = "#f2b84b"; g.fill(); text(g, "x" + tin[n], 37, y + 17, 1, "#2a2230", "center");
+    }
     text(g, ITEMS[n].name, 46, y + 7, 2, "#ffffff");
     priceTag(g, n, W - 12, y + 7, "right", n === i ? shake : 0);
   }
   if (top > 0) text(g, "^", W / 2, 26, 1, "#8e8aa0", "center");
   if (top + 5 < ITEMS.length) text(g, "v", W / 2, 196, 1, "#8e8aa0", "center");
   const st = status(i);
-  text(g, shake ? `Need ${PRICE[i] - coins} more` : st.owned ? "Owned" : st.label || "B: buy", W / 2, 216, 2, shake ? "#ff8a7a" : "#8e8aa0", "center");
+  text(g, shake ? `Need ${PRICE[i] - coins} more` : st.owned ? "" : "B: buy", W / 2, 216, 2, shake ? "#ff8a7a" : "#8e8aa0", "center");
 }
 function confirmOverlay(g, i) {
   g.fillStyle = "rgba(10,8,20,.72)"; g.fillRect(0, 0, W, H);
@@ -244,7 +254,10 @@ function buy(i) {
   if (ITEMS[i].kind === "treat") tin[i] = Math.min(9, tin[i] + 1); else owned[i - 3] = true;
 }
 function canBuy(i) { const st = status(i); return !st.owned && !(ITEMS[i].kind === "treat" && tin[i] >= 9); }
-function play(k) { new Audio(SND[k]).play().catch(() => {}); }
+function play(k) {
+  if (k === "bonk") { play("meter_tap"); setTimeout(() => play("meter_tap"), 140); return; }  // stand-in: a soft "tok-tok"
+  new Audio(SND[k]).play().catch(() => {});
+}
 function press(id, btn) {
   const n = ITEMS.length;
   if (mode[id] === "confirm") {
