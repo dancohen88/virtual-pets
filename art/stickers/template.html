@@ -47,23 +47,25 @@
   <label>True size <input id="trueSlider" type="range" min="0.3" max="1.4" step="0.01" value="0.64"></label>
   <span id="trueInfo" style="font-size:12px;opacity:.8"></span>
   <label>Pet</label><span id="pets"></span>
-  <label>Sticker style</label><span id="styles"></span>
-  <label>Art</label><span id="artModes"></span>
 </header>
 <main>
 <section>
   <h2>How to read this page</h2>
-  <p class="note">Every screen below is drawn pixel for pixel at the Core2's 320×240. <b>3×</b> is comfortable for judging on a laptop; for the real readability check, choose <b>True size</b> and drag its slider until the black screen area measures <b>41 mm wide</b> with a ruler (the device's screen is 41 × 31 mm), then look at it from a normal hand-held distance. Sticker art here is the pets' real renders scaled down; final stickers would be rendered at their final size, so a little crisper. Text is a stand-in for the device's built-in font at size 2 (the same width per letter); compare it with the real frames in the last section. Every view has <b>Yes / No</b> and a feedback box; your answers stay in this browser, and <b>Copy my feedback</b> at the bottom gathers them to paste back.</p>
+  <p class="note">Every screen below is drawn pixel for pixel at the Core2's 320×240. <b>3×</b> is comfortable for judging on a laptop; for the real readability check, choose <b>True size</b> and drag its slider until the black screen area measures <b>41 mm wide</b> with a ruler (the device's screen is 41 × 31 mm), then look at it from a normal hand-held distance. <b>The stickers are the real renders</b> (art/models/stickers.py): each pet's 24, rendered at their final sizes (big ~150 px, thumbnail ~44 px) and drawn 1:1, plus the album they fly into. Not-yet-earned slots are each sticker's own mask in flat grey, as the firmware will draw them. Switch <b>Pet</b> in the bar to see the other set. Text is a stand-in for the device's built-in font at size 2 (the same width per letter); compare it with the real frames in the last section. Every view has <b>Yes / No</b> and a feedback box; your answers stay in this browser, and <b>Copy my feedback</b> at the bottom gathers them to paste back.</p>
 </section>
 
 <section>
   <h2>1. The moment: a sticker is earned</h2>
-  <p class="note">Over the room as it is, the screen dims, light rays turn, the sticker pops in with sparkles and the fanfare plays, the banner and name show for about two seconds, then the sticker flies into the book (bottom right), which gives a little bounce. Click the screen or <b>Play</b> to replay it (with sound).</p>
+  <p class="note">The album (bottom right) is the real render at 1×. Over the room as it is, the screen dims, light rays turn, the sticker pops in with sparkles and the fanfare plays, the banner and name show for about two seconds, then the sticker flies into the book (bottom right), which gives a little bounce. Click the screen or <b>Play</b> to replay it (with sound).</p>
   <div class="ctl"><button id="play">▶ Play</button> Sticker: <select id="momentPick"></select></div>
   <div class="screen"><canvas id="moment" width="320" height="240"></canvas></div>
   <div data-review="moment" data-q="The moment overall (timing, flash, fly-to-book)"></div>
   <div data-review="moment_text" data-q="Banner and name readable at true size?"></div>
   <div data-review="moment_sound" data-q="The fanfare + sparkle for it"></div>
+  <div class="row" style="margin-top:12px">
+    <div><div class="ctl"><b>The album</b> at 1× and 2×, on the room and on white (drawn at 3×)</div><canvas id="albumView" width="200" height="90" style="width:600px;height:270px;image-rendering:pixelated;border-radius:8px"></canvas></div>
+  </div>
+  <div data-review="album" data-q="Reads as an album at 1×? (wide, stitched spine, pages, sticker on the cover)"></div>
 </section>
 
 <section>
@@ -72,33 +74,21 @@
   <div class="ctl">Page: <span id="pages"></span></div>
   <div class="row">
     <div>
-      <div class="ctl"><b>C. One at a time</b> (sticker 140 px, 18 mm; pips for the page)</div>
-      <div class="screen"><canvas id="bookOne" width="320" height="240"></canvas></div>
-      <div class="note">Click the left or right third to page (A / C on the device), the middle to toggle earned.</div>
-      <div data-review="book_one" data-q="Layout C: one at a time, readable at true size?"></div>
-    </div>
-    <div>
-      <div class="ctl"><b>A. Grid of six</b> (stickers ~68 px, 8.6 mm)</div>
-      <div class="screen"><canvas id="bookGrid" width="320" height="240"></canvas></div>
-      <div data-review="book_grid" data-q="Layout A: grid of six"></div>
-    </div>
-    <div>
-      <div class="ctl"><b>B. One big + thumbnails</b> (big ~152 px, 19 mm; thumbs ~44 px)</div>
+      <div class="ctl"><b>One big + thumbnails</b> (big ~150 px, 19 mm; thumbs ~44 px)</div>
       <div class="screen"><canvas id="bookBig" width="320" height="240"></canvas></div>
-      <div data-review="book_big" data-q="Layout B: one big + thumbnails"></div>
+      <div class="note">Click a thumbnail to select it; click it (or the big one) again to toggle earned.</div>
+      <div data-review="book_big_real" data-q="The book page with the real stickers, readable at true size?"></div>
     </div>
   </div>
   <div data-review="grey_slots" data-q="The grey slots for stickers not yet earned"></div>
   <div data-review="secret_slots" data-q="Secret stickers: grey with a ? and no name"></div>
-  <div data-review="style_diecut" data-q="Sticker style: die-cut (white rim round the art)"></div>
-  <div data-review="style_badge" data-q="Sticker style: round badge (coloured disc per page)"></div>
-  <div data-review="art_closeup" data-q="Art: close-up of the head (vs the whole pet)"></div>
+  <div data-review="thumbs_read" data-q="Do the six thumbnails tell apart at true size?"></div>
 </section>
 
 <section>
-  <h2>3. The 24 stickers</h2>
-  <p class="note">Each sticker shown at its book size (drawn at 2×). Art for the toy-box page is a placeholder until toys and play exist. Yes to keep, No to cut, and say what you'd change (name, rule, picture).</p>
-  <table id="stickerTable"><thead><tr><th>Sticker</th><th>Name and how it's earned</th><th>Keep it?</th></tr></thead><tbody></tbody></table>
+  <h2>3. The 24 stickers, both pets</h2>
+  <p class="note">Each row: the husky's and the sausage dog's sticker, big at 1× and the thumbnail at 1× and 3×, on the book's page colour. The 1× ones are true pixels: judge those at True size (or from arm's length). Yes to keep the picture, No to redo it, and say what you'd change.</p>
+  <table id="stickerTable"><thead><tr><th>Name and how it's earned</th><th>Husky</th><th>Sausage dog</th><th>Picture OK?</th></tr></thead><tbody></tbody></table>
 </section>
 
 <section>
@@ -124,41 +114,41 @@
 const W = 320, H = 240;
 const PAGES = [
   { title: "Firsts", colour: "#f2b84b", dark: "#7a5410", stickers: [
-    { id: "hello", name: "Hello, world", hint: "Hatch from the egg", art: [{ k: "egg" }] },
-    { id: "breakfast1", name: "First breakfast", hint: "Its first meal", art: [{ k: "eat" }] },
-    { id: "rubadub", name: "Rub-a-dub", hint: "Its first bath", art: [{ k: "idle", sc: .9, dy: .05 }, { k: "foam", sc: .42, dx: -.04, dy: -.22 }] },
-    { id: "dreams", name: "Sweet dreams", hint: "First night in bed", art: [{ k: "sleep" }] },
-    { id: "catch1", name: "Nice catch", hint: "Catch a flicked treat", art: [{ k: "idle", sc: .82, dy: .08 }, { k: "ui_biscuit", sc: .3, dx: .26, dy: -.3 }] },
-    { id: "spot", name: "Found the spot", hint: "Stroke its best spot", secret: true, art: [{ k: "spot" }] },
+    { id: "hello", name: "Hello, world", hint: "Hatch from the egg", art: "Popping out of its egg, the top of the shell as a hat" },
+    { id: "breakfast1", name: "First breakfast", hint: "Its first meal", art: "Nose-deep in its heaped bowl of kibble" },
+    { id: "rubadub", name: "Rub-a-dub", hint: "Its first bath", art: "Caked in mud, a rubber duck waiting on its head" },
+    { id: "dreams", name: "Sweet dreams", hint: "First night in bed", art: "Asleep on a fat pillow, Zs floating up" },
+    { id: "catch1", name: "Nice catch", hint: "Catch a flicked treat", art: "A flicked biscuit snapped out of the air" },
+    { id: "spot", name: "Found the spot", hint: "Stroke its best spot", secret: true, art: "Eyes shut in bliss under a scratching hand, a heart" },
   ]},
   { title: "Good habits", colour: "#6cc3a0", dark: "#1f5c45", stickers: [
-    { id: "club", name: "Breakfast club", hint: "Breakfast by 10, 7 days", art: [{ k: "ui_bowl" }] },
-    { id: "clean", name: "Squeaky clean", hint: "Never smelly for a week", art: [{ k: "ui_bubbles" }] },
-    { id: "bed7", name: "Early to bed", hint: "7 nights in bed in a row", art: [{ k: "ui_moon" }] },
-    { id: "friends", name: "Best friends", hint: "Loved for 3 days running", art: [{ k: "ui_heart" }] },
-    { id: "balance", name: "Perfect balance", hint: "A day with every need met", art: [{ k: "idle", sc: .85, dy: .08 }, { k: "ui_heart", sc: .3, dx: .28, dy: -.3 }] },
-    { id: "pals", name: "Old pals", hint: "30 days together", art: [{ k: "pat" }] },
+    { id: "club", name: "Breakfast club", hint: "Breakfast by 10, 7 days", art: "Napkin tucked in, licking its chops, the morning sun" },
+    { id: "clean", name: "Squeaky clean", hint: "Never smelly for a week", art: "A crown of foam, bubbles, a sparkle" },
+    { id: "bed7", name: "Early to bed", hint: "7 nights in bed in a row", art: "Nightcap on, a crescent moon and stars" },
+    { id: "friends", name: "Best friends", hint: "Loved for 3 days running", art: "A big heart behind it, eyes shut, leaning in" },
+    { id: "balance", name: "Perfect balance", hint: "A day with every need met", art: "A rainbow over it" },
+    { id: "pals", name: "Old pals", hint: "30 days together", art: "Cosy in a knitted scarf, a mug of cocoa" },
   ]},
   { title: "Toy box", colour: "#6aa8e8", dark: "#1f4a7a", stickers: [
-    { id: "ball", name: "Ball chaser", hint: "Chase the ball", art: [{ k: "ui_bone" }], placeholder: true },
-    { id: "squeak1", name: "First squeak", hint: "Squeak the squeaky toy", art: [{ k: "ui_hand" }], placeholder: true },
-    { id: "squeak50", name: "Squeak-a-thon", hint: "Squeak it 50 times", art: [{ k: "ui_hand" }, { k: "ui_hand", sc: .45, dx: .25, dy: -.25 }], placeholder: true },
-    { id: "tug1", name: "Tug of war", hint: "Win a tug-of-war", art: [{ k: "ui_bone" }], placeholder: true },
-    { id: "tug10", name: "Tug champion", hint: "Win 10 tug-of-wars", art: [{ k: "ui_bone" }, { k: "ui_bone", sc: .45, dx: .25, dy: -.25 }], placeholder: true },
-    { id: "collector", name: "Collector", hint: "Own both toys", art: [{ k: "ui_bone", sc: .7, dx: -.15 }, { k: "ui_hand", sc: .6, dx: .2, dy: .05 }], placeholder: true },
+    { id: "ball", name: "Ball chaser", hint: "Chase the ball", art: "The tennis ball bounding along, its chaser behind" },
+    { id: "squeak1", name: "First squeak", hint: "Squeak the squeaky toy", art: "The rubber chicken squashed in its jaws" },
+    { id: "squeak50", name: "Squeak-a-thon", hint: "Squeak it 50 times", art: "The chicken squashed flat under its paw, squeaks bursting" },
+    { id: "tug1", name: "Tug of war", hint: "Win a tug-of-war", art: "Gripping the rope toy, braced and pulling" },
+    { id: "tug10", name: "Tug champion", hint: "Win 10 tug-of-wars", art: "Up on a gold cup, the rope draped over the rim" },
+    { id: "collector", name: "Collector", hint: "Own both toys", art: "A toy tub with the chicken and the rope spilling out" },
   ]},
   { title: "Funny moments", colour: "#e88aa8", dark: "#7a2846", stickers: [
-    { id: "bonk", name: "Bonk!", hint: "A treat bonks its head", secret: true, art: [{ k: "idle", sc: .82, dy: .1 }, { k: "ui_biscuit", sc: .3, dx: .05, dy: -.36 }] },
-    { id: "ninja", name: "Snack ninja", hint: "20 catches in a row", secret: true, art: [{ k: "eat", sc: .88, dy: .06 }, { k: "ui_biscuit", sc: .28, dx: .3, dy: -.3 }] },
-    { id: "plump", name: "Roly-poly", hint: "Get plump", secret: true, art: [{ k: "idle", sx: 1.22, sy: .9 }] },
-    { id: "splash", name: "Splash zone", hint: "Shake it dry yourself", secret: true, art: [{ k: "wake", sc: .88, dy: .06 }, { k: "ui_bubbles", sc: .36, dx: .28, dy: -.28 }] },
-    { id: "grumpy", name: "Grumpy pants", hint: "Shaken awake", secret: true, art: [{ k: "wake" }] },
-    { id: "better", name: "Feeling better", hint: "Nursed back to health", secret: true, art: [{ k: "idle", sc: .85, dy: .08 }, { k: "ui_heart", sc: .3, dx: .28, dy: -.3 }] },
+    { id: "bonk", name: "Bonk!", hint: "A treat bonks its head", secret: true, art: "A biscuit bouncing off a sore pink bump, stars" },
+    { id: "ninja", name: "Snack ninja", hint: "5 catches in a row", secret: true, art: "Red ninja headband, a biscuit snapped up" },
+    { id: "plump", name: "Roly-poly", hint: "Get plump", secret: true, art: "The whole pet, as round as it gets" },
+    { id: "splash", name: "Splash zone", hint: "Shake it dry yourself", secret: true, art: "Ears flying, water spraying off" },
+    { id: "grumpy", name: "Grumpy pants", hint: "Shaken awake", secret: true, art: "Heavy lids, cross brows, frown, bed hair, a raincloud" },
+    { id: "better", name: "Feeling better", hint: "Nursed back to health", secret: true, art: "The plaster flies off, all sparkles" },
   ]},
 ];
 
 // ---------------------------------------------------------------- state
-let scale = 3, useTrue = false, pet = "husky", style = "diecut", artMode = "whole", page = 0, selGrid = 0, selBig = 0, selOne = 0;
+let scale = 3, useTrue = false, pet = "husky", page = 0, selGrid = 0, selBig = 0, selOne = 0;
 const earned = {};
 PAGES.forEach((p, pi) => p.stickers.forEach((s, i) => earned[s.id] = (pi === 0 && i < 4) || (pi === 1 && i % 2 === 0) || (pi === 3 && i === 2)));
 const images = {};
@@ -184,82 +174,20 @@ function text(ctx, s, x, y, size, colour, align = "left") {
   ctx.restore();
 }
 function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-function key(k) {
-  if (k === "spot") k = pet === "husky" ? "pat" : "belly";
-  return images[`${pet}_${k}`] ? `${pet}_${k}` : k;
-}
-// Renders sit on a big transparent canvas: trim each to its drawn pixels (cached).
-const trimCache = {};
-function trimmed(k) {
-  if (trimCache[k]) return trimCache[k];
-  const im = images[k], c = mk(im.width, im.height), g = c.getContext("2d");
-  g.drawImage(im, 0, 0);
-  const d = g.getImageData(0, 0, c.width, c.height).data;
-  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
-  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
-    if (d[(y * c.width + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  }
-  if (x1 < 0) return (trimCache[k] = c);
-  const t = mk(x1 - x0 + 1, y1 - y0 + 1);
-  t.getContext("2d").drawImage(c, -x0, -y0);
-  return (trimCache[k] = t);
-}
-// Close-up: the head only, as a fraction of the trimmed pose (x0, y0, x1, y1).
-const HEAD = { husky: [0.30, 0.0, 1.0, 0.66], sausage: [0.58, 0.0, 1.0, 0.80] };
-const CLOSEUP_POSES = ["idle", "wake", "pat", "eat"];
-function source(L) {
-  const k = key(L.k), t = trimmed(k);
-  const base = L.k === "spot" ? (pet === "husky" ? "pat" : "belly") : L.k;
-  if (artMode !== "closeup" || !CLOSEUP_POSES.includes(base)) return t;
-  const [a, b, c2, d2] = HEAD[pet], w = Math.round((c2 - a) * t.width), h = Math.round((d2 - b) * t.height);
-  const out = mk(w, h); out.getContext("2d").drawImage(t, -Math.round(a * t.width), -Math.round(b * t.height));
-  return out;
-}
-function art(st, s, fill = 0.8) {
-  const c = mk(s, s), g = c.getContext("2d");
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-  for (const L of st.art) {
-    if (!images[key(L.k)]) continue;
-    const im = source(L);
-    const f = (L.sc || 1) * s * fill / Math.max(im.width, im.height);
-    const w = im.width * f * (L.sx || 1), h = im.height * f * (L.sy || 1);
-    g.drawImage(im, s / 2 + (L.dx || 0) * s - w / 2, s / 2 + (L.dy || 0) * s - h / 2, w, h);
-  }
-  return c;
-}
 function silhouette(src, colour) {
   const c = mk(src.width, src.height), g = c.getContext("2d");
   g.drawImage(src, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height);
   return c;
 }
-function ringOf(src, r, colour) {
-  const sil = silhouette(src, colour), c = mk(src.width, src.height), g = c.getContext("2d");
-  for (let a = 0; a < 24; a++) g.drawImage(sil, Math.round(Math.cos(a / 24 * 2 * Math.PI) * r), Math.round(Math.sin(a / 24 * 2 * Math.PI) * r));
-  return c;
-}
-// A sticker image of size s: earned (colour) or not (grey), in the chosen style.
-function sticker(st, pageIdx, s, isEarned) {
-  const P = PAGES[pageIdx], c = mk(s, s), g = c.getContext("2d");
-  const r = Math.max(2, Math.round(s / 22));
-  if (style === "diecut") {
-    const a = art(st, s, 0.78);
-    if (isEarned) {
-      g.drawImage(ringOf(a, r + 1, "#2a2230"), 0, 0);
-      g.drawImage(ringOf(a, r, "#ffffff"), 0, 0);
-      g.drawImage(a, 0, 0);
-    } else {
-      g.drawImage(ringOf(a, r, "#4d5361"), 0, 0);
-      g.drawImage(silhouette(a, "#5d6473"), 0, 0);
-    }
-  } else {
-    const R = s / 2 - 2;
-    g.beginPath(); g.arc(s / 2, s / 2, R, 0, 7); g.fillStyle = isEarned ? "#2a2230" : "#3b404c"; g.fill();
-    g.beginPath(); g.arc(s / 2, s / 2, R - Math.max(2, s / 40), 0, 7); g.fillStyle = isEarned ? "#ffffff" : "#4a505c"; g.fill();
-    g.beginPath(); g.arc(s / 2, s / 2, R - Math.max(4, s / 18), 0, 7); g.fillStyle = isEarned ? P.colour : "#4a505c"; g.fill();
-    const a = art(st, s, 0.68);
-    g.save(); g.beginPath(); g.arc(s / 2, s / 2, R - Math.max(4, s / 18), 0, 7); g.clip();
-    g.drawImage(isEarned ? a : silhouette(a, "#626a7a"), 0, 0); g.restore();
-  }
+// A sticker of size s (the big render for s >= 100, else the thumbnail), drawn 1:1 centred:
+// earned in colour, or not yet: its own alpha mask in flat grey (what the firmware draws).
+function stickerIndex(st, pageIdx) { return pageIdx * 6 + PAGES[pageIdx].stickers.indexOf(st); }
+function sticker(st, pageIdx, s, isEarned, forPet) {
+  const im = images[`${forPet || pet}_st${stickerIndex(st, pageIdx)}_${s >= 100 ? "big" : "thumb"}`];
+  const c = mk(s, s), g = c.getContext("2d");
+  if (!im) return c;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(isEarned ? im : silhouette(im, "#4d5361"), Math.round((s - im.width) / 2), Math.round((s - im.height) / 2));
   if (!isEarned && st.secret) {
     const sz = s >= 120 ? 8 : s >= 90 ? 6 : s >= 56 ? 4 : 3;
     g.beginPath(); g.arc(s / 2, s / 2, sz * 5.5, 0, 7); g.fillStyle = "#2b2f3a"; g.fill();
@@ -284,24 +212,12 @@ function infoBar(g, P, st) {
   text(g, name, W / 2, 196, 2, got ? "#ffffff" : "#b8b4c8", "center");
   text(g, hint, W / 2, 218, 2, got ? P.colour : "#8e8aa0", "center");
 }
-function drawGrid() {
-  const c = document.getElementById("bookGrid"), g = c.getContext("2d"), P = PAGES[page];
-  bookFrame(g, P);
-  const cw = 104, ch = 82, x0 = 4, y0 = 28, s = 68;
-  P.stickers.forEach((st, i) => {
-    const cx = x0 + (i % 3) * cw, cy = y0 + Math.floor(i / 3) * ch;
-    if (i === selGrid) { rrect(g, cx + 4, cy + 2, cw - 8, ch - 4, 10); g.fillStyle = "#3b3852"; g.fill(); g.lineWidth = 2; g.strokeStyle = P.colour; g.stroke(); }
-    else if (!earned[st.id]) { rrect(g, cx + 10, cy + 5, cw - 20, ch - 10, 10); g.fillStyle = "#26243a"; g.fill(); }
-    g.drawImage(sticker(st, page, s, earned[st.id]), cx + (cw - s) / 2, cy + (ch - s) / 2);
-  });
-  infoBar(g, P, P.stickers[selGrid]);
-}
 function drawBig() {
   const c = document.getElementById("bookBig"), g = c.getContext("2d"), P = PAGES[page];
   bookFrame(g, P);
   const st = P.stickers[selBig];
   rrect(g, 4, 28, 160, 162, 12); g.fillStyle = "#2a2840"; g.fill();
-  g.drawImage(sticker(st, page, 152, earned[st.id]), 8, 33);
+  g.drawImage(sticker(st, page, 156, earned[st.id]), 6, 31);
   const cw = 50, ch = 52, x0 = 168, y0 = 36, s = 44;
   P.stickers.forEach((t, i) => {
     const cx = x0 + (i % 3) * cw, cy = y0 + Math.floor(i / 3) * (ch + 22);
@@ -310,32 +226,13 @@ function drawBig() {
   });
   infoBar(g, P, st);
 }
-function drawOne() {
-  const c = document.getElementById("bookOne"), g = c.getContext("2d"), P = PAGES[page];
-  bookFrame(g, P);
-  const st = P.stickers[selOne];
-  g.drawImage(sticker(st, page, 140, earned[st.id]), 90, 34);
-  text(g, "<", 18, 92, 4, "#6f6a88"); text(g, ">", W - 42, 92, 4, "#6f6a88");
-  P.stickers.forEach((t, i) => {
-    const x = W / 2 - 50 + i * 20, y = 184;
-    if (i === selOne) { g.beginPath(); g.arc(x, y, 7, 0, 7); g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.stroke(); }
-    g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fillStyle = earned[t.id] ? P.colour : "#4d5361"; g.fill();
-  });
-  infoBar(g, P, st);
-}
-document.getElementById("bookOne").addEventListener("click", e => {
-  const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width;
-  if (x < 80) selOne = (selOne + 5) % 6; else if (x > 240) selOne = (selOne + 1) % 6;
-  else { const st = PAGES[page].stickers[selOne]; earned[st.id] = !earned[st.id]; }
-  drawAll();
-});
 function cellAt(id, x, y) {
   if (id === "bookGrid") { if (y < 28 || y > 192) return -1; return Math.min(2, Math.floor((x - 4) / 104)) + 3 * Math.min(1, Math.floor((y - 28) / 82)); }
   if (x < 168 || y < 36 || y > 36 + 2 * 74) return -1;
   const col = Math.min(2, Math.floor((x - 168) / 50)), row = Math.min(1, Math.floor((y - 36) / 74));
   return col + 3 * row;
 }
-for (const id of ["bookGrid", "bookBig"]) {
+for (const id of ["bookBig"]) {
   document.getElementById(id).addEventListener("click", e => {
     const r = e.target.getBoundingClientRect();
     const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
@@ -360,21 +257,20 @@ function star(g, x, y, r, col) {
   g.closePath(); g.fillStyle = col; g.fill();
 }
 function bookIcon(g, x, y, bounce, P) {
-  const b = Math.sin(clamp(bounce) * Math.PI) * 8, sq = 1 + Math.sin(clamp(bounce) * Math.PI) * .08;
-  g.save(); g.translate(x, y - b); g.scale(sq, 2 - sq);
-  // pages peeking out, then the cover (an album: wider than tall), a stitched spine, a label
-  rrect(g, -28, -20, 58, 42, 4); g.fillStyle = "#2a2230"; g.fill();
-  rrect(g, -25, -18, 54, 38, 3); g.fillStyle = "#fffaf0"; g.fill();
-  rrect(g, -30, -23, 56, 42, 5); g.fillStyle = "#2a2230"; g.fill();
-  rrect(g, -28, -21, 52, 38, 4); g.fillStyle = P.colour; g.fill();
-  g.fillStyle = P.dark; g.fillRect(-28, -21, 9, 38);
-  g.fillStyle = "#ffffffaa"; for (let k = -17; k < 16; k += 6) g.fillRect(-24, k, 2, 3);
-  const st = mk(26, 26), sg = st.getContext("2d");
-  sg.beginPath(); sg.arc(13, 13, 12, 0, 7); sg.fillStyle = "#2a2230"; sg.fill();
-  sg.beginPath(); sg.arc(13, 13, 10.5, 0, 7); sg.fillStyle = "#ffffff"; sg.fill();
-  star(sg, 13, 13, 9, "#f2b84b");
-  g.drawImage(st, -6, -15);
+  const im = images.ui_album, b = Math.sin(clamp(bounce) * Math.PI) * 8, sq = 1 + Math.sin(clamp(bounce) * Math.PI) * .08;
+  g.save(); g.imageSmoothingEnabled = false; g.translate(x, y - b); g.scale(sq, 2 - sq);
+  g.drawImage(im, -im.width / 2, -im.height / 2);
   g.restore();
+}
+function drawAlbumView() {
+  const c = document.getElementById("albumView"), g = c.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, 200, 90);
+  g.drawImage(images.ref_idle, 160, 150, 100, 90, 0, 0, 100, 90);
+  g.fillStyle = "rgba(14,10,30,.0)"; g.fillRect(0, 0, 100, 90);
+  g.imageSmoothingEnabled = false;
+  const a = images.ui_album, b = images.ui_album_2x;
+  g.drawImage(a, 50 - a.width / 2, 45 - a.height / 2);
+  g.drawImage(b, 150 - b.width / 2, 45 - b.height / 2);
 }
 function drawMoment(now) {
   const c = document.getElementById("moment"), g = c.getContext("2d");
@@ -400,12 +296,12 @@ function drawMoment(now) {
       star(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d * .8, 7 * (1 - p) + 2, i % 3 ? "#fff3b0" : "#ffffff");
     }
   }
-  const S = 120;
+  const S = 156;
   if (t >= .15 && t < 3.4) {
     let k = ease(clamp((t - .15) / .45)), x = cx, y = cy;
     if (t > 2.6) { const f = clamp((t - 2.6) / .55); const e = f * f * (3 - 2 * f); x = cx + (284 - cx) * e; y = cy + (204 - cy) * e - Math.sin(f * Math.PI) * 40; k = 1 - .84 * e; }
-    const img = sticker(st, pi, S, true);
-    g.save(); g.translate(x, y); g.rotate((1 - clamp((t - .15) / .45)) * -.25); g.scale(k, k);
+    const img = sticker(st, pi, 156, true);
+    g.save(); g.imageSmoothingEnabled = k < .999; g.translate(x, y); g.rotate((1 - clamp((t - .15) / .45)) * -.25); g.scale(k, k);
     g.drawImage(img, -S / 2, -S / 2); g.restore();
   }
   if (t > .45 && t < 2.6) {
@@ -433,17 +329,22 @@ document.getElementById("moment").onclick = playMoment;
 // ---------------------------------------------------------------- sticker table
 function buildTable() {
   const tb = document.querySelector("#stickerTable tbody"); tb.innerHTML = "";
+  const cell = (st, pi, who) => {
+    const big = sticker(st, pi, 156, true, who), th = sticker(st, pi, 48, true, who);
+    const cv = mk(156 + 8 + 48 + 8 + 144, 156); const g = cv.getContext("2d");
+    g.fillStyle = "#1d1b2b"; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
+    g.drawImage(big, 0, 0); g.drawImage(th, 164, 54); g.drawImage(th, 220, 6, 144, 144);
+    cv.style.width = cv.width + "px"; cv.style.height = cv.height + "px";
+    const td = document.createElement("td"); td.appendChild(cv); return td;
+  };
   PAGES.forEach((P, pi) => {
     const h = document.createElement("tr"); h.className = "pagehead";
-    h.innerHTML = `<td colspan="3">Page ${pi + 1}: ${P.title}</td>`; tb.appendChild(h);
+    h.innerHTML = `<td colspan="4">Page ${pi + 1}: ${P.title}</td>`; tb.appendChild(h);
     P.stickers.forEach(st => {
       const tr = document.createElement("tr");
-      const cv = mk(80, 80); cv.style.width = cv.style.height = "160px";
-      cv.getContext("2d").drawImage(sticker(st, pi, 68, true), 6, 6);
-      const td0 = document.createElement("td"); td0.appendChild(cv); tr.appendChild(td0);
       const td1 = document.createElement("td");
-      td1.innerHTML = `<b>${st.name}</b>${st.secret ? '<span class="tag">secret</span>' : ""}${st.placeholder ? '<span class="tag">placeholder art</span>' : ""}<br>${st.hint}`;
-      tr.appendChild(td1);
+      td1.innerHTML = `<b>${st.name}</b>${st.secret ? '<span class="tag">secret</span>' : ""}<br>${st.hint}<br><span class="note">${st.art || ""}</span>`;
+      tr.appendChild(td1); tr.appendChild(cell(st, pi, "husky")); tr.appendChild(cell(st, pi, "sausage"));
       const td2 = document.createElement("td"); const d = document.createElement("div");
       d.dataset.review = "sticker_" + st.id; d.dataset.q = ""; td2.appendChild(d); tr.appendChild(td2);
       tb.appendChild(tr);
@@ -478,7 +379,7 @@ document.getElementById("copy").onclick = () => {
     if (!a || (!a.verdict && !a.note.trim())) return;
     lines.push(`${id}: ${a.verdict || "-"}${a.note.trim() ? " | " + a.note.trim().replace(/\s+/g, " ") : ""}`);
   });
-  const txt = `Sticker mockup feedback (pet: ${pet}, style shown: ${style})\n` + (lines.join("\n") || "(no answers yet)");
+  const txt = `Sticker mockup feedback (real renders; pet shown: ${pet})\n` + (lines.join("\n") || "(no answers yet)");
   document.getElementById("exportText").value = txt;
   navigator.clipboard.writeText(txt).then(() => document.getElementById("copied").textContent = "Copied: paste it into the chat.",
     () => document.getElementById("copied").textContent = "Select the text below and copy it.");
@@ -499,7 +400,7 @@ function applyScale() {
   document.getElementById("trueInfo").textContent = useTrue ? "measure the black screen: 41 mm wide" : "";
 }
 function drawAll() {
-  drawGrid(); drawBig(); drawOne(); applyScale();
+  drawBig(); drawAlbumView(); applyScale();
   if (momentStart < 0 || performance.now() - momentStart > 4000) { momentStart = -1; drawMoment(performance.now()); }
   document.querySelectorAll("canvas.ref").forEach(c => c.getContext("2d").drawImage(images[c.dataset.k], 0, 0));
   seg("pages", PAGES.map((p, i) => [i, `${i + 1}. ${p.title}`]), () => page, v => { page = v; selGrid = selBig = selOne = 0; });
@@ -512,9 +413,7 @@ function setupMomentPick() {
 loadAll().then(() => {
   seg("scales", [[1, "1×"], [2, "2×"], [3, "3×"], ["true", "True size"]], () => useTrue ? "true" : scale,
       v => { if (v === "true") useTrue = true; else { useTrue = false; scale = v; } });
-  seg("pets", [["husky", "Husky"], ["sausage", "Sausage dog"]], () => pet, v => { pet = v; buildTable(); });
-  seg("styles", [["diecut", "Die-cut"], ["badge", "Round badge"]], () => style, v => { style = v; buildTable(); });
-  seg("artModes", [["whole", "Whole pet"], ["closeup", "Close-up (head)"]], () => artMode, v => { artMode = v; buildTable(); });
+  seg("pets", [["husky", "Husky"], ["sausage", "Sausage dog"]], () => pet, v => { pet = v; });
   document.getElementById("trueSlider").oninput = applyScale;
   setupMomentPick(); hydrateReviews(); buildTable(); drawAll();
 });

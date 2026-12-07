@@ -513,3 +513,141 @@ def bath_tub(arm, out_dir, name, cam, ink, center, rx, ry, height, level, foam_s
         points["jug"] = jug_at
     return render_tub(arm, out_dir, name, tub, water, near, far, pet_anchor_world, height_px, expect_anchor,
                       rest_keys=rest_keys, points=points)
+
+
+# ---------------------------------------------------------------- toys
+# Stage 7 (shop and awards): the ball (free), the squeaky toy and the rope tug toy. Made for the
+# award stickers first and meant to be reused for the shop icons and for play: each builder makes
+# its toy round its own origin, `size` across its longest side, in the toon materials with ink
+# shells `width` wide, every part parented to one root Empty (named after the toy) so the caller
+# places, turns and hides it as one thing. Returns (root, [every object]).
+TOY_COL = {
+    "ball": (0.83, 0.93, 0.22), "ball_seam": (0.99, 0.99, 0.96),       # a tennis ball: lime felt, white seam
+    "chick": (1.00, 0.84, 0.28), "chick_red": (0.92, 0.22, 0.22),      # a rubber chicken: the classic squeaker
+    "chick_beak": (1.00, 0.55, 0.14), "chick_eye": (0.10, 0.08, 0.12),
+    "rope_a": (0.90, 0.24, 0.26), "rope_b": (0.98, 0.94, 0.84), "rope_c": (0.24, 0.50, 0.86),  # red, cream, blue
+}
+
+
+def _root(name, objects):
+    root = bpy.data.objects.new(name, None)
+    tk.scene().collection.objects.link(root)
+    for ob in objects:
+        ob.parent = root
+    return root, objects
+
+
+def _made(fn, *args, **kw):
+    before = {o.name for o in bpy.data.objects}
+    fn(*args, **kw)
+    return [o for o in bpy.data.objects if o.name not in before]
+
+
+def _mat(name, colour, **kw):
+    return bpy.data.materials.get(name) or tk.toon(name, colour, **kw)
+
+
+def ball(name, size, ink, width=0.035):
+    """A tennis ball: lime felt with its white S-shaped seam (a closed curve on the sphere,
+    x = a cos t + b cos 3t, y = a sin t - b sin 3t, z = c sin 2t, pushed onto the surface), the
+    seam a tube without ink of its own so it reads as a painted line."""
+    r = size / 2
+    felt = _mat("Toy_ball", TOY_COL["ball"], shade=(0.70, 0.74, 0.62))
+    seam = bpy.data.materials.get("Toy_ball_seam") or tk.flat("Toy_ball_seam", TOY_COL["ball_seam"])
+    obs = _made(tk.blob, f"{name}.Felt", (0, 0, 0), (r, r, r), felt, outline=ink, outline_width=width)
+    pts = []
+    for k in range(73):
+        t = 2 * math.pi * k / 72
+        v = Vector((0.70 * math.cos(t) + 0.30 * math.cos(3 * t), 0.70 * math.sin(t) - 0.30 * math.sin(3 * t),
+                    0.62 * math.sin(2 * t)))
+        pts.append(v.normalized() * r * 1.0)
+    obs += tube(f"{name}.Seam", pts, r * 0.07, seam, None, 0, around=8)
+    return _root(name, obs)
+
+
+def squeaky_chicken(name, size, ink, width=0.035, squeeze=0.0, beak_open=1.0):
+    """The squeaky toy: a rubber chicken, side-on facing +X (its left side toward -Y), `size` from
+    tail to beak. A plump body, long neck, red comb and wattle, an open orange beak (it squawks)
+    and dot eyes, little wings and dangling legs. squeeze (0..1) pinches its middle, as when it
+    is squeaked."""
+    s = size / 2.1
+    yel = _mat("Toy_chick", TOY_COL["chick"], shade=(0.92, 0.66, 0.56))
+    red = _mat("Toy_chick_red", TOY_COL["chick_red"])
+    beak = _mat("Toy_chick_beak", TOY_COL["chick_beak"])
+    eye = bpy.data.materials.get("Toy_chick_eye") or tk.flat("Toy_chick_eye", TOY_COL["chick_eye"])
+    O = dict(outline=ink, outline_width=width)
+    sq = 1.0 - 0.28 * squeeze
+    obs = []
+    obs += _made(tk.blob, f"{name}.Body", (0, 0, 0), (0.56 * s / sq ** 0.5, 0.38 * s * sq, 0.40 * s * sq), yel,
+                 rot=(0, 0.12, 0), **O)
+    obs += _made(tk.blob, f"{name}.Tail", (-0.58 * s, 0, 0.22 * s), (0.15 * s, 0.12 * s, 0.24 * s), yel,
+                 taper=0.65, rot=(0, -0.75, 0), **O)
+    obs += tube(f"{name}.Neck", [Vector((0.38, 0, 0.12)) * s, Vector((0.62, 0, 0.42)) * s,
+                                 Vector((0.74, 0, 0.70)) * s], [0.15 * s, 0.12 * s, 0.11 * s], yel, ink, width)
+    head = Vector((0.80, 0, 0.86)) * s
+    obs += _made(tk.blob, f"{name}.Head", head, (0.21 * s, 0.19 * s, 0.20 * s), yel, **O)
+    for k, (dx, dz, r) in enumerate([(-0.10, 0.17, 0.075), (0.0, 0.21, 0.09), (0.10, 0.17, 0.075)]):
+        obs += _made(tk.blob, f"{name}.Comb{k}", head + Vector((dx, 0, dz)) * s, (r * s, 0.05 * s, r * s), red, **O)
+    obs += _made(tk.blob, f"{name}.Wattle", head + Vector((0.14, 0, -0.17)) * s, (0.05 * s, 0.04 * s, 0.08 * s), red, **O)
+    a = 0.30 * beak_open
+    obs += _made(tk.blob, f"{name}.BeakUp", head + Vector((0.24, 0, 0.02)) * s, (0.07 * s, 0.07 * s, 0.15 * s), beak,
+                 taper=0.85, rot=(0, math.pi / 2 - a, 0), **O)
+    obs += _made(tk.blob, f"{name}.BeakLo", head + Vector((0.21, 0, -0.07)) * s, (0.06 * s, 0.06 * s, 0.12 * s), beak,
+                 taper=0.85, rot=(0, math.pi / 2 + a, 0), **O)
+    for side in (1, -1):
+        obs += _made(tk.blob, f"{name}.Eye{side:+d}", head + Vector((0.07, -0.17 * side, 0.05)) * s,
+                     (0.045 * s, 0.03 * s, 0.05 * s), eye, segs=(12, 6), subsurf=1)
+        obs += _made(tk.blob, f"{name}.Wing{side:+d}", Vector((-0.02, -0.36 * side * sq, 0.04)) * s,
+                     (0.30 * s, 0.07 * s, 0.19 * s), yel, rot=(0, 0.35, 0), **O)
+        y = -0.14 * side
+        foot = Vector((0.10 + 0.06 * side, y, -0.78)) * s
+        obs += tube(f"{name}.Leg{side:+d}", [Vector((0.0, y, -0.30)) * s, Vector((0.05 + 0.03 * side, y, -0.55)) * s, foot],
+                    0.045 * s, beak, ink, width)
+        for t, ang in enumerate((-0.6, 0.0, 0.6)):
+            d = Vector((math.cos(ang), math.sin(ang) * 0.3, -0.1)) * 0.13 * s
+            obs += _made(tk.blob, f"{name}.Toe{side:+d}{t}", foot + d, (0.07 * s, 0.035 * s, 0.03 * s), beak,
+                         rot=(0, 0, ang * 0.3), **O)
+    return _root(name, obs)
+
+
+def rope_toy(name, length, ink, width=0.035, sag=0.0, thick=None):
+    """The tug toy: a braided rope of three coloured strands (red, cream, blue) twisting round
+    each other, with a fat knot near each end and a frayed cream tassel past it. Lies along X,
+    `length` from tassel to tassel; sag (0..1) droops its middle (a slack rope), 0 is pulled taut."""
+    L = length
+    r = thick or L * 0.055  # the rope's radius
+    knot_r = r * 2.1
+    half = L / 2 - knot_r * 1.4
+    mats = [_mat("Toy_rope_a", TOY_COL["rope_a"]), _mat("Toy_rope_b", TOY_COL["rope_b"]),
+            _mat("Toy_rope_c", TOY_COL["rope_c"])]
+
+    def centre(u):  # u in -1..1 along the rope
+        return Vector((u * half, 0, -sag * L * 0.25 * (1 - u * u)))
+
+    obs = []
+    turns = max(3, int(half * 2 / (r * 2.6)))
+    n = turns * 10
+    for k in range(3):
+        pts = []
+        for i in range(n + 1):
+            u = -1 + 2 * i / n
+            ph = 2 * math.pi * (turns * (u + 1) / 2) + k * 2 * math.pi / 3
+            pts.append(centre(u) + Vector((0, math.cos(ph), math.sin(ph))) * r * 0.55)
+        obs += tube(f"{name}.Strand{k}", pts, r * 0.62, mats[k], ink, width * 0.8, around=10)
+    cream = mats[1]
+    for side in (1, -1):
+        c = centre(side) + Vector((side * knot_r * 0.55, 0, 0))
+        obs += _made(tk.blob, f"{name}.Knot{side:+d}", c, (knot_r * 0.95, knot_r, knot_r), mats[0], outline=ink,
+                     outline_width=width)
+        # two bands of the other colours wrapped round the knot, so it reads as tied rope, not a ball
+        for b, (dx, m) in enumerate(((-0.35, mats[2]), (0.35, mats[1]))):
+            obs += _made(tk.blob, f"{name}.Band{side:+d}{b}", c + Vector((dx * knot_r * side, 0, 0)),
+                         (knot_r * 0.22, knot_r * 1.03, knot_r * 1.03), m, outline=ink, outline_width=width * 0.8)
+        for t in range(5):
+            ang = (t - 2) * 0.32
+            d = Vector((side * math.cos(ang), 0.25 * math.sin(ang * 2), math.sin(ang)))
+            p0 = c + Vector((side * knot_r * 0.7, 0, 0))
+            obs += _made(tk.blob, f"{name}.Tassel{side:+d}{t}", p0 + d * knot_r * 0.9,
+                         (knot_r * 0.95, r * 0.42, r * 0.42), cream, taper=0.0,
+                         rot=(0, -math.atan2(d.z, d.x), 0), outline=ink, outline_width=width * 0.8)
+    return _root(name, obs)

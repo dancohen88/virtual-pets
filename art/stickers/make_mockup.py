@@ -6,8 +6,8 @@ embedded as data URIs, so the page works opened straight from disk. Each view ha
 and a feedback box (kept in the browser; "Copy my feedback" gathers them). Usage, from the
 repo root, after recording the husky's preview tour (CLAUDE.md, "Preview frames"):
     python3 art/stickers/make_mockup.py . <recorded frames dir> art/stickers/renders/stickers_mockup.html
-(art/**/renders/ is gitignored.) Sticker art is the pets' poses for now; swap in the real
-sticker renders when they exist and judge them at "True size".
+(art/**/renders/ is gitignored.) The stickers and the album are the real renders: run
+art/models/stickers.py for husky, sausage_dog and album first.
 """
 import base64
 import io
@@ -34,18 +34,13 @@ def wav(raw_path, rate=16000):
 
 
 img = {}
-for pet, folder, egg in (("husky", "husky", "egg_husky"), ("sausage", "sausage_dog", "egg_sausage_dog")):
-    pre = R / folder / "baby" / f"{folder}_baby"
-    img[f"{pet}_idle"] = png(f"{pre}_idle0.png")
-    img[f"{pet}_eat"] = png(f"{pre}_eat_eat2.png")
-    img[f"{pet}_sleep"] = png(f"{pre}_sleep_sleep2.png")
-    img[f"{pet}_wake"] = png(f"{pre}_sleep_wake0.png")
-    img[f"{pet}_pat"] = png(f"{pre}_stroke_pat3.png")
-    img[f"{pet}_belly"] = png(f"{pre}_stroke_belly3.png")
-    img[f"{pet}_egg"] = png(R / egg / f"{egg}_hatch3_sprite.png")
-for k in ("bowl", "heart", "moon", "bubbles", "biscuit", "bone", "tub", "hand"):
-    img[f"ui_{k}"] = png(R / "ui" / f"ui_{k}.png")
-img["foam"] = png(R / "bath" / "bath_foam1.png")
+S = R / "stickers"
+for pet, folder in (("husky", "husky"), ("sausage", "sausage_dog")):
+    for i in range(24):
+        for size in ("big", "thumb"):
+            img[f"{pet}_st{i}_{size}"] = png(S / folder / f"sticker_{i}_{size}.png")
+for k in ("album", "album_2x"):
+    img[f"ui_{k}"] = png(S / "album" / f"ui_{k}.png")
 
 
 def frame(beat, pick=-1):

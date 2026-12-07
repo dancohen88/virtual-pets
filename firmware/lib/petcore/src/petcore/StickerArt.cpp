@@ -32,7 +32,7 @@ void drawSticker(Display& d, HomeView& home, int index, bool big, bool earned, i
     return;
   }
   char name[28];
-  std::snprintf(name, sizeof name, "sticker/%02d_%s", index, big ? "big" : "thumb");
+  std::snprintf(name, sizeof name, "sticker/%d_%s", index, big ? "big" : "thumb");
   if (const Image* img = home.plain(name)) {
     const uint16_t* px = img->pixels.data();
     if (!earned) {  // its mask in flat grey

@@ -1,0 +1,23 @@
+{
+  "_note": "Stage 7 looks: append each pet's list to its \"baby\" group in art/pack/packs.json",
+  "entries": {
+    "sausage_dog": {
+      "baby": [
+        "art/models/renders/sausage_dog/looks/sausage_dog_baby_sick_frames.json",
+        "art/models/renders/sausage_dog/looks/sausage_dog_baby_medicine_frames.json",
+        "art/models/renders/sausage_dog/looks/sausage_dog_baby_sulk_frames.json",
+        "art/models/renders/sausage_dog/looks/sausage_dog_baby_plump_frames.json",
+        "art/models/renders/sausage_dog/looks/sausage_dog_baby_wet_frames.json"
+      ]
+    },
+    "husky": {
+      "baby": [
+        "art/models/renders/husky/looks/husky_baby_sick_frames.json",
+        "art/models/renders/husky/looks/husky_baby_medicine_frames.json",
+        "art/models/renders/husky/looks/husky_baby_sulk_frames.json",
+        "art/models/renders/husky/looks/husky_baby_plump_frames.json",
+        "art/models/renders/husky/looks/husky_baby_wet_frames.json"
+      ]
+    }
+  }
+}

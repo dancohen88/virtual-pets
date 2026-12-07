@@ -32,54 +32,77 @@
 </head>
 <body>
 <header>
-  <h1>Shop mockup</h1>
+  <h1>Shop mockup + Stage 7 icons</h1>
   <label>Scale</label><span id="scales"></span>
   <label>True size <input id="trueSlider" type="range" min="0.3" max="1.4" step="0.01" value="0.64"></label>
   <span id="trueInfo" style="font-size:12px;opacity:.8"></span>
   <label>Pet</label><span id="pets"></span>
+  <label>Can't-afford take</label><span id="poorTake"></span>
+  <label>Coin</label><span id="coinArt"></span>
 </header>
 <main>
 <section>
   <h2>How to read this page</h2>
-  <p class="note">Each screen is the Core2's 320×240, pixel for pixel. Judge readability at <b>True size</b>: drag the slider until the black screen is <b>41 mm wide</b> on a ruler. The treat and toy pictures are <b>placeholders</b> (their art comes later); the home skins are real art, the alternative homes from Stage 3. The coin is a stand-in drawing. Buttons on the device: <b>A</b> left, <b>B</b> choose, <b>C</b> right. Here: click the screen's left third (A), middle (B) or right third (C). You start with <b>27 coins</b>, about two good days of allowance.</p>
+  <p class="note">Each screen is the Core2's 320×240, pixel for pixel. Judge readability at <b>True size</b>: drag the slider until the black screen is <b>41 mm wide</b> on a ruler. The treat and toy icons, the coin, Medicine, More and the low-battery cue are the <b>new Stage 7 art</b> (sections 4 and 5 judge each one); the home skins are the alternative homes from Stage 3. Every item picture is drawn 1:1, as the device will: 96 px big, 40 px in the grid, 68 px in the check. <b>Can't-afford take</b> picks which of the three gentle sounds plays when you can't buy (A is the one in the build). <b>Coin</b> switches between the art and the drawn stand-in. <b>Round 2</b>: layout A only, a bigger tick and an OWNED stamp, bigger medicine and battery, and three treasure chests for More. Buttons on the device: <b>A</b> left, <b>B</b> choose, <b>C</b> right. Here: click the screen's left third (A), middle (B) or right third (C). You start with <b>27 coins</b>, about two good days of allowance.</p>
 </section>
 
 <section>
-  <h2>1. Two shop layouts</h2>
-  <p class="note">Both show your coins, the seven items, what each costs, and whether you own it. A/C move, B buys (after a check). Treats show how many are in the tin; toys and skins say Owned once bought.</p>
+  <h2>1. The shop (layout A)</h2>
+  <p class="note">Your coins, a big picture of the chosen item with its price, and all seven in a 3-column grid. A/C move, B buys (after a check). Treats show how many are in the tin; toys and skins get a green tick in the grid and an OWNED stamp on the big picture once bought.</p>
   <div class="row">
     <div>
-      <div class="ctl"><b>A. Big item + shelf</b> (like the sticker book)</div>
       <div class="screen"><canvas id="shopA" width="320" height="240"></canvas></div>
-      <div data-review="layout_a" data-q="Layout A: one big item beside a shelf"></div>
-    </div>
-    <div>
-      <div class="ctl"><b>B. List</b> (icon, name, price per row)</div>
-      <div class="screen"><canvas id="shopB" width="320" height="240"></canvas></div>
-      <div data-review="layout_b" data-q="Layout B: a list"></div>
+      <div data-review="layout_a2" data-q="The shop with the real pictures and sizes"></div>
     </div>
   </div>
-  <div class="ctl"><button id="reset">Reset coins and purchases</button></div>
+  <div class="ctl"><button id="reset">Reset coins and purchases</button> <button id="ownAll">Own both toys and a skin</button></div>
 </section>
 
 <section>
   <h2>2. Buying</h2>
-  <p class="note">Press B on an item (in either layout above) to see the check, then B again to buy: coins fly from the counter to the item, which bounces, with a sound. Not enough coins: the price and counter shake and it says how many more you need. These stills show each step on its own.</p>
+  <p class="note">Press B on an item above to see the check, then B again to buy: coins fly from the counter to the item, which bounces, with a sound. Not enough coins: the price and counter shake and it says how many more you need. These stills show each step on its own.</p>
   <div class="row">
     <div><div class="ctl"><b>The check</b></div><div class="screen"><canvas id="stillConfirm" width="320" height="240"></canvas></div></div>
     <div><div class="ctl"><b>Bought!</b> (click to replay)</div><div class="screen"><canvas id="stillBought" width="320" height="240"></canvas></div></div>
     <div><div class="ctl"><b>Not enough coins</b> (click to replay)</div><div class="screen"><canvas id="stillPoor" width="320" height="240"></canvas></div></div>
+    <div><div class="ctl"><b>Owned</b> (round 2: bigger tick, OWNED stamp)</div><div class="screen"><canvas id="stillOwned" width="320" height="240"></canvas></div></div>
   </div>
   <div data-review="confirm" data-q="The check before buying (B = yes, A = no)"></div>
   <div data-review="bought" data-q="The bought moment (coins fly, item bounces)"></div>
   <div data-review="poor" data-q="Not enough coins (shake, how many more)"></div>
-  <div data-review="owned" data-q="Owned / tin counts on items"></div>
+  <div data-review="owned2" data-q="Owned (bigger tick, OWNED stamp) / tin counts"></div>
+  <div data-review="poor_take" data-q="Can't-afford sound: which take (A, B or C)? Say which in the box"></div>
 </section>
 
 <section>
-  <h2>3. Getting to the shop and the book</h2>
-  <p class="note">The care panel already has five slots (Feed, Treat, Pet, Sleep, Bath). Where should the shop and the sticker book live? Tell me in the box: for example, two more slots on the panel (seven is crowded on 41 mm), a single "More" slot that opens Shop / Book, or paging with A/C from the pet's room.</p>
-  <div data-review="entry" data-q="How should the shop and book be reached?"></div>
+  <h2>3. More: three treasure chests</h2>
+  <p class="note">More opens Shop, Book and Options, so it's a treasure chest. Three takes, each on the care panel with More chosen (use 1× or True size to judge); below, each at panel size and small on white (not chosen) and on the highlight (chosen). Pick one; it becomes the More icon.</p>
+  <div class="row">
+    <div><div class="ctl"><b>A. Closed, gold clasp</b></div><div class="screen"><canvas id="panelA" width="320" height="240"></canvas></div></div>
+    <div><div class="ctl"><b>B. Lid ajar, a glint</b></div><div class="screen"><canvas id="panelB" width="320" height="240"></canvas></div></div>
+    <div><div class="ctl"><b>C. Open: coins and a book</b></div><div class="screen"><canvas id="panelC" width="320" height="240"></canvas></div></div>
+  </div>
+  <div data-review="chest_a" data-q="Chest A: closed, gold clasp"></div>
+  <div data-review="chest_b" data-q="Chest B: lid ajar with a glint"></div>
+  <div data-review="chest_c" data-q="Chest C: open, coins and a book inside"></div>
+  <div id="chestCards"></div>
+</section>
+
+<section>
+  <h2>4. The care panel when it's sick, and the battery</h2>
+  <p class="note">Round 2: Medicine is up to about the old icons' weight (26 × 30), the battery to 28 × 14. Sick: Treat becomes Medicine (slot 2), the panel opens on it and it flashes until given. The low-battery cue sits in the room's top right corner.</p>
+  <div class="row">
+    <div><div class="ctl"><b>Sick, Medicine chosen</b></div><div class="screen"><canvas id="panelSick" width="320" height="240"></canvas></div></div>
+    <div><div class="ctl"><b>Sick, flashing (another slot chosen)</b></div><div class="screen"><canvas id="panelFlash" width="320" height="240"></canvas></div></div>
+  </div>
+  <div data-review="panel_medicine2" data-q="Medicine at its new size"></div>
+  <div data-review="battery2" data-q="Low battery at its new size"></div>
+</section>
+
+<section>
+  <h2>5. The item pictures, one by one</h2>
+  <p class="note">Each at 1x: the 96 px picture on the shop's big panel, the 40 px grid picture in a cell and in the chosen cell, and the 68 px picture in the check. All drawn 1:1.</p>
+  <div id="iconCards"></div>
 </section>
 
 <section>
@@ -95,17 +118,17 @@
 const W = 320, H = 240;
 const PRICE = [3, 4, 6, 40, 50, 100, 120];
 const ITEMS = [
-  { name: "Cheese cube", kind: "treat", art: "ui_biscuit", tint: "#f4c542" },
-  { name: "Chicken jerky", kind: "treat", art: "ui_biscuit", tint: "#c9773a" },
-  { name: "Peanut cookie", kind: "treat", art: "ui_biscuit", tint: "#d9a066" },
-  { name: "Squeaky toy", kind: "toy", art: "ui_hand", tint: "#e86a8a" },
-  { name: "Rope", kind: "toy", art: "ui_bone", tint: "#7fb0e0" },
+  { name: "Cheese cube", kind: "treat", art: "ui_shop_cheese" },
+  { name: "Chicken jerky", kind: "treat", art: "ui_shop_jerky" },
+  { name: "Peanut cookie", kind: "treat", art: "ui_shop_cookie" },
+  { name: "Squeaky toy", kind: "toy", art: "ui_shop_squeaky" },
+  { name: "Rope", kind: "toy", art: "ui_shop_rope" },
   { name: "Home skin 1", kind: "skin", art: "skin0" },
   { name: "Home skin 2", kind: "skin", art: "skin1" },
 ];
-let scale = 3, useTrue = false, pet = "sausage";
+let scale = 3, useTrue = false, pet = "sausage", coinArt = "art", poorTake = "a";
 let coins = 27, tin = [1, 0, 0], owned = [false, false, false, false];  // toys 0-1, skins 2-3
-let sel = { shopA: 0, shopB: 0 }, mode = { shopA: "browse", shopB: "browse" }, anim = {};
+let sel = { shopA: 0 }, mode = { shopA: "browse" }, anim = {};
 const images = {};
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -129,7 +152,15 @@ function trimmed(k) {
   const t = x1 < 0 ? c : mk(x1 - x0 + 1, y1 - y0 + 1); if (x1 >= 0) t.getContext("2d").drawImage(c, -x0, -y0);
   return (trimCache[k] = t);
 }
-// An item's picture in a box of size s (placeholders tinted so the three treats differ).
+// An item's picture in a box of size s: the sprite made for that size (96 big, "_md" 40 in the grid,
+// "_chk" 68 in the check), its longest side filling the box, so it is drawn 1:1.
+function scaledSprite(key, s) {
+  const t = trimmed(key), c = mk(s, s), g = c.getContext("2d"), f = s / Math.max(t.width, t.height);
+  const w = Math.round(t.width * f), h = Math.round(t.height * f);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(t, Math.floor((s - w) / 2), Math.floor((s - h) / 2), w, h);
+  return c;
+}
 function itemArt(i, s) {
   const it = ITEMS[i], c = mk(s, s), g = c.getContext("2d");
   g.imageSmoothingQuality = "high";
@@ -140,12 +171,16 @@ function itemArt(i, s) {
     rrect(g, 2, s * .12, s - 4, s * .76, 6); g.lineWidth = Math.max(2, s / 30); g.strokeStyle = "#2a2230"; g.stroke();
     return c;
   }
-  const t = trimmed(it.art), f = s * .8 / Math.max(t.width, t.height), w = t.width * f, h = t.height * f;
-  g.drawImage(t, (s - w) / 2, (s - h) / 2, w, h);
-  const tint = mk(s, s), tg = tint.getContext("2d"); tg.drawImage(c, 0, 0); tg.globalCompositeOperation = "source-atop"; tg.globalAlpha = .45; tg.fillStyle = it.tint; tg.fillRect(0, 0, s, s);
-  return tint;
+  return scaledSprite(it.art + (s <= 48 ? "_md" : s <= 80 ? "_chk" : ""), s);
 }
 function coin(g, x, y, r) {
+  if (coinArt === "art") {  // the art: coin_sm (16 px) for the counter and prices, coin (36 px) for big ones
+    const t = trimmed(r <= 10 ? "ui_coin_sm" : "ui_coin");
+    const k = r <= 10 || r >= 17 ? 1 : (2 * r + 2) / t.width;
+    g.save(); g.imageSmoothingEnabled = false;
+    g.drawImage(t, Math.round(x - t.width * k / 2), Math.round(y - t.height * k / 2), Math.round(t.width * k), Math.round(t.height * k));
+    g.restore(); return;
+  }
   g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = "#2a2230"; g.fill();
   g.beginPath(); g.arc(x, y, r - 2, 0, 7); g.fillStyle = "#f2b84b"; g.fill();
   g.beginPath(); g.arc(x, y, r - 5, 0, 7); g.lineWidth = 1.5; g.strokeStyle = "#b07a18"; g.stroke();
@@ -164,14 +199,28 @@ function header(g, shake) {
   coin(g, W - 80 + dx, 13, 8);
   text(g, String(coins), W - 12 + dx, 5, 2, "#ffffff", "right");
 }
+// Round 2: the owned tick, clearly bigger (radius r, an ink ring, a white edge, a fat tick).
+function tickBadge(g, cx, cy, r) {
+  g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = "#1d1b2b"; g.fill();
+  g.beginPath(); g.arc(cx, cy, r - 1.5, 0, 7); g.fillStyle = "#ffffff"; g.fill();
+  g.beginPath(); g.arc(cx, cy, r - 3, 0, 7); g.fillStyle = "#4fb98a"; g.fill();
+  g.beginPath(); g.moveTo(cx - r * .45, cy + r * .02); g.lineTo(cx - r * .1, cy + r * .38); g.lineTo(cx + r * .5, cy - r * .36);
+  g.lineWidth = Math.max(3, r * .3); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#ffffff"; g.stroke();
+}
+// The OWNED stamp across the big picture: a tilted green band with an ink edge.
+function stamp(g, cx, cy) {
+  g.save(); g.translate(cx, cy); g.rotate(-0.26);
+  rrect(g, -62, -14, 124, 28, 6); g.fillStyle = "#1d1b2b"; g.fill();
+  rrect(g, -60, -12, 120, 24, 5); g.fillStyle = "#4fb98a"; g.fill();
+  rrect(g, -56, -8, 112, 16, 3); g.lineWidth = 1.5; g.strokeStyle = "#ffffff"; g.stroke();
+  text(g, "OWNED", 0, -8, 2, "#ffffff", "center");
+  g.restore();
+}
 function priceTag(g, i, x, y, align, shake) {
   const st = status(i);
   if (st.owned) {  // a tick badge where the price was
-    const cx = align === "right" ? x - 11 : align === "center" ? x : x + 11;
-    g.beginPath(); g.arc(cx, y + 8, 10, 0, 7); g.fillStyle = "#2a2230"; g.fill();
-    g.beginPath(); g.arc(cx, y + 8, 8.5, 0, 7); g.fillStyle = "#6cc3a0"; g.fill();
-    g.beginPath(); g.moveTo(cx - 4.5, y + 8); g.lineTo(cx - 1, y + 11.5); g.lineTo(cx + 5, y + 4.5);
-    g.lineWidth = 2.6; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#1d1b2b"; g.stroke();
+    const cx = align === "right" ? x - 14 : align === "center" ? x : x + 14;
+    tickBadge(g, cx, y + 8, 14);
     return;
   }
   const dx = shake ? Math.sin(shake * 40) * 4 * (1 - shake) : 0;
@@ -192,41 +241,23 @@ function drawA(g, i, t) {
   header(g, shake);
   rrect(g, 6, 32, 140, 156, 12); g.fillStyle = "#2a2840"; g.fill();
   let k = 1; if (t.bought != null) k = 1 + Math.sin(clamp(t.bought) * Math.PI) * .18;
-  const big = itemArt(i, 104); g.save(); g.translate(76, 96); g.scale(k, k); g.drawImage(big, -52, -52); g.restore();
+  const bs = ITEMS[i].kind === "skin" ? 104 : 96;
+  const big = itemArt(i, bs); g.save(); g.translate(76, 96); g.scale(k, k); g.drawImage(big, -bs / 2, -bs / 2); g.restore();
+  if (status(i).owned) stamp(g, 76, 100);
   priceTag(g, i, 76, 162, "center", shake);
   const cw = 54, ch = 52, x0 = 152;
   ITEMS.forEach((it, n) => {
     const cx = x0 + (n % 3) * cw, cy = 34 + Math.floor(n / 3) * ch;
     if (n === i) { rrect(g, cx, cy, cw - 4, ch - 4, 8); g.fillStyle = "#3b3852"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#6cc3a0"; g.stroke(); }
     g.drawImage(itemArt(n, 40), cx + 5, cy + 2);
-    if (status(n).owned) { g.beginPath(); g.arc(cx + cw - 12, cy + 10, 7, 0, 7); g.fillStyle = "#6cc3a0"; g.fill(); text(g, "✓", cx + cw - 12, cy + 4, 1, "#1d1b2b", "center"); }
+    if (status(n).owned) tickBadge(g, cx + cw - 11, cy + 8, 11);  // on the cell's corner, clear of the picture
   });
   infoLine(g, i, shake);
-}
-function drawB(g, i, t) {
-  const shake = t.poor ? clamp(t.poor) : 0;
-  header(g, shake);
-  const rowH = 33, top = Math.max(0, Math.min(i - 2, ITEMS.length - 5));
-  for (let r = 0; r < 5; r++) {
-    const n = top + r, y = 30 + r * rowH;
-    if (n === i) { rrect(g, 4, y, W - 8, rowH - 3, 8); g.fillStyle = "#3b3852"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#6cc3a0"; g.stroke(); }
-    let k = 1; if (n === i && t.bought != null) k = 1 + Math.sin(clamp(t.bought) * Math.PI) * .25;
-    g.save(); g.translate(24, y + 15); g.scale(k, k); g.drawImage(itemArt(n, 28), -14, -14); g.restore();
-    if (ITEMS[n].kind === "treat" && tin[n]) {  // how many in the tin, by the icon
-      rrect(g, 28, y + 15, 18, 13, 6); g.fillStyle = "#f2b84b"; g.fill(); text(g, "x" + tin[n], 37, y + 17, 1, "#2a2230", "center");
-    }
-    text(g, ITEMS[n].name, 46, y + 7, 2, "#ffffff");
-    priceTag(g, n, W - 12, y + 7, "right", n === i ? shake : 0);
-  }
-  if (top > 0) text(g, "^", W / 2, 26, 1, "#8e8aa0", "center");
-  if (top + 5 < ITEMS.length) text(g, "v", W / 2, 196, 1, "#8e8aa0", "center");
-  const st = status(i);
-  text(g, shake ? `Need ${PRICE[i] - coins} more` : st.owned ? "" : "B: buy", W / 2, 216, 2, shake ? "#ff8a7a" : "#8e8aa0", "center");
 }
 function confirmOverlay(g, i) {
   g.fillStyle = "rgba(10,8,20,.72)"; g.fillRect(0, 0, W, H);
   rrect(g, 26, 34, 268, 172, 14); g.fillStyle = "#2a2840"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#6cc3a0"; g.stroke();
-  g.drawImage(itemArt(i, 72), 124, 44);
+  g.drawImage(itemArt(i, 68), W / 2 - 34, 78 - 34);  // the check: "_chk", 68 px
   text(g, ITEMS[i].name, W / 2, 122, 2, "#ffffff", "center");
   const s = `Buy for ${PRICE[i]}?`; text(g, s, W / 2 + 8, 144, 2, "#f2b84b", "center"); coin(g, W / 2 - s.length * 6 - 4, 152, 7);
   rrect(g, 46, 170, 100, 26, 8); g.fillStyle = "#3b3852"; g.fill(); text(g, "A: No", 96, 175, 2, "#c8c4d8", "center");
@@ -244,8 +275,8 @@ function render(id, i, overlay, now) {
   const t = { bought: null, poor: null };
   if (a.kind === "bought") { const e = (now - a.start) / 1000; if (e < 1.4) { t.bought = clamp((e - .5) / .45); } }
   if (a.kind === "poor") { const e = (now - a.start) / 1000; if (e < .7) t.poor = e / .7; }
-  (id === "shopB" ? drawB : drawA)(g, i, t);
-  if (a.kind === "bought") { const e = (now - a.start) / 1000; if (e < .8) flyingCoins(g, e, id === "shopB" ? 24 : 76, id === "shopB" ? 45 : 96); }
+  drawA(g, i, t);
+  if (a.kind === "bought") { const e = (now - a.start) / 1000; if (e < .8) flyingCoins(g, e, 76, 96); }
   if (overlay) confirmOverlay(g, i);
   if ((a.kind && (now - a.start) < 1500)) requestAnimationFrame(n => render(id, i, overlay, n));
 }
@@ -255,7 +286,7 @@ function buy(i) {
 }
 function canBuy(i) { const st = status(i); return !st.owned && !(ITEMS[i].kind === "treat" && tin[i] >= 9); }
 function play(k) {
-  if (k === "bonk") { play("meter_tap"); setTimeout(() => play("meter_tap"), 140); return; }  // stand-in: a soft "tok-tok"
+  if (k === "bonk") k = "cant_afford_" + poorTake;  // the gentle can't-afford sound, the chosen take
   new Audio(SND[k]).play().catch(() => {});
 }
 function press(id, btn) {
@@ -273,7 +304,7 @@ function press(id, btn) {
   }
   drawAll();
 }
-for (const id of ["shopA", "shopB"]) {
+for (const id of ["shopA"]) {
   document.getElementById(id).addEventListener("click", e => {
     const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
     press(id, x < 1 / 3 ? "A" : x > 2 / 3 ? "C" : "B");
@@ -295,12 +326,96 @@ function stills(now) {
   const ep = ap ? (now - ap.start) / 1000 : 9;
   drawA(gp, 3, { poor: ep < .7 ? ep / .7 : null });
   if (ep < .7) {} else infoLine(gp, 3, 0);
+  owned = [true, false, false, false];
+  drawA(document.getElementById("stillOwned").getContext("2d"), 3, {});
   [coins, tin, owned] = saved;
   if ((ab && eb < 1.7) || (ap && ep < .8)) requestAnimationFrame(stills);
 }
 document.getElementById("stillBought").onclick = () => { anim.stillBought = { start: performance.now() }; play("snap"); setTimeout(() => play("sparkle"), 450); requestAnimationFrame(stills); };
 document.getElementById("stillPoor").onclick = () => { anim.stillPoor = { start: performance.now() }; play("bonk"); requestAnimationFrame(stills); };
-document.getElementById("reset").onclick = () => { coins = 27; tin = [1, 0, 0]; owned = [false, false, false, false]; mode.shopA = mode.shopB = "browse"; drawAll(); };
+document.getElementById("reset").onclick = () => { coins = 27; tin = [1, 0, 0]; owned = [false, false, false, false]; mode.shopA = "browse"; drawAll(); };
+document.getElementById("ownAll").onclick = () => { owned = [true, true, true, false]; drawAll(); };
+
+// ---- The care panel (CarePanel.cpp): white band with an ink top edge, six 53 px slots.
+const PANEL_Y = 196, SW = Math.floor(W / 6);
+const P_INK = "rgb(60,35,20)", P_HI = "rgb(255,205,120)", P_LOW = "rgb(250,196,196)";
+const SLOT_ICON = ["bowl", "biscuit", "heart", "moon", "bubbles", "more_a"], SLOT_LABEL = ["Feed", "Treat", "Pet", "Sleep", "Bath", "More"];
+const LEVELS = { bowl: .7, heart: .35, moon: .55, bubbles: .8 };
+function ell(g, cx, cy, rx, ry, c) { g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.fillStyle = c; g.fill(); }
+function centredSprite(g, key, cx, cy) { const im = images[key]; g.drawImage(im, Math.round(cx - im.width / 2), Math.round(cy - im.height / 2)); }
+function drawPanel(g, o) {
+  g.drawImage(images[`${pet}_room`], 0, 0);
+  if (o.battery) { const t = trimmed("ui_battery_low"); g.drawImage(t, 292, 6); }
+  const y = PANEL_Y;
+  g.fillStyle = P_INK; g.fillRect(0, y, W, H - y); g.fillStyle = "#fff"; g.fillRect(0, y + 2, W, H - y - 2);
+  for (let i = 0; i < 6; i++) {
+    const sel = i === o.sel, cx = i * SW + SW / 2, cy = y + (sel ? 14 : 17);
+    const med = i === 1 && o.sick, low = med && o.flashOn;
+    if (sel) { ell(g, cx, y + 15, SW / 2 - 3, 14, P_INK); ell(g, cx, y + 15, SW / 2 - 4, 13, P_HI); }
+    else if (low) ell(g, cx, cy, 17, 16, P_LOW);
+    const name = med ? "medicine" : i === 5 ? (o.chest || "more_a") : SLOT_ICON[i];
+    if (LEVELS[name] != null) {  // a meter: the grey, then the colour clipped from the bottom up
+      centredSprite(g, `ui_${name}_grey`, cx, cy);
+      const im = images[`ui_${name}`], t = trimmed(`ui_${name}`), h = t.height, top = cy + h / 2 - h * LEVELS[name];
+      g.save(); g.beginPath(); g.rect(cx - 20, top, 40, 40); g.clip(); centredSprite(g, `ui_${name}`, cx, cy); g.restore();
+    } else centredSprite(g, `ui_${name}`, cx, cy);
+    if (med) { if (sel) text(g, "Medicine", cx - 24, y + 30, 1, P_INK); continue; }
+    if (sel) { const l = i === 1 ? "Treat x3" : SLOT_LABEL[i]; text(g, l, cx - l.length * 3, y + 30, 1, P_INK); }
+    else if (i === 1) text(g, "x3", cx + 10, y + 4, 1, P_INK);
+  }
+}
+let flashT0 = performance.now();
+function panels(now) {
+  const on = Math.floor((now - flashT0) / 500) % 2 === 0;
+  drawPanel(document.getElementById("panelSick").getContext("2d"), { sick: true, sel: 1, flashOn: on, battery: true });
+  drawPanel(document.getElementById("panelFlash").getContext("2d"), { sick: true, sel: 0, flashOn: on });
+  for (const c of ["a", "b", "c"]) drawPanel(document.getElementById("panel" + c.toUpperCase()).getContext("2d"), { sick: false, sel: 5, chest: "more_" + c });
+}
+let ready = false;
+(function tick(now) { if (ready) panels(now); requestAnimationFrame(tick); })(performance.now());
+
+// ---- Icon cards: each new icon at 1x on the colours it sits on.
+const CARDS = [
+  { id: "cheese", q: "Cheese cube", shop: "ui_shop_cheese" },
+  { id: "jerky", q: "Chicken jerky", shop: "ui_shop_jerky" },
+  { id: "cookie", q: "Peanut cookie", shop: "ui_shop_cookie" },
+  { id: "squeaky", q: "Squeaky toy", shop: "ui_shop_squeaky" },
+  { id: "rope", q: "Rope", shop: "ui_shop_rope" },
+  { id: "coin", q: "Coin (16 px in prices and the counter, 36 px big)", keys: ["ui_coin_sm", "ui_coin"], bgs: ["rgb(31,92,69)", "rgb(108,195,160)", "rgb(42,40,64)"] },
+];
+const CHEST_CARDS = ["a", "b", "c"].map(c => ({ id: "chest_" + c, keys: [`ui_more_${c}`, `ui_more_${c}_sm`], bgs: ["#ffffff", "rgb(255,205,120)"], label: `Chest ${c.toUpperCase()}: panel size and small (thought bubble), on white and on the chosen highlight` }));
+function card(c) {
+  const wrap = document.createElement("div"); wrap.style.marginBottom = "14px";
+  let cw, ch, draw;
+  if (c.shop) {
+    cw = 112 + 2 * 54 + 84; ch = 112;
+    draw = g => {
+      g.fillStyle = "rgb(29,27,43)"; g.fillRect(0, 0, cw, ch);
+      rrect(g, 2, 2, 108, 108, 12); g.fillStyle = "#2a2840"; g.fill();
+      g.drawImage(scaledSprite(c.shop, 96), 8, 8);
+      for (let n = 0; n < 2; n++) {  // a grid cell, then the chosen one
+        const x = 114 + n * 54, y = 30;
+        if (n) { rrect(g, x, y, 50, 48, 8); g.fillStyle = "#3b3852"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#6cc3a0"; g.stroke(); }
+        g.drawImage(scaledSprite(c.shop + "_md", 40), x + 5, y + 2);
+      }
+      g.fillStyle = "#6cc3a0"; g.fillRect(222, 18, 76, 76); g.fillStyle = "#2a2840"; g.fillRect(226, 22, 68, 68);
+      g.drawImage(scaledSprite(c.shop + "_chk", 68), 226, 22);
+    };
+  } else if (c.battery) {
+    cw = 160; ch = 40;
+    draw = g => { const room = images[`${pet}_room`]; g.drawImage(room, 160, 0, 160, 40, 0, 0, 160, 40); g.drawImage(trimmed("ui_battery_low"), 132, 6); };
+  } else {
+    cw = c.keys.length * c.bgs.length * 44; ch = 44;
+    draw = g => { let x = 0; for (const bg of c.bgs) for (const k of c.keys) { g.fillStyle = bg; g.fillRect(x, 0, 44, 44); centredSprite(g, k, x + 22, 22); x += 44; } };
+  }
+  wrap.innerHTML = c.label ? `<div class="ctl">${c.label}</div><div class="screen"><canvas width="${cw}" height="${ch}"></canvas></div>`
+    : `<div class="screen"><canvas width="${cw}" height="${ch}"></canvas></div><div data-review="icon2_${c.id}" data-q="${c.q}"></div>`;
+  wrap.draw = () => { const cv = wrap.querySelector("canvas"); draw(cv.getContext("2d")); cv.dataset.w = cw; cv.dataset.h = ch; };
+  return wrap;
+}
+const cardEls = CARDS.map(card), chestEls = CHEST_CARDS.map(card);
+cardEls.forEach(el => document.getElementById("iconCards").appendChild(el));
+chestEls.forEach(el => document.getElementById("chestCards").appendChild(el));
 
 // Reviews (kept in this browser)
 const STORE = "virtual-pets-shop-review";
@@ -330,19 +445,21 @@ function seg(id, opts, get, set) {
 }
 function applyScale() {
   const k = useTrue ? +document.getElementById("trueSlider").value : scale;
-  document.querySelectorAll(".screen canvas").forEach(c => { c.style.width = W * k + "px"; c.style.height = H * k + "px"; });
+  document.querySelectorAll(".screen canvas").forEach(c => { c.style.width = c.width * k + "px"; c.style.height = c.height * k + "px"; });
   document.getElementById("trueInfo").textContent = useTrue ? "measure the black screen: 41 mm wide" : "";
 }
 function drawAll() {
   const now = performance.now();
   render("shopA", sel.shopA, mode.shopA === "confirm", now);
-  render("shopB", sel.shopB, mode.shopB === "confirm", now);
-  stills(now); applyScale();
+  stills(now); panels(now); cardEls.forEach(el => el.draw()); chestEls.forEach(el => el.draw()); applyScale();
 }
 loadAll().then(() => {
   seg("scales", [[1, "1×"], [2, "2×"], [3, "3×"], ["true", "True size"]], () => useTrue ? "true" : scale, v => { if (v === "true") useTrue = true; else { useTrue = false; scale = v; } });
   seg("pets", [["sausage", "Sausage dog"], ["husky", "Husky"]], () => pet, v => { pet = v; });
+  seg("poorTake", [["a", "A"], ["b", "B"], ["c", "C"]], () => poorTake, v => { poorTake = v; play("bonk"); });
+  seg("coinArt", [["art", "Art"], ["drawn", "Drawn"]], () => coinArt, v => { coinArt = v; });
   document.getElementById("trueSlider").oninput = applyScale;
+  ready = true;
   drawAll();
 });
 </script>

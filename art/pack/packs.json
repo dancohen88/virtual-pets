@@ -12,7 +12,12 @@
       "art/models/renders/sausage_dog/baby/sausage_dog_baby_frames.json",
       "art/models/renders/sausage_dog/baby/sausage_dog_baby_eat_frames.json",
       "art/models/renders/sausage_dog/baby/sausage_dog_baby_stroke_frames.json",
-      "art/models/renders/sausage_dog/baby/sausage_dog_baby_sleep_frames.json"
+      "art/models/renders/sausage_dog/baby/sausage_dog_baby_sleep_frames.json",
+      "art/models/renders/sausage_dog/looks/sausage_dog_baby_sick_frames.json",
+      "art/models/renders/sausage_dog/looks/sausage_dog_baby_medicine_frames.json",
+      "art/models/renders/sausage_dog/looks/sausage_dog_baby_sulk_frames.json",
+      "art/models/renders/sausage_dog/looks/sausage_dog_baby_plump_frames.json",
+      "art/models/renders/sausage_dog/looks/sausage_dog_baby_wet_frames.json"
     ],
     "bowl": "art/models/renders/sausage_dog/props/sausage_dog_bowl_frames.json",
     "props": [
@@ -21,7 +26,15 @@
       "art/models/renders/bath/bath_bits_frames.json"
     ],
     "tub": "art/models/renders/sausage_dog/props/sausage_dog_tub_frames.json",
-    "ui": "art/models/renders/ui/ui_frames.json"
+    "ui": [
+      "art/models/renders/ui/ui_frames.json",
+      "art/models/renders/stickers/album/ui_album_frames.json",
+      "art/models/renders/ui_stage7/ui_stage7_frames.json"
+    ],
+    "sticker": [
+      "art/models/renders/stickers/sausage_dog/sausage_dog_stickers_big_frames.json",
+      "art/models/renders/stickers/sausage_dog/sausage_dog_stickers_thumb_frames.json"
+    ]
   },
   "husky": {
     "egg": {
@@ -36,7 +49,12 @@
       "art/models/renders/husky/baby/husky_baby_frames.json",
       "art/models/renders/husky/baby/husky_baby_eat_frames.json",
       "art/models/renders/husky/baby/husky_baby_stroke_frames.json",
-      "art/models/renders/husky/baby/husky_baby_sleep_frames.json"
+      "art/models/renders/husky/baby/husky_baby_sleep_frames.json",
+      "art/models/renders/husky/looks/husky_baby_sick_frames.json",
+      "art/models/renders/husky/looks/husky_baby_medicine_frames.json",
+      "art/models/renders/husky/looks/husky_baby_sulk_frames.json",
+      "art/models/renders/husky/looks/husky_baby_plump_frames.json",
+      "art/models/renders/husky/looks/husky_baby_wet_frames.json"
     ],
     "bowl": "art/models/renders/husky/props/husky_bowl_frames.json",
     "props": [
@@ -45,6 +63,14 @@
       "art/models/renders/bath/bath_bits_frames.json"
     ],
     "tub": "art/models/renders/husky/props/husky_tub_frames.json",
-    "ui": "art/models/renders/ui/ui_frames.json"
+    "ui": [
+      "art/models/renders/ui/ui_frames.json",
+      "art/models/renders/stickers/album/ui_album_frames.json",
+      "art/models/renders/ui_stage7/ui_stage7_frames.json"
+    ],
+    "sticker": [
+      "art/models/renders/stickers/husky/husky_stickers_big_frames.json",
+      "art/models/renders/stickers/husky/husky_stickers_thumb_frames.json"
+    ]
   }
 }
