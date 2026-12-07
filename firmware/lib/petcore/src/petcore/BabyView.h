@@ -105,6 +105,7 @@ class BabyView {
   int sickFrames_ = 0, sulkFrames_ = 0, plumpFrames_ = 0, wetFrames_ = 0;
   BabyMood mood_ = BabyMood::Normal;
   float moodT_ = 0.0f;      // position in the sick or sulk loop, in frames
+  float sulkPeekIn_ = 4.0f; // seconds of back-turned breathing before the next peek
   int moodFrames() const;   // the mood's loop length (0: no art, or not showing now)
   bool moodLoop(char* out, size_t n, bool blink) const;  // the mood's picture, if it shows
   float sleepT_ = 0.0f;               // position in the sleep loop, in frames

@@ -369,15 +369,19 @@ void MoreScreens::renderMenu() {
 void MoreScreens::itemIcon(int item, int cx, int cy, int half) {
   Display& d = display_;
   char name[24];
-  // The version drawn nearest 1:1: _sm (~24 px), _md (~40 px, the shelf) or the big one (~96 px).
-  std::snprintf(name, sizeof name, half <= 16 ? "ui/shop_%s_sm" : "ui/shop_%s_md", kItemSprite[item]);
-  const Image* img = half <= 30 ? home_.plain(name) : nullptr;
+  // The version drawn nearest 1:1: _md (~40 px, the shelf), _chk (~68 px, the check) or the big
+  // one (~96 px).
+  const char* size = half <= 30 ? "_md" : half <= 40 ? "_chk" : "";
+  std::snprintf(name, sizeof name, "ui/shop_%s%s", kItemSprite[item], size);
+  const Image* img = home_.plain(name);
   if (!img) {
     std::snprintf(name, sizeof name, "ui/shop_%s", kItemSprite[item]);
     img = home_.plain(name);
   }
   if (img) {  // the art, scaled to fit the box
-    const float k = 2.0f * half / static_cast<float>(img->w > img->h ? img->w : img->h);
+    const int longest = img->w > img->h ? img->w : img->h;
+    float k = 2.0f * half / static_cast<float>(longest);
+    if (longest - 2 * half >= -2 && longest - 2 * half <= 2) k = 1.0f;  // near enough: 1:1, no resampling
     d.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(cx), static_cast<float>(cy),
                 img->w * 0.5f, img->h * 0.5f, 0.0f, k, k);
     return;

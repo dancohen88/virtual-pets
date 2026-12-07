@@ -11,7 +11,7 @@ namespace {
 constexpr int kTopStripH = 24;  // a tap up here peeks at the needs meters
 constexpr int kPetCx = 160;
 constexpr int kPetCy = 128;
-constexpr int kBatteryCueX = 292, kBatteryCueY = 6;  // the low-battery cue, top right
+constexpr int kBatteryCueX = 286, kBatteryCueY = 5;  // the low-battery cue, top right
 
 const char* const kNeedLabels[] = {"Food", "Love", "Energy", "Clean"};
 const char* const kDays[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
@@ -644,7 +644,7 @@ void App::renderBaby() {
   moment_.addDirty(dirty_);
   if (batteryLow(battery_) != shownLow_) {  // the cue comes or goes
     shownLow_ = !shownLow_;
-    dirty_.add({kBatteryCueX - 2, kBatteryCueY - 2, 26, 16});
+    dirty_.add({kBatteryCueX - 2, kBatteryCueY - 2, 32, 18});
   }
   const char* hint = this->hint();
 #ifdef DEV_HUD

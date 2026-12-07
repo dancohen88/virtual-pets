@@ -22,6 +22,10 @@ constexpr float kDroopShut = 0.85f;  // being rocked: eyes stay shut from here o
 constexpr int kMaxFrames = 16;
 constexpr float kEatFps = 8.0f;  // the pose loops (eat, pat, belly) all run at the art's 8 fps
 constexpr float kSleepLoopFps = 3.0f;  // asleep: a slow breath through the sleep loop
+constexpr float kSickFps = 5.0f;       // the art's own rates (its frames JSONs' "loops")
+constexpr float kSulkFps = 6.0f;
+constexpr int kSulkBreathe = 4;        // sulk0-3: back turned, breathing; 4-7 the peek and huff
+constexpr float kSulkPeekGapS = 7.0f;  // about this long between peeks
 constexpr float kOnceFps = 8.0f;       // a stir
 constexpr float kWakeFps = 6.0f;       // the morning stretch and yawn, unhurried
 constexpr float kSquashPad = 0.12f;  // bounds grow this much each way for squash and stretch
@@ -240,9 +244,23 @@ void BabyView::update(float dt, bool asleep) {
     const int n = once_ == BabyPose::Stir ? stirFrames_ : once_ == BabyPose::Wake ? wakeFrames_ : medicineFrames_;
     if (onceT_ >= static_cast<float>(n)) once_ = BabyPose::Idle;
   }
-  moodT_ += dt * kIdleFps;
-  if (const int m = mood_ == BabyMood::Sick ? sickFrames_ : mood_ == BabyMood::Sulk ? sulkFrames_ : 0) {
-    if (moodT_ >= static_cast<float>(m)) moodT_ -= static_cast<float>(m);
+  if (mood_ == BabyMood::Sick && sickFrames_ > 0) {
+    moodT_ += dt * kSickFps;
+    if (moodT_ >= static_cast<float>(sickFrames_)) moodT_ -= static_cast<float>(sickFrames_);
+  } else if (mood_ == BabyMood::Sulk && sulkFrames_ > 0) {
+    // Breathing with its back turned, and now and then a peek over its shoulder and a huff.
+    moodT_ += dt * kSulkFps;
+    const int loop = sulkFrames_ > kSulkBreathe ? kSulkBreathe : sulkFrames_;
+    if (moodT_ >= static_cast<float>(sulkFrames_)) {
+      moodT_ = 0.0f;  // the peek is over
+    } else if (moodT_ >= static_cast<float>(loop) && moodT_ - dt * kSulkFps < static_cast<float>(loop)) {
+      sulkPeekIn_ -= static_cast<float>(loop) / kSulkFps;  // one breath gone by
+      if (sulkPeekIn_ > 0.0f) {
+        moodT_ -= static_cast<float>(loop);  // not yet: breathe again
+      } else {
+        sulkPeekIn_ = rng_.range(kSulkPeekGapS * 0.6f, kSulkPeekGapS * 1.4f);  // peek, then wait again
+      }
+    }
   }
   sleepT_ += dt * kSleepLoopFps;
   if (sleepFrames_ > 0 && sleepT_ >= static_cast<float>(sleepFrames_)) sleepT_ -= static_cast<float>(sleepFrames_);
