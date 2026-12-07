@@ -488,6 +488,22 @@ class Recorder {
       if (f == 0) panel.open(grubby.state().needs);
     }, [](int f) { return f == 170 || f == 180 || f == 186 || f == 239; });
 
+    // The baby's moods (BabyView::setMood; App picks wet > sick > sulk > plump): each loop for a
+    // while, the sulk long enough to catch its peek, then the medicine spoon once while sick.
+    panel.close();
+    auto moodBeat = [&](const char* name, int frames, petcore::BabyMood mood, int every) {
+      baby.setMood(mood);
+      careBeat(name, frames, [](int) {}, [every](int f) { return f % every == 0; });
+    };
+    moodBeat("mood_sick", 60, petcore::BabyMood::Sick, 12);
+    careBeat("mood_medicine", 60, [&](int f) {
+      if (f == 0) baby.takeMedicine();
+    }, [](int f) { return f % 6 == 0; });
+    moodBeat("mood_sulk", 300, petcore::BabyMood::Sulk, 20);
+    moodBeat("mood_plump", 60, petcore::BabyMood::Plump, 12);
+    moodBeat("mood_wet", 60, petcore::BabyMood::Wet, 12);
+    baby.setMood(petcore::BabyMood::Normal);
+
     // The credits (GitHub issue #7), both pages through the same CreditsScreen as the App: it
     // opens over the pet (a full redraw, as on the device), C turns the page, a tap closes it and
     // the pet comes back whole.
