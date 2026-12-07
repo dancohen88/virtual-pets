@@ -12,7 +12,10 @@ namespace petcore {
 namespace {
 constexpr int kW = 320, kH = 240;
 constexpr int kHeaderH = 26;
-constexpr int kRowH = 33, kRowTop = 30;             // the shop's rows
+constexpr int kRowTop = 30;                         // the book's top
+// The shop (layout A from the mockup): the selected item big on the left, a shelf of all of them.
+constexpr int kBigX = 6, kBigY = 32, kBigW = 140, kBigH = 156, kBigCx = 76, kBigCy = 96, kBigHalf = 48;
+constexpr int kGridX = 152, kGridY = 34, kCellW = 54, kCellH = 52;
 constexpr int kOptRowH = 42, kOptRowTop = 34;       // the options' rows
 constexpr int kTileX = 8, kTileStep = 104, kTileW = 96, kTileY = 40, kTileH = 150;
 constexpr float kPi = 3.14159265f;
@@ -61,12 +64,13 @@ void coin(Display& d, HomeView& home, int x, int y, int r) {
   d.fillEllipse(x, y, r - 5, r - 5, kGold);
 }
 
-void tick(Display& d, int cx, int cy) {  // the green badge an owned item shows where its price was
-  d.fillEllipse(cx, cy, 10, 10, kDark);
-  d.fillEllipse(cx, cy, 8, 8, kGreen);
-  for (int o = -1; o <= 1; ++o) {
-    d.drawLine(cx - 4, cy + o, cx - 1, cy + 3 + o, kBg);
-    d.drawLine(cx - 1, cy + 3 + o, cx + 5, cy - 4 + o, kBg);
+void tick(Display& d, int cx, int cy, int r) {  // the green badge on something owned
+  d.fillEllipse(cx, cy, r, r, kDark);
+  d.fillEllipse(cx, cy, r - 2, r - 2, kGreen);
+  const int u = r / 2, t = r / 5 + 1;  // the tick's size and stroke
+  for (int o = -t; o <= t; ++o) {
+    d.drawLine(cx - u, cy + o, cx - u / 3, cy + u * 2 / 3 + o, kBg);
+    d.drawLine(cx - u / 3, cy + u * 2 / 3 + o, cx + u, cy - u * 2 / 3 + o, kBg);
   }
 }
 
@@ -94,7 +98,6 @@ int MoreScreens::count() const {
 void MoreScreens::go(Page page) {
   page_ = page;
   selected_ = 0;
-  shopTop_ = 0;
   confirming_ = false;
   boughtS_ = poorS_ = -1.0f;
   note_ = nullptr;
@@ -116,10 +119,6 @@ void MoreScreens::back() {
 void MoreScreens::move(int step) {
   const int n = count() + 1;  // Back is the last stop
   selected_ = ((selected_ + step) % n + n) % n;
-  if (page_ == Page::Shop && selected_ < kShopItemCount) {  // keep the selection in view
-    if (selected_ < shopTop_) shopTop_ = selected_;
-    if (selected_ >= shopTop_ + kShopRows) shopTop_ = selected_ - kShopRows + 1;
-  }
   poorS_ = -1.0f;
   note_ = nullptr;
   sfx_.play("strip_move", kChChime, 1.0f, true);
@@ -176,9 +175,21 @@ MoreScreens::Result MoreScreens::input(const InputFrame& in, Simulation& sim, Se
     if (page_ == Page::Menu && in.tapY >= kTileY && in.tapY < kTileY + kTileH) {
       const int i = (in.tapX - kTileX) / kTileStep;
       if (in.tapX >= kTileX && i < kMenuCount) hit = i;
-    } else if (page_ == Page::Shop && in.tapY >= kRowTop) {
-      const int r = (in.tapY - kRowTop) / kRowH;
-      if (r < kShopRows && shopTop_ + r < kShopItemCount) hit = shopTop_ + r;
+    } else if (page_ == Page::Shop) {
+      if (in.tapX >= kGridX && in.tapY >= kGridY) {  // the shelf: pick it, or choose it if it's picked
+        const int n = (in.tapY - kGridY) / kCellH * 3 + (in.tapX - kGridX) / kCellW;
+        if ((in.tapX - kGridX) / kCellW < 3 && n < kShopItemCount) {
+          if (n != selected_) {
+            selected_ = n;
+            sfx_.play("strip_move", kChChime, 1.0f, true);
+            redraw_ = true;
+            return Result::None;
+          }
+          hit = n;
+        }
+      } else if (in.tapX < kBigX + kBigW && in.tapY >= kBigY && in.tapY < kBigY + kBigH && selected_ < kShopItemCount) {
+        hit = selected_;  // the big one: buy it
+      }
     } else if (page_ == Page::Options && in.tapY >= kOptRowTop) {
       const int r = (in.tapY - kOptRowTop) / kOptRowH;
       if (r < kOptionCount) hit = r;
@@ -358,8 +369,9 @@ void MoreScreens::renderMenu() {
 void MoreScreens::itemIcon(int item, int cx, int cy, int half) {
   Display& d = display_;
   char name[24];
-  std::snprintf(name, sizeof name, "ui/shop_%s_sm", kItemSprite[item]);  // list rows: drawn near 1:1
-  const Image* img = half <= 16 ? home_.plain(name) : nullptr;
+  // The version drawn nearest 1:1: _sm (~24 px), _md (~40 px, the shelf) or the big one (~96 px).
+  std::snprintf(name, sizeof name, half <= 16 ? "ui/shop_%s_sm" : "ui/shop_%s_md", kItemSprite[item]);
+  const Image* img = half <= 30 ? home_.plain(name) : nullptr;
   if (!img) {
     std::snprintf(name, sizeof name, "ui/shop_%s", kItemSprite[item]);
     img = home_.plain(name);
@@ -410,38 +422,55 @@ void MoreScreens::renderShop(const Simulation& sim) {
   const PetState& pet = sim.state();
   const float shake = poorS_ >= 0.0f && poorS_ < 0.7f ? poorS_ / 0.7f : -1.0f;
   header("Shop", kGreen, kGreenInk, pet.coins, shake);
-  for (int r = 0; r < kShopRows; ++r) {
-    const int n = shopTop_ + r, y = kRowTop + r * kRowH;
-    if (n >= kShopItemCount) break;
-    const ItemInfo& info = kCatalogue[n];
-    if (n == selected_) {
-      d.fillRect(4, y, kW - 8, kRowH - 3, kGreen);
-      d.fillRect(6, y + 2, kW - 12, kRowH - 7, kRowSel);
-    }
-    float k = 1.0f;
-    if (n == selected_ && boughtS_ >= 0.0f) k += 0.25f * std::sin(kPi * clamp01((boughtS_ - 0.5f) / 0.45f));
-    itemIcon(n, 24, y + 15, static_cast<int>(12.0f * k + 0.5f));
-    if (info.kind == ItemKind::Treat && pet.inventory.treats[info.slot] > 0) {  // how many in the tin
-      char x[6];
-      std::snprintf(x, sizeof x, "x%d", pet.inventory.treats[info.slot]);
-      d.fillRect(28, y + 16, 18, 12, kGold);
-      centred(d, 37, y + 18, x, kDark, 1);
-    }
-    d.drawText(50, y + 8, info.name, kWhite, 2);
-    if (info.kind != ItemKind::Treat && pet.inventory.owns(static_cast<ShopItem>(n))) {
-      tick(d, kW - 22, y + 15);
-      continue;
-    }
+  const bool onItem = selected_ < kShopItemCount;
+  const int sel = onItem ? selected_ : 0;  // on Back, the big panel keeps showing the first item
+  const ItemInfo& info = kCatalogue[sel];
+  const bool owned = info.kind != ItemKind::Treat && pet.inventory.owns(static_cast<ShopItem>(sel));
+
+  // The big one: the selected item, its price (or that it's owned) under it.
+  d.fillRect(kBigX, kBigY, kBigW, kBigH, kPanel);
+  float k = 1.0f;
+  if (boughtS_ >= 0.0f) k += 0.18f * std::sin(kPi * clamp01((boughtS_ - 0.5f) / 0.45f));
+  itemIcon(sel, kBigCx, kBigCy, static_cast<int>(kBigHalf * k + 0.5f));
+  if (info.kind == ItemKind::Treat && pet.inventory.treats[info.slot] > 0) {  // how many in the tin
+    char x[6];
+    std::snprintf(x, sizeof x, "x%d", pet.inventory.treats[info.slot]);
+    d.fillRect(kBigX + kBigW - 34, kBigY + 6, 28, 18, kGold);
+    centred(d, kBigX + kBigW - 20, kBigY + 7, x, kDark, 2);
+  }
+  if (owned) {  // a stamp across it and a big tick badge where the price was
+    d.fillRect(kBigCx - 46, kBigCy - 13, 92, 26, kGreen);
+    d.fillRect(kBigCx - 43, kBigCy - 10, 86, 20, kBg);
+    centred(d, kBigCx, kBigCy - 7, "OWNED", kGreen, 2);
+    tick(d, kBigCx, kBigY + kBigH - 22, 14);
+  } else {
     char s[8];
     std::snprintf(s, sizeof s, "%d", info.price);
-    const int dx = n == selected_ ? static_cast<int>(shakeDx(shake)) : 0;
-    const int left = kW - 12 - textW(s, 2) - 18 + dx;
-    coin(d, home_, left + 7, y + 15, 7);
-    d.drawText(left + 18, y + 8, s, pet.coins >= info.price ? kWhite : kRed, 2);
+    const int dx = static_cast<int>(shakeDx(shake));
+    const int w = textW(s, 2) + 20, left = kBigCx - w / 2 + dx, y = kBigY + kBigH - 30;
+    coin(d, home_, left + 7, y + 8, 7);
+    d.drawText(left + 18, y, s, pet.coins >= info.price ? kWhite : kRed, 2);
   }
-  if (shopTop_ > 0) centred(d, kW / 2, kRowTop - 3, "^", kDim, 1);
-  if (shopTop_ + kShopRows < kShopItemCount) centred(d, kW / 2, kRowTop + kShopRows * kRowH, "v", kDim, 1);
 
+  // The shelf: every item, the selected one outlined.
+  for (int n = 0; n < kShopItemCount; ++n) {
+    const int cx = kGridX + (n % 3) * kCellW, cy = kGridY + (n / 3) * kCellH;
+    if (n == selected_) {
+      d.fillRect(cx, cy, kCellW - 4, kCellH - 4, kGreen);
+      d.fillRect(cx + 2, cy + 2, kCellW - 8, kCellH - 8, kRowSel);
+    }
+    itemIcon(n, cx + (kCellW - 4) / 2, cy + (kCellH - 4) / 2, 20);
+    if (kCatalogue[n].kind != ItemKind::Treat && pet.inventory.owns(static_cast<ShopItem>(n))) {
+      tick(d, cx + kCellW - 13, cy + 10, 9);
+    }
+  }
+
+  // The name, then what B does (or why it can't).
+  if (boughtS_ >= 0.5f && boughtS_ < 1.4f) {
+    centred(d, kW / 2, 194, "Bought!", kGold);  // in the name's place for a moment
+  } else {
+    centred(d, kW / 2, 194, onItem ? info.name : "", kWhite);
+  }
   char line[24];
   const char* bottom = "B: buy";
   uint16_t colour = kDim;
@@ -451,21 +480,20 @@ void MoreScreens::renderShop(const Simulation& sim) {
     colour = kRed;
   } else if (note_) {
     bottom = note_;
-  } else if (selected_ == kShopItemCount) {
+  } else if (!onItem) {
     bottom = "B: back";
-  } else if (!pet.inventory.canAdd(static_cast<ShopItem>(selected_))) {
-    bottom = kCatalogue[selected_].kind == ItemKind::Treat ? "Tin full" : "Owned";
+  } else if (!pet.inventory.canAdd(static_cast<ShopItem>(sel))) {
+    bottom = info.kind == ItemKind::Treat ? "Tin full" : "Owned";
     colour = kGreen;
   }
   centred(d, kW / 2, 216, bottom, colour);
 
   if (boughtS_ >= 0.0f && boughtS_ < 0.8f) {  // coins fly from the counter to the item
-    const int toY = kRowTop + (selected_ - shopTop_) * kRowH + 15;
     for (int c = 0; c < 5; ++c) {
       const float p = clamp01((boughtS_ - c * 0.06f) / 0.5f);
       if (p <= 0.0f || p >= 1.0f) continue;
-      const float x = (kW - 80) + (24 - (kW - 80)) * p;
-      const float y = 13 + (toY - 13) * p - std::sin(p * kPi) * 30.0f;
+      const float x = (kW - 80) + (kBigCx - (kW - 80)) * p;
+      const float y = 13 + (kBigCy - 13) * p - std::sin(p * kPi) * 30.0f;
       coin(d, home_, static_cast<int>(x), static_cast<int>(y), 7);
     }
   }

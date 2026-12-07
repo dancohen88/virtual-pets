@@ -2,10 +2,10 @@
 // The More slot's screens (docs/design.md, "Shop" and "Awards book"): the care panel's sixth
 // slot opens a small menu of Shop, Book and Options, each taking the whole screen.
 //
-// - Shop: a list (icon, name, price with a coin). A/C move, B buys after a check ("Buy for 4?",
+// - Shop: the selected item big beside a shelf of them all (name and price under it). A/C move, B buys after a check ("Buy for 4?",
 //   B yes, A no). Bought: coins fly from the counter to the item, which bounces, with a snap and
 //   a sparkle. Too few coins: the price and counter shake, "Need N more", a gentle sound. Owned
-//   toys and skins show a tick badge where the price was; treats show how many are in the tin.
+//   toys and skins get an OWNED stamp and a big tick badge; treats show how many are in the tin.
 // - Book: one big sticker beside the page's six thumbnails; A/C turn pages, a tap on a thumbnail
 //   picks it. Not yet earned: a grey silhouette; secret ones a "?" on a dark disc.
 // - Options: sound (loud, quiet, off), screen brightness, the home skin worn, credits.
@@ -32,7 +32,6 @@ class MoreScreens {
   enum class Result { None, Closed, PetChanged, SettingsChanged, OpenCredits };
   static constexpr int kMenuCount = 3;     // Shop, Book, Options
   static constexpr int kOptionCount = 4;   // Sound, Screen, Home, Credits
-  static constexpr int kShopRows = 5;      // rows on screen at once
   static constexpr int kBookPages = (kStickerCount + kStickersPerPage - 1) / kStickersPerPage;
   static constexpr float kIdleS = 40.0f;
 
@@ -78,7 +77,6 @@ class MoreScreens {
   SoundBank& sfx_;
   Page page_ = Page::Closed;
   int selected_ = 0;
-  int shopTop_ = 0;
   bool confirming_ = false;
   int bookPage_ = 0, bookPick_ = 0;
   float idleS_ = 0.0f;

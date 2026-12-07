@@ -108,13 +108,17 @@ void test_an_owned_toy_cant_be_bought_again() {
   TEST_ASSERT_TRUE(r.display.drew("Owned"));
 }
 
-void test_the_shop_list_scrolls_to_the_skins() {
+void test_a_tap_on_the_shelf_picks_and_a_second_tap_asks() {
   harness::Rig r;
+  earn(r, 10);
   openMore(r, 0);
-  for (int i = 0; i < kShopItemCount - 1; ++i) r.pressC();
+  r.tapAt(152 + 54 + 20, 34 + 20);  // the shelf's second item: picked
+  TEST_ASSERT_EQUAL(1, r.app->more().selected());
+  TEST_ASSERT_FALSE(r.app->more().confirming());
   r.tick();
-  TEST_ASSERT_TRUE(r.display.drew("Home skin 2"));
-  TEST_ASSERT_FALSE(r.display.drew("Cheese cube"));  // scrolled off the top
+  TEST_ASSERT_TRUE(r.display.drew("Chicken jerky"));
+  r.tapAt(152 + 54 + 20, 34 + 20);  // again: the check
+  TEST_ASSERT_TRUE(r.app->more().confirming());
 }
 
 void test_options_change_volume_and_brightness_and_keep_them() {
@@ -219,7 +223,7 @@ int main() {
   RUN_TEST(test_buying_asks_first_then_spends_the_coins);
   RUN_TEST(test_too_few_coins_says_how_many_more_and_buys_nothing);
   RUN_TEST(test_an_owned_toy_cant_be_bought_again);
-  RUN_TEST(test_the_shop_list_scrolls_to_the_skins);
+  RUN_TEST(test_a_tap_on_the_shelf_picks_and_a_second_tap_asks);
   RUN_TEST(test_options_change_volume_and_brightness_and_keep_them);
   RUN_TEST(test_home_skins_cycle_only_through_owned_ones);
   RUN_TEST(test_credits_open_from_options);
