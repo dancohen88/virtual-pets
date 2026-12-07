@@ -121,6 +121,7 @@ class App {
   void startOver();  // a new egg: the schedule and settings carry over
   void saveAtOnce();
   void choose(int slot);  // a care panel slot chosen
+  void giveMedicine();    // the Treat slot while it's sick
   const char* hint() const {
     if (const char* h = feed_.hint()) return h;
     if (const char* h = bath_.hint()) return h;

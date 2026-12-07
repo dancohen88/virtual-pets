@@ -17,6 +17,7 @@ namespace petcore {
 
 constexpr int kCareCount = 6;  // Feed, Treat, Pet, Sleep, Bath, More (App's Action order)
 constexpr int kMoreSlot = 5;
+constexpr int kTreatSlot = 1;  // Medicine takes its place while the pet is sick
 constexpr int kPanelY = 196;   // the panel's top edge when it's up
 constexpr int kPanelH = 40;
 
@@ -26,7 +27,8 @@ int careNeed(int slot);  // the need a slot's meter shows (-1: Treat, which has 
 // The choosing rules on their own (no drawing), so they're unit-tested (test_care).
 class CareMenu {
  public:
-  void open(const Needs& needs);  // up, on the most urgent need
+  // Up, on the most urgent need; on Medicine (in the Treat slot) when it's sick and not dosed yet.
+  void open(const Needs& needs, bool medicineDue = false);
   void close() { open_ = false; }
   bool isOpen() const { return open_; }
   int selected() const { return selected_; }
@@ -49,6 +51,12 @@ class CarePanel {
   void open(const Needs& needs);
   void close();
   void move(int step);
+  // While sick, the Treat slot is Medicine (flashing until it's been given). Set every frame.
+  void setSick(bool sick, bool dosed) {
+    sick_ = sick;
+    medicineDue_ = sick && !dosed;
+  }
+  bool medicineShown() const { return sick_; }
   bool isOpen() const { return menu_.isOpen(); }
   int selected() const { return menu_.selected(); }
   int hit(int x, int y) const;  // the slot under a tap (-1: not on the panel, or not up yet)
@@ -80,6 +88,7 @@ class CarePanel {
   int shownTreats_ = -1;
   int treats_ = 0;
   Needs needs_{};
+  bool sick_ = false, medicineDue_ = false, shownSick_ = false;
 };
 
 }  // namespace petcore

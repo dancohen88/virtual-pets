@@ -244,6 +244,7 @@ void App::tick() {
       moment_.start(life_.pet().nextStickerMoment());
     }
     needs_.update(kFrameDt, life_.pet(), free && !moment_.active());
+    panel_.setSick(life_.pet().state().sick, life_.pet().state().medicated);
     panel_.update(kFrameDt, life_.pet().state().needs);
     babyView_.update(kFrameDt, asleep);
     renderBaby();
@@ -530,8 +531,30 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
 
 void App::choose(int slot) {
   panel_.choose(slot);
+  if (slot == kTreatSlot && panel_.medicineShown()) {  // sick: the Treat slot is Medicine
+    giveMedicine();
+    return;
+  }
   if (static_cast<Action>(slot) == Action::Stroke) babyView_.squash(-0.08f);  // perks up: stroke me!
   perform(static_cast<Action>(slot));
+}
+
+// Medicine (docs/design.md, "Sick and medicine"): a spoonful for a sick pet, once per illness. It
+// doesn't cure on the spot; the next sleep until rested does. Until its art: a gulp and a sparkle.
+void App::giveMedicine() {
+  Simulation& sim = life_.pet();
+  const bool asleep = sim.mode() == Mode::Asleep || sim.mode() == Mode::Napping;
+  sleep_.cancel();
+  bath_.cancel();
+  strokes_.reset();
+  if (asleep || !sim.giveMedicine()) {
+    sound_.tone(220, 120);  // asleep, or it's already had its medicine
+    return;
+  }
+  sfx_.play("snap", kChEffect, 0.8f, true, 700, 60);
+  sfx_.play("sparkle", kChChime);
+  babyView_.squash(-0.08f);
+  unsaved_ = true;
 }
 
 void App::perform(Action action) {

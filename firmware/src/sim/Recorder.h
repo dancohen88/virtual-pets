@@ -478,6 +478,12 @@ class Recorder {
       if (f == 0) panel.open(grubby.state().needs);
       if (f == 12) panel.choose(panel.hit(2 * 64 + 32, petcore::kPanelY + 16));  // the heart
     }, [](int f) { return f == 10 || (f >= 12 && f < 24 && f % 2 == 0) || f == 29; });
+    careBeat("care_medicine", 20, [&](int f) {  // sick: the Treat slot is Medicine, opened on it
+      panel.setSick(true, false);
+      if (f == 0) panel.open(grubby.state().needs);
+    }, [](int f) { return f == 10 || f == 19; });
+    panel.setSick(false, false);
+    panel.close();
     careBeat("care_idle", 240, [&](int f) {
       if (f == 0) panel.open(grubby.state().needs);
     }, [](int f) { return f == 170 || f == 180 || f == 186 || f == 239; });

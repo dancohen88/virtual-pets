@@ -126,6 +126,25 @@ void test_app_rocking_in_bed_still_settles_the_pet_with_the_panel_open() {
   TEST_ASSERT_TRUE(r.life.pet().state().sleeping);
 }
 
+void test_sick_it_opens_on_medicine_in_the_treat_slot() {
+  CareMenu m;
+  m.open(needsWith(10, 90, 90, 90), true);
+  TEST_ASSERT_EQUAL(kTreatSlot, m.selected());
+  m.open(needsWith(10, 90, 90, 90), false);  // dosed: back to the most urgent need
+  TEST_ASSERT_EQUAL(kFeed, m.selected());
+}
+
+void test_app_medicine_from_the_panel_doses_a_sick_pet() {
+  harness::Rig r;
+  for (int h = 0; h < 96 && !r.life.pet().state().sick; ++h) r.life.advanceBy(timeutil::kMsPerHour);
+  TEST_ASSERT_TRUE(r.life.pet().state().sick);
+  r.life.pet().wake();  // as the owner's tap would
+  const int treats = r.life.pet().state().treats;
+  r.chooseSlot(kTreatSlot);
+  TEST_ASSERT_TRUE(r.life.pet().state().medicated);
+  TEST_ASSERT_EQUAL(treats, r.life.pet().state().treats);  // no treat given
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_app_a_shake_wakes_a_sleeping_pet_with_the_panel_open);
@@ -136,5 +155,7 @@ int main(int, char**) {
   RUN_TEST(test_treat_is_never_the_most_urgent_and_ties_go_to_the_first);
   RUN_TEST(test_a_and_c_step_along_and_wrap_round);
   RUN_TEST(test_left_alone_it_tucks_itself_away_and_pressing_keeps_it_up);
+  RUN_TEST(test_sick_it_opens_on_medicine_in_the_treat_slot);
+  RUN_TEST(test_app_medicine_from_the_panel_doses_a_sick_pet);
   return UNITY_END();
 }
