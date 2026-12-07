@@ -246,7 +246,7 @@ constexpr int kScreenOffAfterFrames = 60 * 30;  // 60 s idle -> off
 // Battery (PowerPolicy.h). Dark this long (on battery) -> deep sleep until a tap: a quick return
 // within it wakes instantly, a later one takes a boot (~1-2 s, to confirm on the device).
 constexpr int kDeepSleepAfterDarkFrames = 2 * 60 * 30;
-constexpr int kBatteryLowPercent = 15;   // the pet shows it's low (with the next art pass)
+constexpr int kBatteryLowPercent = 15;   // a battery cue in the room's corner
 constexpr int kBatteryOffPercent = 3;    // saved and switched off cleanly
 constexpr int kBatteryPollFrames = 30;   // the gauge is read over I2C: once a second is plenty
 

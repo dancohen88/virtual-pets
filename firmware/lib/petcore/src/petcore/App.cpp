@@ -11,6 +11,7 @@ namespace {
 constexpr int kTopStripH = 24;  // a tap up here peeks at the needs meters
 constexpr int kPetCx = 160;
 constexpr int kPetCy = 128;
+constexpr int kBatteryCueX = 292, kBatteryCueY = 6;  // the low-battery cue, top right
 
 const char* const kNeedLabels[] = {"Food", "Love", "Energy", "Clean"};
 const char* const kDays[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
@@ -632,6 +633,10 @@ void App::renderBaby() {
   needs_.addDirty(dirty_);
   panel_.addDirty(dirty_);
   moment_.addDirty(dirty_);
+  if (batteryLow(battery_) != shownLow_) {  // the cue comes or goes
+    shownLow_ = !shownLow_;
+    dirty_.add({kBatteryCueX - 2, kBatteryCueY - 2, 26, 16});
+  }
   const char* hint = this->hint();
 #ifdef DEV_HUD
   constexpr int kHudH = 50;  // clock, status line, needs bars
@@ -654,12 +659,27 @@ void App::renderBaby() {
     sleep_.render();
     bath_.render();
     renderBabyHud();
+    if (shownLow_) renderBatteryCue();
     needs_.render();
     panel_.render(life_.pet().state().needs, life_.pet().state().treats);  // over the HUD
     moment_.render();  // over everything
   });
 }
 
+
+// Low battery (PowerPolicy.h, at kBatteryLowPercent on battery): a small battery with one red bar
+// in the corner, from the art when the pack has it. It goes when the charger goes in.
+void App::renderBatteryCue() {
+  if (const Image* img = home_.plain("ui/battery_low")) {
+    display_.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(kBatteryCueX), static_cast<float>(kBatteryCueY),
+                       0.0f, 0.0f);
+    return;
+  }
+  display_.fillRect(kBatteryCueX, kBatteryCueY, 18, 11, kInk);
+  display_.fillRect(kBatteryCueX + 18, kBatteryCueY + 3, 3, 5, kInk);
+  display_.fillRect(kBatteryCueX + 2, kBatteryCueY + 2, 14, 7, kWhite);
+  display_.fillRect(kBatteryCueX + 3, kBatteryCueY + 3, 4, 5, rgb565(220, 60, 50));
+}
 
 // The clock, the hint, and the B strip of action icons; the needs meters are NeedsView. Build with
 // HUD=1 for the developer's status line and needs bars as well.
@@ -731,6 +751,8 @@ void App::renderBabyPlaceholder() {
   } else {
     display_.drawText(4, 226, "A or B: look after me", kInk);
   }
+  shownLow_ = batteryLow(battery_);
+  if (shownLow_) renderBatteryCue();
   moment_.render();
 
   display_.endFrame();

@@ -51,6 +51,7 @@ class App {
 
   bool panelOpen() const { return panel_.isOpen(); }
   bool stickerMoment() const { return moment_.active(); }  // for tests
+  bool batteryCueShown() const { return shownLow_; }       // for tests
   bool petWet() const { return bath_.wet(); }  // for tests
   bool creditsOpen() const { return credits_.isOpen(); }
   bool menuOpen() const { return menu_.isOpen(); }
@@ -146,6 +147,8 @@ class App {
   unsigned lastSaveFrame_ = 0;
   LifeStage savedStage_;
   bool lastFaceDown_ = false;
+  bool shownLow_ = false;  // the low-battery cue is in the corner
+  void renderBatteryCue();
 };
 
 }  // namespace petcore
