@@ -115,6 +115,11 @@ TARGETS = [
      "water bubble works. Nothing shrill."),
     ("strip_move", "needs_strip", "About 0.05 to 0.1 s: a very quiet dry tick as the B strip's selection steps."),
     ("strip_open", "needs_strip", "About 0.05 to 0.1 s: a soft click or light pop as the B strip opens."),
+    # Shop and sticker book (Stage 7): the shipped takes are synthesized; mark a recording to replace them.
+    ("cant_afford", "shop_nope", "About 0.2 to 0.45 s: a gentle, soft 'nope' for not having enough coins: two "
+     "soft downward notes, a muted wood tap pair or a friendly 'mm-mm'. Not a buzzer, not an error ping, not sad."),
+    ("page_turn", "book_pages", "About 0.1 to 0.3 s: one paper page flicked over, a soft dry swish with a tiny "
+     "tick as it lands; quiet, nothing crinkly or rustling on."),
     # Alert calls (Stage 6): the pet calls you when the screen is dark; heard across a room, at most every
     # 30 min, so noticeable but not harsh. Both pets' packs name theirs "snd/alert".
     ("alert_sausage", "alert_sausage", "About 0.5 to 1.2 s: the sausage dog's cheeky 'hey, you': a single bark or a "

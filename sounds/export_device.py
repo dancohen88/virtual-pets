@@ -85,7 +85,9 @@ TRIM_DB = -48.0
 # stroke blip ~5 times a second while rubbing, the shiver ticks while cold.
 # Tuned for the synthesized sounds: a recorded pick drops its entry (see apply_clip_picks()).
 # (boop and flop: synthesized fallbacks only; the recorded picks use PICK_OFFSET_DB.)
-OFFSET_DB = {"heartbeat": -12.0, "stroke": -4.0, "shiver": -6.0, "dizzy": -6.0, "boop": -4.0, "flop": -3.0}
+OFFSET_DB = {"heartbeat": -12.0, "stroke": -4.0, "shiver": -6.0, "dizzy": -6.0, "boop": -4.0, "flop": -3.0,
+             # Stage 7: the shop's soft "nope" a touch under the rest; the page flick is quiet, as it repeats.
+             "cant_afford": -4.0, "page_turn": -10.0}
 
 # Recorded picks (start, duration in seconds), chosen from the clips' loudness envelopes:
 # a dense run of crackle in each egg-crack recording, and the most isolated whimper in the
@@ -244,6 +246,9 @@ def build():
         # stroking (Stage 5 slice 3); awoo, pant, grunt and sigh arrive as recorded picks
         "boop": synth["boop"],
         "flop": synth["flop"],
+        # shop and sticker book (Stage 7), synthesized
+        "cant_afford": synth["cant_afford"],
+        "page_turn": synth["page_turn"],
     }
     apply_verdicts(clips)
     apply_clip_picks(clips)

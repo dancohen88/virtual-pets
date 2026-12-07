@@ -233,6 +233,14 @@ EFFECTS = [
      "The husky needs something and the screen is dark: its call, a talky 'a-woo', with a buzz (not heard "
      "here). 1 dB above the other voices; at most every 30 min.",
      "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "recorded"),
+    # Shop and sticker book (Stage 7), read off docs/design.md: synthesized, all three takes ours.
+    ("cant_afford", "shop_nope",
+     "Buying with too few coins: the price and counter shake and it says 'Need N more'. A gentle, soft "
+     "'nope' under 0.5 s: friendly, not a buzzer, not sad. (The old bonk was 'terrible'.)",
+     "effect", [("1.0", 1.0)], "synthesized"),
+    ("page_turn", "book_pages",
+     "Turning a sticker-book page with A or C: a short, quiet paper flick (10 dB under the rest).",
+     "effect", [("1.0", 1.0), ("0.9", 0.9), ("1.1", 1.1)], "synthesized"),
 ]
 
 
@@ -434,6 +442,18 @@ GROUPS = [
      "them); then the call again, as at the Persistent level's next check.",
      [[0.0, "alert_husky", 1.0, "voice", True], [4.0, "awoo", 1.0, "voice", True],
       [6.0, "yawn", 1.0, "voice", True], [9.0, "alert_husky", 1.0, "voice", True]]),
+    # Shop and sticker book (Stage 7): timings are guesses until the firmware plays them.
+    ("shop_nope", "Shop: not enough coins",
+     "Three tries at an item too dear: the nope, again a second later, then a third as a player mashes B. "
+     "It must stay friendly on the third.",
+     [[0.0, "cant_afford", 1.0, "effect", True], [1.4, "cant_afford", 1.0, "effect", True],
+      [2.4, "cant_afford", 1.0, "effect", True]]),
+    ("book_pages", "Sticker book: turning pages",
+     "A player flicks through four pages with A/C, then back one; the last turn follows a sparkle (a new "
+     "page's sticker) for loudness.",
+     [[0.0, "page_turn", 1.0, "effect", True], [0.7, "page_turn", 1.0, "effect", True],
+      [1.3, "page_turn", 0.9, "effect", True], [1.9, "page_turn", 1.1, "effect", True],
+      [2.8, "page_turn", 1.0, "effect", True], [4.0, "sparkle", 1.0, "chime", True]]),
 ]
 
 

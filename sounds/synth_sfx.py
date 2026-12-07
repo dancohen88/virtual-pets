@@ -315,6 +315,67 @@ def snore_whistle(rng, f0=1500, f1=1850, length=0.46, vib_hz=6.0, vib_depth=0.02
     return [(s[i] + air * breath[i]) * swell[i] for i in range(n)]
 
 
+def cant_afford(rng, notes=(800, 680), note_len=0.11, gap=0.035, decay=0.045, partials=((1.0, 1.0), (2.0, 0.2), (3.0, 0.05)),
+                attack=0.008, soft=0.0, length=0.34):
+    """The shop's "nope" (not enough coins): two soft round notes a little way down, "bu-bup",
+    like a gentle shake of the head. A small step (under a minor third) so it reads as a polite
+    no, not a sad trombone; slow-ish 8 ms attack so there is no click, no buzz, no error ping.
+    `soft` adds a breath of noise under each note (the muffled, mouth-ish take)."""
+    s = []
+    for k, f in enumerate(notes):
+        n = tone(note_len, f, partials, attack=attack, decay=decay)
+        if soft:
+            mix(n, noise_burst(note_len, rng, f * 1.2, q=1.2, attack=attack, decay=decay), gain=soft)
+        mix(s, n, at=k * (note_len + gap), gain=1.0 - 0.15 * k)
+    return s[: int(length * RATE)]
+
+
+def cant_afford_taps(rng, hi=(900, 700), fall=0.02, decay=0.04, wood=0.5, gap=0.15, length=0.34):
+    """Take B: two muffled wood taps, the second lower ("tok-tuk"): hollow knocks with a quick pitch
+    drop, rounded by a low-pass so they are soft and woody, not a bonk."""
+    s = []
+    lp = Biquad("lp", 2200, 0.7)
+    for k, f in enumerate(hi):
+        def fr(t, f=f):
+            return f * 0.85 + f * 0.15 * math.exp(-t / fall)
+        t = tone(0.14, fr, ((1.0, 1.0), (2.0, 0.2), (2.92, wood), (4.1, 0.06)), attack=0.002, decay=decay)
+        mix(t, noise_burst(0.02, rng, 1400, q=0.8, decay=0.005), gain=0.12)
+        mix(s, [lp(v) for v in t], at=k * gap, gain=1.0 - 0.2 * k)
+    return s[: int(length * RATE)]
+
+
+def cant_afford_hum(rng, f0=460, f1=400, pulse=0.13, gap=0.05, nasal=1500, length=0.4):
+    """Take C: a closed-mouth "mm-mm": two short hums, a buzzy voice tone (rich harmonics) squeezed
+    through a low-pass, the second a little lower. The fundamental stays above the speaker's floor."""
+    s = []
+    lp = Biquad("lp", nasal, 1.2)
+    for k, f in enumerate((f0, f1)):
+        n = int(pulse * RATE)
+        ph = 0.0
+        t = []
+        for i in range(n):
+            ph += TAU * f * (1 + 0.012 * math.sin(TAU * 6 * i / RATE)) / RATE
+            v = sum(math.sin(ph * h) / h for h in range(1, 9))
+            e = math.sin(math.pi * i / n) ** 0.8
+            t.append(v * e)
+        mix(s, [lp(v) for v in t], at=k * (pulse + gap), gain=1.0 - 0.1 * k)
+    return s[: int(length * RATE)]
+
+
+def page_turn(rng, centre=3000, length=0.2, rise=0.07, decay=0.05, flick=0.5, sweep=(1800, 4200), q=0.9):
+    """Turning a sticker-book page: a short paper flick. Band-passed noise whose band sweeps up as
+    the page lifts (a soft swell, no hard edge), then a tiny dry "tick" as it lands. Quiet."""
+    n = int(length * RATE)
+    lo, hi = sweep
+
+    def centre_at(t):
+        return lo + (hi - lo) * min(1.0, t / (length * 0.8))
+    s = noise_burst(length, rng, centre, q=q, attack=rise, decay=decay, sweep=centre_at)
+    # reshape: swell in over `rise`, then fall away; noise_burst's env peaks at the end of its attack
+    mix(s, noise_burst(0.025, rng, hi * 0.8, q=0.8, attack=0.001, decay=0.008), at=rise + 0.02, gain=flick)
+    return s[:n]
+
+
 def generate(seed=7):
     """All synthesized effects: {name: [float samples at RATE]} (unnormalized)."""
     rng = random.Random(seed)
@@ -340,6 +401,9 @@ def generate(seed=7):
         "flop": flop(rng),
         # Sleep (Stage 5 slice 4): the snore's whistle layer, appended last for the same reason.
         "snore_whistle": snore_whistle(rng),  # layered into snore_sausage take C by export_device.py
+        # Shop and sticker book (Stage 7), appended last for the same reason.
+        "cant_afford": cant_afford(rng),
+        "page_turn": page_turn(rng),
     }
 
 
@@ -411,6 +475,17 @@ VARIANTS = {
         "b": ("springier: a little boing wobble in the tail", dict(wobble=0.06, decay=0.1, length=0.3)),
         "c": ("higher and hollower, like a wood block", dict(hi=1100, lo=760, wood=0.6, decay=0.05, length=0.2)),
     },
+    # The shop's "nope" and the sticker book's page flick (Stage 7): synthesized, A/B/C all ours.
+    "cant_afford": {
+        "b": ("a pair of muffled wood taps, 'tok-tuk', the second lower", dict()),
+        "c": ("a closed-mouth 'mm-mm': two short hums, the second lower", dict()),
+    },
+    "page_turn": {
+        "b": ("slower, softer, lower: a page sliding over", dict(length=0.3, rise=0.12, decay=0.08, sweep=(1300, 3000),
+                                                                  flick=0.25)),
+        "c": ("quick and crisp: a short dry flick", dict(length=0.12, rise=0.03, decay=0.03, sweep=(2400, 5000),
+                                                         flick=0.7)),
+    },
     # boop and flop have no synthesized takes any more: the builder rejected the synthesized
     # pair on a listen, and their A/B/C are recordings (export_device.py ALT_CUTS). The
     # functions stay, as the fallback before any pick exists.
@@ -418,7 +493,11 @@ VARIANTS = {
 
 EFFECTS = {"stroke": stroke, "sparkle": sparkle, "topple": topple, "bump": bump, "pop": pop, "dizzy": dizzy,
            "heartbeat": heartbeat, "shiver": shiver, "strain": strain, "big_pop": big_pop, "fanfare": fanfare,
-           "snap": snap, "bonk": bonk, "gloop": gloop, "boop": boop, "flop": flop}
+           "snap": snap, "bonk": bonk, "gloop": gloop, "boop": boop, "flop": flop,
+           "cant_afford": cant_afford, "page_turn": page_turn}
+
+# Takes built by a different function than the effect's own.
+ALT_FUNCS = {("cant_afford", "b"): cant_afford_taps, ("cant_afford", "c"): cant_afford_hum}
 
 
 def variants(seed=11):
@@ -427,7 +506,8 @@ def variants(seed=11):
     out = {}
     for name, takes in VARIANTS.items():
         for take, (_desc, kw) in takes.items():
-            out[f"{name}_{take}"] = EFFECTS[name](random.Random(seed), **kw)
+            fn = ALT_FUNCS.get((name, take), EFFECTS[name])
+            out[f"{name}_{take}"] = fn(random.Random(seed), **kw)
     return out
 
 
