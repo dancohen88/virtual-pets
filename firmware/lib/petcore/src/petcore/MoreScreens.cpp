@@ -46,7 +46,15 @@ void centred(Display& d, int cx, int y, const char* s, uint16_t c, int size = 2)
   d.drawText(cx - textW(s, size) / 2, y, s, c, size);
 }
 
-void coin(Display& d, int x, int y, int r) {
+// A coin of radius about r: the art (the small one 1:1 for prices and the counter, the big one
+// scaled), else drawn.
+void coin(Display& d, HomeView& home, int x, int y, int r) {
+  if (const Image* img = home.plain(r <= 9 ? "ui/coin_sm" : "ui/coin")) {
+    const float k = r <= 9 ? 1.0f : 2.0f * r / static_cast<float>(img->w);
+    d.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(x), static_cast<float>(y), img->w * 0.5f,
+                img->h * 0.5f, 0.0f, k, k);
+    return;
+  }
   d.fillEllipse(x, y, r, r, kDark);
   d.fillEllipse(x, y, r - 2, r - 2, kGold);
   d.fillEllipse(x, y, r - 4, r - 4, kGoldDark);
@@ -314,7 +322,7 @@ void MoreScreens::header(const char* title, uint16_t band, uint16_t ink, int coi
   d.fillRect(kW - 82 + dx, 3, 70, 20, ink);
   d.fillEllipse(kW - 82 + dx, 13, 10, 10, ink);
   d.fillEllipse(kW - 12 + dx, 13, 10, 10, ink);
-  coin(d, kW - 80 + dx, 13, 8);
+  coin(d, home_, kW - 80 + dx, 13, 8);
   char s[12];
   std::snprintf(s, sizeof s, "%d", coins);
   d.drawText(kW - 10 + dx - textW(s, 2), 5, s, kWhite, 2);
@@ -329,8 +337,8 @@ void MoreScreens::renderMenu() {
     if (sel) d.fillRect(x - 2, kTileY - 2, kTileW + 4, kTileH + 4, kGreen);
     d.fillRect(x, kTileY, kTileW, kTileH, sel ? kRowSel : kPanel);
     if (i == 0) {
-      coin(d, cx + 8, cy + 8, 18);
-      coin(d, cx - 8, cy - 6, 18);
+      coin(d, home_, cx + 8, cy + 8, 18);
+      coin(d, home_, cx - 8, cy - 6, 18);
     } else if (i == 1) {
       drawAlbum(d, home_, cx, cy, 2.0f);
     } else {  // a cog
@@ -350,8 +358,13 @@ void MoreScreens::renderMenu() {
 void MoreScreens::itemIcon(int item, int cx, int cy, int half) {
   Display& d = display_;
   char name[24];
-  std::snprintf(name, sizeof name, "ui/shop_%s", kItemSprite[item]);
-  if (const Image* img = home_.plain(name)) {  // the art, scaled to fit the box
+  std::snprintf(name, sizeof name, "ui/shop_%s_sm", kItemSprite[item]);  // list rows: drawn near 1:1
+  const Image* img = half <= 16 ? home_.plain(name) : nullptr;
+  if (!img) {
+    std::snprintf(name, sizeof name, "ui/shop_%s", kItemSprite[item]);
+    img = home_.plain(name);
+  }
+  if (img) {  // the art, scaled to fit the box
     const float k = 2.0f * half / static_cast<float>(img->w > img->h ? img->w : img->h);
     d.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(cx), static_cast<float>(cy),
                 img->w * 0.5f, img->h * 0.5f, 0.0f, k, k);
@@ -423,7 +436,7 @@ void MoreScreens::renderShop(const Simulation& sim) {
     std::snprintf(s, sizeof s, "%d", info.price);
     const int dx = n == selected_ ? static_cast<int>(shakeDx(shake)) : 0;
     const int left = kW - 12 - textW(s, 2) - 18 + dx;
-    coin(d, left + 7, y + 15, 7);
+    coin(d, home_, left + 7, y + 15, 7);
     d.drawText(left + 18, y + 8, s, pet.coins >= info.price ? kWhite : kRed, 2);
   }
   if (shopTop_ > 0) centred(d, kW / 2, kRowTop - 3, "^", kDim, 1);
@@ -453,7 +466,7 @@ void MoreScreens::renderShop(const Simulation& sim) {
       if (p <= 0.0f || p >= 1.0f) continue;
       const float x = (kW - 80) + (24 - (kW - 80)) * p;
       const float y = 13 + (toY - 13) * p - std::sin(p * kPi) * 30.0f;
-      coin(d, static_cast<int>(x), static_cast<int>(y), 7);
+      coin(d, home_, static_cast<int>(x), static_cast<int>(y), 7);
     }
   }
 
@@ -467,7 +480,7 @@ void MoreScreens::renderShop(const Simulation& sim) {
     char q[20];
     std::snprintf(q, sizeof q, "Buy for %d?", info.price);
     centred(d, kW / 2 + 10, 144, q, kGold);
-    coin(d, kW / 2 + 10 - textW(q, 2) / 2 - 12, 151, 7);
+    coin(d, home_, kW / 2 + 10 - textW(q, 2) / 2 - 12, 151, 7);
     d.fillRect(46, 170, 100, 26, kRowSel);
     centred(d, 96, 175, "A: No", rgb565(200, 196, 216));
     d.fillRect(174, 170, 100, 26, kGreen);
