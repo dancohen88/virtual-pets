@@ -24,7 +24,13 @@ namespace petcore {
 // it is (setRoll); Catch and Bonk hold "baby/catch" / "baby/bonk". Asleep it loops "baby/sleep<i>";
 // Stir and Wake play "baby/stir<i>" / "baby/wake<i>" once (stir(), wakeUp()). Any pose the pack
 // has no art for shows the idle loop instead (asleep: with its eyes shut).
-enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake };
+enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake, Medicine };
+
+// How it is in itself, which replaces the idle loop while it's awake and doing nothing else:
+// "baby/sick<i>", "baby/sulk<i>" (back turned), "baby/plump<i>", "baby/wet<i>" (after the bath,
+// before shaking dry). Plump and wet keep step with the idle loop and may have blink layers
+// ("baby/plump<i>_blink"). Without the art, the idle loop as usual.
+enum class BabyMood { Normal, Sick, Sulk, Plump, Wet };
 
 class BabyView {
  public:
@@ -54,6 +60,11 @@ class BabyView {
   // in bed, then it hops out. Each plays once, when the pack has the frames.
   void stir();
   void wakeUp();
+  // A spoonful of medicine: "baby/medicine<i>" played once, when the pack has it.
+  void takeMedicine();
+  bool medicinePlaying() const { return once_ == BabyPose::Medicine; }
+  void setMood(BabyMood mood) { mood_ = mood; }  // before update
+  BabyMood mood() const { return mood_; }
   // Where a sleeping pet's snores rise from (the art's "baby/@zz" in its sleep pose): false
   // without sleep art, when the standing head box is the guide.
   bool snoutTop(float& x, float& y) const;
@@ -90,7 +101,12 @@ class BabyView {
   int frames_ = 0;          // idle frames in the pack
   int eatFrames_ = 0;       // eat loop frames (0: eats in its idle pose for now)
   int patFrames_ = 0, rollFrames_ = 0, bellyFrames_ = 0;
-  int sleepFrames_ = 0, stirFrames_ = 0, wakeFrames_ = 0;
+  int sleepFrames_ = 0, stirFrames_ = 0, wakeFrames_ = 0, medicineFrames_ = 0;
+  int sickFrames_ = 0, sulkFrames_ = 0, plumpFrames_ = 0, wetFrames_ = 0;
+  BabyMood mood_ = BabyMood::Normal;
+  float moodT_ = 0.0f;      // position in the sick or sulk loop, in frames
+  int moodFrames() const;   // the mood's loop length (0: no art, or not showing now)
+  bool moodLoop(char* out, size_t n, bool blink) const;  // the mood's picture, if it shows
   float sleepT_ = 0.0f;               // position in the sleep loop, in frames
   BabyPose once_ = BabyPose::Idle;    // Stir or Wake playing through (Idle: none)
   float onceT_ = 0.0f;

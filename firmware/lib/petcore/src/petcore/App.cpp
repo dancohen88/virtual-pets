@@ -247,6 +247,13 @@ void App::tick() {
     needs_.update(kFrameDt, life_.pet(), free && !moment_.active());
     panel_.setSick(life_.pet().state().sick, life_.pet().state().medicated);
     panel_.update(kFrameDt, life_.pet().state().needs);
+    // How it is in itself (BabyView's mood): wet beats sick beats sulking beats plump.
+    const PetState& ps = life_.pet().state();
+    babyView_.setMood(bath_.wet() ? BabyMood::Wet
+                      : ps.sick   ? BabyMood::Sick
+                      : ps.sulking ? BabyMood::Sulk
+                      : ps.plumpness >= tuning::kSpoiledPlumpness ? BabyMood::Plump
+                                                                  : BabyMood::Normal);
     babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
@@ -541,7 +548,8 @@ void App::choose(int slot) {
 }
 
 // Medicine (docs/design.md, "Sick and medicine"): a spoonful for a sick pet, once per illness. It
-// doesn't cure on the spot; the next sleep until rested does. Until its art: a gulp and a sparkle.
+// doesn't cure on the spot; the next sleep until rested does. A gulp and a sparkle, and the
+// spoonful's frames when the pack has them.
 void App::giveMedicine() {
   Simulation& sim = life_.pet();
   const bool asleep = sim.mode() == Mode::Asleep || sim.mode() == Mode::Napping;
@@ -555,6 +563,7 @@ void App::giveMedicine() {
   sfx_.play("snap", kChEffect, 0.8f, true, 700, 60);
   sfx_.play("sparkle", kChChime);
   babyView_.squash(-0.08f);
+  babyView_.takeMedicine();  // the spoonful and its "yuck", when the pack has the frames
   unsaved_ = true;
 }
 
