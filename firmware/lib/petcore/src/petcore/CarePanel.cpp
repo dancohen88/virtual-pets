@@ -10,10 +10,10 @@
 namespace petcore {
 
 namespace {
-const char* const kLabels[kCareCount] = {"Feed", "Treat", "Pet", "Sleep", "Bath"};
-const Icon kIcons[kCareCount] = {Icon::Bowl, Icon::Biscuit, Icon::Heart, Icon::Moon, Icon::Bubbles};
+const char* const kLabels[kCareCount] = {"Feed", "Treat", "Pet", "Sleep", "Bath", "More"};
+const Icon kIcons[kCareCount] = {Icon::Bowl, Icon::Biscuit, Icon::Heart, Icon::Moon, Icon::Bubbles, Icon::Bubbles};
 const int kNeedOf[kCareCount] = {static_cast<int>(Need::Hunger), -1, static_cast<int>(Need::Affection),
-                                 static_cast<int>(Need::Energy), static_cast<int>(Need::Hygiene)};
+                                 static_cast<int>(Need::Energy), static_cast<int>(Need::Hygiene), -1};
 const uint16_t kInk = rgb565(60, 35, 20);
 const uint16_t kHighlight = rgb565(255, 205, 120);
 const uint16_t kWhite = rgb565(255, 255, 255);
@@ -23,6 +23,18 @@ constexpr int kIcon = 13;         // half-size of an icon (the art's full-size s
 constexpr float kSlideS = 0.25f;
 constexpr float kPressS = 0.3f;   // a chosen slot's bounce
 constexpr int kRaisePx = 6;       // room above the panel for the raised, bouncing icon
+// More: the art's icon when the pack has one, else three dots on a gold coin-like disc.
+void drawMore(Display& d, HomeView& home, int cx, int cy, uint16_t paper) {
+  if (const Image* img = home.plain("ui/more")) {
+    d.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(cx), static_cast<float>(cy),
+                static_cast<float>(-img->ox), static_cast<float>(-img->oy));
+    return;
+  }
+  (void)paper;
+  d.fillEllipse(cx, cy, kIcon - 1, kIcon - 2, kInk);
+  d.fillEllipse(cx, cy, kIcon - 2, kIcon - 3, rgb565(242, 184, 75));
+  for (int k = -1; k <= 1; ++k) d.fillEllipse(cx + k * 6, cy, 2, 2, kInk);
+}
 }  // namespace
 
 const char* careLabel(int slot) { return slot >= 0 && slot < kCareCount ? kLabels[slot] : ""; }
@@ -150,7 +162,9 @@ void CarePanel::render(const Needs& needs, int treats) {
       display_.fillEllipse(cx, cy, kIcon + 4, kIcon + 3, kLow);
       paper = kLow;
     }
-    if (need >= 0) {
+    if (i == kMoreSlot) {
+      drawMore(display_, home_, cx, cy, paper);
+    } else if (need >= 0) {
       drawMeter(display_, home_, kIcons[i], cx, cy, kIcon, needs.level[need] / tuning::kLevelMax, paper);
     } else {
       drawIcon(display_, home_, kIcons[i], cx, cy, kIcon - 1, false, paper);

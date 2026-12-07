@@ -26,8 +26,10 @@
 #include "petcore/NeedsView.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
+#include "petcore/StickerMoment.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/HomeView.h"
+#include "petcore/MoreScreens.h"
 #include "petcore/TimeUtil.h"
 #include "petcore/Weather.h"
 
@@ -579,6 +581,96 @@ class Recorder {
     menuBeat("menu_weekdays", "BBCB");       // saved; the Weekdays editor on its second field
     menuBeat("menu_new_egg", "BBBBCCCCB");   // saved; the question, No highlighted
     menuBeat("menu_closed", "BT");           // No, then a tap outside the list: the pet is back
+    // The More slot's screens (MoreScreens.h): the menu, the shop with a purchase and a "need N
+    // more", the sticker book and options, through the same MoreScreens as the App. Keys as for
+    // the parent menu, plus '.' for a frame with nothing pressed; each beat's last frame is saved.
+    {
+      petcore::Schedule holiday;
+      holiday.holiday = true;
+      petcore::Simulation shopper(holiday, petcore::timeutil::localMsFromCivil(2026, 12, 5, 12, 0));
+      shopper.advanceBy(5 * petcore::timeutil::kMsPerDay);  // allowances, and the stickers time brings
+      petcore::Settings options;
+      petcore::MoreScreens more(display_, home, sfx);
+      bool moreShown = false;
+      auto moreBeat = [&](const char* name, const char* keys) {
+        const int n = static_cast<int>(std::strlen(keys));
+        for (int f = 0; f < n; ++f) {
+          petcore::InputFrame in;
+          in.a = keys[f] == 'A';
+          in.b = keys[f] == 'B';
+          in.c = keys[f] == 'C';
+          in.tapped = keys[f] == 'T';
+          in.tapX = in.tapY = 5;
+          more.input(in, shopper, options);
+          more.update(kDt);
+          home.update(now, kDt);
+          baby.update(kDt, false);
+          auto render = [&] {
+            if (more.isOpen()) {
+              more.render(shopper, options);
+            } else {
+              pet();
+            }
+          };
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            render();
+            display_.endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0 || more.takeRedraw() || more.isOpen() != moreShown) dirty_.addFull();
+            moreShown = more.isOpen();
+            home.addDirty(dirty_);
+            baby.addDirty(dirty_);
+            petcore::drawDirty(display_, dirty_, kBg, render);
+          }
+          if (all_ || f == n - 1) save(name, f);
+        }
+      };
+      more.open();
+      moreBeat("more_menu", ".");
+      moreBeat("more_shop", "B");
+      moreBeat("more_shop_check", "CB");          // chicken jerky: the check
+      moreBeat("more_shop_bought", "B.......");   // yes: coins fly
+      moreBeat("more_shop_bounce", "........");   // the item bounces
+      moreBeat("more_shop_poor", "................................CCCCCB....");  // home skin 2: need more
+      moreBeat("more_book", "T.CB");              // back to the menu, the book
+      moreBeat("more_book_page4", "A");           // wraps back to the funny moments: secrets
+      moreBeat("more_options", "T.CB");           // Options
+      moreBeat("more_options_changed", "BCB");    // quiet, bright
+      moreBeat("more_closed", "TT");              // back, back: the pet again
+    }
+    // A sticker's moment over the room (StickerMoment.h): dim, rays, the pop, the banner, the fly
+    // into the album and its bounce.
+    {
+      petcore::StickerMoment moment(display_, home, sfx);
+      moment.start(static_cast<int>(petcore::Sticker::Bonk));
+      const int keep[] = {6, 12, 20, 40, 79, 84, 90, 95, 99, 104, 109};
+      for (int f = 0; f < 110; ++f) {
+        moment.update(kDt);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        auto render = [&] {
+          pet();
+          moment.render();
+        };
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          moment.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, render);
+        }
+        for (int k : keep) {
+          if (all_ || k == f) save("sticker_moment", f);
+        }
+      }
+    }
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 

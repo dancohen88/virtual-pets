@@ -1,7 +1,7 @@
 #pragma once
 // The care panel (docs/design.md, "Needs you can see (slice 6)"): one place to see how the pet is
-// and to look after it. A, B or a tap on the clock slides it up along the bottom: five slots,
-// Feed, Treat, Pet, Sleep, Bath. Four are meters that fill with colour as the need is met (a bone,
+// and to look after it. A, B or a tap on the clock slides it up along the bottom: six slots,
+// Feed, Treat, Pet, Sleep, Bath and More (the shop, the sticker book and options; MoreScreens). Four are meters that fill with colour as the need is met (a bone,
 // a heart, a moon, bubbles) and flash when low; Treat shows today's stash. The selected slot sits
 // up on a pad with its name underneath, so it works for a player who can't read yet. Tap a slot,
 // or move with A/C and choose with B; it opens on the most urgent need, so B straight away does
@@ -15,7 +15,8 @@
 
 namespace petcore {
 
-constexpr int kCareCount = 5;  // Feed, Treat, Pet, Sleep, Bath (App's Action order)
+constexpr int kCareCount = 6;  // Feed, Treat, Pet, Sleep, Bath, More (App's Action order)
+constexpr int kMoreSlot = 5;
 constexpr int kPanelY = 196;   // the panel's top edge when it's up
 constexpr int kPanelH = 40;
 

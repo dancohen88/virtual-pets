@@ -53,7 +53,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
-      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_),
+      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_), moment_(display, home_, sfx_), more_(display, home_, sfx_),
       clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
@@ -118,7 +118,7 @@ void App::managePower() {
 
 void App::applyScreenLevel() {
   const ScreenLevel level = power_.level();
-  display_.setBrightness(level == ScreenLevel::On    ? tuning::kBrightnessOn
+  display_.setBrightness(level == ScreenLevel::On    ? tuning::kBrightnessStep[life_.settings().brightness]
                          : level == ScreenLevel::Dim ? tuning::kBrightnessDim
                                                      : 0);
   life_.setScreenOn(level != ScreenLevel::Off);  // attention minutes need a lit screen
@@ -128,7 +128,7 @@ void App::tick() {
   if (frame_ == 0) {
     // Woken by its own timer to see whether the pet wants to call: stay dark, sleep again soon.
     if (powerCtl_ && powerCtl_->wokeByTimer()) power_.startDark(tuning::kTimerWakeAwakeFrames);
-    applyScreenLevel();
+    applyOptions();
   }
   const InputFrame in = input_.poll();
   const MotionFrame motion = motion_.read();
@@ -165,6 +165,8 @@ void App::tick() {
       applyMenuCommits();
     } else if (credits_.isOpen()) {
       credits_.input(in);
+    } else if (more_.isOpen()) {
+      handleMore(in);
     } else if (knocked(in)) {
       // a knock completed: its screen is open, and the tap that finished it is spent
     } else if (life_.stage() == LifeStage::Egg) {
@@ -206,6 +208,14 @@ void App::tick() {
     return;
   }
 
+  if (more_.isOpen()) {  // so do the shop, the book and options; time keeps passing behind them
+    if (!more_.update(kFrameDt)) {
+      renderMore();
+      ++frame_;
+      return;
+    }
+  }
+
   if (life_.stage() == LifeStage::Egg) {
     eggView_.update(life_.egg().state(), kFrameDt);
     renderEgg();
@@ -224,7 +234,16 @@ void App::tick() {
     bath_.update(kFrameDt, life_.pet());
     const bool free = (mode == Mode::Around || mode == Mode::Away) && !feed_.active() && !bath_.inTub() &&
                       !bath_.wet() && !sleep_.settling() && !strokes_.active();
-    needs_.update(kFrameDt, life_.pet(), free);
+    // A sticker waiting (earned just now, or while nobody watched): its moment, once the pet is free.
+    const int shown = moment_.update(kFrameDt);
+    if (shown >= 0) {
+      life_.pet().stickerShown(static_cast<Sticker>(shown));
+      unsaved_ = true;
+    }
+    if (!moment_.active() && free && !panel_.isOpen() && life_.pet().nextStickerMoment() >= 0) {
+      moment_.start(life_.pet().nextStickerMoment());
+    }
+    needs_.update(kFrameDt, life_.pet(), free && !moment_.active());
     panel_.update(kFrameDt, life_.pet().state().needs);
     babyView_.update(kFrameDt, asleep);
     renderBaby();
@@ -239,6 +258,34 @@ void App::renderCredits() {
   dirty_.clear();
   if (sceneChanged(4) || credits_.takeRedraw()) dirty_.addFull();
   drawDirty(display_, dirty_, rgb565(24, 22, 34), [&] { credits_.render(display_); });
+}
+
+// The More slot's screens (MoreScreens.h). What they change is saved at once: coins spent, a skin
+// worn, an option.
+void App::handleMore(const InputFrame& in) {
+  switch (more_.input(in, life_.pet(), life_.settings())) {
+    case MoreScreens::Result::SettingsChanged:
+      applyOptions();
+      saveAtOnce();
+      break;
+    case MoreScreens::Result::PetChanged: saveAtOnce(); break;
+    case MoreScreens::Result::OpenCredits: credits_.open(); break;
+    case MoreScreens::Result::Closed:
+    case MoreScreens::Result::None: break;
+  }
+}
+
+void App::applyOptions() {
+  sound_.setVolume(tuning::kVolumeLevel[static_cast<int>(life_.settings().volume)]);
+  applyScreenLevel();
+}
+
+// Whole frames, but only when something on them moved (like the credits); the room redraws
+// whole when it comes back.
+void App::renderMore() {
+  dirty_.clear();
+  if (sceneChanged(6) || more_.takeRedraw()) dirty_.addFull();
+  drawDirty(display_, dirty_, rgb565(29, 27, 43), [&] { more_.render(life_.pet(), life_.settings()); });
 }
 
 // Both knocks see every frame, so each one's 3 s window runs on real time. True if one completed
@@ -420,6 +467,13 @@ void App::renderHatch() {
 
 // ---------------------------------------------------------------- baby
 void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
+  if (moment_.active()) {  // a sticker's moment takes the hands; a press hurries it along
+    if (in.a || in.b || in.c || in.tapped) moment_.hurry();
+    const InputFrame hands;  // whole-device motion still reaches the scenes, as with the panel
+    sleep_.input(hands, motion, life_.pet(), false);
+    bath_.input(hands, motion, life_.pet(), false);
+    return;
+  }
   if (feed_.active()) {  // a meal or a treat is up: its own controls
     feed_.input(in, kFrameDt, life_.pet());
     return;
@@ -518,6 +572,10 @@ void App::perform(Action action) {
       }
       bath_.start();
       break;
+    case Action::More:  // the shop, the sticker book and options (MoreScreens)
+      strokes_.reset();
+      more_.open();
+      break;
     case Action::Count: break;
   }
 }
@@ -550,6 +608,7 @@ void App::renderBaby() {
   bath_.addDirty(dirty_);
   needs_.addDirty(dirty_);
   panel_.addDirty(dirty_);
+  moment_.addDirty(dirty_);
   const char* hint = this->hint();
 #ifdef DEV_HUD
   constexpr int kHudH = 50;  // clock, status line, needs bars
@@ -574,6 +633,7 @@ void App::renderBaby() {
     renderBabyHud();
     needs_.render();
     panel_.render(life_.pet().state().needs, life_.pet().state().treats);  // over the HUD
+    moment_.render();  // over everything
   });
 }
 
@@ -648,6 +708,7 @@ void App::renderBabyPlaceholder() {
   } else {
     display_.drawText(4, 226, "A or B: look after me", kInk);
   }
+  moment_.render();
 
   display_.endFrame();
 }

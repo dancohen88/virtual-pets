@@ -266,6 +266,9 @@ constexpr float kWakeTiltFromRestDeg = 15.0f;   // screen dark: orientation must
 // never needs a save (catch-up replays it exactly), so an untouched pet isn't written at all.
 constexpr int kSaveMinGapFrames = 10 * 30;
 constexpr uint8_t kBrightnessOn = 128;          // 0..255 backlight
+// The players' brightness option (Settings::brightness): dim, normal (kBrightnessOn), bright.
+constexpr uint8_t kBrightnessStep[3] = {72, kBrightnessOn, 210};
+constexpr float kVolumeLevel[3] = {1.0f, 0.35f, 0.0f};  // Settings::volume: loud, quiet, off
 constexpr uint8_t kBrightnessDim = 24;
 
 }  // namespace petcore::tuning

@@ -51,7 +51,10 @@ void test_a_and_c_step_along_and_wrap_round() {
   CareMenu m;
   m.open(needsWith(10, 90, 90, 90));
   m.move(-1);
+  TEST_ASSERT_EQUAL(kMoreSlot, m.selected());  // wraps round to the last slot, More
+  m.move(-1);
   TEST_ASSERT_EQUAL(kBath, m.selected());
+  m.move(1);
   m.move(1);
   m.move(1);
   TEST_ASSERT_EQUAL(kTreat, m.selected());

@@ -13,6 +13,7 @@
 #include "petcore/HomeView.h"
 #include "petcore/Knock.h"
 #include "petcore/Life.h"
+#include "petcore/MoreScreens.h"
 #include "petcore/PetTraits.h"
 #include "petcore/Platform.h"
 #include "petcore/AlertPolicy.h"
@@ -25,12 +26,13 @@
 #include "petcore/NeedsView.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
+#include "petcore/StickerMoment.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
 
 namespace petcore {
 
-enum class Action { Feed, Treat, Stroke, Sleep, Bath, Count };
+enum class Action { Feed, Treat, Stroke, Sleep, Bath, More, Count };
 
 class App {
  public:
@@ -48,9 +50,11 @@ class App {
   void saveNow();
 
   bool panelOpen() const { return panel_.isOpen(); }
+  bool stickerMoment() const { return moment_.active(); }  // for tests
   bool petWet() const { return bath_.wet(); }  // for tests
   bool creditsOpen() const { return credits_.isOpen(); }
   bool menuOpen() const { return menu_.isOpen(); }
+  const MoreScreens& more() const { return more_; }  // for tests
   const ParentMenu& menu() const { return menu_; }  // for tests
 
   // The hidden credits knock: taps C, C, C, A within 3 s (the hardware self-test's is A, C, A, C).
@@ -96,7 +100,12 @@ class App {
   BathScene bath_;       // the tub, foam, rinse and the shake-off; the smelly cloud
   NeedsView needs_;      // thought bubbles over the pet
   CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
+  StickerMoment moment_;  // a sticker earned: its moment over the room
   CreditsScreen credits_;  // takes the whole screen and all input while open
+  MoreScreens more_;       // the More slot: shop, sticker book, options (whole screen too)
+  void handleMore(const InputFrame& in);
+  void renderMore();
+  void applyOptions();  // the players' volume and brightness
   Knock creditsKnock_{kCreditsKnock, 4, kCreditsWindowFrames};
   void renderCredits();
   ParentMenu menu_;  // takes the whole screen and all input while open (PIN first)

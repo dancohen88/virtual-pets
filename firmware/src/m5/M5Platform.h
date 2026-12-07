@@ -215,4 +215,12 @@ class M5Sound : public petcore::Sound {
     if (!interrupt && M5.Speaker.isPlaying(static_cast<uint8_t>(channel)) >= 2) return;
     M5.Speaker.playRaw(pcm, samples, static_cast<uint32_t>(sampleRate), false, 1, channel, interrupt);
   }
+  // Scales the speaker's master volume from what it was at the first call (as M5Unified set it up).
+  void setVolume(float level) override {
+    if (loud_ < 0) loud_ = M5.Speaker.getVolume();
+    M5.Speaker.setVolume(static_cast<uint8_t>(static_cast<float>(loud_) * level + 0.5f));
+  }
+
+ private:
+  int loud_ = -1;
 };

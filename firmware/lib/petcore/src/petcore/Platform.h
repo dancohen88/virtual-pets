@@ -109,6 +109,8 @@ class Sound {
   // queued (play never waits).
   virtual void play(const int16_t* pcm, size_t samples, int sampleRate, int channel,
                     bool interrupt) = 0;
+  // Overall loudness, 0 (silent) .. 1 (as loud as it was made); the players' volume option.
+  virtual void setVolume(float level) { (void)level; }
 };
 
 // Named blobs that survive power-off: flash (NVS) on the device, files in the simulator.
