@@ -17,6 +17,12 @@ const uint16_t kInk = rgb565(48, 28, 20);
 const uint16_t kBiscuit = rgb565(222, 170, 96);
 const uint16_t kStar = rgb565(255, 220, 80);
 const uint16_t kCrumb = rgb565(200, 150, 80);
+const uint16_t kHeart = rgb565(255, 111, 142);
+const uint16_t kBubble = rgb565(255, 255, 255);
+const uint16_t kYum = rgb565(201, 79, 79);
+constexpr float kMomentS = 2.2f, kFavouriteMomentS = 3.0f;
+const char* const kTreatProp[3] = {"props/treat_cheese", "props/treat_jerky", "props/treat_cookie"};
+const char* const kTreatMd[3] = {"ui/shop_cheese_md", "ui/shop_jerky_md", "ui/shop_cookie_md"};
 constexpr float kDeg = 57.2957795f;
 }  // namespace
 
@@ -140,6 +146,7 @@ void FeedView::update(float dt, const Meal* meal, const TreatToss* toss) {
     pourT_ = 0.0f;
   }
   particles_.update(dt);
+  if (momentS_ > 0.0f) momentS_ = momentS_ > dt ? momentS_ - dt : 0.0f;
 }
 
 void FeedView::gulped(int spills) {
@@ -167,6 +174,81 @@ void FeedView::bonked(float x, float y) {
   star.life = 0.6f;
   star.drag = 2.0f;
   particles_.burst(x, y, 6, 160.0f, star, 160.0f, -90.0f);
+}
+
+void FeedView::celebrate(int kind, bool favourite) {
+  momentKind_ = kind;
+  momentFav_ = favourite;
+  momentS_ = momentLen_ = favourite ? kFavouriteMomentS : kMomentS;
+  // A sparkle at the mouth and a few hearts rising (not many: "overdone" in the mockup).
+  fx::Emit star;
+  star.kind = fx::ParticleKind::Sparkle;
+  star.color = kStar;
+  star.size = 5.0f;
+  star.life = 0.5f;
+  star.drag = 2.5f;
+  particles_.burst(target_.mouthX, target_.mouthY, favourite ? 5 : 3, 110.0f, star, 120.0f, -90.0f);
+  fx::Emit heart;
+  heart.kind = fx::ParticleKind::Heart;
+  heart.color = kHeart;
+  heart.size = 4.0f;
+  heart.life = 1.3f;
+  heart.drag = 0.6f;
+  const int hearts = favourite ? 4 : 2;
+  for (int i = 0; i < hearts; ++i) {
+    heart.x = target_.mouthX - 16.0f + 32.0f * i / (hearts > 1 ? hearts - 1 : 1) + particles_.rng().range(-4.0f, 4.0f);
+    heart.y = target_.mouthY - 6.0f;
+    heart.vx = particles_.rng().range(-10.0f, 10.0f);
+    heart.vy = -particles_.rng().range(40.0f, 60.0f);
+    particles_.emit(heart);
+  }
+}
+
+// The thought bubble: above and behind the head, so it never covers the face.
+Rect FeedView::momentRect() const {
+  const int w = 96, h = 46;
+  int x = static_cast<int>(target_.headX) - w + 10, y = static_cast<int>(target_.headY) - h - 30;
+  if (x < 4) x = 4;
+  if (y < 30) y = 30;  // under the clock
+  return {x, y, w, h + 16};  // the two little puffs hang below it
+}
+
+void FeedView::drawMoment() {
+  const float age = momentLen_ - momentS_;
+  if (age < 0.3f) return;  // the snap and the sparkle first
+  const Rect r = momentRect();
+  const int w = r.w, h = 46;
+  // Rounded by three overlapping shapes, inked, then the puffs leading down to the head.
+  display_.fillEllipse(r.x + 14, r.y + h / 2, 14, h / 2, kInk);
+  display_.fillEllipse(r.x + w - 14, r.y + h / 2, 14, h / 2, kInk);
+  display_.fillRect(r.x + 14, r.y, w - 28, h, kInk);
+  display_.fillEllipse(r.x + 14, r.y + h / 2, 12, h / 2 - 2, kBubble);
+  display_.fillEllipse(r.x + w - 14, r.y + h / 2, 12, h / 2 - 2, kBubble);
+  display_.fillRect(r.x + 14, r.y + 2, w - 28, h - 4, kBubble);
+  display_.fillEllipse(r.x + w - 20, r.y + h + 5, 5, 4, kInk);
+  display_.fillEllipse(r.x + w - 20, r.y + h + 5, 4, 3, kBubble);
+  display_.fillEllipse(r.x + w - 12, r.y + h + 12, 3, 3, kInk);
+  display_.fillEllipse(r.x + w - 12, r.y + h + 12, 2, 2, kBubble);
+  // The treat, then what it thinks of it.
+  const int px = r.x + 24, py = r.y + h / 2;
+  if (momentKind_ >= 0 && momentKind_ < 3) {
+    if (const Image* img = home_.plain(kTreatProp[momentKind_])) {
+      display_.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(px), static_cast<float>(py),
+                         img->w * 0.5f, img->h * 0.5f);
+    } else if (const Image* md = home_.plain(kTreatMd[momentKind_])) {
+      const float k = 26.0f / static_cast<float>(md->w > md->h ? md->w : md->h);
+      display_.drawImage(md->pixels.data(), md->w, md->h, static_cast<float>(px), static_cast<float>(py),
+                         md->w * 0.5f, md->h * 0.5f, 0.0f, k, k);
+    } else {
+      display_.fillEllipse(px, py, 9, 7, kBiscuit);
+    }
+  }
+  if (momentFav_) {
+    display_.drawText(r.x + 44, r.y + 7, "Yum", kInk, 2);
+    display_.drawText(r.x + 44, r.y + 25, "yum!", kYum, 2);
+  } else {
+    display_.drawText(r.x + 42, r.y + 16, "Mmm!", kInk, 2);
+  }
 }
 
 void FeedView::caught(float x, float y) {
@@ -205,7 +287,7 @@ void FeedView::drawBowl(float x, const char* layer, float foodLeft) {
 }
 
 void FeedView::drawTreat(float x, float y, float spin) {
-  const Image* img = home_.lit("props/biscuit");
+  const Image* img = treatKind_ >= 0 && treatKind_ < 3 ? home_.lit(kTreatProp[treatKind_]) : home_.lit("props/biscuit");
   if (img) {
     display_.drawImage(img->pixels.data(), img->w, img->h, x, y, img->w * 0.5f, img->h * 0.5f,
                        spin * kDeg);
@@ -246,13 +328,15 @@ void FeedView::render(const Meal* meal, const TreatToss* toss) {
   if (meal && meal->phase() != Meal::Phase::Done) drawBowl(bowlSlideX(*meal), "front", 0.0f);
   particles_.render(display_);
   if (toss && toss->phase() != TreatToss::Phase::Caught) drawTreat(toss->x(), toss->y(), toss->spin());
+  if (momentS_ > 0.0f) drawMoment();
 }
 
 void FeedView::addDirty(DirtyRects& d) {
   // The bowl, the biscuit and the particles are small: redraw their boxes every frame they're
   // up, plus last frame's boxes so whatever moved away is erased.
-  Rect now[3];
+  Rect now[4];
   int n = 0;
+  if (momentS_ > 0.0f) now[n++] = momentRect();
   // While it slides, its whole path is one box (cheap: it's short and low); then just the bowl,
   // whose kibble heap shrinks gulp by gulp.
   if (bowlVisible_) {

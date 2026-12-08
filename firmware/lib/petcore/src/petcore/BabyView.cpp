@@ -27,6 +27,7 @@ constexpr float kSulkFps = 6.0f;
 constexpr int kSulkBreathe = 4;        // sulk0-3: back turned, breathing; 4-7 the peek and huff
 constexpr float kSulkPeekGapS = 7.0f;  // about this long between peeks
 constexpr float kOnceFps = 8.0f;       // a stir
+constexpr float kExcitedFps = 10.0f;   // the favourite treat's happy wiggle (the art's pace)
 constexpr float kWakeFps = 6.0f;       // the morning stretch and yawn, unhurried
 constexpr float kSquashPad = 0.12f;  // bounds grow this much each way for squash and stretch
 constexpr float kHopS = 0.5f;        // a hop into or out of bed
@@ -71,6 +72,7 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
   stirFrames_ = countFrames("baby/stir%d");
   wakeFrames_ = countFrames("baby/wake%d");
   medicineFrames_ = countFrames("baby/medicine%d");
+  excitedFrames_ = countFrames("baby/excited%d");
   sickFrames_ = countFrames("baby/sick%d");
   sulkFrames_ = countFrames("baby/sulk%d");
   plumpFrames_ = countFrames("baby/plump%d");
@@ -99,7 +101,7 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
     const struct { const char* pattern; int n; } loops[] = {
         {"baby/eat%d", eatFrames_}, {"baby/pat%d", patFrames_}, {"baby/roll%d", rollFrames_},
         {"baby/belly%d", bellyFrames_}, {"baby/sleep%d", sleepFrames_}, {"baby/stir%d", stirFrames_},
-        {"baby/wake%d", wakeFrames_}, {"baby/medicine%d", medicineFrames_}, {"baby/sick%d", sickFrames_},
+        {"baby/wake%d", wakeFrames_}, {"baby/medicine%d", medicineFrames_}, {"baby/excited%d", excitedFrames_}, {"baby/sick%d", sickFrames_},
         {"baby/sulk%d", sulkFrames_}, {"baby/plump%d", plumpFrames_}, {"baby/wet%d", wetFrames_},
         {"baby/plump%d_blink", plumpFrames_}, {"baby/wet%d_blink", wetFrames_}};
     for (const auto& loop : loops) {
@@ -170,6 +172,14 @@ bool BabyView::snoutTop(float& x, float& y) const {
   return true;
 }
 
+void BabyView::excite() {
+  if (excitedFrames_ > 0) {
+    once_ = BabyPose::Excited, onceT_ = 0.0f;
+  } else {
+    squash(-0.18f);  // no art yet: a happy stretch and bounce
+  }
+}
+
 void BabyView::takeMedicine() {
   if (medicineFrames_ > 0) once_ = BabyPose::Medicine, onceT_ = 0.0f;
 }
@@ -209,6 +219,8 @@ bool BabyView::poseFrameName(char* out, size_t n) const {
     len = std::snprintf(out, n, "baby/wake%d", static_cast<int>(onceT_));
   } else if (once_ == BabyPose::Medicine) {
     len = std::snprintf(out, n, "baby/medicine%d", static_cast<int>(onceT_));
+  } else if (once_ == BabyPose::Excited) {
+    len = std::snprintf(out, n, "baby/excited%d", static_cast<int>(onceT_));
   } else if (moodLoop(out, n, false)) {
     return true;
   } else if (asleep_ && sleepFrames_ > 0 && pose_ == BabyPose::Idle) {
@@ -240,8 +252,11 @@ void BabyView::update(float dt, bool asleep) {
   if (!available()) return;
   asleep_ = asleep;
   if (once_ != BabyPose::Idle) {  // a stir or the morning stretch, played through once
-    onceT_ += dt * (once_ == BabyPose::Wake ? kWakeFps : kOnceFps);
-    const int n = once_ == BabyPose::Stir ? stirFrames_ : once_ == BabyPose::Wake ? wakeFrames_ : medicineFrames_;
+    onceT_ += dt * (once_ == BabyPose::Wake ? kWakeFps : once_ == BabyPose::Excited ? kExcitedFps : kOnceFps);
+    const int n = once_ == BabyPose::Stir       ? stirFrames_
+                  : once_ == BabyPose::Wake     ? wakeFrames_
+                  : once_ == BabyPose::Excited  ? excitedFrames_
+                                                : medicineFrames_;
     if (onceT_ >= static_cast<float>(n)) once_ = BabyPose::Idle;
   }
   if (mood_ == BabyMood::Sick && sickFrames_ > 0) {

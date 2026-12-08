@@ -79,6 +79,7 @@ class Simulation {
   // The shop (Shop.h). False, and nothing spent, if it can't be afforded or is already owned
   // (or the tin's full).
   bool buy(ShopItem item);
+  void devAddCoins(int n) { pet_.coins += n; }  // tests and the simulator, never gameplay
   // A bought treat from the tin (slot 0..2). The secret favourite (the caller knows it, from
   // PetTraits) gives twice the happiness. False if none left. Like biscuits, it won't end a sulk.
   bool giveShopTreat(int slot, bool favourite);

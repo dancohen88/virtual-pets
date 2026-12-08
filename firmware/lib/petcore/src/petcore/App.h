@@ -14,6 +14,7 @@
 #include "petcore/Knock.h"
 #include "petcore/Life.h"
 #include "petcore/MoreScreens.h"
+#include "petcore/TreatTin.h"
 #include "petcore/PetTraits.h"
 #include "petcore/Platform.h"
 #include "petcore/AlertPolicy.h"
@@ -56,6 +57,8 @@ class App {
   bool creditsOpen() const { return credits_.isOpen(); }
   bool menuOpen() const { return menu_.isOpen(); }
   const MoreScreens& more() const { return more_; }  // for tests
+  const TreatTin& tin() const { return tin_; }        // for tests
+  const FeedScene& feed() const { return feed_; }     // for tests
   const ParentMenu& menu() const { return menu_; }  // for tests
 
   // The hidden credits knock: taps C, C, C, A within 3 s (the hardware self-test's is A, C, A, C).
@@ -106,6 +109,9 @@ class App {
   MoreScreens more_;       // the More slot: shop, sticker book, options (whole screen too)
   void handleMore(const InputFrame& in);
   void renderMore();
+  TreatTin tin_;           // Treat with bought treats in the tin: choose one (over the dimmed room)
+  void handleTin(const InputFrame& in);
+  void renderTin();
   void applyOptions();  // the players' volume and brightness
   Knock creditsKnock_{kCreditsKnock, 4, kCreditsWindowFrames};
   void renderCredits();

@@ -19,6 +19,7 @@
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
+#include "petcore/TreatTin.h"
 #include "petcore/BathScene.h"
 #include "petcore/CarePanel.h"
 #include "petcore/Credits.h"
@@ -221,6 +222,47 @@ class Recorder {
     feedBeat("treat_bonk", 200, flickAt(t.headX, t.headY, 0.8f), every3);
     feed.startTreat();  // a feeble flick: short of the pet, onto the floor, then gobbled
     feedBeat("treat_floor", 200, flickAt(fv.treatRestX() + 40.0f, fv.treatRestY() - 30.0f, 0.5f), every3);
+
+    // Bought treats (TreatTin.h, #21): the tin opens over the dimmed room (biscuits and three
+    // treats), the selection moves along; then a bought treat caught ("Mmm!"), and the pet's
+    // secret favourite (its bark, "Yum yum!" and its excited wiggle).
+    {
+      petcore::TreatTin tin(display_, home, sfx);
+      const int tinTreats[petcore::kShopTreatCount] = {2, 1, 1};
+      tin.open(3, tinTreats);
+      auto tinBeat = [&](const char* name, const char* keys) {
+        const int n = static_cast<int>(std::strlen(keys));
+        for (int f = 0; f < n; ++f) {
+          petcore::InputFrame in;
+          in.a = keys[f] == 'A';
+          in.c = keys[f] == 'C';
+          tin.input(in);
+          home.update(now, kDt);
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            baby.render([] {});
+            tin.render();
+            display_.endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0 || tin.takeRedraw()) dirty_.addFull();
+            petcore::drawDirty(display_, dirty_, kBg, [&] {
+              baby.render([] {});
+              tin.render();
+            });
+          }
+          if (all_ || f == n - 1) save(name, f);
+        }
+      };
+      tinBeat("treat_tin", "..");
+      tinBeat("treat_tin_cheese", "C.");
+      tinBeat("treat_tin_back", "CCC.");
+    }
+    const int other = traits_.favouriteTreat == 0 ? 2 : 0;
+    feed.startTreat(other);
+    feedBeat("treat_bought", 200, flickAt(t.mouthX, t.mouthY, 0.35f), [](int f) { return f % 6 == 0; });
+    feed.startTreat(traits_.favouriteTreat);
+    feedBeat("treat_favourite", 200, flickAt(t.mouthX, t.mouthY, 0.35f), [](int f) { return f % 6 == 0; });
 
     // Stroking (Stage 5) through the same StrokeScene as the App: a finger rubbing side to side
     // on the head (a head pat), then on the body (it rolls over for a belly rub, and gets up

@@ -24,7 +24,7 @@ namespace petcore {
 // it is (setRoll); Catch and Bonk hold "baby/catch" / "baby/bonk". Asleep it loops "baby/sleep<i>";
 // Stir and Wake play "baby/stir<i>" / "baby/wake<i>" once (stir(), wakeUp()). Any pose the pack
 // has no art for shows the idle loop instead (asleep: with its eyes shut).
-enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake, Medicine };
+enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake, Medicine, Excited };
 
 // How it is in itself, which replaces the idle loop while it's awake and doing nothing else:
 // "baby/sick<i>", "baby/sulk<i>" (back turned), "baby/plump<i>", "baby/wet<i>" (after the bath,
@@ -63,6 +63,9 @@ class BabyView {
   // A spoonful of medicine: "baby/medicine<i>" played once, when the pack has it.
   void takeMedicine();
   bool medicinePlaying() const { return once_ == BabyPose::Medicine; }
+  // Its secret favourite treat: "baby/excited<i>" played once (a bounce without the art).
+  void excite();
+  bool excitedPlaying() const { return once_ == BabyPose::Excited; }
   void setMood(BabyMood mood) { mood_ = mood; }  // before update
   BabyMood mood() const { return mood_; }
   // Where a sleeping pet's snores rise from (the art's "baby/@zz" in its sleep pose): false
@@ -101,7 +104,7 @@ class BabyView {
   int frames_ = 0;          // idle frames in the pack
   int eatFrames_ = 0;       // eat loop frames (0: eats in its idle pose for now)
   int patFrames_ = 0, rollFrames_ = 0, bellyFrames_ = 0;
-  int sleepFrames_ = 0, stirFrames_ = 0, wakeFrames_ = 0, medicineFrames_ = 0;
+  int sleepFrames_ = 0, stirFrames_ = 0, wakeFrames_ = 0, medicineFrames_ = 0, excitedFrames_ = 0;
   int sickFrames_ = 0, sulkFrames_ = 0, plumpFrames_ = 0, wetFrames_ = 0;
   BabyMood mood_ = BabyMood::Normal;
   float moodT_ = 0.0f;      // position in the sick or sulk loop, in frames

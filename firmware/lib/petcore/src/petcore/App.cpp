@@ -54,7 +54,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
-      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_), moment_(display, home_, sfx_), more_(display, home_, sfx_),
+      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_), moment_(display, home_, sfx_), more_(display, home_, sfx_), tin_(display, home_, sfx_),
       clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
@@ -168,6 +168,8 @@ void App::tick() {
       credits_.input(in);
     } else if (more_.isOpen()) {
       handleMore(in);
+    } else if (tin_.isOpen()) {
+      handleTin(in);
     } else if (knocked(in)) {
       // a knock completed: its screen is open, and the tap that finished it is spent
     } else if (life_.stage() == LifeStage::Egg) {
@@ -212,6 +214,13 @@ void App::tick() {
   if (more_.isOpen()) {  // so do the shop, the book and options; time keeps passing behind them
     if (!more_.update(kFrameDt)) {
       renderMore();
+      ++frame_;
+      return;
+    }
+  }
+  if (tin_.isOpen()) {  // the treat tin over the room, held still behind it
+    if (!tin_.update(kFrameDt)) {
+      renderTin();
       ++frame_;
       return;
     }
@@ -295,6 +304,21 @@ void App::renderMore() {
   dirty_.clear();
   if (sceneChanged(6) || more_.takeRedraw()) dirty_.addFull();
   drawDirty(display_, dirty_, rgb565(29, 27, 43), [&] { more_.render(life_.pet(), life_.settings()); });
+}
+
+// The treat tin (TreatTin.h): a pick throws that treat; Back, a tap off it or leaving it puts it away.
+void App::handleTin(const InputFrame& in) {
+  if (tin_.input(in) == TreatTin::Result::Picked) feed_.startTreat(tin_.picked());
+}
+
+// Whole frames when the tin changes, the room drawn as it is beneath and dimmed by the tin.
+void App::renderTin() {
+  dirty_.clear();
+  if (sceneChanged(7) || tin_.takeRedraw()) dirty_.addFull();
+  drawDirty(display_, dirty_, kBg, [&] {
+    if (babyView_.available()) babyView_.render([] {});
+    tin_.render();
+  });
 }
 
 // Both knocks see every frame, so each one's 3 s window runs on real time. True if one completed
@@ -583,8 +607,16 @@ void App::perform(Action action) {
       break;
     case Action::Treat:
       strokes_.reset();
-      if (asleep || sim.state().treats <= 0) {
-        sound_.tone(220, 120);  // asleep, or the stash is empty until the morning
+      if (asleep || feed_.active()) {
+        sound_.tone(220, 120);  // not now: it's asleep
+        break;
+      }
+      if (TreatTin::worthOpening(sim.state().inventory.treats)) {  // bought treats: choose from the tin
+        tin_.open(sim.state().treats, sim.state().inventory.treats);
+        break;
+      }
+      if (sim.state().treats <= 0) {
+        sound_.tone(220, 120);  // the stash is empty until the morning
         break;
       }
       feed_.startTreat();

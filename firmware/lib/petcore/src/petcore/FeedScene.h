@@ -15,6 +15,7 @@
 #include "petcore/Simulation.h"
 #include "petcore/Sounds.h"
 #include "petcore/TreatToss.h"
+#include "petcore/TreatTin.h"
 
 namespace petcore {
 
@@ -25,7 +26,10 @@ class FeedScene {
 
   bool active() const { return meal_.has_value() || toss_.has_value(); }
   void startMeal();
-  void startTreat();  // the caller checks there's a treat in the stash
+  // The daily biscuit (kBiscuitChoice) or a bought treat (its Shop.h slot, from the tin); the
+  // caller checks there's one to give.
+  void startTreat(int kind = kBiscuitChoice);
+  int treatKind() const { return treatKind_; }
   // Gone at once, nothing eaten (the parent menu's new egg; walking away is A, through input()).
   void cancel() {
     meal_.reset();
@@ -48,6 +52,7 @@ class FeedScene {
   const TreatToss* shownToss() const { return toss_ && !tossEaten_ ? &*toss_ : nullptr; }
   void updateMeal(float dt, Simulation& sim);
   void updateToss(float dt, Simulation& sim);
+  void eaten(Simulation& sim);  // a bought treat's moment, once it's in its mouth
 
   FeedView view_;
   BabyView& baby_;
@@ -59,6 +64,8 @@ class FeedScene {
   TreatToss::Phase tossShown_ = TreatToss::Phase::Waiting;
   float linger_ = 0.0f;  // seconds the treat scene still holds once it's caught or landed
   bool tossEaten_ = false;  // gobbled off the floor: the biscuit's gone
+  int treatKind_ = kBiscuitChoice;
+  float catchPoseS_ = 0.0f;  // how long the catch pose still holds
   fx::Rng rng_{0xC0C0u};    // bite pitches (seeded: the preview recorder stays repeatable)
 };
 
