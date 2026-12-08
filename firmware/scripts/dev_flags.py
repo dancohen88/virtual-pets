@@ -2,6 +2,8 @@
 #   START=baby PET=husky pio run -e core2 -t upload   boot straight into the hatch, then the baby
 #   START=egg pio run -e sim -t exec                  a new egg, ignoring the saved pet
 #   HUD=1 pio run -e sim -t exec                      the developer's status line and needs bars
+#   TEST=kit pio run -e core2 -t upload               keeps the saved pet, but cures it and adds
+#                                                     30 coins at every boot (for trying the shop)
 # Either START replaces the saved pet with the new one (at its first save).
 # A switch is a compile-time define, so a normal build contains none of it. Changing a switch
 # changes the build flags, which makes PlatformIO rebuild what depends on them.
@@ -22,3 +24,10 @@ elif start:
 if os.environ.get("HUD", "") == "1":
     env.Append(CPPDEFINES=["DEV_HUD"])  # noqa: F821
     print("dev_flags: HUD=1 (the developer's status line and needs bars on screen)")
+
+test = os.environ.get("TEST", "")
+if test == "kit":
+    env.Append(CPPDEFINES=["DEV_TEST_KIT"])  # noqa: F821
+    print("dev_flags: TEST=kit (cures the saved pet and adds 30 coins at boot; development build, don't ship)")
+elif test:
+    raise SystemExit(f"dev_flags: unknown TEST={test!r} (known: kit)")
