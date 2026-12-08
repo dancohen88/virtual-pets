@@ -52,7 +52,9 @@ REST = {"Breathe": 0.0, "Smug": 1.0, "BrowRaise": 1.0, "Blink": 0.0, "Plump": 0.
 SMIRK = lc.objs("Mouth")
 OPEN = lc.objs("SnoreMouth")  # an open mouth only some frames show (hidden in the .blend)
 TAIL_BONES = {"tail"}
-FLOOR_BONES = {b.name for b in arm.pose.bones if b.name not in TAIL_BONES}
+# What rests on the floor: never the tail or the long ears. Counted, a limp ear's tip became the lowest
+# point and the settle lifted the whole lying dog ~10 px off the floor to stand it on that ear.
+FLOOR_BONES = {b.name for b in arm.pose.bones if b.name not in TAIL_BONES | {"ear.L", "ear.R"}}
 _cam = Vector((CAM[0] - TARGET[0], CAM[1] - TARGET[1], 0)).normalized()
 TO_CAM, SCREEN_R = _cam, Vector((-_cam.y, _cam.x, 0))
 
@@ -104,8 +106,14 @@ SICK_KEYS = dict(REST, Smug=0.0, BrowRaise=0.0, Droop=1.0, Sad=1.0)
 def sick_pose(b=0.0, shiver=0.0, head=(0, 0, 0), head_at=(0, 0, 0), ears=None):
     rot = {"body": (shiver * 1.2, 2.0, 0),
            "head": add((3.0 + shiver, 16.0 - 2.0 * b, 4.0), head),
-           "ear.L": ears[0] if ears else (-8.0 + 2.0 * shiver, -14.0, 0),
-           "ear.R": ears[1] if ears else (10.0 - 2.0 * shiver, -14.0, 0),
+           # Ear rolls: bones turn about world axes, so a positive roll swings a hanging ear's tip toward
+           # +Y. The near ear (ear.R, on the camera's -Y side) needs a NEGATIVE roll to hang clear of
+           # the skull; a positive one sank its top half into the head (no ink, a dark patch on the
+           # cheek), as found on the sleep pose (sausage_dog.py EAR_NEAR). Measured by rendering the ear
+           # alone in a flat colour: -20 shows it whole with its outline, more than idle0 does.
+           # Both swing out until their tips lie on the floor (measured with rig.contact), not through it.
+           "ear.L": ears[0] if ears else (45.0 + 2.0 * shiver, -14.0, 0),
+           "ear.R": ears[1] if ears else (-36.0 - 2.0 * shiver, -14.0, 0),
            "tail": (0, -38.0, 10.0)}
     loc = {"body": (0, 0, -SICK_DROP + 0.025 * b), "head": add((0.04, 0, -0.10), head_at)}
     return rot, loc
@@ -145,15 +153,16 @@ if lc.wanted("sick"):
 # ================================================================ medicine
 HANDLE = (SCREEN_R * 0.85 + TO_CAM * 0.35 + Vector((0, 0, 0.35))).normalized()
 #      head change, head shift, ears (L, R), keys, spoon tip out along the handle (None: gone)
+# (ears: L positive, R negative rolls swing them out, away from the skull; see sick_pose)
 MED = [((0, 0, 0), (0, 0, 0), None, dict(Droop=1.0), 0.80),
-       ((-2, -14, -4), (0, 0, 0.08), ((-20, -6, 0), (24, -6, 0)), dict(Sad=0.5, BrowRaise=1.0), 0.25),
-       ((0, -10, -4), (0.04, 0, 0.08), ((-20, -6, 0), (24, -6, 0)), dict(Blink=1.0), -0.05),
+       ((-2, -14, -4), (0, 0, 0.08), ((12, -6, 0), (-20, -6, 0)), dict(Sad=0.5, BrowRaise=1.0), 0.25),
+       ((0, -10, -4), (0.04, 0, 0.08), ((12, -6, 0), (-20, -6, 0)), dict(Blink=1.0), -0.05),
        # (the yuck tipped further back read as a bear's head, as the builder found with the sleep pose)
-       ((-4, -16, -12), (-0.04, 0, 0.10), ((-10, -25, 0), (14, -25, 0)), dict(Blink=1.0, Yawn=0.5, Yuck=1.0), 1.25),
-       ((20, -12, 18), (0, 0, 0.10), ((-80, -10, 0), (0, -20, 0)), dict(Blink=1.0, Yawn=0.35, Yuck=1.0), None),
-       ((-20, -12, -24), (0, 0, 0.10), ((0, -20, 0), (80, -10, 0)), dict(Blink=1.0, Yawn=0.35, Yuck=0.8), None),
-       ((10, -12, 8), (0, 0, 0.07), ((-60, 0, 0), (30, 0, 0)), dict(Blink=1.0, Tongue=0.4), None),
-       ((-3, -4, 0), (0, 0, 0.02), ((-40, -10, 0), (44, -10, 0)), dict(Blink=1.0, Sad=1.0), None),
+       ((-4, -16, -12), (-0.04, 0, 0.10), ((10, -20, 0), (-22, -20, 0)), dict(Blink=1.0, Yawn=0.5, Yuck=1.0), 1.25),
+       ((20, -12, 18), (0, 0, 0.10), ((70, -10, 0), (-14, -16, 0)), dict(Blink=1.0, Yawn=0.35, Yuck=1.0), None),
+       ((-20, -12, -24), (0, 0, 0.10), ((6, -16, 0), (-75, -10, 0)), dict(Blink=1.0, Yawn=0.35, Yuck=0.8), None),
+       ((10, -12, 8), (0, 0, 0.07), ((45, -8, 0), (-30, -8, 0)), dict(Blink=1.0, Tongue=0.4), None),
+       ((-3, -4, 0), (0, 0, 0.02), ((14, -12, 0), (-26, -12, 0)), dict(Blink=1.0, Sad=1.0), None),
        ((0, 2, 0), (0, 0, 0), None, dict(Droop=1.0, Sad=1.0), None)]
 if lc.wanted("medicine"):
     medicine, med_swap, spoon_tip0 = [], {}, None
@@ -200,7 +209,8 @@ def sulk_pose(b=0.0, head_yaw=0.0, chin=-14.0, lift=0.0):
     body = (0, -SIT - 2.0 * lift, 0)  # (no shoulder turn: the stub legs stay put and showed under it)
     rot = {"root": (0, 0, SULK_YAW), "body": body,
            "head": rig.local_rot((0, body[1], SULK_YAW + body[2]), (0, chin, SULK_YAW + head_yaw)),
-           "ear.L": (-4.0 - 6.0 * lift, 10.0, 0), "ear.R": (4.0 + 6.0 * lift, 10.0, 0),
+           # out: turned round, L faces us; in a peek R comes round to face us, so it swings out further
+           "ear.L": (14.0 + 6.0 * lift, 10.0, 0), "ear.R": (-8.0 - 6.0 * lift - min(30.0, 0.4 * abs(head_yaw)), 10.0, 0),
            "tail": (0, -30.0, 12.0 - 22.0 * lift)}  # tail down, flicked on the huff
     loc = {"body": (-0.05, 0, -0.07 + 0.02 * b + 0.03 * lift)}  # low on the floor, legs tucked
     return rot, loc
@@ -261,12 +271,14 @@ if lc.wanted("wet"):
         rot, b = idle_rot(t)
         rot["head"] = (1.5 * rig.wave(t), 8.0 - 1.5 * b, 0)
         rot["ear.L"] = (8.0 - 2.0 * rig.wave(t, lag=0.15), -8.0, 0)     # hanging limp, close to the head
-        rot["ear.R"] = (-8.0 - 2.0 * rig.wave(t, lag=0.15), -8.0, 0)
+        rot["ear.R"] = (-16.0 - 2.0 * rig.wave(t, lag=0.15), -8.0, 0)
         rot["tail"] = (0, -42.0, 5.0 * rig.wave(t))
         keys = dict(REST, Breathe=b, Slick=1.0, Smug=0.0, BrowRaise=0.0, Sorry=1.0, Sad=1.0)
         wet.append((f"wet{i}", rot, keys, rig.settle(arm, rot, keys, {}, bones=FLOOR_BONES)))
         wet_swap[f"wet{i}"] = ((), SMIRK)
-    with lc.Grade(FUR, lc.soaked(dark=0.74, gloss_t=0.45), positions=(0.0, 0.30, 0.94)):
+    # (the sheen stays off the dark ears: on a hanging ear it read as a pale stripe)
+    with lc.Grade([m for m in FUR if m.name != "SD_dark"], lc.soaked(dark=0.74, gloss_t=0.45), positions=(0.0, 0.30, 0.94)), \
+            lc.Grade([bpy.data.materials["SD_dark"]], lc.soaked(dark=0.74, gloss_t=0.0)):
         rig.pose(arm, keys=REST)
         lc.render_loop(arm, PET, "wet", wet, {"blink": {"Sorry": 0.0, "Blink": 1.0}}, HEIGHT, ANCHOR, swap=wet_swap,
                        fps=8, loops={"wet": {"frames": IDLE_N, "fps": 8}})

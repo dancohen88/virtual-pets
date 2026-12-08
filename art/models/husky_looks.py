@@ -100,10 +100,11 @@ def settled(rot, keys, loc):
 
 
 def build_ice(rot, keys, loc):
-    """The ice bag, sat on his head in this pose, hung off the head bone."""
+    """The ice bag, sat on his head in this pose, hung off the head bone: toward his right, so his
+    drooping left ear (the far one) still peeks out from under it (centred, it hid that ear)."""
     rig.pose(arm, rot, keys, loc)
     head = bpy.data.objects["Head"]
-    m = head.matrix_world @ Matrix.Translation((0.12, -0.04, 0.66)) @ Euler((-0.15, 0.22, 0)).to_matrix().to_4x4()
+    m = head.matrix_world @ Matrix.Translation((0.14, -0.20, 0.62)) @ Euler((-0.32, 0.22, 0)).to_matrix().to_4x4()
     obs = lc.ice_pack("", ink, 0.46, OW)
     return lc.attach_to(arm, obs, "head", m)
 
