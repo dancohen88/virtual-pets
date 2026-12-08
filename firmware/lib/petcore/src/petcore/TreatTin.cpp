@@ -8,10 +8,13 @@
 namespace petcore {
 
 namespace {
-constexpr int kCellW = 74;   // one treat's cell inside the tin
+constexpr int kCellW = 68;   // one treat's cell inside the tin: four fit its 272 px inside
+constexpr int kTinW = 304;   // the tin art's size (ui/tin, anchored at its centre)
 constexpr int kTinY = 44;    // the tin's top edge
-constexpr int kTinH = 118;
-constexpr int kPicHalf = 32; // a treat's picture: about 64 px across
+constexpr int kTinH = 116;
+constexpr int kTinCY = kTinY + kTinH / 2;
+constexpr int kLidDY = 74;   // the lifted lid's centre, above the tin's
+constexpr int kPicHalf = 20; // a treat's picture: the shop's 40 px version
 
 const uint16_t kInk = rgb565(29, 27, 43);
 const uint16_t kEnamel = rgb565(228, 106, 90);
@@ -21,7 +24,7 @@ const uint16_t kPick = rgb565(255, 205, 120);
 const uint16_t kPickInk = rgb565(60, 35, 20);
 const uint16_t kWhite = rgb565(255, 255, 255);
 const uint16_t kDim = rgb565(200, 196, 216);
-const char* const kSprite[kShopTreatCount] = {"ui/shop_cheese_chk", "ui/shop_jerky_chk", "ui/shop_cookie_chk"};
+const char* const kSprite[kShopTreatCount] = {"ui/shop_cheese_md", "ui/shop_jerky_md", "ui/shop_cookie_md"};
 const char* const kName[kShopTreatCount] = {"Cheese cube", "Chicken jerky", "Peanut cookie"};
 
 int textW(const char* s, int size) { return static_cast<int>(std::strlen(s)) * 6 * size; }
@@ -58,9 +61,9 @@ void TreatTin::open(int biscuits, const int (&tin)[kShopTreatCount]) {
   if (open_) sfx_.play("strip_open", kChChime, 1.0f, true);
 }
 
-int TreatTin::width() const { return n_ * kCellW + 20; }
-int TreatTin::cellX(int i) const { return (display_.width() - width()) / 2 + 10 + i * kCellW + kCellW / 2; }
-int TreatTin::cellY() const { return kTinY + 52; }
+int TreatTin::width() const { return home_.plain("ui/tin") ? kTinW : n_ * kCellW + 32; }
+int TreatTin::cellX(int i) const { return display_.width() / 2 - (n_ - 1) * kCellW / 2 + i * kCellW; }
+int TreatTin::cellY() const { return kTinCY - 22; }
 
 void TreatTin::move(int step) {
   const int stops = n_ + 1;  // the treats, then Back
@@ -89,7 +92,8 @@ TreatTin::Result TreatTin::input(const InputFrame& in) {
   if (in.tapped) {
     const int left = (display_.width() - width()) / 2;
     if (in.tapY >= kTinY && in.tapY < kTinY + kTinH && in.tapX >= left && in.tapX < left + width()) {
-      const int i = (in.tapX - left - 10) / kCellW;
+      const int from = cellX(0) - kCellW / 2;
+      const int i = in.tapX >= from ? (in.tapX - from) / kCellW : -1;
       if (i >= 0 && i < n_) return pick(i);
       return Result::None;
     }
@@ -116,14 +120,15 @@ void TreatTin::render() {
 
   // The lid, lifted off, and the tin.
   if (const Image* lid = home_.plain("ui/tin_lid")) {
-    drawCentred(d, *lid, cx, kTinY - 15);
+    drawCentred(d, *lid, cx, kTinCY - kLidDY);
+    centred(d, cx, kTinCY - kLidDY - 3, "TREAT TIN", kInside, 1);
   } else {
     d.fillRect(x + 10, kTinY - 26, w - 20, 22, kInk);
     d.fillRect(x + 12, kTinY - 24, w - 24, 18, kLid);
     centred(d, cx, kTinY - 20, "TREAT TIN", kInside, 1);
   }
   if (const Image* tin = home_.plain("ui/tin")) {
-    drawCentred(d, *tin, cx, kTinY + kTinH / 2);
+    drawCentred(d, *tin, cx, kTinCY);
   } else {
     d.fillRect(x, kTinY, w, kTinH, kInk);
     d.fillRect(x + 3, kTinY + 3, w - 6, kTinH - 6, kEnamel);
@@ -134,8 +139,8 @@ void TreatTin::render() {
   for (int i = 0; i < n_; ++i) {
     const int tx = cellX(i);
     if (i == selected_) {
-      d.fillRect(tx - 33, kTinY + 13, 66, 92, kPickInk);
-      d.fillRect(tx - 31, kTinY + 15, 62, 88, kPick);
+      d.fillRect(tx - 32, kTinCY - 44, 64, 70, kPickInk);  // within the tin's clear inside
+      d.fillRect(tx - 30, kTinCY - 42, 60, 66, kPick);
     }
     const int c = choice_[i];
     const Image* img = c == kBiscuitChoice ? nullptr : home_.plain(kSprite[c]);
@@ -148,7 +153,7 @@ void TreatTin::render() {
     }
     char count[6];
     std::snprintf(count, sizeof count, "x%d", left_[i]);
-    centred(d, tx, kTinY + 86, count, kPickInk, 2);
+    centred(d, tx, kTinCY + 6, count, kPickInk, 2);
   }
 
   // What's chosen, and what B does.

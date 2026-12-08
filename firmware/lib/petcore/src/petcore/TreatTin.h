@@ -6,8 +6,8 @@
 // Presentation and input only: it says which treat was picked, and FeedScene throws it.
 //
 // Sprites: "ui/tin" (the open tin, anchored at its centre) and "ui/tin_lid" (the lifted lid,
-// centred above it); the treats are the shop's check pictures ("ui/shop_<x>_chk") and the
-// biscuit icon. Without them it draws stand-ins.
+// centred 74 px above it, "TREAT TIN" written on it); the treats are the shop's 40 px pictures
+// ("ui/shop_<x>_md") and the biscuit icon, in 68 px cells. Without them it draws stand-ins.
 
 #include "petcore/HomeView.h"
 #include "petcore/Platform.h"
