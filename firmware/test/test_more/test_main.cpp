@@ -94,18 +94,33 @@ void test_too_few_coins_says_how_many_more_and_buys_nothing() {
 void test_an_owned_toy_cant_be_bought_again() {
   harness::Rig r;
   earn(r, tuning::kPriceSqueakyToy + 5);
+  TEST_ASSERT_TRUE(r.life.pet().buy(ShopItem::SqueakyToy));  // as once toys are on sale
+  const int coins = r.life.pet().state().coins;
   openMore(r, 0);
   for (int i = 0; i < 3; ++i) r.pressC();  // the squeaky toy
-  pressB(r);
-  pressB(r);
-  TEST_ASSERT_TRUE(r.life.pet().state().inventory.toys[0]);
-  const int coins = r.life.pet().state().coins;
-  r.tick(60);  // the bought moment is over
   pressB(r);
   TEST_ASSERT_FALSE(r.app->more().confirming());
   TEST_ASSERT_EQUAL(coins, r.life.pet().state().coins);
   r.tick();
-  TEST_ASSERT_TRUE(r.display.drew("Owned"));
+  TEST_ASSERT_TRUE(r.display.drew("OWNED"));
+}
+
+void test_toys_and_skins_say_soon_and_cant_be_bought_yet() {
+  harness::Rig r;
+  earn(r, tuning::kPriceSkin2 + 5);
+  openMore(r, 0);
+  for (int i = 0; i < 3; ++i) r.pressC();  // the squeaky toy
+  r.tick();
+  TEST_ASSERT_TRUE(r.display.drew("SOON"));
+  pressB(r);
+  TEST_ASSERT_FALSE(r.app->more().confirming());
+  r.tick();
+  TEST_ASSERT_TRUE(r.display.drew("Coming soon"));
+  for (int i = 0; i < 2; ++i) r.pressC();  // the first skin
+  pressB(r);
+  TEST_ASSERT_FALSE(r.app->more().confirming());
+  TEST_ASSERT_FALSE(r.life.pet().state().inventory.toys[0]);
+  TEST_ASSERT_FALSE(r.life.pet().state().inventory.skins[0]);
 }
 
 void test_a_tap_on_the_shelf_picks_and_a_second_tap_asks() {
@@ -223,6 +238,7 @@ int main() {
   RUN_TEST(test_buying_asks_first_then_spends_the_coins);
   RUN_TEST(test_too_few_coins_says_how_many_more_and_buys_nothing);
   RUN_TEST(test_an_owned_toy_cant_be_bought_again);
+  RUN_TEST(test_toys_and_skins_say_soon_and_cant_be_bought_yet);
   RUN_TEST(test_a_tap_on_the_shelf_picks_and_a_second_tap_asks);
   RUN_TEST(test_options_change_volume_and_brightness_and_keep_them);
   RUN_TEST(test_home_skins_cycle_only_through_owned_ones);

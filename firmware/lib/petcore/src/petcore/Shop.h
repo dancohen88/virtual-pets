@@ -50,6 +50,17 @@ constexpr ItemInfo kCatalogue[kShopItemCount] = {
 
 inline const ItemInfo& itemInfo(ShopItem item) { return kCatalogue[static_cast<int>(item)]; }
 
+// Can the shop sell it yet? Treats always; toys and skins once their play and art exist (until
+// then the shelf shows them with a "Soon" tag). Simulation::buy doesn't check: the shop does.
+inline bool onSale(ShopItem item) {
+  switch (itemInfo(item).kind) {
+    case ItemKind::Treat: return true;
+    case ItemKind::Toy: return tuning::kToysOnSale;
+    case ItemKind::Skin: return tuning::kSkinsOnSale;
+  }
+  return false;
+}
+
 // What the pet owns. Shop treats are separate from the free daily biscuits (the stash).
 struct Inventory {
   int treats[kShopTreatCount] = {};

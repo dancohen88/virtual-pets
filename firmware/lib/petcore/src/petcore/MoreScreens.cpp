@@ -219,7 +219,11 @@ MoreScreens::Result MoreScreens::choose(Simulation& sim, Settings& settings) {
       const ShopItem item = static_cast<ShopItem>(selected_);
       const ItemInfo& info = itemInfo(item);
       const Inventory& inv = sim.state().inventory;
-      if (!inv.canAdd(item)) {
+      if (!onSale(item)) {
+        note_ = "Coming soon";
+        noteS_ = 1.5f;
+        nope();
+      } else if (!inv.canAdd(item)) {
         note_ = info.kind == ItemKind::Treat ? "Tin full" : "Owned";
         noteS_ = 1.5f;
         nope();
@@ -430,6 +434,7 @@ void MoreScreens::renderShop(const Simulation& sim) {
   const int sel = onItem ? selected_ : 0;  // on Back, the big panel keeps showing the first item
   const ItemInfo& info = kCatalogue[sel];
   const bool owned = info.kind != ItemKind::Treat && pet.inventory.owns(static_cast<ShopItem>(sel));
+  const bool soon = !owned && !onSale(static_cast<ShopItem>(sel));
 
   // The big one: the selected item, its price (or that it's owned) under it.
   d.fillRect(kBigX, kBigY, kBigW, kBigH, kPanel);
@@ -447,6 +452,10 @@ void MoreScreens::renderShop(const Simulation& sim) {
     d.fillRect(kBigCx - 43, kBigCy - 10, 86, 20, kBg);
     centred(d, kBigCx, kBigCy - 7, "OWNED", kGreen, 2);
     tick(d, kBigCx, kBigY + kBigH - 22, 14);
+  } else if (soon) {  // not on sale yet: a gold stamp, no price
+    d.fillRect(kBigCx - 40, kBigCy - 13, 80, 26, kGold);
+    d.fillRect(kBigCx - 37, kBigCy - 10, 74, 20, kBg);
+    centred(d, kBigCx, kBigCy - 7, "SOON", kGold, 2);
   } else {
     char s[8];
     std::snprintf(s, sizeof s, "%d", info.price);
@@ -466,6 +475,9 @@ void MoreScreens::renderShop(const Simulation& sim) {
     itemIcon(n, cx + (kCellW - 4) / 2, cy + (kCellH - 4) / 2, 20);
     if (kCatalogue[n].kind != ItemKind::Treat && pet.inventory.owns(static_cast<ShopItem>(n))) {
       tick(d, cx + kCellW - 13, cy + 10, 9);
+    } else if (!onSale(static_cast<ShopItem>(n))) {  // a little "Soon" tag along the cell's foot
+      d.fillRect(cx + 6, cy + kCellH - 18, kCellW - 16, 11, kGold);
+      centred(d, cx + (kCellW - 4) / 2, cy + kCellH - 16, "SOON", kDark, 1);
     }
   }
 
@@ -486,6 +498,9 @@ void MoreScreens::renderShop(const Simulation& sim) {
     bottom = note_;
   } else if (!onItem) {
     bottom = "B: back";
+  } else if (soon) {
+    bottom = "Coming soon";
+    colour = kGold;
   } else if (!pet.inventory.canAdd(static_cast<ShopItem>(sel))) {
     bottom = info.kind == ItemKind::Treat ? "Tin full" : "Owned";
     colour = kGreen;

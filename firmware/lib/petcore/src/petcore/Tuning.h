@@ -63,6 +63,10 @@ constexpr int kPriceRope = 50;
 constexpr int kPriceSkin1 = 100;
 constexpr int kPriceSkin2 = 120;
 constexpr int kShopTreatMax = 9;               // a full tin of each treat
+// On sale yet? Toys and skins show "Soon" in the launch build: their play and art come with the
+// reflash (docs/design.md, "What buying does"), which flips these.
+constexpr bool kToysOnSale = false;
+constexpr bool kSkinsOnSale = false;
 constexpr float kFavouriteTreatMultiplier = 2.0f;  // the secret favourite: twice the happiness
 
 // --- Awards book (Stage 7, Awards.h): what each sticker takes ---

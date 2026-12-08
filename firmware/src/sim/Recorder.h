@@ -655,7 +655,9 @@ class Recorder {
       moreBeat("more_shop_check", "CB");          // chicken jerky: the check
       moreBeat("more_shop_bought", "B.......");   // yes: coins fly
       moreBeat("more_shop_bounce", "........");   // the item bounces
-      moreBeat("more_shop_poor", "................................CCCCCB....");  // home skin 2: need more
+      moreBeat("more_shop_soon", "................................CCCCCB....");  // home skin 2: not on sale yet
+      // Peanut cookies until the coins run short, then one more: "Need N more" and the shake.
+      moreBeat("more_shop_poor", "AAAABB......BB......BB......BB......BB......B....");
       moreBeat("more_book", "T.CB");              // back to the menu, the book
       moreBeat("more_book_page4", "A");           // wraps back to the funny moments: secrets
       moreBeat("more_options", "T.CB");           // Options
