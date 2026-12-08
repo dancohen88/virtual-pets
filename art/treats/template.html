@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choosing a treat: mockup</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#2a2530; --mute:#6b6575; --card:#fff; --line:#e4ded6; --yes:#2e8b57; --no:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; padding:10px 20px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  header label { font-size:13px; opacity:.9; }
+  header button { font:inherit; font-size:13px; border:1px solid #fff4; background:transparent; color:#fff; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  header button.on { background:#fff; color:var(--ink); }
+  main { max-width:1200px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:22px; }
+  section h2 { font-size:18px; margin:0 0 4px; }
+  .note { color:var(--mute); font-size:13.5px; margin:0 0 12px; max-width:80ch; }
+  .row { display:flex; flex-wrap:wrap; gap:22px; align-items:flex-start; }
+  .screen { background:#000; padding:6px; border-radius:10px; display:inline-block; }
+  .screen canvas { display:block; image-rendering:pixelated; cursor:pointer; }
+  .ctl { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; font-size:13.5px; }
+  .ctl button { font:inherit; font-size:13px; border:1px solid var(--line); background:#faf8f5; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  .steps { font-size:13px; color:var(--mute); margin:6px 0 0; max-width:330px; }
+  .review { border-top:1px dashed var(--line); margin-top:12px; padding-top:10px; display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+  .review .q { font-weight:600; font-size:13.5px; min-width:220px; max-width:340px; }
+  .review button { font:inherit; font-size:13px; padding:4px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .review button.yes.on { background:var(--yes); color:#fff; border-color:var(--yes); }
+  .review button.no.on { background:var(--no); color:#fff; border-color:var(--no); }
+  .review textarea { flex:1; min-width:260px; min-height:38px; font:inherit; font-size:13.5px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  #exportText { width:100%; min-height:120px; font:12.5px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Choosing a treat</h1>
+  <label>Scale</label><span id="scales"></span>
+  <label>True size <input id="trueSlider" type="range" min="0.3" max="1.4" step="0.01" value="0.64"></label>
+  <span id="trueInfo" style="font-size:12px;opacity:.8"></span>
+  <label>Pet</label><span id="pets"></span>
+  <label>Tin</label><span id="tinState"></span>
+  <label>Treat moment</label><span id="momentState"></span>
+</header>
+<main>
+<section>
+  <h2>How to read this page</h2>
+  <p class="note">Bought treats go into a tin, but nothing gives them yet: Treat only throws the free biscuit. Here are <b>three ways to choose what to throw</b>, each playable. After choosing, it's the same flick as now: the treat waits on the floor and you flick it up (here: click the treat). Each screen is the Core2's 320×240 at 1x; drag <b>True size</b> until the black screen is <b>41 mm wide</b>. Device buttons: <b>A</b> left, <b>B</b> choose, <b>C</b> right; here click the screen's left third (A), middle (B) or right third (C), or tap things directly. <b>Tin</b> switches between some bought treats (3 biscuits, 2 cheese cubes, 1 jerky) and none: with none, Treat works exactly as now, straight to the biscuit, in every option. The small treats on the floor are the shelf pictures shrunk; real small versions would be rendered at that size.</p>
+</section>
+
+<section>
+  <h2>A. A tray above the panel</h2>
+  <p class="note">B on Treat pops a little tray up above the slot with the biscuit and each treat in the tin, how many of each. A/C move, B (or a tap) picks; the panel tucks away and the treat waits on the floor. Quick, and it stays in the panel you already know.</p>
+  <div class="row"><div><div class="screen"><canvas id="optA" width="320" height="240"></canvas></div>
+    <p class="steps">Start: the panel open on Treat. Press B (middle).</p></div></div>
+  <div class="ctl"><button data-reset="optA">Start again</button></div>
+  <div data-review="tray" data-q="A. A tray above the panel"></div>
+</section>
+
+<section>
+  <h2>B. Swap it on the floor</h2>
+  <p class="note">B on Treat goes straight to the flick with the biscuit, as now, and a row of small chips along the bottom shows what else is in the tin. A/C (or a tap on a chip) swaps what's waiting on the floor; flick it when you're happy. No extra step for the biscuit; choosing happens where you throw.</p>
+  <div class="row"><div><div class="screen"><canvas id="optB" width="320" height="240"></canvas></div>
+    <p class="steps">Start: the panel open on Treat. Press B, then A/C or tap a chip, then click the treat to flick it.</p></div></div>
+  <div class="ctl"><button data-reset="optB">Start again</button></div>
+  <div data-review="swap" data-q="B. Swap it on the floor"></div>
+</section>
+
+<section>
+  <h2>C. The tin opens</h2>
+  <p class="note">B on Treat dims the room and a treat tin pops open in the middle with the treats in it, big, and how many. A/C move, B (or a tap) picks, then it's the flick. The most of a moment, and the slowest.</p>
+  <div class="row"><div><div class="screen"><canvas id="optC" width="320" height="240"></canvas></div>
+    <p class="steps">Start: the panel open on Treat. Press B.</p></div></div>
+  <div class="ctl"><button data-reset="optC">Start again</button></div>
+  <div data-review="tin" data-q="C. The tin opens"></div>
+</section>
+
+<section>
+  <h2>D. Having a bought treat is a moment</h2>
+  <p class="note">Whichever way you choose, a <b>bought</b> treat (not the daily biscuit) gets its own moment once caught: a sparkle, hearts rising, a thought bubble with the treat and "Mmm!", and the pet chewing a beat longer. Its <b>secret favourite</b> (the sausage dog: cheese cube; the husky: chicken jerky) gets a bigger one: more hearts, "Yum yum!" and a happy hop, which is how you find out which it loves without being told. Throw each treat above to see it (the <b>Treat moment</b> switch turns it off to compare). Replays below: a plain treat, then the favourite.</p>
+  <div class="row">
+    <div><div class="ctl"><b>A bought treat</b> (click to replay)</div><div class="screen"><canvas id="momPlain" width="320" height="240"></canvas></div></div>
+    <div><div class="ctl"><b>Its favourite</b> (click to replay)</div><div class="screen"><canvas id="momFav" width="320" height="240"></canvas></div></div>
+  </div>
+  <div data-review="moment" data-q="D. The treat moment (hearts, thought bubble, Mmm)"></div>
+  <div data-review="favourite" data-q="D. The favourite's bigger moment, as the way to discover it"></div>
+</section>
+
+<section>
+  <h2>Anything else</h2>
+  <div data-review="general" data-q="Which one, and anything to change (sizes, counts, sounds)?"></div>
+</section>
+
+<section>
+  <h2>Your feedback</h2>
+  <div class="ctl"><button id="copy">Copy my feedback</button> <button id="clear">Clear all answers</button> <span id="copied" class="note"></span></div>
+  <textarea id="exportText" readonly placeholder="Your answers appear here after Copy."></textarea>
+</section>
+</main>
+
+<script>
+/*IMG*/
+/*SND*/
+/*BUILD*/
+const W = 320, H = 240;
+let scale = 3, useTrue = false, pet = "sausage", tinFull = true, moments = true;
+const FAV = { sausage: 1, husky: 2 };  // PetTraits: the secret favourite
+const images = {};
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const TREATS = [
+  { k: "biscuit", name: "Biscuit", floor: "props_biscuit", icon: "ui_biscuit" },
+  { k: "cheese", name: "Cheese cube", floor: "ui_shop_cheese_md", icon: "ui_shop_cheese_md", big: "ui_shop_cheese_chk" },
+  { k: "jerky", name: "Chicken jerky", floor: "ui_shop_jerky_md", icon: "ui_shop_jerky_md", big: "ui_shop_jerky_chk" },
+  { k: "cookie", name: "Peanut cookie", floor: "ui_shop_cookie_md", icon: "ui_shop_cookie_md", big: "ui_shop_cookie_chk" },
+];
+// What's in hand: the daily biscuits, then the tin (an empty tin offers only the biscuit).
+const counts = () => tinFull ? [3, 2, 1, 0] : [3, 0, 0, 0];
+const offered = () => counts().map((n, i) => ({ i, n })).filter(t => t.n > 0);
+const MOUTH = { sausage: [248, 168], husky: [206, 150] };
+const REST = [285, 222];
+
+function loadAll() {
+  return Promise.all(Object.entries(IMG).map(([k, src]) => new Promise(res => { const im = new Image(); im.onload = () => { images[k] = im; res(); }; im.onerror = res; im.src = src; })));
+}
+function mk(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function text(g, s, x, y, size, colour, align = "left") {
+  g.save(); g.font = `bold ${8 * size}px Menlo, Consolas, monospace`; g.textBaseline = "top"; g.fillStyle = colour;
+  const adv = 6 * size, w = s.length * adv; let sx = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+  for (let i = 0; i < s.length; i++) { const cw = g.measureText(s[i]).width; g.fillText(s[i], Math.round(sx + i * adv + (adv - cw) / 2), Math.round(y)); }
+  g.restore();
+}
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const trimCache = {};
+function trimmed(k) {
+  if (trimCache[k]) return trimCache[k];
+  const im = images[k], c = mk(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const t = x1 < 0 ? c : mk(x1 - x0 + 1, y1 - y0 + 1); if (x1 >= 0) t.getContext("2d").drawImage(c, -x0, -y0);
+  return (trimCache[k] = t);
+}
+// A picture centred at (cx, cy), its longest side s (1:1 when it already is that size).
+function pic(g, key, cx, cy, s, rot = 0) {
+  const t = trimmed(key), f = s ? s / Math.max(t.width, t.height) : 1, w = t.width * f, h = t.height * f;
+  g.save(); g.translate(Math.round(cx), Math.round(cy)); if (rot) g.rotate(rot);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.drawImage(t, -w / 2, -h / 2, w, h); g.restore();
+}
+function play(k) { new Audio(SND[k]).play().catch(() => {}); }
+
+// ---- The care panel (CarePanel.cpp): white band, ink top edge, six slots; Treat chosen.
+const PANEL_Y = 196, SW = Math.floor(W / 6);
+const P_INK = "rgb(60,35,20)", P_HI = "rgb(255,205,120)";
+const SLOT_ICON = ["bowl", "biscuit", "heart", "moon", "bubbles", "more"], SLOT_LABEL = ["Feed", "Treat", "Pet", "Sleep", "Bath", "More"];
+const LEVELS = { bowl: .7, heart: .35, moon: .55, bubbles: .8 };
+function ell(g, cx, cy, rx, ry, c) { g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.fillStyle = c; g.fill(); }
+function centredSprite(g, key, cx, cy) { const im = images[key]; g.drawImage(im, Math.round(cx - im.width / 2), Math.round(cy - im.height / 2)); }
+function room(g) { g.drawImage(images[`${pet}_idle`], 0, 0); }
+function panel(g) {
+  const y = PANEL_Y, total = counts().reduce((a, b) => a + b, 0);
+  g.fillStyle = P_INK; g.fillRect(0, y, W, H - y); g.fillStyle = "#fff"; g.fillRect(0, y + 2, W, H - y - 2);
+  for (let i = 0; i < 6; i++) {
+    const sel = i === 1, cx = i * SW + SW / 2, cy = y + (sel ? 14 : 17), name = SLOT_ICON[i];
+    if (sel) { ell(g, cx, y + 15, SW / 2 - 3, 14, P_INK); ell(g, cx, y + 15, SW / 2 - 4, 13, P_HI); }
+    if (LEVELS[name] != null) {
+      centredSprite(g, `ui_${name}_grey`, cx, cy);
+      const t = trimmed(`ui_${name}`), h = t.height, top = cy + h / 2 - h * LEVELS[name];
+      g.save(); g.beginPath(); g.rect(cx - 20, top, 40, 40); g.clip(); centredSprite(g, `ui_${name}`, cx, cy); g.restore();
+    } else centredSprite(g, `ui_${name}`, cx, cy);
+    if (sel) { const l = `Treat x${total}`; text(g, l, cx - l.length * 3, y + 30, 1, P_INK); }
+  }
+}
+// The treat waiting on the floor, or flying up into the jaws.
+function floorTreat(g, i, flyT) {
+  const t = TREATS[i];
+  if (flyT == null) { pic(g, t.floor, REST[0], REST[1], i ? 22 : 0); return; }
+  const [mx, my] = MOUTH[pet], p = clamp(flyT);
+  const x = REST[0] + (mx - REST[0]) * p, y = REST[1] + (my - REST[1]) * p - Math.sin(p * Math.PI) * 70;
+  if (p < 1) pic(g, t.floor, x, y, i ? 22 : 0, p * 9);
+}
+
+// ---- The three options share one state machine: panel -> choose -> floor -> flying.
+const st = {};
+function reset(id) { st[id] = { phase: "panel", sel: 0, treat: 0, fly: null }; draw(id); }
+function pick(id, i) {
+  const s = st[id]; s.treat = i; s.phase = "floor"; play("pop"); draw(id);
+}
+function flick(id) {
+  const s = st[id]; if (s.phase !== "floor") return;
+  s.phase = "flying"; s.fly = performance.now(); play("strip_open");
+  const step = now => {
+    const e = (now - s.fly) / 600;
+    if (e >= 1) {
+      play("snap"); setTimeout(() => play("crunch"), 120);
+      s.phase = "eaten"; s.ate = performance.now();
+      const special = moments && s.treat > 0, dur = special ? (s.treat === FAV[pet] ? 3200 : 2400) : 1300;
+      if (special) setTimeout(() => play("sparkle"), 250);
+      const run = n => { draw(id); if (n - s.ate < dur) requestAnimationFrame(run); else reset(id); };
+      requestAnimationFrame(run); return;
+    }
+    draw(id, e); requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function onB(id) {
+  const s = st[id], list = offered();
+  if (s.phase === "panel") {
+    if (list.length === 1) { pick(id, 0); return; }  // nothing in the tin: straight to the biscuit, as now
+    if (id === "optB") { pick(id, 0); return; }       // B: straight to the biscuit, swap on the floor
+    s.phase = "choose"; s.sel = 0; play("strip_open"); draw(id); return;
+  }
+  if (s.phase === "choose") { pick(id, list[s.sel].i); return; }
+  if (s.phase === "floor") flick(id);
+}
+function onAC(id, step) {
+  const s = st[id], list = offered();
+  if (s.phase === "choose") { s.sel = (s.sel + step + list.length) % list.length; play("strip_move"); draw(id); }
+  else if (s.phase === "floor" && id === "optB" && list.length > 1) {
+    const k = list.findIndex(t => t.i === s.treat); s.treat = list[(k + step + list.length) % list.length].i; play("strip_move"); draw(id);
+  }
+}
+
+// A: the tray. Cells 34 px wide above the Treat slot, the chosen one raised and outlined.
+function trayGeom() { const list = offered(), cw = 36, w = list.length * cw + 8, x = clamp(SW * 1.5 - w / 2, 4, W - w - 4); return { list, cw, w, x, y: PANEL_Y - 54 }; }
+function drawTray(g, s) {
+  const { list, cw, w, x, y } = trayGeom();
+  rrect(g, x, y, w, 48, 9); g.fillStyle = P_INK; g.fill(); rrect(g, x + 2, y + 2, w - 4, 44, 8); g.fillStyle = "#fff"; g.fill();
+  g.beginPath(); g.moveTo(SW * 1.5 - 7, y + 46); g.lineTo(SW * 1.5, y + 54); g.lineTo(SW * 1.5 + 7, y + 46); g.fillStyle = P_INK; g.fill();
+  g.beginPath(); g.moveTo(SW * 1.5 - 5, y + 45); g.lineTo(SW * 1.5, y + 51); g.lineTo(SW * 1.5 + 5, y + 45); g.fillStyle = "#fff"; g.fill();
+  list.forEach((t, n) => {
+    const cx = x + 4 + n * cw + cw / 2, chosen = n === s.sel;
+    if (chosen) { rrect(g, cx - 16, y + 5, 32, 38, 7); g.fillStyle = P_HI; g.fill(); g.lineWidth = 1.5; g.strokeStyle = P_INK; g.stroke(); }
+    pic(g, TREATS[t.i].icon, cx, y + (chosen ? 18 : 20), t.i ? 24 : 24);
+    text(g, `x${t.n}`, cx, y + 33, 1, P_INK, "center");
+  });
+  const name = TREATS[list[s.sel].i].name; rrect(g, x, y - 18, name.length * 6 + 12, 15, 5); g.fillStyle = "rgba(255,255,255,.92)"; g.fill();
+  text(g, name, x + 6, y - 14, 1, P_INK);
+}
+// B: chips along the bottom left; the one on the floor outlined.
+function chipGeom() { const list = offered(); return list.map((t, n) => ({ ...t, x: 6 + n * 34, y: H - 34, w: 30, h: 30 })); }
+function drawChips(g, s) {
+  if (offered().length < 2) return;
+  for (const c of chipGeom()) {
+    const on = c.i === s.treat;
+    rrect(g, c.x, c.y, c.w, c.h, 7); g.fillStyle = on ? P_HI : "rgba(255,255,255,.88)"; g.fill(); g.lineWidth = on ? 2 : 1; g.strokeStyle = P_INK; g.stroke();
+    pic(g, TREATS[c.i].icon, c.x + c.w / 2, c.y + 13, 20);
+    text(g, `${c.n}`, c.x + c.w - 3, c.y + c.h - 9, 1, P_INK, "right");
+  }
+}
+// C: the tin, opened in the middle of a dimmed room.
+function tinGeom() { const list = offered(), cw = 74, w = list.length * cw + 20; return { list, cw, w, x: (W - w) / 2, y: 44 }; }
+function drawTin(g, s) {
+  g.fillStyle = "rgba(10,8,20,.55)"; g.fillRect(0, 0, W, H);
+  const { list, cw, w, x, y } = tinGeom();
+  rrect(g, x + 10, y - 26, w - 20, 22, 10); g.fillStyle = "#1d1b2b"; g.fill(); rrect(g, x + 12, y - 24, w - 24, 18, 9); g.fillStyle = "#c94f4f"; g.fill();  // the lid, lifted
+  text(g, "TREAT TIN", W / 2, y - 20, 1, "#fff3d6", "center");
+  rrect(g, x, y, w, 118, 16); g.fillStyle = "#1d1b2b"; g.fill(); rrect(g, x + 3, y + 3, w - 6, 112, 14); g.fillStyle = "#e46a5a"; g.fill();
+  rrect(g, x + 10, y + 10, w - 20, 98, 10); g.fillStyle = "#fff3d6"; g.fill();
+  list.forEach((t, n) => {
+    const cx = x + 10 + n * cw + cw / 2, chosen = n === s.sel;
+    if (chosen) { rrect(g, cx - 32, y + 14, 64, 90, 10); g.fillStyle = P_HI; g.fill(); g.lineWidth = 2; g.strokeStyle = P_INK; g.stroke(); }
+    pic(g, TREATS[t.i].big || "ui_biscuit", cx, y + 52, t.i ? 52 : 40);
+    text(g, `x${t.n}`, cx, y + 86, 2, P_INK, "center");
+  });
+  text(g, TREATS[list[s.sel].i].name, W / 2, y + 128, 2, "#ffffff", "center");
+  text(g, "B: throw it", W / 2, y + 150, 2, "#c8c4d8", "center");
+}
+
+function draw(id, flyE) {
+  const g = document.getElementById(id).getContext("2d"), s = st[id];
+  room(g);
+  if (s.phase === "panel") { panel(g); return; }
+  if (s.phase === "choose") {
+    if (id === "optA") { panel(g); drawTray(g, s); }
+    if (id === "optC") drawTin(g, s);
+    return;
+  }
+  if (s.phase === "floor") { floorTreat(g, s.treat, null); if (id === "optB") drawChips(g, s); if (counts()[s.treat]) text(g, "flick it up", 160, 8, 1, "rgba(40,30,30,.6)", "center"); return; }
+  if (s.phase === "flying") { floorTreat(g, s.treat, flyE); return; }
+  if (s.phase === "eaten") {
+    const e = (performance.now() - s.ate) / 1000;
+    if (moments && s.treat > 0) treatMoment(g, s.treat, e);
+    else if (e < 1.2) text(g, "nom!", MOUTH[pet][0], MOUTH[pet][1] - 40, 2, "#3c2314", "center");
+  }
+}
+
+// The moment a bought treat is caught: hearts rising from the mouth, a thought bubble with the treat
+// and "Mmm!", a sparkle; the favourite gets more hearts, "Yum yum!" and a hop (drawn as the room
+// frame lifted a few px: the device would play its happy hop).
+function heart(g, x, y, r, a) {
+  g.save(); g.globalAlpha = a; g.translate(x, y); g.beginPath();
+  g.moveTo(0, r * .9); g.bezierCurveTo(-r * 1.6, -r * .2, -r * .7, -r * 1.4, 0, -r * .5); g.bezierCurveTo(r * .7, -r * 1.4, r * 1.6, -r * .2, 0, r * .9);
+  g.fillStyle = "#3c2314"; g.fill(); g.scale(.72, .72); g.translate(0, r * .05); g.beginPath();
+  g.moveTo(0, r * .9); g.bezierCurveTo(-r * 1.6, -r * .2, -r * .7, -r * 1.4, 0, -r * .5); g.bezierCurveTo(r * .7, -r * 1.4, r * 1.6, -r * .2, 0, r * .9);
+  g.fillStyle = "#ff6f8e"; g.fill(); g.restore();
+}
+function sparkle(g, x, y, r, a) {
+  g.save(); g.globalAlpha = a; g.translate(x, y); g.beginPath();
+  for (let k = 0; k < 8; k++) { const rr = k % 2 ? r * .3 : r, an = k * Math.PI / 4; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+  g.closePath(); g.fillStyle = "#fff7c2"; g.fill(); g.lineWidth = 1; g.strokeStyle = "#b07a18"; g.stroke(); g.restore();
+}
+function treatMoment(g, i, e) {
+  const fav = i === FAV[pet], [mx, my] = MOUTH[pet];
+  if (fav) {  // the happy hop: the room frame lifts and drops (a stand-in for the pet's hop art)
+    const hop = Math.max(0, Math.sin(clamp(e / .5) * Math.PI)) * 6 + Math.max(0, Math.sin(clamp((e - .6) / .5) * Math.PI)) * 4;
+    if (hop > 0) { g.drawImage(images[`${pet}_idle`], 0, 0, W, 196, 0, -hop, W, 196); }
+  }
+  const n = fav ? 9 : 4;
+  for (let k = 0; k < n; k++) {
+    const t = e - k * .18; if (t < 0 || t > 1.6) continue;
+    const x = mx - 30 + ((k * 37) % 60) + Math.sin(t * 5 + k) * 5, y = my - 10 - t * 55;
+    heart(g, x, y, fav ? 7 : 6, clamp(1.6 - t));
+  }
+  for (let k = 0; k < (fav ? 5 : 3); k++) { const t = e - .1 - k * .12; if (t < 0 || t > .7) continue; const an = k * 2.1; sparkle(g, mx + Math.cos(an) * (14 + t * 26), my + Math.sin(an) * (10 + t * 18), 5 * (1 - t), 1); }
+  if (e > .35 && e < (fav ? 3.0 : 2.2)) {  // the thought bubble: the treat and what it thinks
+    const bx = mx - 70, by = my - 92, a = clamp((e - .35) / .2) * clamp(((fav ? 3.0 : 2.2) - e) / .3);
+    g.save(); g.globalAlpha = a;
+    rrect(g, bx, by, 92, 42, 14); g.fillStyle = P_INK; g.fill(); rrect(g, bx + 2, by + 2, 88, 38, 12); g.fillStyle = "#fff"; g.fill();
+    ell(g, bx + 70, by + 48, 5, 4, P_INK); ell(g, bx + 70, by + 48, 3.5, 2.5, "#fff"); ell(g, bx + 78, by + 56, 3, 2.5, P_INK); ell(g, bx + 78, by + 56, 1.8, 1.4, "#fff");
+    pic(g, TREATS[i].icon, bx + 22, by + 21, 26);
+    text(g, fav ? "Yum" : "Mmm!", bx + 40, by + (fav ? 8 : 15), fav ? 1.5 : 1.5, P_INK);
+    if (fav) text(g, "yum!", bx + 46, by + 22, 1.5, "#c94f4f");
+    g.restore();
+  }
+}
+function replay(id, i) {
+  const g = document.getElementById(id).getContext("2d"), t0 = performance.now(), saved = moments;
+  play("snap"); setTimeout(() => play("crunch"), 120); setTimeout(() => play("sparkle"), 250);
+  const run = now => { const e = (now - t0) / 1000; room(g); moments = true; treatMoment(g, i, e); moments = saved; if (e < 3.3) requestAnimationFrame(run); };
+  requestAnimationFrame(run);
+}
+function stillMoments() {
+  for (const [id, i] of [["momPlain", 3], ["momFav", FAV[pet]]]) { const g = document.getElementById(id).getContext("2d"); room(g); treatMoment(g, i, 1.0); }
+}
+document.getElementById("momPlain").onclick = () => replay("momPlain", 3);
+document.getElementById("momFav").onclick = () => replay("momFav", FAV[pet]);
+
+function hit(id, x, y) {
+  const s = st[id];
+  if (s.phase === "floor" && Math.hypot(x - REST[0], y - REST[1]) < 22) { flick(id); return true; }
+  if (id === "optB" && s.phase === "floor") {
+    for (const c of chipGeom()) if (offered().length > 1 && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) { s.treat = c.i; play("strip_move"); draw(id); return true; }
+  }
+  if (id === "optA" && s.phase === "choose") {
+    const { list, cw, x: tx, y: ty } = trayGeom();
+    if (y >= ty && y < ty + 48) { const n = Math.floor((x - tx - 4) / cw); if (n >= 0 && n < list.length) { pick(id, list[n].i); return true; } }
+  }
+  if (id === "optC" && s.phase === "choose") {
+    const { list, cw, x: tx, y: ty } = tinGeom();
+    if (y >= ty && y < ty + 118) { const n = Math.floor((x - tx - 10) / cw); if (n >= 0 && n < list.length) { pick(id, list[n].i); return true; } }
+  }
+  return false;
+}
+for (const id of ["optA", "optB", "optC"]) {
+  document.getElementById(id).addEventListener("click", e => {
+    const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    if (hit(id, x, y)) return;
+    if (st[id].phase === "flying" || st[id].phase === "eaten") return;
+    if (x < W / 3) onAC(id, -1); else if (x > 2 * W / 3) onAC(id, 1); else onB(id);
+  });
+}
+document.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => reset(b.dataset.reset));
+
+// Reviews (kept in this browser, per build: a rebuilt page starts empty)
+const STORE = "virtual-pets-treat-review-" + BUILD;
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+const saveAns = () => localStorage.setItem(STORE, JSON.stringify(answers));
+document.querySelectorAll("[data-review]").forEach(el => {
+  const id = el.dataset.review, a = answers[id] || (answers[id] = { verdict: "", note: "" });
+  el.className = "review";
+  el.innerHTML = `<div class="q">${el.dataset.q}</div><button class="yes">Yes</button><button class="no">No</button><textarea placeholder="Feedback (optional)"></textarea>`;
+  const yes = el.querySelector(".yes"), no = el.querySelector(".no"), ta = el.querySelector("textarea");
+  const paint = () => { yes.classList.toggle("on", a.verdict === "yes"); no.classList.toggle("on", a.verdict === "no"); };
+  yes.onclick = () => { a.verdict = a.verdict === "yes" ? "" : "yes"; paint(); saveAns(); };
+  no.onclick = () => { a.verdict = a.verdict === "no" ? "" : "no"; paint(); saveAns(); };
+  ta.value = a.note; ta.oninput = () => { a.note = ta.value; saveAns(); }; paint();
+});
+document.getElementById("copy").onclick = () => {
+  const lines = Object.entries(answers).filter(([, a]) => a.verdict || a.note.trim()).map(([id, a]) => `${id}: ${a.verdict || "-"}${a.note.trim() ? " | " + a.note.trim().replace(/\s+/g, " ") : ""}`);
+  const txt = "Treat mockup feedback\n" + (lines.join("\n") || "(no answers yet)");
+  document.getElementById("exportText").value = txt;
+  navigator.clipboard.writeText(txt).then(() => document.getElementById("copied").textContent = "Copied: paste it into the chat.", () => document.getElementById("copied").textContent = "Select the text below and copy it.");
+};
+document.getElementById("clear").onclick = () => { if (confirm("Clear every answer on this page?")) { localStorage.removeItem(STORE); location.reload(); } };
+
+function seg(id, opts, get, set) {
+  const el = document.getElementById(id); el.innerHTML = "";
+  for (const [v, label] of opts) { const b = document.createElement("button"); b.textContent = label; b.className = get() === v ? "on" : ""; b.onclick = () => { set(v); seg(id, opts, get, set); drawAll(); }; el.appendChild(b); }
+}
+function applyScale() {
+  const k = useTrue ? +document.getElementById("trueSlider").value : scale;
+  document.querySelectorAll(".screen canvas").forEach(c => { c.style.width = c.width * k + "px"; c.style.height = c.height * k + "px"; });
+  document.getElementById("trueInfo").textContent = useTrue ? "measure the black screen: 41 mm wide" : "";
+}
+function drawAll() { ["optA", "optB", "optC"].forEach(reset); stillMoments(); applyScale(); }
+loadAll().then(() => {
+  seg("scales", [[1, "1×"], [2, "2×"], [3, "3×"], ["true", "True size"]], () => useTrue ? "true" : scale, v => { if (v === "true") useTrue = true; else { useTrue = false; scale = v; } });
+  seg("pets", [["sausage", "Sausage dog"], ["husky", "Husky"]], () => pet, v => { pet = v; });
+  seg("tinState", [[true, "Some treats"], [false, "Empty"]], () => tinFull, v => { tinFull = v; });
+  seg("momentState", [[true, "On"], [false, "Off"]], () => moments, v => { moments = v; });
+  document.getElementById("trueSlider").oninput = applyScale;
+  drawAll();
+});
+</script>
+</body>
+</html>
