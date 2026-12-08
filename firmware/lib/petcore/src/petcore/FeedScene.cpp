@@ -116,7 +116,9 @@ void FeedScene::updateToss(float dt, Simulation& sim) {
   if (catchPoseS_ > 0.0f && (catchPoseS_ -= dt) <= 0.0f && phase == TreatToss::Phase::Caught) {
     baby_.setPose(BabyPose::Idle);  // the catch pose holds its moment; a treat's "Mmm" goes on after
   }
-  if (phase == TreatToss::Phase::Landed && before > kPounceAtS && linger_ <= kPounceAtS) {
+  // Once only: a bought treat's moment stretches linger_ back past kPounceAtS, which would
+  // otherwise pounce (and re-start the moment) again every time it runs down.
+  if (phase == TreatToss::Phase::Landed && !tossEaten_ && before > kPounceAtS && linger_ <= kPounceAtS) {
     sfx_.play("crunch", kChEffect, 1.0f, true, 300, 60);  // gobbled off the floor
     tossEaten_ = true;
     baby_.setPose(BabyPose::Eat);

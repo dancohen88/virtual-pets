@@ -30,6 +30,19 @@ void flick(harness::Rig& r) {
   }
   r.tick();  // released: thrown
 }
+// A weak flick, so it falls short and lands on the floor (then it's pounced on and eaten there).
+void lob(harness::Rig& r) {
+  const TreatToss* t = r.app->feed().toss();
+  TEST_ASSERT_NOT_NULL(t);
+  const float x = t->x(), y = t->y();
+  for (int i = 0; i < 4; ++i) {
+    r.input.next.touching = true;
+    r.input.next.touchX = static_cast<int>(x);
+    r.input.next.touchY = static_cast<int>(y - 6 * i);
+    r.tick();
+  }
+  r.tick();  // released: thrown
+}
 // Whether `text` is drawn on any frame in the next `frames`.
 bool drawsWithin(harness::Rig& r, const char* text, int frames) {
   for (int i = 0; i < frames; ++i) {
@@ -91,6 +104,25 @@ void test_the_favourite_says_yum_yum() {
   TEST_ASSERT_TRUE(drawsWithin(r, "Yum", 150));
 }
 
+// Found on the device: a bought treat eaten off the floor kept re-starting its "Mmm" moment.
+void test_a_bought_treat_eaten_off_the_floor_ends_its_moment() {
+  harness::Rig r;
+  earn(r, 10);
+  TEST_ASSERT_TRUE(r.life.pet().buy(ShopItem::CheeseCube));
+  r.chooseSlot(kTreatSlot);
+  r.pressC();  // the cheese
+  pressB(r);
+  lob(r);
+  TEST_ASSERT_TRUE(r.app->feed().toss() && r.app->feed().toss()->thrown());
+  bool landed = false;
+  for (int i = 0; i < 30 * 15 && r.app->feed().active(); ++i) {
+    r.tick();
+    if (r.app->feed().toss() && r.app->feed().toss()->phase() == TreatToss::Phase::Landed) landed = true;
+  }
+  TEST_ASSERT_TRUE_MESSAGE(landed, "the lob should land, not be caught");
+  TEST_ASSERT_FALSE_MESSAGE(r.app->feed().active(), "the treat scene should be over within 15 s");
+}
+
 void test_back_puts_the_tin_away_with_nothing_given() {
   harness::Rig r;
   earn(r, 10);
@@ -123,6 +155,7 @@ int main(int, char**) {
   RUN_TEST(test_bought_treats_open_the_tin_with_the_biscuit_first);
   RUN_TEST(test_a_picked_treat_comes_out_of_the_tin_not_the_stash);
   RUN_TEST(test_the_favourite_says_yum_yum);
+  RUN_TEST(test_a_bought_treat_eaten_off_the_floor_ends_its_moment);
   RUN_TEST(test_back_puts_the_tin_away_with_nothing_given);
   RUN_TEST(test_with_the_stash_empty_the_tin_still_opens_for_bought_ones);
   return UNITY_END();
