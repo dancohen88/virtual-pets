@@ -33,7 +33,8 @@
  "more_shop_bought_007.png": 1940,
  "more_shop_bounce_007.png": 169,
  "more_shop_check_001.png": 907,
- "more_shop_poor_041.png": 169,
+ "more_shop_poor_048.png": 169,
+ "more_shop_soon_041.png": 429,
  "righted_003.png": 3,
  "righted_008.png": 3,
  "righted_014.png": 2,
@@ -61,5 +62,7 @@
  "treat_catch_012.png": 2,
  "treat_catch_015.png": 1,
  "treat_catch_018.png": 7,
- "treat_floor_024.png": 1
+ "treat_favourite_018.png": 4,
+ "treat_floor_024.png": 1,
+ "treat_floor_057.png": 16
 }
