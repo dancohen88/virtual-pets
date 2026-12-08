@@ -239,7 +239,11 @@ rig.pose(arm, keys={"Breathe": 0.0, "Smug": 1.0, "BrowRaise": 1.0})
 # and the belly swells as the gulp goes down; a smug sideways look at you, and back in. The long
 # ears hang straight down (against the head's tilt), so they flop into the bowl.
 # The bowl is built only now, after the idle frames, and rendered from the same fitted camera.
-BOWL_AT = (2.34, -0.50, 0.0)  # under the snout tip when the head is down, so it dips into the opening
+# Second pass (2026-12-08): the head used to dip only 16-17 degrees, so the long snout lay level
+# over the bowl, the nose out past its far rim (sniffing over it, not eating). Now the head comes
+# up and forward off the neck (LIFT) and tips down steeply, so the snout plunges into the bowl's
+# opening with the front rim drawn over the muzzle, the head over the bowl; the bowl sits under it.
+BOWL_AT = (2.32, -0.57, 0.0)  # where the dipped snout meets the opening, the nose behind the front rim
 bowl_mats = (tk.toon("SD_bowl", (0.27, 0.55, 0.72)), tk.toon("SD_bowl_in", (0.98, 0.93, 0.84)))
 kib = [tk.toon("Kibble", (0.62, 0.36, 0.18)), tk.toon("Kibble2", (0.74, 0.47, 0.24)),
        tk.toon("Kibble3", (0.50, 0.28, 0.14))]
@@ -250,11 +254,14 @@ for ob in bowl.objects + [o for obs in food.values() for o in obs]:
     ob.hide_render = True
 
 #        shovel  deeper  inhale  GULP    smug    back in
-# pitch, yaw, eyes, belly swell (Plump). Deeper sinks the snout through the bowl's floor and its near wall.
-POSE = [(16, 0, "smug", 0.0), (17.5, 0, "smug", 0.0), (14, 0, "shut", 0.15),
-        (-4, -6, "shut", 0.6), (2, -16, "smug", 0.35), (13, -4, "smug", 0.1)]
-eat = []
-for i, (pitch, yaw, eyes, gulp) in enumerate(POSE):
+# pitch, yaw, eyes, belly swell (Plump), lift (how far the head rises off the neck, world units:
+# without it a pitch this steep sinks the nose through the floor; it also comes forward a sixth of that).
+POSE = [(38, 0, "smug", 0.0, 0.30), (41, 0, "smug", 0.0, 0.30), (35, 0, "shut", 0.15, 0.28),
+        (-4, -6, "shut", 0.6, 0.0), (2, -16, "smug", 0.35, 0.0), (35, -4, "smug", 0.1, 0.27)]
+EAR_OUT = 0.13  # the near ear moves out toward the camera with the dip: tipped this far, its root sank into the skull
+far_glint = [bpy.data.objects["Glint.L"]]  # the far eye's catchlight pokes out past the dipped head: a white speck
+eat, eat_swap = [], {}
+for i, (pitch, yaw, eyes, gulp, lift) in enumerate(POSE):
     t = i / len(POSE)
     keys = {"Smug": 1.0, "BrowRaise": 1.0, "Blink": 0.0, "Breathe": 0.0, "Plump": gulp}
     if eyes == "shut":
@@ -263,13 +270,15 @@ for i, (pitch, yaw, eyes, gulp) in enumerate(POSE):
         "body": (0, 2.0 * max(0.0, pitch) / 28, 0),   # leans in a touch when the head is down
         "head": (0, pitch, yaw),
         "ear.L": (0, -0.8 * pitch, 0),                # hang against the head's tilt
-        # The near ear also rolls back as the head dips: hanging alone swung its root into the
-        # skull, and the head covered a chunk of the ear's top edge (measured by rendering it).
-        "ear.R": (-0.75 * max(0.0, pitch), -0.8 * pitch, 0),
+        # The near ear hangs straight down and rolls back as the head dips (hanging alone swung its
+        # root into the skull), and moves out a little (measured on 6x crops of its ink).
+        "ear.R": (-0.75 * max(0.0, pitch), -1.0 * pitch, 0),
         "tail": (0, 0, 14.0 * rig.wave(t)),           # one lazy wag a loop
-    }, keys))
+    }, keys, {"head": (lift / 6, 0, lift), "ear.R": (0, -EAR_OUT * min(1.0, lift / 0.3), 0)}))
+    if lift:
+        eat_swap[f"eat{i}"] = ((), far_glint)
 eat_anchor = rig.render_frames(arm, os.path.join(OUT, "baby"), "sausage_dog_baby_eat", eat, {},
-                               anchor_world=(TARGET[0], 0, 0), height_px=80, fps=FPS)
+                               anchor_world=(TARGET[0], 0, 0), height_px=80, fps=FPS, swap=eat_swap)
 with open(os.path.join(OUT, "baby", "sausage_dog_baby_eat_frames.json")) as f:
     spec = json.load(f)
 spec["events"] = {"gulp": ["eat3"]}  # the frame the gulp goes down (sound, hunger tick)
