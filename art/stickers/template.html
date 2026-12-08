@@ -111,6 +111,7 @@
 <script>
 /*IMG*/
 /*SND*/
+/*BUILD*/
 const W = 320, H = 240;
 const PAGES = [
   { title: "Firsts", colour: "#f2b84b", dark: "#7a5410", stickers: [
@@ -127,11 +128,11 @@ const PAGES = [
     { id: "bed7", name: "Early to bed", hint: "7 nights in bed in a row", art: "Nightcap on, a crescent moon and stars" },
     { id: "friends", name: "Best friends", hint: "Loved for 3 days running", art: "A big heart behind it, eyes shut, leaning in" },
     { id: "balance", name: "Perfect balance", hint: "A day with every need met", art: "A rainbow over it" },
-    { id: "pals", name: "Old pals", hint: "30 days together", art: "Cosy in a knitted scarf, a mug of cocoa" },
+    { id: "pals", name: "Old pals", hint: "30 days together", art: "Hugging a calendar page torn to 30" },
   ]},
   { title: "Toy box", colour: "#6aa8e8", dark: "#1f4a7a", stickers: [
     { id: "ball", name: "Ball chaser", hint: "Chase the ball", art: "The tennis ball bounding along, its chaser behind" },
-    { id: "squeak1", name: "First squeak", hint: "Squeak the squeaky toy", art: "The rubber chicken squashed in its jaws" },
+    { id: "squeak1", name: "First squeak", hint: "Squeak the squeaky toy", art: "The rubber chicken clamped in its jaws, teeth over it" },
     { id: "squeak50", name: "Squeak-a-thon", hint: "Squeak it 50 times", art: "The chicken squashed flat under its paw, squeaks bursting" },
     { id: "tug1", name: "Tug of war", hint: "Win a tug-of-war", art: "Gripping the rope toy, braced and pulling" },
     { id: "tug10", name: "Tug champion", hint: "Win 10 tug-of-wars", art: "Up on a gold cup, the rope draped over the rim" },
@@ -140,8 +141,8 @@ const PAGES = [
   { title: "Funny moments", colour: "#e88aa8", dark: "#7a2846", stickers: [
     { id: "bonk", name: "Bonk!", hint: "A treat bonks its head", secret: true, art: "A biscuit bouncing off a sore pink bump, stars" },
     { id: "ninja", name: "Snack ninja", hint: "5 catches in a row", secret: true, art: "Red ninja headband, a biscuit snapped up" },
-    { id: "plump", name: "Roly-poly", hint: "Get plump", secret: true, art: "The whole pet, as round as it gets" },
-    { id: "splash", name: "Splash zone", hint: "Shake it dry yourself", secret: true, art: "Ears flying, water spraying off" },
+    { id: "plump", name: "Roly-poly", hint: "Get plump", secret: true, art: "The whole pet, round as a ball, stubby legs and tail tip" },
+    { id: "splash", name: "Splash zone", hint: "Shake it dry yourself", secret: true, art: "Ears flying, an uneven spray flung off one side" },
     { id: "grumpy", name: "Grumpy pants", hint: "Shaken awake", secret: true, art: "Heavy lids, cross brows, frown, bed hair, a raincloud" },
     { id: "better", name: "Feeling better", hint: "Nursed back to health", secret: true, art: "The plaster flies off, all sparkles" },
   ]},
@@ -354,7 +355,9 @@ function buildTable() {
 }
 
 // ---------------------------------------------------------------- reviews (kept in this browser)
-const STORE = "virtual-pets-sticker-review";
+// One store per build (BUILD is stamped by make_mockup.py), so a rebuilt page starts with no answers
+// instead of showing the last round's notes as if they were new.
+const STORE = "virtual-pets-sticker-review-" + (typeof BUILD === "undefined" ? "dev" : BUILD);
 const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
 const save = () => localStorage.setItem(STORE, JSON.stringify(answers));
 function hydrateReviews() {

@@ -14,6 +14,7 @@ import io
 import json
 import struct
 import sys
+import time
 from pathlib import Path
 
 repo, rec, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
@@ -56,5 +57,8 @@ snd = {k: wav(repo / "sounds/device" / f"{k}.raw") for k in ("fanfare", "sparkle
 html = (Path(__file__).parent / "template.html").read_text()
 html = html.replace("/*IMG*/", "const IMG = " + json.dumps(img) + ";")
 html = html.replace("/*SND*/", "const SND = " + json.dumps(snd) + ";")
+# A build stamp: the page keeps answers in localStorage under a key that includes it, so each
+# rebuilt page starts empty (round 1's notes once showed up again as if they were new).
+html = html.replace("/*BUILD*/", "const BUILD = " + json.dumps(time.strftime("%Y%m%d-%H%M%S")) + ";")
 out.write_text(html)
 print(f"wrote {out} ({out.stat().st_size // 1024} KB)")

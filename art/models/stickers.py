@@ -289,6 +289,38 @@ class Pet:
         for o in self.parts:
             o.hide_render = o.parent_bone not in bones
 
+    def face(self, eyes, mouth=None, yawn=0.5):
+        """An expression on top of the sticker's pose (round 2: the builder asked for the sausage dog's
+        faces to vary across the set, so thumbnails differ by face as well as by prop).
+        eyes: smug (the sausage dog's half lids and cocked brow; the husky's usual wide eyes), wide,
+        shut, half (heavy lids), wink (the near eye shut). mouth: None (as posed), tongue (lolling
+        out), open (an open mouth: the husky's Yawn, the sausage dog's SnoreMouth), closed."""
+        husky = self.husky
+        keys = {"smug": {} if husky else {"Smug": 1.0, "BrowRaise": 1.0, "Blink": 0.0},
+                "wide": {"Blink": 0.0} if husky else {"Smug": 0.0, "BrowRaise": 0.0, "Blink": 0.0},
+                "shut": {"Blink": 1.0} if husky else {"Smug": 0.0, "BrowRaise": 0.0, "Blink": 1.0},
+                "half": {"Blink": 0.42} if husky else {"Smug": 1.0, "BrowRaise": 0.0, "Blink": 0.0},
+                "wink": {"Blink": 0.0} if husky else {"Smug": 0.0, "BrowRaise": 1.0, "Blink": 0.0}}[eyes]
+        for k, v in keys.items():
+            tk.set_key(k, v)
+        if eyes == "wink":  # only the near eye's lid, lash line and glint: the R side faces the camera
+            for n in ("Lid.R", "Lid.R.Outline", "Lash.R", "Lash.R.Outline", "Glint.R"):
+                o = bpy.data.objects.get(n)
+                if o is not None and o.data.shape_keys and "Blink" in o.data.shape_keys.key_blocks:
+                    o.data.shape_keys.key_blocks["Blink"].value = 1.0
+        if mouth == "tongue" and not husky:
+            tk.set_key("Tongue", 1.0)
+        elif mouth == "open":
+            if husky:
+                tk.set_key("Yawn", yawn)
+            else:
+                self.show(objs("SnoreMouth"))
+                tk.set_key("Yawn", yawn)
+                self.hide("Mouth")
+        elif mouth == "closed" and husky:
+            self.hide("Mouth", "Tongue")
+        bpy.context.view_layer.update()
+
     def hide(self, *names):
         for n in names:
             for o in objs(n):
@@ -674,6 +706,18 @@ def decal(name, names, origin, toward, radii, m, spin=0.0, sink=0.35, w=W0):
 # camera (View.spec()). Called once per size; `thumb` drops details too small to read at 44 px.
 # Most are head close-ups (only the head and ears shown: a whole pet is ~20 px tall in a thumbnail
 # and its face is lost); the whole pet only where the body is the joke (Roly-poly).
+# Round 2 faces, by sticker index: (eyes, mouth[, yawn]) for Pet.face, applied after the sticker's
+# own pose. Stickers not listed keep the face their builder gives them (grumpy, determined, asleep...).
+FACES = {
+    "sausage_dog": {0: ("wide", "open", 0.35), 2: ("wide", "tongue"), 3: ("shut", "open", 0.0), 6: ("smug", "tongue"),
+                    7: ("wink", None), 9: ("wink", "tongue"), 10: ("wide", None), 11: ("wide", "tongue"),
+                    12: ("wide", "open", 0.6), 17: ("wink", None), 18: ("shut", "open", 0.5), 20: ("smug", None),
+                    23: ("wide", "tongue")},
+    "husky": {0: ("wide", "open", 0.7), 2: ("wink", None), 12: ("wide", "open", 0.6), 17: ("wink", None),
+              20: ("half", None), 10: ("shut", None)},
+}
+
+
 def head_view(P, el=10, daz=-6, **kw):
     return View(P.face_az + daz, el, **kw)
 
@@ -941,40 +985,40 @@ def s_balance(P, size):
 
 
 def s_pals(P, size):
-    """Old pals: thirty days together; warm and cosy in a knitted scarf, a mug of cocoa beside it."""
+    """Old pals: thirty days together; hugging a calendar page torn to 30 (round 2: the scarf didn't
+    say "a month" to the builder). A spiral-bound page, red header, a big 30 in ink, paws over its top."""
     P.only(HEAD)
-    V = head_view(P, el=12)
-    P.pose({"head": (8, 0, 0)}, happy(P))
+    V = head_view(P, el=10)
+    P.pose({"head": (-10, 4, 0)}, happy(P))
     k, hd = P.hr, P.at("Head")
-    red = mat("St_scarf_a", (0.88, 0.24, 0.26))
-    cream = mat("St_scarf_b", (0.99, 0.93, 0.80))
-    c = hd + Vector((0, 0, -(0.66 if P.husky else 0.52) * k)) + V.toward * 0.15 * k
-    n = 12
-    tilt = Matrix.Rotation(math.radians(-14), 3, V.right)  # front dipped, so the loop shows under the chin
-    for i in range(n):
-        ring(f"Scarf{i}", c, (0.80 * k, 0.74 * k), 0.24 * k, red if i % 2 == 0 else cream, tilt,
-             n=6, a0=360 * i / n, a1=360 * (i + 1) / n + 2)
-    end0 = c + V.toward * 0.70 * k + V.right * 0.35 * k + V.up * -0.15 * k
-    for i in range(3):
-        a, b = end0 + V.S(0.06 * k * i, -0.26 * k * i), end0 + V.S(0.06 * k * (i + 1), -0.26 * k * (i + 1))
-        props.tube(f"ScarfEnd{i}", [a, b], 0.20 * k, cream if i % 2 == 0 else red, P.ink, W0)
-    mug = mat("St_mug", (0.30, 0.58, 0.86))
-    cocoa = mat("St_cocoa", (0.50, 0.30, 0.18))
-    prof = [(0.0, 0.0), (0.85, 0.0), (1.0, 0.08), (1.0, 1.0), (0.86, 1.0), (0.86, 0.85), (0.0, 0.85)]
-    bm = props.lathe(prof, 0, 2 * math.pi, 32, 0.34 * k, 0.70 * k, inner_from=4)
-    mug_at = hd + V.S(-1.0 * k, -0.85 * k, 0.6 * k) + Vector((0, 0, -0.35 * k))
-    props.outlined("Mug", bm, [mug, cocoa], mug_at, P.ink, W0)
-    bm.free()
-    side = -V.right
-    hp = [mug_at + side * 0.34 * k + Vector((0, 0, 0.55 * k)), mug_at + side * 0.55 * k + Vector((0, 0, 0.45 * k)),
-          mug_at + side * 0.55 * k + Vector((0, 0, 0.22 * k)), mug_at + side * 0.32 * k + Vector((0, 0, 0.15 * k))]
-    props.tube("Handle", hp, 0.07 * k, mug, P.ink, W0)
+    white = mat("St_card", (0.99, 0.98, 0.95), shade=(0.80, 0.80, 0.90))
+    red = mat("St_card_red", (0.88, 0.24, 0.28))
+    num = flatmat("St_card_num", (0.20, 0.17, 0.26))
+    metal = mat("St_card_ring", (0.78, 0.80, 0.86))
+    cw, ch = 1.45 * k * P.b, 1.45 * k * P.b
+    obs = rounded_box("Card", (cw, 0.07 * k, ch), [white], (0, 0, 0), 0.05 * k, P.ink, W0)
+    obs += rounded_box("CardTop", (cw, 0.09 * k, 0.34 * ch), [red], (0, -0.02 * k, 0.36 * ch), 0.05 * k, P.ink, W0)
+    for side in (-1, 1):  # the binding rings over the top edge
+        x = side * 0.25 * cw
+        pts = [Vector((x, 0.05 * k, 0.40 * ch)), Vector((x, 0.0, 0.58 * ch)), Vector((x, -0.10 * k, 0.40 * ch))]
+        obs += props.tube(f"Ring{side:+d}", rig.bead_path(pts, 4), 0.035 * k * P.b, metal, P.ink, W0 * 0.8)
+    h, r = 0.62 * ch, 0.055 * ch  # the digits: ink strokes on the page
+    y = -0.06 * k
+    c3, c0 = Vector((-0.20 * cw, y, -0.12 * ch)), Vector((0.21 * cw, y, -0.12 * ch))
+
+    def arc(c, rx, rz, a0, a1, n=14):
+        return [c + Vector((rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)), 0, rz * math.sin(math.radians(a0 + (a1 - a0) * i / n))))
+                for i in range(n + 1)]
+    obs += props.tube("Num3a", arc(c3 + Vector((0, 0, 0.24 * h)), 0.20 * h, 0.24 * h, 150, -90), r, num, None, 0, around=8)
+    obs += props.tube("Num3b", arc(c3 + Vector((0, 0, -0.24 * h)), 0.22 * h, 0.26 * h, 90, -150), r, num, None, 0, around=8)
+    obs += props.tube("Num0", arc(c0, 0.20 * h, 0.48 * h, 0, 360, 28), r, num, None, 0, around=8)
+    group(obs, hd + V.S(-0.50 * k, -0.78 * k, 0.75 * k), V.R, spin=10)
+    paw_m = bpy.data.materials["HU_white" if P.husky else "SD_paw"]
+    top = hd + V.S(-0.50 * k, -0.78 * k + 0.62 * ch, 0.85 * k)
+    for n, dx in enumerate((-0.32, 0.20)):
+        made(tk.blob, f"Paw{n}", top + V.S(dx * cw, 0), (0.20 * k, 0.17 * k, 0.15 * k), paw_m, outline=P.ink, outline_width=W0)
     if size == "big":
-        steam = mat("St_steam", (1.0, 1.0, 1.0), shade=(0.80, 0.84, 0.95))
-        for j, dx in enumerate((-0.1, 0.14)):
-            pts = [mug_at + Vector((0, 0, 0.8 * k)) + V.S((dx + 0.08 * math.sin(t * 2.2 + j)) * k, t * 0.22 * k)
-                   for t in range(5)]
-            props.tube(f"Steam{j}", pts, [0.05 * k, 0.06 * k, 0.05 * k, 0.04 * k, 0.02 * k], steam, P.ink, W0 * 0.7)
+        group(heart("Heart0", 0.40 * k), hd + V.S(1.05 * k, 0.55 * k, 0.3 * k), V.R, spin=-12)
     return V.spec()
 
 
@@ -1000,20 +1044,39 @@ def chicken_head(root, size):
 
 
 def s_squeak(P, size):
-    """First squeak: the rubber chicken squashed in its jaws, squawking."""
+    """First squeak: the rubber chicken clamped in its jaws (round 2: it must read as held). The
+    mouth open wide round the chicken's middle, the chicken pushed back so the muzzle overlaps its
+    top, a lower jaw in front of it and two little teeth over it; head and tail stick out either side."""
     P.only(HEAD)
-    V = head_view(P, el=10)
-    P.pose({"head": (8, 4, 0)}, {} if P.husky else {"Smug": 0.0})
+    V = head_view(P, el=8)
+    P.pose({"head": (6, 2, 0)}, {"Blink": 0.0} if P.husky else {"Smug": 1.0, "BrowRaise": 1.0})
+    P.face("smug" if not P.husky else "wide", "open", 0.55)
     k, hd = P.hr, P.at("Head")
-    m = mouth_point(P, V)
-    sz = 1.7 * k * P.b
-    root, _ = props.squeaky_chicken("Chick", sz, P.ink, W0, squeeze=0.7)
-    off = V.S(-0.15 * k, -0.1 * k, 0.15 * k) if P.husky else V.S(0.05 * k, -0.45 * k, 0.25 * k)  # (clear of its high eyes)
-    root.matrix_world = Matrix.Translation(m + off) @ (V.R @ Euler((0, math.radians(-20), 0)).to_matrix()).to_4x4()
+    muzzle = bpy.data.materials["HU_white" if P.husky else "SD_muzzle"]
+    sn = P.at("Snout")
+    if P.husky:
+        m = P.at("Mouth") + V.toward * 0.05 * k
+    else:
+        m = bpy.data.objects["SnoreMouth"].matrix_world.translation + V.toward * 0.0 * k
+    sz = 2.05 * k * P.b
+    root, _ = props.squeaky_chicken("Chick", sz, P.ink, W0, squeeze=0.8)
+    s = sz / 2.1
+    # body just under the muzzle (which overlaps its top) and in front of the open mouth; side-on to
+    # the camera, head to screen right
+    body = m - V.toward * 0.05 * k - V.up * 0.16 * s
+    root.matrix_world = Matrix.Translation(body) @ (V.R @ Euler((0, math.radians(8), 0)).to_matrix()).to_4x4()
     bpy.context.view_layer.update()
+    # the lower jaw in front of the chicken, under it: what makes it clamped, not floating
+    jaw = body + V.toward * 0.30 * k - V.up * 0.36 * s
+    yaw = math.atan2(V.right.y, V.right.x)
+    made(tk.blob, "Jaw", jaw, (0.26 * k, 0.20 * k, 0.11 * k), muzzle, rot=(0, 0, yaw), outline=P.ink, outline_width=W0)
+    tooth = flatmat("St_tooth", (1.0, 1.0, 1.0))
+    for n, dx in enumerate((-0.14, 0.14)):  # two little canines biting down over the chicken
+        made(tk.blob, f"Tooth{n}", body + V.S(dx * k, 0.22 * s, 0.40 * k), (0.05 * k, 0.04 * k, 0.085 * k), tooth,
+             taper=0.8, rot=(math.pi, 0, 0), outline=P.ink, outline_width=W0 * 0.7)
     bh = chicken_head(root, sz)
     n = 3 if size == "big" else 2
-    burst_lines("Sq", bh, V, 0.42 * k, 0.72 * k, [15 + 30 * i for i in range(n)], 0.04 * k)
+    burst_lines("Sq", bh, V, 0.40 * k, 0.70 * k, [15 + 30 * i for i in range(n)], 0.04 * k)
     return V.spec()
 
 
@@ -1161,31 +1224,56 @@ def s_ninja(P, size):
 
 
 def s_plump(P, size):
-    """Roly-poly: plump, and then some; the whole pet, as round as it gets."""
+    """Roly-poly: plump, and then some; the whole pet, round as a ball but still a pet: stubby legs
+    poking out under the belly (the Legs key grows them a little, the hips spread so they clear
+    it) and the tail tip up behind (round 2: as a plain ball it read as weird)."""
     for kb in (kb for o in bpy.data.objects if getattr(o.data, "shape_keys", None)
                for kb in o.data.shape_keys.key_blocks if kb.name == "Plump"):
         kb.slider_max = 2.5
-    V = View(P.cam_az + (-8 if P.husky else 30), 10)
-    P.pose({"head": (0, -4, 0)}, {"Plump": 2.5, "Breathe": 1.0})
+    if P.husky:
+        V = View(-62, 8)
+        legs = {"leg.FL": (0.22, 0.30, -0.30), "leg.FR": (0.22, -0.30, -0.30),
+                "leg.HL": (-0.22, 0.30, -0.30), "leg.HR": (-0.22, -0.30, -0.30)}
+        rot = {"head": (0, -4, 0), "tail.0": (0, -35, 15), "tail.1": (0, -10, 0)}
+        P.pose(rot, {"Plump": 2.1, "Breathe": 1.0, "Legs": 0.3}, legs)
+    else:
+        V = View(-40, 12)  # from the front: side-on, even plump, it still read as a long thin sausage
+        legs = {"leg.FL": (0.15, 0.30, -0.24), "leg.FR": (0.15, -0.42, -0.24),
+                "leg.HL": (-0.10, 0.30, -0.24), "leg.HR": (-0.10, -0.42, -0.24)}
+        rot = {"head": (0, -4, 0), "tail": (0, -45, 25)}  # tail up and swung out, so its tip shows past the rump
+        P.pose(rot, {"Plump": 2.2, "Breathe": 1.0, "Legs": 0.35}, legs)
     return V.spec()
 
 
 def s_splash(P, size):
-    """Splash zone: shaken dry by you; ears flying, water spraying everywhere."""
+    """Splash zone: shaken dry by you; ears flying, water spraying off. An irregular spray, as from a
+    shake (round 2: an even ring of drops read as a pattern): most drops fly off one side at
+    varied sizes, angles and distances, a few smaller ones the other way."""
+    import random
     P.only(HEAD)
     V = head_view(P, el=10)
     ears = {"ear.L": (-40, 0, 0), "ear.R": (40, 0, 0)} if P.husky else {"ear.L": (-55, -20, 0), "ear.R": (55, -20, 0)}
     P.pose(dict({"head": (18, 0, 0)}, **ears), happy(P))
     k, hd = P.hr, P.at("Head")
-    drops = [(0, 1.25), (35, 1.35), (75, 1.30), (120, 1.35), (160, 1.30), (205, 1.30), (250, 1.35), (300, 1.30), (335, 1.35)]
+    rnd = random.Random(7)
+    drops = []  # (angle on screen, distance, size): the shake throws them right and up
+    for a in (-48, -22, -5, 12, 30, 52, 74, 96):
+        drops.append((a + rnd.uniform(-9, 9), rnd.uniform(1.08, 1.75), rnd.uniform(0.09, 0.19)))
+    for a in (150, 185, 222):
+        drops.append((a + rnd.uniform(-12, 12), rnd.uniform(1.02, 1.30), rnd.uniform(0.06, 0.11)))
     if size == "thumb":
-        drops = drops[::2]
-    for n, (a, r) in enumerate(drops):
+        drops = sorted(drops, key=lambda d: -d[2])[:6]
+    grow = 1.0 if size == "big" else 1.3
+    for n, (a, r, sz) in enumerate(drops):
         ra = math.radians(a)
-        group(drop(f"Drop{n}", (0.13 if size == "big" else 0.17) * k), hd + V.S(math.cos(ra) * r * k, math.sin(ra) * r * k * 0.9, 0.3 * k),
-              V.R, spin=a - 90)
-    if size == "big":
-        lines("Swish", [arc_pts(hd, 1.0 * k, 150, 200, V, 8), arc_pts(hd, 1.0 * k, -20, 30, V, 8)], 0.035 * k)
+        group(drop(f"Drop{n}", sz * grow * k), hd + V.S(math.cos(ra) * r * k, math.sin(ra) * r * k * 0.9, 0.3 * k),
+              V.R, spin=a - 90 + rnd.uniform(-15, 15))
+    if size == "big":  # flung-off specks and the swish of the shake on the trailing side
+        for n in range(4):
+            a, r = rnd.uniform(-40, 80), rnd.uniform(1.85, 2.05)
+            made(tk.blob, f"Speck{n}", hd + V.S(math.cos(math.radians(a)) * r * k, math.sin(math.radians(a)) * r * k * 0.9, 0.3 * k),
+                 (0.045 * k,) * 3, mat("St_water", (0.48, 0.76, 0.98)), outline=P.ink, outline_width=W0)
+        lines("Swish", [arc_pts(hd, 1.0 * k, 140, 200, V, 8), arc_pts(hd, 1.15 * k, 150, 190, V, 6)], 0.035 * k)
     return V.spec()
 
 
@@ -1263,6 +1351,8 @@ def run_pet():
             try:
                 with Made():
                     view = build(P, size)
+                    if i in FACES.get(PET, {}):
+                        P.face(*FACES[PET][i])
                     raw = fit_and_render(os.path.join(OUT, "raw", f"raw_{i}_{size}.png"), view, size)
             except Exception:
                 import traceback
