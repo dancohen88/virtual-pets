@@ -24,6 +24,7 @@
 #include "petcore/CarePanel.h"
 #include "petcore/Credits.h"
 #include "petcore/FeedScene.h"
+#include "petcore/FetchScene.h"
 #include "petcore/NeedsView.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
@@ -735,6 +736,96 @@ class Recorder {
         for (int k : keep) {
           if (all_ || k == f) save("sticker_moment", f);
         }
+      }
+    }
+    // The free ball and fetch (FetchScene.h, #22), at the tour's end so earlier frames keep their
+    // numbers: the ball in its corner; a gentle flick into the room, fetched and dropped in front;
+    // a hard one out of the room (off, away, back in carrying it); one off the back wall; the
+    // sausage dog's snatch or the husky's "Again!" (whichever this pet does); two more, and it's
+    // played out, flopped panting.
+    {
+      petcore::Schedule holiday;
+      holiday.holiday = true;
+      petcore::Simulation player(holiday, clearDay + noon);
+      now = clearDay + noon;
+      baby.setMood(petcore::BabyMood::Normal);
+      baby.setPose(petcore::BabyPose::Idle);
+      petcore::FetchScene fetch(display_, images_, home, baby, sfx, traits_);
+      // Pick the ball up where it's drawn at frame 4, drag it at (vx, vy) px/s for 4 frames, let go.
+      auto flick = [&](float vx, float vy) {
+        float x0 = 0.0f, y0 = 0.0f;
+        return [&, vx, vy, x0, y0](int f) mutable {
+          petcore::InputFrame in;
+          const petcore::Ball& b = fetch.ball();
+          if (f == 4) x0 = b.x(), y0 = b.y() - b.z() - petcore::tuning::kBallRadius;
+          if (f >= 4 && f <= 8) {
+            const float k = static_cast<float>(f - 4) * kDt;
+            in.touching = true;
+            in.touchX = static_cast<int>(x0 + vx * k);
+            in.touchY = static_cast<int>(y0 + vy * k);
+          }
+          return in;
+        };
+      };
+      auto touchBall = [&](int f) {
+        petcore::InputFrame in;
+        if (f >= 4 && f <= 6) {
+          in.touching = true;
+          in.touchX = static_cast<int>(fetch.ball().x());
+          in.touchY = static_cast<int>(fetch.ball().y() - petcore::tuning::kBallRadius);
+        }
+        return in;
+      };
+      auto none = [](int) { return petcore::InputFrame{}; };
+      auto fetchBeat = [&](const char* name, int frames, auto&& at, int every) {
+        for (int f = 0; f < frames; ++f) {
+          fetch.input(at(f), kDt, player);
+          fetch.update(kDt, player);
+          home.update(now, kDt);
+          baby.update(kDt, false);
+          auto render = [&] {
+            baby.render([&] { fetch.renderBehind(); });
+            fetch.render();
+          };
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            render();
+            display_.endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0) dirty_.addFull();
+            home.addDirty(dirty_);
+            baby.addDirty(dirty_);
+            fetch.addDirty(dirty_);
+            petcore::drawDirty(display_, dirty_, kBg, render);
+          }
+          if (all_ || f % every == 0 || f == frames - 1) save(name, f);
+        }
+        if (std::getenv("FETCH_TRACE")) {
+          std::printf("%s: fetched %u, row %d, free %d, teasing %d, ball %d, dx %.1f\n", name,
+                      static_cast<unsigned>(player.state().stats.fetches), fetch.fetch().inARow(),
+                      fetch.fetch().free(), fetch.fetch().teasing(), static_cast<int>(fetch.ball().phase()), fetch.fetch().offsetX());
+        }
+      };
+      // The sausage dog teases after every other ball: reach for it first (the snatch), then throw.
+      bool snatchShown = false;
+      auto throwBeat = [&](const char* name, int frames, auto&& at, int every) {
+        if (fetch.fetch().teasing()) {
+          fetchBeat("fetch_snatch", 150, touchBall, snatchShown ? 1000 : 5);
+          snatchShown = true;
+        }
+        fetchBeat(name, frames, at, every);
+      };
+      fetchBeat("ball_rest", 12, none, 11);
+      throwBeat("fetch_room", 210, flick(260.0f, -160.0f), 6);
+      throwBeat("fetch_out", 240, flick(-1100.0f, -60.0f), 6);
+      throwBeat("fetch_wall", 240, flick(fetch.ball().x() > 160.0f ? -90.0f : 90.0f, -1100.0f), 6);
+      throwBeat("fetch_more", 300, flick(-260.0f, -160.0f), 1000);
+      throwBeat("fetch_more", 300, flick(260.0f, -160.0f), 1000);
+      fetchBeat("fetch_puffed", 120, none, 10);
+      if (!fetch.fetch().puffed()) {
+        std::printf("Recorder: the fetch beats' pet isn't played out (%u fetched, %d in a row)\n",
+                    static_cast<unsigned>(player.state().stats.fetches), fetch.fetch().inARow());
       }
     }
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());

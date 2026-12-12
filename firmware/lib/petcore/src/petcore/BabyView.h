@@ -22,9 +22,13 @@ namespace petcore {
 // What the baby is doing, which picks its frames. Eat, Pat (a head pat) and Belly (on its back)
 // loop "baby/eat<i>", "baby/pat<i>", "baby/belly<i>"; Roll shows "baby/roll<i>" by how far over
 // it is (setRoll); Catch and Bonk hold "baby/catch" / "baby/bonk". Asleep it loops "baby/sleep<i>";
+// Fetch (FetchScene): Run, Carry (running with the ball), Ready (crouched, waiting for a throw)
+// and Puffed (flopped, panting) loop "baby/run<i>" ... "baby/puffed<i>"; Grab, Drop and Skid play
+// "baby/grab<i>", "baby/drop<i>", "baby/skid<i>" once from when they're set, holding the last frame.
 // Stir and Wake play "baby/stir<i>" / "baby/wake<i>" once (stir(), wakeUp()). Any pose the pack
 // has no art for shows the idle loop instead (asleep: with its eyes shut).
-enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake, Medicine, Excited };
+enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake, Medicine, Excited,
+                      Run, Carry, Grab, Drop, Ready, Skid, Puffed };
 
 // How it is in itself, which replaces the idle loop while it's awake and doing nothing else:
 // "baby/sick<i>", "baby/sulk<i>" (back turned), "baby/plump<i>", "baby/wet<i>" (after the bath,
@@ -56,6 +60,11 @@ class BabyView {
   // the bed already there or gone: a new scene, like booting up.
   void place() { started_ = false; }
   void setPose(BabyPose pose);
+  bool hasArt(BabyPose pose) const;  // the pack has frames for it (else it shows the idle loop)
+  // Away from its spot (fetching): `dx` px along the floor, facing right (1, as drawn) or left
+  // (-1: mirrored about its feet). Hit tests and the dirty box move with it.
+  void setTravel(float dx, int facing);
+  float travel() const { return dx_; }
   // Asleep and touched: a sleepy stir, back to sleep. Woken in the morning: a stretch and a yawn
   // in bed, then it hops out. Each plays once, when the pack has the frames.
   void stir();
@@ -81,6 +90,7 @@ class BabyView {
   // The screen areas this frame changes: the baby's box, only when its picture changed.
   void addDirty(DirtyRects& d);
   bool hit(int x, int y) const;  // generous: a fingertip is ~80 px across
+  Rect placed() const;           // its box where it is now (travelled, mirrored)
   // Its head on screen, standing (from the art's "baby/@headbox0/1" points, else a guess): a
   // finger stroking here is a head pat rather than a body rub. Generous like hit().
   bool hitHead(int x, int y) const;
@@ -106,6 +116,13 @@ class BabyView {
   int patFrames_ = 0, rollFrames_ = 0, bellyFrames_ = 0;
   int sleepFrames_ = 0, stirFrames_ = 0, wakeFrames_ = 0, medicineFrames_ = 0, excitedFrames_ = 0;
   int sickFrames_ = 0, sulkFrames_ = 0, plumpFrames_ = 0, wetFrames_ = 0;
+  int runFrames_ = 0, carryFrames_ = 0, grabFrames_ = 0, dropFrames_ = 0, readyFrames_ = 0, skidFrames_ = 0,
+      puffedFrames_ = 0;
+  int poseFrames(BabyPose pose) const;  // its frame count (0: no art)
+  static bool poseLoops(BabyPose pose);
+  float dx_ = 0.0f;         // fetching: along the floor from its spot...
+  int face_ = 1;            // ...and which way it faces
+  Rect shownPlaced_{};      // where the screen last showed it
   BabyMood mood_ = BabyMood::Normal;
   float moodT_ = 0.0f;      // position in the sick or sulk loop, in frames
   float sulkPeekIn_ = 4.0f; // seconds of back-turned breathing before the next peek

@@ -10,6 +10,7 @@
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
 #include "petcore/FeedScene.h"
+#include "petcore/FetchScene.h"
 #include "petcore/HomeView.h"
 #include "petcore/Knock.h"
 #include "petcore/Life.h"
@@ -59,6 +60,7 @@ class App {
   const MoreScreens& more() const { return more_; }  // for tests
   const TreatTin& tin() const { return tin_; }        // for tests
   const FeedScene& feed() const { return feed_; }     // for tests
+  const FetchScene& fetchScene() const { return fetch_; }  // for tests
   const ParentMenu& menu() const { return menu_; }  // for tests
 
   // The hidden credits knock: taps C, C, C, A within 3 s (the hardware self-test's is A, C, A, C).
@@ -102,6 +104,7 @@ class App {
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
   SleepScene sleep_;     // into bed, rocked to sleep, Zs and snores
   BathScene bath_;       // the tub, foam, rinse and the shake-off; the smelly cloud
+  FetchScene fetch_;     // the free ball, and fetching it
   NeedsView needs_;      // thought bubbles over the pet
   CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
   StickerMoment moment_;  // a sticker earned: its moment over the room

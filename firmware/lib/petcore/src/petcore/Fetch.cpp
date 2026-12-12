@@ -32,8 +32,18 @@ bool Fetch::runTo(float target, float speed, float dt) {
   return false;
 }
 
+void Fetch::reset() {
+  if (state_ != State::Idle && state_ != State::Tease && state_ != State::Home) return;  // mid-fetch: let it finish
+  dx_ = 0.0f;
+  face_ = 1;
+  go(State::Idle);
+}
+
 void Fetch::thrown(bool willing) {
-  if (puffedS_ > 0.0f) return;  // flopped down: it doesn't even look
+  if (puffedS_ > 0.0f) {  // still played out: it flops down again rather than chase it
+    go(State::Puffed);
+    return;
+  }
   if (!willing) {
     go(State::Sigh);
     return;
@@ -47,7 +57,7 @@ void Fetch::snatch(Ball& ball) {
   ball.carry();
   say("Mine!");
   events_ |= kSnatched;
-  face_ = body_.homeX + dx_ > kScreenW / 2.0f ? -1 : 1;  // off towards the roomier side
+  face_ = mouthX() > kScreenW / 2.0f ? -1 : 1;  // off the way its head has room to go
   target_ = dx_ + static_cast<float>(face_) * kFetchTrotPx;
   snatchDrop_ = true;
   go(State::Trot);
@@ -105,15 +115,26 @@ void Fetch::update(float dt, Ball& ball) {
   sinceFetchS_ += dt;
   if (puffedS_ > 0.0f) {
     puffedS_ -= dt;
-    if (puffedS_ <= 0.0f && state_ == State::Puffed) {
-      inARow_ = 0;
-      go(State::Idle);
-    }
+    if (puffedS_ <= 0.0f) inARow_ = 0;
   }
   switch (state_) {
     case State::Idle:
+      // Left off its spot (it trotted off with a snatched ball): back home after a moment.
+      if (std::fabs(dx_) > 0.5f && t_ >= kFetchHomeAfterS) {
+        face_ = dx_ > 0.0f ? -1 : 1;
+        go(State::Home);
+      }
+      break;
     case State::Tease:
+      break;
     case State::Puffed:
+      if (t_ >= kFetchFlopS) go(State::Idle);
+      break;
+    case State::Home:
+      if (runTo(0.0f, style_.backSpeed * 0.6f, dt)) {
+        face_ = 1;
+        go(State::Idle);
+      }
       break;
     case State::Watch:
       if (ball.phase() == Ball::Phase::Out) {
@@ -132,7 +153,7 @@ void Fetch::update(float dt, Ball& ball) {
       if (runTo(target_, style_.runSpeed, dt)) go(State::Grab);
       break;
     case State::Grab:
-      if (t_ >= kFetchGrabS) {
+      if (t_ >= body_.grabS) {
         ball.carry();
         events_ |= kPickedUp;
         bringBack();
@@ -181,7 +202,7 @@ void Fetch::update(float dt, Ball& ball) {
       if (runTo(target_, style_.backSpeed * 0.8f, dt)) arrive();
       break;
     case State::Drop:
-      if (t_ >= kFetchDropS) dropped(ball);
+      if (t_ >= body_.dropS) dropped(ball);
       break;
     case State::Again:
       if (t_ >= kFetchAgainS) go(State::Idle);
@@ -200,7 +221,8 @@ FetchPose Fetch::pose() const {
     case State::Watch: return FetchPose::Watch;
     case State::Chase:
     case State::Out:
-    case State::Away: return FetchPose::Run;
+    case State::Away:
+    case State::Home: return FetchPose::Run;
     case State::Grab: return FetchPose::Grab;
     case State::Back:
     case State::Trot: return FetchPose::Carry;

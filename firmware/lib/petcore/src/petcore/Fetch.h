@@ -3,8 +3,8 @@
 // runs after it (across the room, or out of it), picks it up, brings it back to its spot and
 // drops it in front of you, in character (FetchStyle): the husky overshoots and skids, the
 // sausage dog sometimes snatches it back as you reach for it. After kFetchesBeforePuffed in a row
-// it's played out for a while; a pet that isn't up to it (sick, sulking, worn out) just watches
-// the ball go and sighs.
+// it's played out for a while (it flops down panting, and flops again if you throw it meanwhile); a
+// pet that isn't up to it (sick, sulking, worn out) just watches the ball go and sighs.
 //
 // It moves the pet as an offset from its usual spot and a facing; the scene draws the pose there
 // (travelling poses are drawn facing right and mirrored to go left). Real seconds, like the
@@ -23,6 +23,8 @@ struct FetchBody {
   float grabX = 80.0f, grabY = -20.0f;   // the ball's middle as it bites (the art's "@grab")
   float dropX = 70.0f, dropY = -40.0f;   // ...as it lets go (the art's "@drop")
   float halfWidth = 110.0f;              // the art's furthest reach either side of the anchor
+  float grabS = tuning::kFetchGrabS;     // the pick-up and the drop take this long (the art's own length)
+  float dropS = tuning::kFetchDropS;
 };
 
 enum class FetchPose { Idle, Ready, Watch, Run, Carry, Grab, Drop, Skid, Again, Puffed, Sigh };
@@ -63,7 +65,9 @@ class Fetch {
   }
 
   // Free: the ball may be picked up (it isn't chasing, carrying or dropping it).
-  bool free() const { return state_ == State::Idle || state_ == State::Tease || state_ == State::Puffed; }
+  bool free() const { return state_ == State::Idle || state_ == State::Tease; }
+  // Back on its spot at once (another scene needs it there: a meal, the bath, bed).
+  void reset();
   bool away() const { return state_ == State::Away; }  // out of the room: draw no pet
   FetchPose pose() const;
   float poseS() const { return t_; }  // seconds into the pose (for poses played once)
@@ -77,7 +81,7 @@ class Fetch {
   float mouthY() const { return body_.homeY + body_.dropY; }
 
  private:
-  enum class State { Idle, Watch, Chase, Grab, Out, Away, Back, Skid, Drop, Again, Tease, Trot, Sigh, Puffed };
+  enum class State { Idle, Watch, Chase, Grab, Out, Away, Back, Skid, Drop, Again, Tease, Trot, Sigh, Puffed, Home };
   void go(State s);
   bool runTo(float target, float speed, float dt);
   void bringBack();

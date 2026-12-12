@@ -54,6 +54,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
+      fetch_(display, images, home_, babyView_, sfx_, traits),
       needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_), moment_(display, home_, sfx_), more_(display, home_, sfx_), tin_(display, home_, sfx_),
       clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
@@ -242,8 +243,11 @@ void App::tick() {
     strokes_.update(kFrameDt);
     sleep_.update(kFrameDt, mode == Mode::Asleep);  // Zs and snores (not for a face-down nap: screen's dark)
     bath_.update(kFrameDt, life_.pet());
+    // The ball lies about only while the pet's up and about (not at a meal, in the tub or in bed).
+    fetch_.setShown(!asleep && !feed_.active() && !bath_.inTub() && !sleep_.settling() && !tin_.isOpen());
+    fetch_.update(kFrameDt, life_.pet());
     const bool free = (mode == Mode::Around || mode == Mode::Away) && !feed_.active() && !bath_.inTub() &&
-                      !bath_.wet() && !sleep_.settling() && !strokes_.active();
+                      !bath_.wet() && !sleep_.settling() && !strokes_.active() && !fetch_.busy();
     // A sticker waiting (earned just now, or while nobody watched): its moment, once the pet is free.
     const int shown = moment_.update(kFrameDt);
     if (shown >= 0) {
@@ -389,6 +393,7 @@ void App::startOver() {
   sleep_.cancel();
   bath_.cancel();
   feed_.cancel();
+  fetch_.restart();
   eggView_.restartHatch();  // the new egg's hatch hasn't been seen yet
   lastScene_ = -1;
 }
@@ -511,6 +516,10 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     feed_.input(in, kFrameDt, life_.pet());
     return;
   }
+  if (fetch_.busy()) {  // the ball's in play: the pet may be across the room, or out of it
+    fetch_.input(in, kFrameDt, life_.pet());
+    return;
+  }
   const Mode mode = life_.pet().mode();
   // A shake that means something to the pet (wet: shake dry; asleep or dozing: woken, grumpily)
   // is never the panel's to swallow. Thumbs gripping the Core2 to shake it brush the A/B touch
@@ -548,6 +557,7 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     return;
   }
   if (opening) {
+    fetch_.reset();  // the pet back on its spot for whatever's chosen
     panel_.open(life_.pet().state().needs);
     return;
   }
@@ -555,6 +565,11 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
   if (sleep_.input(in, motion, life_.pet(), hitPet(in.tapX, in.tapY))) return;
   // In the bath, or wet and shaken: the bath scene's (docs/design.md, "Bath").
   if (bath_.input(in, motion, life_.pet(), hitPet(in.touchX, in.touchY))) return;
+  // A finger on the ball picks it up (FetchScene); anywhere else on the pet strokes it.
+  if (mode != Mode::Asleep && mode != Mode::Napping && !strokes_.active() &&
+      fetch_.input(in, kFrameDt, life_.pet())) {
+    return;
+  }
   // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.
   if (mode != Mode::Asleep && mode != Mode::Napping) {
     strokes_.input(in, kFrameDt, life_.pet(), hitPet(in.touchX, in.touchY), hitHead(in.touchX, in.touchY));
@@ -671,6 +686,7 @@ void App::renderBaby() {
   strokes_.addDirty(dirty_);
   sleep_.addDirty(dirty_);
   bath_.addDirty(dirty_);
+  fetch_.addDirty(dirty_);
   needs_.addDirty(dirty_);
   panel_.addDirty(dirty_);
   moment_.addDirty(dirty_);
@@ -694,8 +710,10 @@ void App::renderBaby() {
     babyView_.render([&] {
       feed_.renderBehind();
       bath_.renderBehind();
+      fetch_.renderBehind();
     });
     feed_.render();
+    fetch_.render();
     strokes_.render();
     sleep_.render();
     bath_.render();

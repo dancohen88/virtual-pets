@@ -264,13 +264,26 @@ void test_five_in_a_row_and_its_played_out_for_a_while() {
   for (int i = 0; i < kFetchesBeforePuffed; ++i) {
     TEST_ASSERT_TRUE(fetch.willing(true));
     throwFor(fetch, ball, i % 2 ? -250.0f : 250.0f, -150.0f);
-    play(fetch, ball);
+    if (i < kFetchesBeforePuffed - 1) play(fetch, ball);
+  }
+  // The fifth: brought back, then it flops down.
+  for (float t = 0.0f; t < 20.0f && !(fetch.takeEvents() & Fetch::kPuffed); t += kDt) {
+    ball.update(kDt);
+    fetch.update(kDt, ball);
   }
   TEST_ASSERT_TRUE(fetch.puffed());
   TEST_ASSERT_TRUE(fetch.pose() == FetchPose::Puffed);
+  TEST_ASSERT_FALSE(fetch.free());
+  // After a short flop it's up again (so the rest of its care isn't held up), still not willing.
+  for (float t = 0.0f; t < kFetchFlopS + 0.5f; t += kDt) {
+    ball.update(kDt);
+    fetch.update(kDt, ball);
+  }
+  TEST_ASSERT_TRUE(fetch.free());
   TEST_ASSERT_FALSE(fetch.willing(true));
-  // Thrown anyway: it doesn't move, and the ball stays in the room.
+  // Thrown anyway: it flops down again where it is, and the ball stays in the room.
   throwFor(fetch, ball, 1200.0f, -60.0f);
+  TEST_ASSERT_TRUE(fetch.pose() == FetchPose::Puffed);
   const Run r = play(fetch, ball);
   TEST_ASSERT_FALSE(r.ran);
   TEST_ASSERT_TRUE(ball.resting());
@@ -294,6 +307,22 @@ void test_a_long_gap_starts_a_new_row() {
   }
   TEST_ASSERT_FALSE(fetch.puffed());
   TEST_ASSERT_EQUAL_INT(1, fetch.inARow());
+}
+
+void test_left_off_its_spot_it_trots_home_after_a_moment() {
+  Ball ball(60.0f, 226.0f);
+  Fetch fetch(kSausageDogFetching, FetchBody{});
+  for (int i = 0; i < 2; ++i) {
+    throwFor(fetch, ball, i % 2 ? -250.0f : 250.0f, -150.0f);
+    play(fetch, ball);
+  }
+  fetch.snatch(ball);
+  play(fetch, ball);
+  TEST_ASSERT_TRUE(std::fabs(fetch.offsetX()) > 1.0f);
+  for (float t = 0.0f; t < kFetchHomeAfterS + 3.0f; t += kDt) fetch.update(kDt, ball);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, fetch.offsetX());
+  TEST_ASSERT_EQUAL_INT(1, fetch.facing());
+  TEST_ASSERT_TRUE(fetch.free());
 }
 
 void test_holding_the_ball_it_waits_ready() {
@@ -349,6 +378,7 @@ int main() {
   RUN_TEST(test_a_pet_not_up_to_it_watches_the_ball_go_and_sighs);
   RUN_TEST(test_five_in_a_row_and_its_played_out_for_a_while);
   RUN_TEST(test_a_long_gap_starts_a_new_row);
+  RUN_TEST(test_left_off_its_spot_it_trots_home_after_a_moment);
   RUN_TEST(test_holding_the_ball_it_waits_ready);
   RUN_TEST(test_a_ball_brought_back_fills_the_heart_a_little_and_earns_ball_chaser);
   RUN_TEST(test_no_fetch_in_bed_or_while_sulking);

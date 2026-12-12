@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 #if defined(ARDUINO)
 #include <esp_heap_caps.h>
@@ -125,6 +126,18 @@ class M5CanvasDisplay : public petcore::Display {
       // Nothing to resample: a plain copy is pixel-exact and cheapest (backgrounds, overlays).
       target_->pushImage(static_cast<int>(std::lround(tx - pivotX)), static_cast<int>(std::lround(ty - pivotY)),
                          w, h, px, key);
+    } else if (angleDeg == 0.0f && scaleX == -1.0f && scaleY == 1.0f) {
+      // A plain mirror (the pet running left): each row copied reversed, pixel-exact like the
+      // plain copy, so it lands the same in every dirty region (the rotate-zoom path doesn't).
+      // Source column c lands on column (x + pivotX) - 1 - c.
+      if (static_cast<int>(mirrorRow_.size()) < w) mirrorRow_.resize(w);
+      const int left = static_cast<int>(std::lround(tx + pivotX)) - w;
+      const int top = static_cast<int>(std::lround(ty - pivotY));
+      for (int r = 0; r < h; ++r) {
+        const uint16_t* src = pixels + static_cast<size_t>(r) * w;
+        for (int c = 0; c < w; ++c) mirrorRow_[w - 1 - c] = src[c];
+        target_->pushImage(left, top + r, w, 1, reinterpret_cast<const lgfx::rgb565_t*>(mirrorRow_.data()), key);
+      }
     } else {
       // Nearest-neighbour rotation (~2 ms for the egg). The anti-aliased version reads four
       // source pixels per output pixel and cost ~25 ms on the ESP32, most of the frame budget.
@@ -177,6 +190,7 @@ class M5CanvasDisplay : public petcore::Display {
   bool writing_ = false;
   M5Canvas* target_ = &canvas_;
   int ox_ = 0, oy_ = 0;
+  std::vector<uint16_t> mirrorRow_;  // one reversed row, for drawing a sprite mirrored
 };
 
 // Buttons A/B/C are the Core2's touch buttons under the screen (arrow keys in the simulator).
