@@ -259,6 +259,19 @@ bool Simulation::wearSkin(int slot) {
   return true;
 }
 
+bool Simulation::canFetch() const {
+  return !pet_.sick && !pet_.sulking && !pet_.sleeping && pet_.needs[Need::Energy] >= kFetchMinEnergy;
+}
+
+void Simulation::fetched() {
+  pet_.stats.affectionGiven += kFetchAffection;
+  ++pet_.stats.fetches;
+  pet_.needs[Need::Affection] += kFetchAffection;
+  pet_.needs[Need::Energy] -= kFetchEnergy;
+  pet_.needs.clampAll();
+  note(PetEvent::BallChased);
+}
+
 bool Simulation::giveMedicine() {
   if (!pet_.sick || pet_.medicated) return false;
   pet_.medicated = true;

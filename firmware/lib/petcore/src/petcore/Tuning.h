@@ -192,6 +192,57 @@ struct BathStyle {
 constexpr BathStyle kSausageDogBathing{false};
 constexpr BathStyle kHuskyBathing{true};
 
+// --- The ball and fetch (Stage 7, Ball.h / Fetch.h; docs/design.md, "The free ball and fetch") ---
+// Screen pixels and seconds. The room is a 3/4 view: the ball has a spot on the floor (x, and y
+// for how far back) and a height above it.
+constexpr float kBallRadius = 12.0f;          // 24 px across (picked at true size)
+constexpr float kBallGrabRadius = 30.0f;      // a fingertip this close to the ball picks it up
+constexpr float kBallFloorBack = 142.0f;      // the floor's far edge, where the back wall stands
+constexpr float kBallFloorFront = 232.0f;     // the nearest the ball comes to the player
+constexpr float kBallGravity = 700.0f;        // px/s/s, on its height
+constexpr float kBallMinFlickSpeed = 120.0f;  // slower than this on release: a tap, a gentle toss
+constexpr float kBallMaxSpeed = 800.0f;       // a flick's speed is capped here
+constexpr float kBallDepthFromFlick = 0.6f;   // up-the-screen finger speed -> speed away across the floor
+constexpr float kBallLiftFromFlick = 0.4f;    // flick speed -> upward speed, so a harder throw flies higher
+constexpr float kBallMinLift = 80.0f, kBallMaxLift = 300.0f;
+constexpr float kBallTossX = 130.0f, kBallTossDepth = -90.0f;   // a tap: a gentle toss away from the pet
+constexpr float kBallTossRoom = 110.0f;      // ...unless there's less room than this that way
+constexpr float kBallBounce = 0.42f;          // height speed kept by a bounce
+constexpr float kBallBounceKeepX = 0.72f, kBallBounceKeepDepth = 0.55f;  // ...and across the floor
+constexpr float kBallSettleSpeed = 70.0f;     // landing slower than this: it stops bouncing and rolls
+constexpr float kBallWallBounce = 0.45f;      // off the back wall, or a screen edge it can't leave by
+constexpr float kBallRollKeepX = 0.15f, kBallRollKeepDepth = 0.05f;  // speed kept after a second of rolling
+constexpr float kBallStopSpeed = 10.0f;       // rolling slower than this: it's resting
+constexpr float kFetchDropAhead = 14.0f;      // a dropped ball lands this far in front of its feet
+constexpr float kFetchGrabS = 0.25f;          // the pick-up, the drop (the art's own length when it has one)
+constexpr float kFetchDropS = 0.3f;
+constexpr float kFetchAwayS = 1.6f;           // out of the room after it: heard landing, then picked up
+constexpr float kFetchAwayLandS = 0.35f, kFetchAwayGrabS = 0.95f;
+constexpr float kFetchSkidS = 0.45f;
+constexpr float kFetchAgainS = 1.1f;
+constexpr float kFetchSighS = 1.5f;           // won't fetch: watches it go, sighs
+constexpr float kFetchTrotPx = 75.0f;         // the sausage dog's snatch: how far it trots off with it
+constexpr float kFetchSayS = 1.2f;            // a speech bubble ("Mine!", "Again!")
+constexpr float kFetchAffection = 4.0f;       // each ball brought back: about a short stroke's worth
+constexpr float kFetchEnergy = 2.0f;          // ...and it tires a little
+constexpr float kFetchMinEnergy = kCriticalLevel;  // more tired than this: it won't fetch
+constexpr int kFetchesBeforePuffed = 5;       // in a row: then it flops down, played out
+constexpr float kFetchRowGapS = 60.0f;        // a longer gap between fetches starts a new row
+constexpr float kFetchPuffedS = 180.0f;       // played out this long, and won't fetch meanwhile
+
+// How a pet plays fetch.
+struct FetchStyle {
+  float runSpeed;     // px/s after the ball
+  float backSpeed;    // px/s bringing it back
+  float overshootPx;  // runs this far past its spot, skids and comes back (0: stops neatly)
+  int teaseEvery;     // every n-th ball it snatches back as you reach for it (0: never)
+  bool asksAgain;     // bounces and asks for another ("Again!") after each one
+};
+// The cheeky sausage dog scurries, and every other time won't quite give it up.
+constexpr FetchStyle kSausageDogFetching{220.0f, 170.0f, 0.0f, 2, false};
+// The boisterous husky bounds there and back so fast it skids past, then begs for another.
+constexpr FetchStyle kHuskyFetching{300.0f, 300.0f, 55.0f, 0, true};
+
 // --- Needs you can see (Stage 5): peek at the meters; thought bubbles when a need is low ---
 constexpr float kCareIdleS = 6.0f;              // the care panel tucks itself away after this long untouched
 constexpr float kMeterLowLevel = 30.0f;         // a meter flashes below this

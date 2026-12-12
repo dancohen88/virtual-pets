@@ -63,6 +63,10 @@ class Simulation {
   bool giveTreat();
   // Affection from being stroked or booped (see Stroking.h: it arrives while the finger moves).
   void stroke(float affection);
+  // The ball (Fetch.h): is it up for fetch (not sick, sulking, in bed or worn out)? A ball
+  // brought back fills the heart a little, tires it a little and counts towards Ball chaser.
+  bool canFetch() const;
+  void fetched();
   // Sleep (docs/design.md, "Sleep (slice 4)"). In bed it sleeps until it's wake time (or it's
   // rested, after a daytime sleep), then dozes on until wake(): the owner's tap. A pet woken in the
   // night stays up until put back to bed.
