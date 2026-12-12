@@ -241,7 +241,7 @@ class Screen {
            : { st: "rest", x: REST0[0], y: REST0[1], z: 0, vx: 0, vy: 0, vz: 0, rot: 0 };
     if (this.mode === "tilt") { this.b.x = 70; this.b.y = 224; }
     this.drag = null; this.say = null; this.toast = null; this.puffs = []; this.hearts = [];
-    this.fetches = 0; this.sticker = false; this.lid = 0; this.chooser = null; this.restT = 0; this.tilt = 0; this.cool = 0;
+    this.fetches = 0; this.sticker = false; this.lid = 0; this.chooser = null; this.restT = 0; this.tilt = 0; this.cool = 0; this.armed = false;
   }
   pos(e) { const r = this.c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
   get r() { return ballPx / 2; }
@@ -428,6 +428,7 @@ class Screen {
   stepTilt(dt) {
     const p = this.p, b = this.b, P = PET[pet], r = this.r;
     const a = Math.abs(tiltDeg) < 3 ? 0 : 900 * Math.sin(tiltDeg * Math.PI / 180);
+    if (a) this.armed = true;  // only a ball you rolled is worth a pounce: one it just dropped is not
     if (b.st === "rest" || b.st === "roll") {
       b.vx = (b.vx + a * dt) * Math.pow(.35, dt); b.x += b.vx * dt; b.rot += b.vx * dt / r;
       if (b.x < r + 2) { b.x = r + 2; if (Math.abs(b.vx) > 60) play("bump"); b.vx = Math.abs(b.vx) * .5; }
@@ -440,13 +441,13 @@ class Screen {
       const want = b.x > this.k.cx + p.dx ? 1 : -1; if (want !== p.face && Math.abs(b.x - (this.k.cx + p.dx)) > 20) p.face = want;
       const target = b.x - this.mouthX(p.face, 0), d = target - p.dx, sp = Math.min(P.chase * .75, Math.abs(d) * 4) * dt;
       p.dx += Math.sign(d) * Math.min(Math.abs(d), sp); p.dy = Math.abs(d) > 6 ? -Math.abs(Math.sin(p.t * 15)) * 4 : 0;
-      if (this.cool <= 0 && Math.abs(this.mouthX(p.face) - b.x) < 10 && Math.abs(b.vx) < 110 && b.st !== "fly") { p.st = "pounce"; p.t = 0; play("strip_move"); }
+      if (this.armed && this.cool <= 0 && Math.abs(this.mouthX(p.face) - b.x) < 10 && Math.abs(b.vx) < 110 && b.st !== "fly") { p.st = "pounce"; p.t = 0; play("strip_move"); }
     } else if (p.st === "pounce") {
       p.dy = -Math.sin(clamp(p.t / .35) * Math.PI) * 14;
       if (p.t > .35) { b.st = "mouth"; p.carry = true; play("snap"); this.talk("Got it!", 1); p.st = "hold"; p.t = 0;
         if (!this.sticker) { this.sticker = true; this.toast = { s: "Sticker: Ball chaser", t: 2.2 }; setTimeout(() => play("sparkle"), 300); } }
     } else if (p.st === "hold") {
-      p.dy = 0; if (p.t > 1) { const [mx] = this.mouth(); Object.assign(b, { st: "fly", x: mx, y: 224, z: 14, vx: -p.face * 50, vz: 40 }); p.carry = false; p.st = "chase"; this.cool = .9; }
+      p.dy = 0; if (p.t > 1) { const [mx] = this.mouth(); Object.assign(b, { st: "fly", x: mx, y: 224, z: 14, vx: -p.face * 50, vz: 40 }); p.carry = false; p.st = "chase"; this.cool = .9; this.armed = false; }
     }
   }
 
