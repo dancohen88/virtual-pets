@@ -644,7 +644,9 @@
   "page": "https://freesound.org/people/Anthousai/sounds/398730/",
   "url": "https://cdn.freesound.org/previews/398/398730_5923045-hq.mp3",
   "effects": [
-   "snap"
+   "snap",
+   "ball_grab",
+   "ball_grab_far"
   ],
   "why": "a real dog taking a treat from a hand: the grab itself, under half a second",
   "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
@@ -961,7 +963,8 @@
   "url": "https://cdn.freesound.org/previews/137/137981_1661766-hq.mp3",
   "effects": [
    "grunt",
-   "sigh"
+   "sigh",
+   "puff_sausage"
   ],
   "why": "a small dog groaning, sniffing and grunting, close up (busy: claws and handling between the groans)",
   "excerpt": {
@@ -1331,7 +1334,9 @@
   "effects": [
    "boop",
    "meter_tap",
-   "strip_open"
+   "strip_open",
+   "ball_grab",
+   "ball_grab_far"
   ],
   "why": "a dozen soft mouth pops, about 1 kHz",
   "excerpt": {
@@ -1901,7 +1906,9 @@
   "page": "https://freesound.org/people/breadparticles/sounds/575332/",
   "url": "https://cdn.freesound.org/previews/575/575332_9246516-hq.mp3",
   "effects": [
-   "scrub"
+   "scrub",
+   "ball_grab",
+   "ball_grab_far"
   ],
   "why": "a wet sponge squished again and again in a bowl: soft soapy squelches",
   "excerpt": {
@@ -1989,5 +1996,76 @@
   ],
   "why": "several small water splashes with long gaps between: each a bright splash and a short tail",
   "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "bsb-0584",
+  "file": "sfx/bigsoundbank/0584.mp3",
+  "source": "BigSoundBank",
+  "title": "Tennis Ball: Bounce",
+  "desc": "A tennis ball bounces on the ground.",
+  "length": "00:37",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/tennis-ball-bounce-s0584.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/0584.mp3",
+  "effects": [
+   "ball_bounce",
+   "ball_bounce_far",
+   "ball_wall"
+  ],
+  "why": "a dozen clean single tennis-ball bounces, about 1.7 s apart: each is a short, round, dry 'tok' with no cartoon in it"
+ },
+ {
+  "key": "bsb-1045",
+  "file": "sfx/bigsoundbank/1045.mp3",
+  "source": "BigSoundBank",
+  "title": "Ball Rebounds",
+  "desc": "Three different balloon rebounds.",
+  "length": "00:08",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/ball-rebounds-s1045.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/1045.mp3",
+  "effects": [
+   "ball_bounce",
+   "ball_bounce_far"
+  ],
+  "why": "three single ball rebounds (the page says 'balloon' but they are firm, short thuds)"
+ },
+ {
+  "key": "bsb-1825",
+  "file": "sfx/bigsoundbank/1825.mp3",
+  "source": "BigSoundBank",
+  "title": "Balloon against wall #1",
+  "desc": "Ball bouncing off a wall.",
+  "length": "00:01",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/balloon-against-wall-1-s1825.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/1825.mp3",
+  "effects": [
+   "ball_wall"
+  ],
+  "why": "a ball bouncing off a wall: one soft round thud"
+ },
+ {
+  "key": "bsb-1826",
+  "file": "sfx/bigsoundbank/1826.mp3",
+  "source": "BigSoundBank",
+  "title": "Balloon against wall #2",
+  "desc": "Ball bouncing off a wall.",
+  "length": "00:01",
+  "author": "Joseph Sardin",
+  "licence": "BigSoundBank licence (verify at bigsoundbank.com/licenses.html)",
+  "licence_url": "https://bigsoundbank.com/licenses.html",
+  "page": "https://bigsoundbank.com/balloon-against-wall-2-s1826.html",
+  "url": "https://bigsoundbank.com/UPLOAD/mp3/1826.mp3",
+  "effects": [
+   "ball_wall"
+  ],
+  "why": "a second ball against a wall, a touch shorter"
  }
 ]

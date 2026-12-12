@@ -375,6 +375,83 @@ def page_turn(rng, centre=3000, length=0.2, rise=0.07, decay=0.05, flick=0.5, sw
     mix(s, noise_burst(0.025, rng, hi * 0.8, q=0.8, attack=0.001, decay=0.008), at=rise + 0.02, gain=flick)
     return s[:n]
 
+# Fetch and the free ball (Stage 7, issue #22): claws on a wooden floor and a light throw whoosh.
+def claw_step(rng, tick=3200, tock=1100, decay=0.007, tock_decay=0.014, body=0.0, length=0.05):
+    """One paw landing on a wooden floor: a bright claw tick, a short wood "tock" under it and,
+    for a heavier dog, a duller pad thump. All of it sits above the speaker's ~400 Hz floor."""
+    s = noise_burst(length, rng, tick, q=1.3, attack=0.0008, decay=decay)
+    mix(s, tone(length, tock, partials=((1.0, 1.0), (2.3, 0.3)), attack=0.001, decay=tock_decay), gain=0.55)
+    if body:
+        mix(s, noise_burst(length, rng, 700, q=0.9, attack=0.002, decay=0.012), gain=body)
+    return s
+
+
+def patter(rng, steps=4, spacing=0.07, tick=3600, tock=1250, decay=0.006, tock_decay=0.012, body=0.0,
+           wobble=0.12, length=None):
+    """A little run of paw steps, one stride of a trot. The steps are evenly spaced (with a small
+    seeded wobble in gain and timing) and the clip is steps x spacing long, so repeating it back
+    to back keeps the same rhythm across the join. Louder and softer steps alternate, as paws do."""
+    n = int((length or steps * spacing) * RATE)
+    out = [0.0] * n
+    for k in range(steps):
+        at = k * spacing + rng.uniform(-wobble, wobble) * spacing
+        g = (1.0 if k % 2 == 0 else 0.7) * rng.uniform(0.85, 1.0)
+        mix(out, claw_step(rng, tick * rng.uniform(0.92, 1.08), tock * rng.uniform(0.95, 1.05), decay,
+                           tock_decay, body), at=max(0.0, at), gain=g)
+    return out[:n]
+
+
+def patter_sausage(rng, **kw):
+    """The sausage dog's patter: tiny, quick, light paws (five steps in about a quarter second)."""
+    kw = {"steps": 5, "spacing": 0.052, "tick": 3900, "tock": 1350, "decay": 0.005, "tock_decay": 0.01, **kw}
+    return patter(rng, **kw)
+
+
+def patter_husky(rng, **kw):
+    """The husky's patter: heavier, slower strides with a duller pad thump under each claw tick."""
+    kw = {"steps": 3, "spacing": 0.1, "tick": 2700, "tock": 850, "decay": 0.009, "tock_decay": 0.02,
+          "body": 0.5, **kw}
+    return patter(rng, **kw)
+
+
+def skid(rng, length=0.42, top=3400, bottom=1500, scrabble_hz=60.0, ticks=5, thump=0.5):
+    """The husky's claws skidding on the boards as it brakes: a rasping scrape (band-passed noise
+    chopped at a claw-scrabble rate, its band sliding down as it slows), a few ticks whose gaps
+    open up as it loses speed, and a soft pad thump when it stops."""
+    n = int(length * RATE)
+    out = [0.0] * n
+    bq = Biquad("bp", top, 1.0)
+    phase = 0.0
+    for i in range(n):
+        t = i / RATE
+        if i % 32 == 0:
+            nb = Biquad("bp", top + (bottom - top) * min(1.0, t / (length * 0.85)), 1.0)
+            nb.x1, nb.x2, nb.y1, nb.y2 = bq.x1, bq.x2, bq.y1, bq.y2
+            bq = nb
+        slow = 1.0 - 0.55 * min(1.0, t / length)  # the scrabble slows as the dog does
+        phase += scrabble_hz * slow / RATE
+        chop = 0.35 + 0.65 * max(0.0, math.sin(TAU * phase)) ** 2
+        swell = min(1.0, t / 0.03) * math.exp(-max(0.0, t - 0.1) / (length * 0.55))
+        out[i] = bq(rng.uniform(-1, 1)) * chop * swell
+    gap, at = 0.045, 0.02
+    for k in range(ticks):
+        mix(out, claw_step(rng, 2800, 900, 0.008, 0.016, 0.3), at=at, gain=0.9 * (1 - 0.1 * k))
+        at += gap
+        gap *= 1.3
+    mix(out, noise_burst(0.12, rng, 650, q=0.9, attack=0.004, decay=0.03), at=min(length - 0.1, at), gain=thump)
+    return out
+
+
+def throw(rng, length=0.22, sweep=(1400, 3600, 2200), rise=0.07, decay=0.06, q=0.7):
+    """A light whoosh for a ball flicked away: soft band-passed noise swelling in and thinning out
+    as its band rises and falls. Quiet, round, no sharp edge."""
+    a, b, c = sweep
+
+    def centre(t):
+        u = t / length
+        return a + (b - a) * (u / 0.45) if u < 0.45 else b + (c - b) * ((u - 0.45) / 0.55)
+    return noise_burst(length, rng, a, q=q, attack=rise, decay=decay, sweep=centre)
+
 
 def generate(seed=7):
     """All synthesized effects: {name: [float samples at RATE]} (unnormalized)."""
@@ -404,6 +481,11 @@ def generate(seed=7):
         # Shop and sticker book (Stage 7), appended last for the same reason.
         "cant_afford": cant_afford(rng),
         "page_turn": page_turn(rng),
+        # Fetch and the free ball (Stage 7, issue #22), appended last for the same reason.
+        "patter_sausage": patter_sausage(rng),
+        "patter_husky": patter_husky(rng),
+        "skid_husky": skid(rng),
+        "ball_throw": throw(rng),
     }
 
 
@@ -486,6 +568,25 @@ VARIANTS = {
         "c": ("quick and crisp: a short dry flick", dict(length=0.12, rise=0.03, decay=0.03, sweep=(2400, 5000),
                                                          flick=0.7)),
     },
+    # Fetch and the free ball (Stage 7, issue #22): the claws and the whoosh are ours; A/B/C all synthesized.
+    "patter_sausage": {
+        "b": ("four lighter, brighter steps: a smaller, daintier trot", dict(steps=4, spacing=0.062, tick=4500,
+                                                                           tock=1500, decay=0.004)),
+        "c": ("six very quick pitter-patters", dict(steps=6, spacing=0.042, tick=3500, tock=1200)),
+    },
+    "patter_husky": {
+        "b": ("softer, rounder pads: less claw, more thump", dict(tick=2200, tock=700, body=0.8, decay=0.012)),
+        "c": ("four quicker, lighter strides", dict(steps=4, spacing=0.075, tick=3000, tock=950, body=0.35)),
+    },
+    "skid_husky": {
+        "b": ("shorter, a sharper scrape that stops dead", dict(length=0.3, top=3800, bottom=2000, ticks=3)),
+        "c": ("longer, lower slide with a bigger thump at the end", dict(length=0.5, top=3000, bottom=1100,
+                                                                           scrabble_hz=45.0, ticks=6, thump=0.8)),
+    },
+    "ball_throw": {
+        "b": ("shorter and airier: a quick 'fft'", dict(length=0.15, sweep=(2000, 4200, 3000), rise=0.04, decay=0.04)),
+        "c": ("softer, lower and longer", dict(length=0.3, sweep=(1000, 2600, 1500), rise=0.1, decay=0.08)),
+    },
     # boop and flop have no synthesized takes any more: the builder rejected the synthesized
     # pair on a listen, and their A/B/C are recordings (export_device.py ALT_CUTS). The
     # functions stay, as the fallback before any pick exists.
@@ -494,7 +595,8 @@ VARIANTS = {
 EFFECTS = {"stroke": stroke, "sparkle": sparkle, "topple": topple, "bump": bump, "pop": pop, "dizzy": dizzy,
            "heartbeat": heartbeat, "shiver": shiver, "strain": strain, "big_pop": big_pop, "fanfare": fanfare,
            "snap": snap, "bonk": bonk, "gloop": gloop, "boop": boop, "flop": flop,
-           "cant_afford": cant_afford, "page_turn": page_turn}
+           "cant_afford": cant_afford, "page_turn": page_turn,
+           "patter_sausage": patter_sausage, "patter_husky": patter_husky, "skid_husky": skid, "ball_throw": throw}
 
 # Takes built by a different function than the effect's own.
 ALT_FUNCS = {("cant_afford", "b"): cant_afford_taps, ("cant_afford", "c"): cant_afford_hum}

@@ -237,7 +237,8 @@
   "pet": "both",
   "role": "panting",
   "effects": [
-   "pant"
+   "pant",
+   "puff_sausage"
   ],
   "why": "two big dogs out of breath: fast panting, calmer and quieter after 9 s (avoid the thump at 2.5 s)"
  },

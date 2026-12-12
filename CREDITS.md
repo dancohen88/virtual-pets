@@ -122,6 +122,21 @@ Excerpts of these recordings ship inside the firmware's asset packs (each pet's 
 |---|---|---|---|
 | Alert call (the sausage dog: a quick double bark), and its alternative takes (a triple bark, a second double) | ["Small dog barking"](https://bigsoundbank.com/small-dog-barking-s0612.html) (BigSoundBank; Mudi breed; three different cuts of one recording) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 
+## Recorded ball and fetch sounds in the device build
+
+Excerpts of these recordings ship inside the firmware's asset packs (the free ball and fetch: the bounce, the wall, the pet's mouth on the ball, the same two heard from out of the room, and the tired-out pant), trimmed, band-limited, muffled for the "far" versions, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`. The claws, the skid and the throw whoosh are synthesized by `sounds/synth_sfx.py` (original). The BigSoundBank clips are fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)); "Dogs Breathing" is committed. Alternative takes are credited too, since the review can ship any of them.
+
+| Used for | Recording | Author | Licence |
+|---|---|---|---|
+| Ball bounce (and its far version, and the wall bop's alternative take) | ["Tennis Ball: Bounce"](https://bigsoundbank.com/tennis-ball-bounce-s0584.html) (BigSoundBank; different bounces are takes A and B) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Ball bounce, alternative take | ["Ball Rebounds"](https://bigsoundbank.com/ball-rebounds-s1045.html) (BigSoundBank) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Ball against the back wall, and its alternative take | ["Balloon against wall #1"](https://bigsoundbank.com/balloon-against-wall-1-s1825.html) and ["Balloon against wall #2"](https://bigsoundbank.com/balloon-against-wall-2-s1826.html) (BigSoundBank; both are a ball bouncing off a wall) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Ball grab (the pet's mouth on the ball, and its far version) | ["squishing and squeezing a wet sponge in a bowl"](https://freesound.org/people/breadparticles/sounds/575332/) (Freesound; one squish) | breadparticles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Ball grab, alternative take | ["dog - eat - treat - grab.wav"](https://freesound.org/people/Anthousai/sounds/398730/) (Freesound) | Anthousai | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Ball grab, alternative take | ["Mouth pop"](https://freesound.org/people/thisusernameis/sounds/768890/) (Freesound; another pop) | thisusernameis | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Puff (the sausage dog played out) | ["Dogs Breathing"](https://bigsoundbank.com/dogs-breathing-s1547.html) (BigSoundBank; two cuts are takes A and B) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
+| Puff, alternative take | ["A dog groaning, moaning, sniffing, panting and grunting."](https://freesound.org/people/felix.blume/sounds/137981/) (Freesound) | felix.blume | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
 ## Tools
 
 Built with [PlatformIO](https://platformio.org), [M5Unified / M5GFX](https://github.com/m5stack/M5Unified), [Blender](https://www.blender.org), and [FFmpeg](https://ffmpeg.org).
