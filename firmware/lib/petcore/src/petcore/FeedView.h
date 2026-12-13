@@ -27,6 +27,14 @@ class FeedView {
   void gulped(int spills);         // a gulp just landed: kibble bounces out of the bowl
   void bonked(float x, float y);   // the biscuit just bounced off its head: stars
   void caught(float x, float y);   // snapped out of the air: crumbs
+  // Which treat is up: kBiscuitChoice (-1, the daily biscuit) or a shop treat's slot, drawn from
+  // "props/treat_<cheese|jerky|cookie>" (the biscuit's stand-in without it).
+  void setTreat(int kind) { treatKind_ = kind; }
+  // A bought treat eaten (docs/design.md, "Giving a bought treat"): a sparkle, a few hearts and a
+  // thought bubble with the treat and "Mmm!"; the favourite's says "Yum yum!" and lasts longer.
+  void celebrate(int kind, bool favourite);
+  bool celebrating() const { return momentS_ > 0.0f; }
+  float momentLeft() const { return momentS_; }
   void renderBehind(const Meal* meal);                  // the bowl, before the baby
   void render(const Meal* meal, const TreatToss* toss);  // its front rim, kibble, the biscuit
   void addDirty(DirtyRects& d);
@@ -43,6 +51,8 @@ class FeedView {
   float bowlSlideX(const Meal& meal) const;
   void drawBowl(float x, const char* layer, float foodLeft);
   void drawTreat(float x, float y, float spin);
+  void drawMoment();
+  Rect momentRect() const;
 
   Display& display_;
   ImageCache& images_;
@@ -60,8 +70,13 @@ class FeedView {
   bool treatVisible_ = false;
   float treatX_ = 0.0f, treatY_ = 0.0f;
 
+  int treatKind_ = -1;        // kBiscuitChoice
+  int momentKind_ = -1;       // the treat in the thought bubble
+  bool momentFav_ = false;
+  float momentS_ = 0.0f, momentLen_ = 0.0f;  // seconds left of the moment, and its length
+
   // What was drawn last frame, to redraw (and so erase) it.
-  Rect shown_[3];
+  Rect shown_[4];
   int shownN_ = 0;
 };
 

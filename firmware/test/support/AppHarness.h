@@ -131,6 +131,15 @@ struct Rig {
     life.devHatchNow();
     life.advanceBy(tuning::kHatchingMs + 1000);
     if (tired) life.advanceBy(6 * timeutil::kMsPerHour);  // energy down; the clock stays put
+    // The hatch earned "Hello, world": start with its moment already seen, so tests begin in a
+    // quiet room (test_more covers the moment).
+    {  // reload the awards, which checks them (earning "Hello, world") without passing time
+      SaveWriter w;
+      life.pet().state().awards.save(w);
+      SaveReader rd(w.data(), w.size());
+      life.pet().loadAwards(rd);
+    }
+    for (int i; (i = life.pet().nextStickerMoment()) >= 0;) life.pet().stickerShown(static_cast<Sticker>(i));
     power.timerWake = timerWake;  // this boot came from deep sleep's alert timer
     app = std::make_unique<App>(life, *clock, display, input, motion, sound, images, petTraits("husky"), nullptr, &setter, &power);
     tick(2);

@@ -22,9 +22,29 @@ namespace petcore {
 // What the baby is doing, which picks its frames. Eat, Pat (a head pat) and Belly (on its back)
 // loop "baby/eat<i>", "baby/pat<i>", "baby/belly<i>"; Roll shows "baby/roll<i>" by how far over
 // it is (setRoll); Catch and Bonk hold "baby/catch" / "baby/bonk". Asleep it loops "baby/sleep<i>";
+// Fetch (FetchScene): Run, Carry (running with the ball), Ready (crouched, waiting for a throw)
+// and Puffed (flopped, panting) loop "baby/run<i>" ... "baby/puffed<i>"; Grab, Drop and Skid play
+// "baby/grab<i>", "baby/drop<i>", "baby/skid<i>" once from when they're set, holding the last frame;
+// Snatch plays the drop backwards from its release frame (the ball taken back into its jaws).
+// Run, Carry, Grab and Skid are side-on, drawn facing right and mirrored to go left; turning
+// between them and its usual 3/4 facing plays "baby/turn0/1" ("baby/carryturn0/1" with the ball).
+// Ready and Puffed have blink layers like the idle.
+namespace babyart {  // the fetch art's own pace (its frames JSONs) and its events
+constexpr float kRunFps = 12.0f, kGrabFps = 12.0f, kDropFps = 10.0f, kReadyFps = 8.0f, kPuffedFps = 10.0f,
+                kSkidFps = 12.0f, kTurnFps = 12.0f;
+constexpr int kGrabBite = 2;     // grab2: the jaws close on the ball (it's in the art from here)
+constexpr int kDropRelease = 2;  // drop2: the ball leaves the jaws
+}  // namespace babyart
 // Stir and Wake play "baby/stir<i>" / "baby/wake<i>" once (stir(), wakeUp()). Any pose the pack
 // has no art for shows the idle loop instead (asleep: with its eyes shut).
-enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake };
+enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake, Medicine, Excited,
+                      Run, Carry, Grab, Drop, Ready, Skid, Puffed, Snatch };
+
+// How it is in itself, which replaces the idle loop while it's awake and doing nothing else:
+// "baby/sick<i>", "baby/sulk<i>" (back turned), "baby/plump<i>", "baby/wet<i>" (after the bath,
+// before shaking dry). Plump and wet keep step with the idle loop and may have blink layers
+// ("baby/plump<i>_blink"). Without the art, the idle loop as usual.
+enum class BabyMood { Normal, Sick, Sulk, Plump, Wet };
 
 class BabyView {
  public:
@@ -50,10 +70,23 @@ class BabyView {
   // the bed already there or gone: a new scene, like booting up.
   void place() { started_ = false; }
   void setPose(BabyPose pose);
+  bool hasArt(BabyPose pose) const;  // the pack has frames for it (else it shows the idle loop)
+  // Away from its spot (fetching): `dx` px along the floor, facing right (1, as drawn) or left
+  // (-1: mirrored about its feet). Hit tests and the dirty box move with it.
+  void setTravel(float dx, int facing);
+  float travel() const { return dx_; }
   // Asleep and touched: a sleepy stir, back to sleep. Woken in the morning: a stretch and a yawn
   // in bed, then it hops out. Each plays once, when the pack has the frames.
   void stir();
   void wakeUp();
+  // A spoonful of medicine: "baby/medicine<i>" played once, when the pack has it.
+  void takeMedicine();
+  bool medicinePlaying() const { return once_ == BabyPose::Medicine; }
+  // Its secret favourite treat: "baby/excited<i>" played once (a bounce without the art).
+  void excite();
+  bool excitedPlaying() const { return once_ == BabyPose::Excited; }
+  void setMood(BabyMood mood) { mood_ = mood; }  // before update
+  BabyMood mood() const { return mood_; }
   // Where a sleeping pet's snores rise from (the art's "baby/@zz" in its sleep pose): false
   // without sleep art, when the standing head box is the guide.
   bool snoutTop(float& x, float& y) const;
@@ -67,6 +100,7 @@ class BabyView {
   // The screen areas this frame changes: the baby's box, only when its picture changed.
   void addDirty(DirtyRects& d);
   bool hit(int x, int y) const;  // generous: a fingertip is ~80 px across
+  Rect placed() const;           // its box where it is now (travelled, mirrored)
   // Its head on screen, standing (from the art's "baby/@headbox0/1" points, else a guess): a
   // finger stroking here is a head pat rather than a body rub. Generous like hit().
   bool hitHead(int x, int y) const;
@@ -90,7 +124,37 @@ class BabyView {
   int frames_ = 0;          // idle frames in the pack
   int eatFrames_ = 0;       // eat loop frames (0: eats in its idle pose for now)
   int patFrames_ = 0, rollFrames_ = 0, bellyFrames_ = 0;
-  int sleepFrames_ = 0, stirFrames_ = 0, wakeFrames_ = 0;
+  int sleepFrames_ = 0, stirFrames_ = 0, wakeFrames_ = 0, medicineFrames_ = 0, excitedFrames_ = 0;
+  int sickFrames_ = 0, sulkFrames_ = 0, plumpFrames_ = 0, wetFrames_ = 0;
+  int runFrames_ = 0, carryFrames_ = 0, grabFrames_ = 0, dropFrames_ = 0, readyFrames_ = 0, skidFrames_ = 0,
+      puffedFrames_ = 0;
+  int poseFrames(BabyPose pose) const;  // its frame count (0: no art)
+  static bool poseLoops(BabyPose pose);
+  float dx_ = 0.0f;         // fetching: along the floor from its spot...
+  int face_ = 1;            // ...and which way it faces
+  Rect shownPlaced_{};      // where the screen last showed it
+  int turnFrames_ = 0, carryTurnFrames_ = 0;
+  static bool sideOn(BabyPose pose);
+  static float poseFps(BabyPose pose);
+  // Turning between side-on and its 3/4 facing: a few frames, each a turn picture and a mirror.
+  struct TurnStep {
+    int frame;
+    bool mirrored;
+  };
+  TurnStep turn_[3] = {};
+  int turnLen_ = 0;
+  float turnT_ = 0.0f;
+  bool turnCarry_ = false;
+  bool lastSide_ = false, lastCarry_ = false;
+  int lastFace_ = 1;
+  void queueTurn(bool fromSide, int fromFace, bool toSide, int toFace, bool carry);
+  bool turning() const { return turnLen_ > 0 && turnT_ < static_cast<float>(turnLen_); }
+  bool blinkLayer(char* out, size_t n) const;  // the current pose's blink layer (ready, puffed)
+  BabyMood mood_ = BabyMood::Normal;
+  float moodT_ = 0.0f;      // position in the sick or sulk loop, in frames
+  float sulkPeekIn_ = 4.0f; // seconds of back-turned breathing before the next peek
+  int moodFrames() const;   // the mood's loop length (0: no art, or not showing now)
+  bool moodLoop(char* out, size_t n, bool blink) const;  // the mood's picture, if it shows
   float sleepT_ = 0.0f;               // position in the sleep loop, in frames
   BabyPose once_ = BabyPose::Idle;    // Stir or Wake playing through (Idle: none)
   float onceT_ = 0.0f;

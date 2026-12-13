@@ -69,6 +69,15 @@ void shapes(const Pen& p, Icon icon, int cx, int cy, int s, uint16_t paper) {
       p.circle(cx - s * 3 / 10, cy - s / 2, s / 4 + 1);  // foam on top
       p.circle(cx + s / 10, cy - s * 6 / 10, s / 5 + 1);
       break;
+    case Icon::Medicine:  // a little bottle: body, neck, cap
+      p.rect(cx - s * 6 / 10, cy - s * 3 / 10, s * 12 / 10 + 1, s * 12 / 10);
+      p.rect(cx - s * 3 / 10, cy - s * 7 / 10, s * 6 / 10 + 1, s * 4 / 10 + 1);
+      p.rect(cx - s * 4 / 10, cy - s, s * 8 / 10 + 1, s * 3 / 10 + 1);
+      if (p.grow == 0) {  // a white cross on the label
+        p.d.fillRect(cx - s / 10, cy - s / 10, s / 5 + 1, s * 7 / 10, rgb565(255, 255, 255));
+        p.d.fillRect(cx - s * 35 / 100, cy + s * 15 / 100, s * 7 / 10, s / 5 + 1, rgb565(255, 255, 255));
+      }
+      break;
   }
 }
 }  // namespace
@@ -89,6 +98,7 @@ const char* iconName(Icon icon) {
     case Icon::Biscuit: return "biscuit";
     case Icon::Hand: return "hand";
     case Icon::Tub: return "tub";
+    case Icon::Medicine: return "medicine";
   }
   return "";
 }
@@ -103,6 +113,7 @@ uint16_t iconColor(Icon icon) {
     case Icon::Biscuit: return rgb565(214, 160, 96);
     case Icon::Hand: return rgb565(246, 200, 168);
     case Icon::Tub: return rgb565(160, 178, 198);
+    case Icon::Medicine: return rgb565(96, 186, 150);
   }
   return kInk;
 }

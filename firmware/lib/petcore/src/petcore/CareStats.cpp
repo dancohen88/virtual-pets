@@ -46,6 +46,8 @@ void CareStats::save(SaveWriter& w) const {
   w.u32(medicineGiven);
   w.u32(sulkMinutes);
   w.u32(coinsEarned);
+  w.f32(mealFood);
+  w.u32(fetches);
 }
 
 void CareStats::load(SaveReader& r) {
@@ -65,6 +67,8 @@ void CareStats::load(SaveReader& r) {
   r.u32(medicineGiven);
   r.u32(sulkMinutes);
   r.u32(coinsEarned);
+  r.f32(mealFood);
+  r.u32(fetches);
 }
 
 bool operator==(const CareStats& a, const CareStats& b) {
@@ -78,7 +82,8 @@ bool operator==(const CareStats& a, const CareStats& b) {
          a.treatsGiven == b.treatsGiven && a.sleepsCompleted == b.sleepsCompleted &&
          a.nightsSlept == b.nightsSlept && a.sickMinutes == b.sickMinutes &&
          a.medicineGiven == b.medicineGiven && a.sulkMinutes == b.sulkMinutes &&
-         a.coinsEarned == b.coinsEarned;
+         a.coinsEarned == b.coinsEarned && a.mealFood == b.mealFood &&
+         a.fetches == b.fetches;
 }
 
 }  // namespace petcore

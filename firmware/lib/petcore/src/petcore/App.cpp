@@ -11,6 +11,7 @@ namespace {
 constexpr int kTopStripH = 24;  // a tap up here peeks at the needs meters
 constexpr int kPetCx = 160;
 constexpr int kPetCy = 128;
+constexpr int kBatteryCueX = 286, kBatteryCueY = 5;  // the low-battery cue, top right
 
 const char* const kNeedLabels[] = {"Food", "Love", "Energy", "Clean"};
 const char* const kDays[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
@@ -53,7 +54,8 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
-      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_),
+      fetch_(display, images, home_, babyView_, sfx_, traits),
+      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_), moment_(display, home_, sfx_), more_(display, home_, sfx_), tin_(display, home_, sfx_),
       clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
@@ -118,7 +120,7 @@ void App::managePower() {
 
 void App::applyScreenLevel() {
   const ScreenLevel level = power_.level();
-  display_.setBrightness(level == ScreenLevel::On    ? tuning::kBrightnessOn
+  display_.setBrightness(level == ScreenLevel::On    ? tuning::kBrightnessStep[life_.settings().brightness]
                          : level == ScreenLevel::Dim ? tuning::kBrightnessDim
                                                      : 0);
   life_.setScreenOn(level != ScreenLevel::Off);  // attention minutes need a lit screen
@@ -128,7 +130,7 @@ void App::tick() {
   if (frame_ == 0) {
     // Woken by its own timer to see whether the pet wants to call: stay dark, sleep again soon.
     if (powerCtl_ && powerCtl_->wokeByTimer()) power_.startDark(tuning::kTimerWakeAwakeFrames);
-    applyScreenLevel();
+    applyOptions();
   }
   const InputFrame in = input_.poll();
   const MotionFrame motion = motion_.read();
@@ -165,6 +167,10 @@ void App::tick() {
       applyMenuCommits();
     } else if (credits_.isOpen()) {
       credits_.input(in);
+    } else if (more_.isOpen()) {
+      handleMore(in);
+    } else if (tin_.isOpen()) {
+      handleTin(in);
     } else if (knocked(in)) {
       // a knock completed: its screen is open, and the tap that finished it is spent
     } else if (life_.stage() == LifeStage::Egg) {
@@ -206,6 +212,21 @@ void App::tick() {
     return;
   }
 
+  if (more_.isOpen()) {  // so do the shop, the book and options; time keeps passing behind them
+    if (!more_.update(kFrameDt)) {
+      renderMore();
+      ++frame_;
+      return;
+    }
+  }
+  if (tin_.isOpen()) {  // the treat tin over the room, held still behind it
+    if (!tin_.update(kFrameDt)) {
+      renderTin();
+      ++frame_;
+      return;
+    }
+  }
+
   if (life_.stage() == LifeStage::Egg) {
     eggView_.update(life_.egg().state(), kFrameDt);
     renderEgg();
@@ -222,10 +243,30 @@ void App::tick() {
     strokes_.update(kFrameDt);
     sleep_.update(kFrameDt, mode == Mode::Asleep);  // Zs and snores (not for a face-down nap: screen's dark)
     bath_.update(kFrameDt, life_.pet());
+    // The ball lies about only while the pet's up and about (not at a meal, in the tub or in bed).
+    fetch_.setShown(!asleep && !feed_.active() && !bath_.inTub() && !sleep_.settling() && !tin_.isOpen());
+    fetch_.update(kFrameDt, life_.pet());
     const bool free = (mode == Mode::Around || mode == Mode::Away) && !feed_.active() && !bath_.inTub() &&
-                      !bath_.wet() && !sleep_.settling() && !strokes_.active();
-    needs_.update(kFrameDt, life_.pet(), free);
+                      !bath_.wet() && !sleep_.settling() && !strokes_.active() && !fetch_.busy();
+    // A sticker waiting (earned just now, or while nobody watched): its moment, once the pet is free.
+    const int shown = moment_.update(kFrameDt);
+    if (shown >= 0) {
+      life_.pet().stickerShown(static_cast<Sticker>(shown));
+      unsaved_ = true;
+    }
+    if (!moment_.active() && free && !panel_.isOpen() && life_.pet().nextStickerMoment() >= 0) {
+      moment_.start(life_.pet().nextStickerMoment());
+    }
+    needs_.update(kFrameDt, life_.pet(), free && !moment_.active());
+    panel_.setSick(life_.pet().state().sick, life_.pet().state().medicated);
     panel_.update(kFrameDt, life_.pet().state().needs);
+    // How it is in itself (BabyView's mood): wet beats sick beats sulking beats plump.
+    const PetState& ps = life_.pet().state();
+    babyView_.setMood(bath_.wet() ? BabyMood::Wet
+                      : ps.sick   ? BabyMood::Sick
+                      : ps.sulking ? BabyMood::Sulk
+                      : ps.plumpness >= tuning::kSpoiledPlumpness ? BabyMood::Plump
+                                                                  : BabyMood::Normal);
     babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
@@ -239,6 +280,49 @@ void App::renderCredits() {
   dirty_.clear();
   if (sceneChanged(4) || credits_.takeRedraw()) dirty_.addFull();
   drawDirty(display_, dirty_, rgb565(24, 22, 34), [&] { credits_.render(display_); });
+}
+
+// The More slot's screens (MoreScreens.h). What they change is saved at once: coins spent, a skin
+// worn, an option.
+void App::handleMore(const InputFrame& in) {
+  switch (more_.input(in, life_.pet(), life_.settings())) {
+    case MoreScreens::Result::SettingsChanged:
+      applyOptions();
+      saveAtOnce();
+      break;
+    case MoreScreens::Result::PetChanged: saveAtOnce(); break;
+    case MoreScreens::Result::OpenCredits: credits_.open(); break;
+    case MoreScreens::Result::Closed:
+    case MoreScreens::Result::None: break;
+  }
+}
+
+void App::applyOptions() {
+  sound_.setVolume(tuning::kVolumeLevel[static_cast<int>(life_.settings().volume)]);
+  applyScreenLevel();
+}
+
+// Whole frames, but only when something on them moved (like the credits); the room redraws
+// whole when it comes back.
+void App::renderMore() {
+  dirty_.clear();
+  if (sceneChanged(6) || more_.takeRedraw()) dirty_.addFull();
+  drawDirty(display_, dirty_, rgb565(29, 27, 43), [&] { more_.render(life_.pet(), life_.settings()); });
+}
+
+// The treat tin (TreatTin.h): a pick throws that treat; Back, a tap off it or leaving it puts it away.
+void App::handleTin(const InputFrame& in) {
+  if (tin_.input(in) == TreatTin::Result::Picked) feed_.startTreat(tin_.picked());
+}
+
+// Whole frames when the tin changes, the room drawn as it is beneath and dimmed by the tin.
+void App::renderTin() {
+  dirty_.clear();
+  if (sceneChanged(7) || tin_.takeRedraw()) dirty_.addFull();
+  drawDirty(display_, dirty_, kBg, [&] {
+    if (babyView_.available()) babyView_.render([] {});
+    tin_.render();
+  });
 }
 
 // Both knocks see every frame, so each one's 3 s window runs on real time. True if one completed
@@ -309,6 +393,7 @@ void App::startOver() {
   sleep_.cancel();
   bath_.cancel();
   feed_.cancel();
+  fetch_.restart();
   eggView_.restartHatch();  // the new egg's hatch hasn't been seen yet
   lastScene_ = -1;
 }
@@ -420,8 +505,19 @@ void App::renderHatch() {
 
 // ---------------------------------------------------------------- baby
 void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
+  if (moment_.active()) {  // a sticker's moment takes the hands; a press hurries it along
+    if (in.a || in.b || in.c || in.tapped) moment_.hurry();
+    const InputFrame hands;  // whole-device motion still reaches the scenes, as with the panel
+    sleep_.input(hands, motion, life_.pet(), false);
+    bath_.input(hands, motion, life_.pet(), false);
+    return;
+  }
   if (feed_.active()) {  // a meal or a treat is up: its own controls
     feed_.input(in, kFrameDt, life_.pet());
+    return;
+  }
+  if (fetch_.busy()) {  // the ball's in play: the pet may be across the room, or out of it
+    fetch_.input(in, kFrameDt, life_.pet());
     return;
   }
   const Mode mode = life_.pet().mode();
@@ -461,6 +557,7 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     return;
   }
   if (opening) {
+    fetch_.reset();  // the pet back on its spot for whatever's chosen
     panel_.open(life_.pet().state().needs);
     return;
   }
@@ -468,6 +565,11 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
   if (sleep_.input(in, motion, life_.pet(), hitPet(in.tapX, in.tapY))) return;
   // In the bath, or wet and shaken: the bath scene's (docs/design.md, "Bath").
   if (bath_.input(in, motion, life_.pet(), hitPet(in.touchX, in.touchY))) return;
+  // A finger on the ball picks it up (FetchScene); anywhere else on the pet strokes it.
+  if (mode != Mode::Asleep && mode != Mode::Napping && !strokes_.active() &&
+      fetch_.input(in, kFrameDt, life_.pet())) {
+    return;
+  }
   // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.
   if (mode != Mode::Asleep && mode != Mode::Napping) {
     strokes_.input(in, kFrameDt, life_.pet(), hitPet(in.touchX, in.touchY), hitHead(in.touchX, in.touchY));
@@ -476,8 +578,32 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
 
 void App::choose(int slot) {
   panel_.choose(slot);
+  if (slot == kTreatSlot && panel_.medicineShown()) {  // sick: the Treat slot is Medicine
+    giveMedicine();
+    return;
+  }
   if (static_cast<Action>(slot) == Action::Stroke) babyView_.squash(-0.08f);  // perks up: stroke me!
   perform(static_cast<Action>(slot));
+}
+
+// Medicine (docs/design.md, "Sick and medicine"): a spoonful for a sick pet, once per illness. It
+// doesn't cure on the spot; the next sleep until rested does. A gulp and a sparkle, and the
+// spoonful's frames when the pack has them.
+void App::giveMedicine() {
+  Simulation& sim = life_.pet();
+  const bool asleep = sim.mode() == Mode::Asleep || sim.mode() == Mode::Napping;
+  sleep_.cancel();
+  bath_.cancel();
+  strokes_.reset();
+  if (asleep || !sim.giveMedicine()) {
+    sound_.tone(220, 120);  // asleep, or it's already had its medicine
+    return;
+  }
+  sfx_.play("snap", kChEffect, 0.8f, true, 700, 60);
+  sfx_.play("sparkle", kChChime);
+  babyView_.squash(-0.08f);
+  babyView_.takeMedicine();  // the spoonful and its "yuck", when the pack has the frames
+  unsaved_ = true;
 }
 
 void App::perform(Action action) {
@@ -496,8 +622,16 @@ void App::perform(Action action) {
       break;
     case Action::Treat:
       strokes_.reset();
-      if (asleep || sim.state().treats <= 0) {
-        sound_.tone(220, 120);  // asleep, or the stash is empty until the morning
+      if (asleep || feed_.active()) {
+        sound_.tone(220, 120);  // not now: it's asleep
+        break;
+      }
+      if (TreatTin::worthOpening(sim.state().inventory.treats)) {  // bought treats: choose from the tin
+        tin_.open(sim.state().treats, sim.state().inventory.treats);
+        break;
+      }
+      if (sim.state().treats <= 0) {
+        sound_.tone(220, 120);  // the stash is empty until the morning
         break;
       }
       feed_.startTreat();
@@ -517,6 +651,10 @@ void App::perform(Action action) {
         break;
       }
       bath_.start();
+      break;
+    case Action::More:  // the shop, the sticker book and options (MoreScreens)
+      strokes_.reset();
+      more_.open();
       break;
     case Action::Count: break;
   }
@@ -548,8 +686,14 @@ void App::renderBaby() {
   strokes_.addDirty(dirty_);
   sleep_.addDirty(dirty_);
   bath_.addDirty(dirty_);
+  fetch_.addDirty(dirty_);
   needs_.addDirty(dirty_);
   panel_.addDirty(dirty_);
+  moment_.addDirty(dirty_);
+  if (batteryLow(battery_) != shownLow_) {  // the cue comes or goes
+    shownLow_ = !shownLow_;
+    dirty_.add({kBatteryCueX - 2, kBatteryCueY - 2, 32, 18});
+  }
   const char* hint = this->hint();
 #ifdef DEV_HUD
   constexpr int kHudH = 50;  // clock, status line, needs bars
@@ -566,17 +710,35 @@ void App::renderBaby() {
     babyView_.render([&] {
       feed_.renderBehind();
       bath_.renderBehind();
+      fetch_.renderBehind();
     });
     feed_.render();
+    fetch_.render();
     strokes_.render();
     sleep_.render();
     bath_.render();
     renderBabyHud();
+    if (shownLow_) renderBatteryCue();
     needs_.render();
     panel_.render(life_.pet().state().needs, life_.pet().state().treats);  // over the HUD
+    moment_.render();  // over everything
   });
 }
 
+
+// Low battery (PowerPolicy.h, at kBatteryLowPercent on battery): a small battery with one red bar
+// in the corner, from the art when the pack has it. It goes when the charger goes in.
+void App::renderBatteryCue() {
+  if (const Image* img = home_.plain("ui/battery_low")) {
+    display_.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(kBatteryCueX), static_cast<float>(kBatteryCueY),
+                       0.0f, 0.0f);
+    return;
+  }
+  display_.fillRect(kBatteryCueX, kBatteryCueY, 18, 11, kInk);
+  display_.fillRect(kBatteryCueX + 18, kBatteryCueY + 3, 3, 5, kInk);
+  display_.fillRect(kBatteryCueX + 2, kBatteryCueY + 2, 14, 7, kWhite);
+  display_.fillRect(kBatteryCueX + 3, kBatteryCueY + 3, 4, 5, rgb565(220, 60, 50));
+}
 
 // The clock, the hint, and the B strip of action icons; the needs meters are NeedsView. Build with
 // HUD=1 for the developer's status line and needs bars as well.
@@ -648,6 +810,9 @@ void App::renderBabyPlaceholder() {
   } else {
     display_.drawText(4, 226, "A or B: look after me", kInk);
   }
+  shownLow_ = batteryLow(battery_);
+  if (shownLow_) renderBatteryCue();
+  moment_.render();
 
   display_.endFrame();
 }

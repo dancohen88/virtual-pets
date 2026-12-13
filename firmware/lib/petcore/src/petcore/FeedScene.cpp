@@ -19,8 +19,10 @@ void FeedScene::startMeal() {
   mealShown_ = Meal::Phase::BowlIn;
 }
 
-void FeedScene::startTreat() {
+void FeedScene::startTreat(int kind) {
   if (active()) return;
+  treatKind_ = kind;
+  view_.setTreat(kind);
   toss_.emplace(view_.tossTarget(), view_.treatRestX(), view_.treatRestY());
   tossShown_ = TreatToss::Phase::Waiting;
   tossEaten_ = false;
@@ -41,14 +43,19 @@ void FeedScene::input(const InputFrame& in, float dt, Simulation& sim) {
       return;
     }
     if (toss_->touch(in.touching, static_cast<float>(in.touchX), static_cast<float>(in.touchY), dt)) {
-      sim.giveTreat();  // thrown: whatever happens next, it gets eaten
+      // Thrown: whatever happens next, it gets eaten. A bought one is its favourite or not.
+      if (treatKind_ == kBiscuitChoice) {
+        sim.giveTreat();
+      } else {
+        sim.giveShopTreat(treatKind_, treatKind_ == traits_.favouriteTreat);
+      }
     }
   }
 }
 
 void FeedScene::update(float dt, Simulation& sim) {
   if (meal_) updateMeal(dt, sim);
-  if (toss_) updateToss(dt);
+  if (toss_) updateToss(dt, sim);
   view_.update(dt, meal_ ? &*meal_ : nullptr, shownToss());
 }
 
@@ -71,25 +78,30 @@ void FeedScene::updateMeal(float dt, Simulation& sim) {
   if (phase == Meal::Phase::Done) meal_.reset();
 }
 
-void FeedScene::updateToss(float dt) {
+void FeedScene::updateToss(float dt, Simulation& sim) {
   toss_->update(dt);
   const TreatToss::Phase phase = toss_->phase();
   if (phase != tossShown_) {
     switch (phase) {
       case TreatToss::Phase::Caught:
         sfx_.play("snap", kChEffect, 1.0f, true, 900, 40);
+        sim.note(PetEvent::TreatCaught);
         view_.caught(toss_->x(), toss_->y());
         baby_.setPose(BabyPose::Catch);
         baby_.squash(-0.12f);  // stretches up for it
         linger_ = kCaughtHoldS;
+        catchPoseS_ = kCaughtHoldS;
+        eaten(sim);
         break;
       case TreatToss::Phase::Bonked:
         sfx_.play("bonk", kChEffect, 1.0f, true, 200, 80);
+        sim.note(PetEvent::TreatBonked);
         view_.bonked(toss_->x(), toss_->y());
         baby_.setPose(BabyPose::Bonk);
         baby_.squash(0.16f);
         break;
       case TreatToss::Phase::Landed:
+        if (tossShown_ != TreatToss::Phase::Bonked) sim.note(PetEvent::TreatMissed);  // short or wide
         // First pass: it pounces on the biscuit where it lies. A trot over to it needs walk art.
         baby_.setPose(BabyPose::Idle);
         linger_ = kLandedHoldS;
@@ -101,16 +113,36 @@ void FeedScene::updateToss(float dt) {
   if (!toss_->done()) return;
   const float before = linger_;
   linger_ -= dt;
-  if (phase == TreatToss::Phase::Landed && before > kPounceAtS && linger_ <= kPounceAtS) {
+  if (catchPoseS_ > 0.0f && (catchPoseS_ -= dt) <= 0.0f && phase == TreatToss::Phase::Caught) {
+    baby_.setPose(BabyPose::Idle);  // the catch pose holds its moment; a treat's "Mmm" goes on after
+  }
+  // Once only: a bought treat's moment stretches linger_ back past kPounceAtS, which would
+  // otherwise pounce (and re-start the moment) again every time it runs down.
+  if (phase == TreatToss::Phase::Landed && !tossEaten_ && before > kPounceAtS && linger_ <= kPounceAtS) {
     sfx_.play("crunch", kChEffect, 1.0f, true, 300, 60);  // gobbled off the floor
     tossEaten_ = true;
     baby_.setPose(BabyPose::Eat);
     baby_.squash(0.08f);
+    eaten(sim);
   }
   if (linger_ <= 0.0f) {
     toss_.reset();
     baby_.setPose(BabyPose::Idle);
   }
+}
+
+void FeedScene::eaten(Simulation& sim) {
+  (void)sim;
+  if (treatKind_ == kBiscuitChoice) return;  // the daily biscuit: a plain nom
+  const bool favourite = treatKind_ == traits_.favouriteTreat;
+  view_.celebrate(treatKind_, favourite);
+  sfx_.play("sparkle", kChChime, 1.0f, true);
+  if (favourite) {  // its secret favourite: a bark and its excited wiggle
+    sfx_.play("alert", kChVoice, 1.0f, true, 880, 120);
+    baby_.excite();
+  }
+  // The scene holds until the moment is over (the pet can't be fed again mid-"Mmm").
+  if (linger_ < view_.momentLeft()) linger_ = view_.momentLeft();
 }
 
 const char* FeedScene::hint() const {

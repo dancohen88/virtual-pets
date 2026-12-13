@@ -15,12 +15,16 @@ struct PetTraits {
   tuning::StrokeStyle stroking;
   tuning::SleepStyle sleeping;
   tuning::BathStyle bathing;
+  int favouriteTreat;  // the shop treat it secretly loves (Shop.h slot): twice the happiness
+  tuning::FetchStyle fetching;
 };
 
 constexpr PetTraits kSausageDogTraits{tuning::kSausageDogEating, tuning::kSausageDogStroking,
-                                      tuning::kSausageDogSleeping, tuning::kSausageDogBathing};
+                                      tuning::kSausageDogSleeping, tuning::kSausageDogBathing,
+                                      0 /* cheese cube */, tuning::kSausageDogFetching};
 constexpr PetTraits kHuskyTraits{tuning::kHuskyEating, tuning::kHuskyStroking, tuning::kHuskySleeping,
-                                 tuning::kHuskyBathing};
+                                 tuning::kHuskyBathing, 1 /* chicken jerky */,
+                                 tuning::kHuskyFetching};
 
 // "sausage_dog" or "husky", as in art/pack/packs.json. Anything else: the sausage dog, which is
 // also the builds' default pet.

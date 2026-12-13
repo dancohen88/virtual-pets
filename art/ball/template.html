@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The ball and fetch: mockup</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#2a2530; --mute:#6b6575; --card:#fff; --line:#e4ded6; --yes:#2e8b57; --no:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; padding:10px 20px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  header label { font-size:13px; opacity:.9; }
+  header button { font:inherit; font-size:13px; border:1px solid #fff4; background:transparent; color:#fff; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  header button.on { background:#fff; color:var(--ink); }
+  main { max-width:1200px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:22px; }
+  section h2 { font-size:18px; margin:0 0 4px; }
+  .note { color:var(--mute); font-size:13.5px; margin:0 0 12px; max-width:84ch; }
+  .note b { color:var(--ink); }
+  .row { display:flex; flex-wrap:wrap; gap:22px; align-items:flex-start; }
+  .screen { background:#000; padding:6px; border-radius:10px; display:inline-block; }
+  .screen canvas { display:block; image-rendering:pixelated; cursor:pointer; touch-action:none; outline:none; }
+  .ctl { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; font-size:13.5px; }
+  .ctl button { font:inherit; font-size:13px; border:1px solid var(--line); background:#faf8f5; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  .ctl button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .steps { font-size:13px; color:var(--mute); margin:6px 0 0; max-width:340px; }
+  .device { width:64px; height:48px; border:3px solid #333; border-radius:7px; background:#9ab; margin:18px auto 4px; transition:transform .05s; }
+  .tiltbox { text-align:center; font-size:12.5px; color:var(--mute); min-width:110px; }
+  ul.list { margin:4px 0 8px 18px; padding:0; font-size:14px; max-width:84ch; }
+  ul.list li { margin:3px 0; }
+  .review { border-top:1px dashed var(--line); margin-top:12px; padding-top:10px; display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+  .review .q { font-weight:600; font-size:13.5px; min-width:220px; max-width:360px; }
+  .review button { font:inherit; font-size:13px; padding:4px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .review button.yes.on { background:var(--yes); color:#fff; border-color:var(--yes); }
+  .review button.no.on { background:var(--no); color:#fff; border-color:var(--no); }
+  .review textarea { flex:1; min-width:260px; min-height:38px; font:inherit; font-size:13.5px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  #exportText { width:100%; min-height:140px; font:12.5px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The ball and fetch</h1>
+  <label>Scale</label><span id="scales"></span>
+  <label>True size <input id="trueSlider" type="range" min="0.3" max="1.4" step="0.01" value="0.64"></label>
+  <span id="trueInfo" style="font-size:12px;opacity:.8"></span>
+  <label>Pet</label><span id="pets"></span>
+  <label>Ball</label><span id="sizes"></span>
+  <label>Character</label><span id="chars"></span>
+</header>
+<main>
+<section>
+  <h2>How to read this page</h2>
+  <p class="note">The launch build promises a <b>free ball</b> and fetch (issue #22). Three questions: <b>where the ball lives</b>, <b>how you throw it</b>, and <b>what the pet does</b> to bring it back. Each screen is the Core2's 320×240 at 1x; drag <b>True size</b> until the black screen is <b>41 mm wide</b>, then judge the ball's size (<b>Ball</b>: S 14 px, M 18 px, L 24 px). <b>The pets are stand-ins:</b> there's no running art yet, so here the idle pet slides, hops and flips to face the other way; the real thing would have a run, a pick-up and a drop for each pet. The ball is drawn by the page; the real one would be a rendered prop in the cel style (it's the tennis ball from the Ball chaser sticker). <b>Character</b> switches on each pet's own twist on fetch (section 3).</p>
+  <p class="note">Every pet already takes up about two-thirds of the screen, so there isn't much room to run about in. That's why a long throw <b>leaves the room</b>: the pet dashes off after it and comes back carrying it.</p>
+</section>
+
+<section>
+  <h2>1. Where the ball lives</h2>
+  <p class="note">Both use the flick from section 2A: <b>drag the ball and let go</b> (the speed and direction of your flick decide where it goes); a plain tap tosses it gently. A tap on the pet still strokes it; only a touch on the ball, a finger-sized area around it, picks it up.</p>
+  <div class="row">
+    <div><div class="ctl"><b>A. On the floor</b></div><div class="screen"><canvas id="sFloor" width="320" height="240" tabindex="0"></canvas></div>
+      <p class="steps">The ball just lies in the room, wherever it was last dropped (it starts in the corner). Always there, nothing to open: you see it and want to throw it.</p>
+      <div class="ctl"><button data-reset="sFloor">Start again</button></div></div>
+    <div><div class="ctl"><b>B. In a toy box</b> <span id="toys"></span></div><div class="screen"><canvas id="sBox" width="320" height="240" tabindex="0"></canvas></div>
+      <p class="steps">A little toy box sits in the corner (placeholder drawing). Tap it: with only the ball, the ball hops out; with more toys (the reflash), it opens like the treat tin to choose one. Left alone a while, the ball goes back in the box (10 s here).</p>
+      <div class="ctl"><button data-reset="sBox">Start again</button></div></div>
+  </div>
+  <div data-review="where_floor" data-q="1A. The ball lies on the floor, where it was last dropped"></div>
+  <div data-review="where_box" data-q="1B. A toy box in the corner (opens like the tin when there are more toys)"></div>
+</section>
+
+<section>
+  <h2>2. How you throw it</h2>
+  <div class="row">
+    <div><div class="ctl"><b>A. Flick it</b></div><div class="screen"><canvas id="sFlick" width="320" height="240" tabindex="0"></canvas></div>
+      <p class="steps">Drag the ball and let go. Flick sideways hard and it flies out of the room; flick gently and it lands in the room; flick up hard and it bonks off the back wall. Like flicking a treat, which the players already know.</p>
+      <div class="ctl"><button data-reset="sFlick">Start again</button></div></div>
+    <div><div class="ctl"><b>B. Tilt to roll it</b> (the first idea in the design)</div><div class="screen"><canvas id="sTilt" width="320" height="240" tabindex="0"></canvas></div>
+      <p class="steps">Tip the device and the ball rolls along the floor; the pet chases it and pounces when it catches up. No throwing and no fetching back: a chase. Here: drag the slider, or click the screen and hold ← / →. A small tilt (under 3°) does nothing, so holding it normally doesn't set it rolling.</p>
+      <div class="ctl"><input id="tiltSlider" type="range" min="-30" max="30" step="1" value="0" style="width:200px"> <span id="tiltVal">0°</span> <button data-reset="sTilt">Start again</button></div></div>
+    <div class="tiltbox"><div class="device" id="tiltDevice"></div>the device, tilted</div>
+  </div>
+  <div data-review="throw_flick" data-q="2A. Flick the ball (drag and let go)"></div>
+  <div data-review="throw_tilt" data-q="2B. Tilt to roll it, the pet chases and pounces"></div>
+</section>
+
+<section>
+  <h2>3. Fetch</h2>
+  <p class="note">The pet watches the ball fly, then goes after it. <b>Landed in the room:</b> it trots over, picks it up and brings it back to the front, dropping it near you. <b>Out of the room:</b> it dashes off; you hear it land and get picked up; it comes back in carrying it. <b>With Character on</b>, each pet plays fetch its own way: <b>the cheeky sausage dog</b>, every other time, drops it and then snatches it back as you reach for it ("Mine!"), dropping it again a bit further off; <b>the boisterous husky</b> runs back so fast it skids past, comes back, drops it and bounces: "Again!". The first ball brought back earns the <b>Ball chaser</b> sticker (here a note at the top; on the device, the sticker moment).</p>
+  <div class="row">
+    <div><div class="screen"><canvas id="sFetch" width="320" height="240" tabindex="0"></canvas></div></div>
+    <div><div class="ctl" style="flex-direction:column;align-items:flex-start">
+      <button data-throw="left">Throw it out to the left</button>
+      <button data-throw="right">Throw it out to the right</button>
+      <button data-throw="gentle">Gently, into the room</button>
+      <button data-throw="wall">Hard, at the back wall</button>
+      <button data-reset="sFetch">Start again</button>
+    </div><p class="steps">Or flick it yourself. Switch Character off in the header to compare a plain fetch.</p></div>
+  </div>
+  <div data-review="fetch_room" data-q="3. Fetching it from the room"></div>
+  <div data-review="fetch_out" data-q="3. Running off-screen and coming back with it"></div>
+  <div data-review="fetch_wall" data-q="3. A hard throw bonks off the back wall"></div>
+  <div data-review="twist_sausage" data-q="3. Sausage dog: snatches it back sometimes (Mine!)"></div>
+  <div data-review="twist_husky" data-q="3. Husky: overshoots, skids, Again!"></div>
+  <div data-review="ball_size" data-q="Ball size at true size: S, M or L?"></div>
+</section>
+
+<section>
+  <h2>4. Rules (proposed, not shown above)</h2>
+  <div data-review="rule_needs" data-q="Each fetch fills the heart a little (like a short stroke) and costs a little energy"></div>
+  <div data-review="rule_tired" data-q="After about 5 fetches in a row it's played out: it flops down panting and won't fetch for a few minutes"></div>
+  <div data-review="rule_wont" data-q="A sick, sulking or very tired pet won't fetch: it watches the ball go and sighs, and the ball stays where it lands"></div>
+  <div data-review="rule_busy" data-q="No ball while the panel is open, or while it eats, bathes or sleeps (the ball can't be picked up then)"></div>
+  <div data-review="rule_sticker" data-q="Ball chaser: the first ball brought back"></div>
+</section>
+
+<section>
+  <h2>5. The art it needs</h2>
+  <p class="note">With the freeze about a week away, this is what each choice asks of the art, for both pets:</p>
+  <ul class="list">
+    <li><b>Flick + fetch (2A, 3):</b> a run loop (flipped for the other way) that also carries the ball, which is drawn at a mouth point so no separate carry loop is needed; a pick-up and a drop (2-3 frames each); a "ready" crouch while you hold the ball. The husky's skid is a few frames; the sausage dog's snatch reuses the run. "Again!" can reuse the excited loop from the favourite treat.</li>
+    <li><b>Tilt (2B):</b> the same run both ways plus a pounce, and tuning on the device for how a tilt feels in the hand.</li>
+    <li><b>The ball:</b> one small rendered prop, a few spin frames for rolling; the toy box (1B) would be one more prop with a lid.</li>
+  </ul>
+  <div data-review="art" data-q="OK to make this art before the freeze? (or say what to cut)"></div>
+</section>
+
+<section>
+  <h2>Anything else</h2>
+  <div data-review="general" data-q="Anything to change (sizes, sounds, how often the twists happen)?"></div>
+</section>
+
+<section>
+  <h2>Your feedback</h2>
+  <div class="ctl"><button id="copy">Copy my feedback</button> <button id="clear">Clear all answers</button> <span id="copied" class="note"></span></div>
+  <textarea id="exportText" readonly placeholder="Your answers appear here after Copy."></textarea>
+</section>
+</main>
+
+<script>
+/*IMG*/
+/*SND*/
+/*BUILD*/
+const W = 320, H = 240;
+let scale = 3, useTrue = false, pet = "sausage", ballPx = 18, character = true, toysOwned = 1;
+const PET = {
+  sausage: { mouth: [248, 170], floorTop: 138, chase: 220, back: 170 },
+  husky:   { mouth: [206, 156], floorTop: 142, chase: 300, back: 300 },
+};
+const INK = "rgb(60,35,20)", HI = "rgb(255,205,120)";
+const images = {}, cut = {};
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+const lastPlay = {};
+function play(k, gap = 60) { const t = performance.now(); if (t - (lastPlay[k] || 0) < gap) return; lastPlay[k] = t; new Audio(SND[k]).play().catch(() => {}); }
+
+function loadAll() {
+  return Promise.all(Object.entries(IMG).map(([k, src]) => new Promise(res => { const im = new Image(); im.onload = () => { images[k] = im; res(); }; im.onerror = res; im.src = src; })));
+}
+function text(g, s, x, y, size, colour, align = "left") {
+  g.save(); g.font = `bold ${8 * size}px Menlo, Consolas, monospace`; g.textBaseline = "top"; g.fillStyle = colour;
+  const adv = 6 * size, w = s.length * adv; const sx = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+  for (let i = 0; i < s.length; i++) { const cw = g.measureText(s[i]).width; g.fillText(s[i], Math.round(sx + i * adv + (adv - cw) / 2), Math.round(y)); }
+  g.restore();
+}
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const trimCache = {};
+function trimmed(k) {
+  if (trimCache[k]) return trimCache[k];
+  const im = images[k], c = mk(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const t = x1 < 0 ? c : mk(x1 - x0 + 1, y1 - y0 + 1); if (x1 >= 0) t.getContext("2d").drawImage(c, -x0, -y0);
+  return (trimCache[k] = t);
+}
+function pic(g, key, cx, cy, s) {
+  const t = trimmed(key), f = s / Math.max(t.width, t.height);
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.drawImage(t, Math.round(cx - t.width * f / 2), Math.round(cy - t.height * f / 2), t.width * f, t.height * f); g.restore();
+}
+
+// ---- Cut each pet out of the simulator's idle frames: what differs from the empty room, the largest
+// blob (pet and its shadow), closed and with its inner holes filled.
+function cutPet(p) {
+  const rc = mk(W, H), rg = rc.getContext("2d"); rg.drawImage(images[`${p}_room`], 0, 0);
+  const rd = rg.getImageData(0, 0, W, H).data, frames = [];
+  let X0 = W, Y0 = H, X1 = -1, Y1 = -1;
+  for (let i = 0; images[`${p}_idle${i}`]; i++) {
+    const c = mk(W, H), g = c.getContext("2d"); g.drawImage(images[`${p}_idle${i}`], 0, 0);
+    const id = g.getImageData(0, 0, W, H), d = id.data; let m = new Uint8Array(W * H);
+    for (let k = 0; k < W * H; k++) { const q = k * 4; if (Math.abs(d[q] - rd[q]) + Math.abs(d[q + 1] - rd[q + 1]) + Math.abs(d[q + 2] - rd[q + 2]) > 24) m[k] = 1; }
+    m = largest(erode(dilate(m))); m = fillHoles(m);
+    for (let k = 0; k < W * H; k++) { if (!m[k]) d[k * 4 + 3] = 0; else { const x = k % W, y = (k / W) | 0; X0 = Math.min(X0, x); X1 = Math.max(X1, x); Y0 = Math.min(Y0, y); Y1 = Math.max(Y1, y); } }
+    g.putImageData(id, 0, 0); frames.push(c);
+  }
+  cut[p] = { frames, x0: X0, x1: X1, y0: Y0, feet: Y1, cx: (X0 + X1) / 2 };
+}
+function morph(m, want) { const o = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = !want; for (let dy = -1; dy <= 1 && v !== want; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; if (!!m[yy * W + xx] === want) { v = want; break; } } o[y * W + x] = v ? 1 : 0; } return o; }
+const dilate = m => morph(m, true), erode = m => morph(m, false);
+function flood(m, start, val, lab) { const st = [start]; lab[start] = val; let n = 0; while (st.length) { const k = st.pop(); n++; const x = k % W, y = (k / W) | 0; for (const [xx, yy] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) { if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (!lab[j] && m[j] === m[start]) { lab[j] = val; st.push(j); } } } return n; }
+function largest(m) { const lab = new Int32Array(W * H); let best = 0, bestN = 0, id = 0; for (let k = 0; k < W * H; k++) if (m[k] && !lab[k]) { const n = flood(m, k, ++id, lab); if (n > bestN) { bestN = n; best = id; } } const o = new Uint8Array(W * H); if (bestN) for (let k = 0; k < W * H; k++) o[k] = lab[k] === best ? 1 : 0; return o; }
+function fillHoles(m) { const lab = new Int32Array(W * H); for (let x = 0; x < W; x++) for (const y of [0, H - 1]) { const k = y * W + x; if (!m[k] && !lab[k]) flood(m, k, 1, lab); } for (let y = 0; y < H; y++) for (const x of [0, W - 1]) { const k = y * W + x; if (!m[k] && !lab[k]) flood(m, k, 1, lab); } const o = new Uint8Array(W * H); for (let k = 0; k < W * H; k++) o[k] = m[k] || !lab[k] ? 1 : 0; return o; }
+
+// ---- The ball, drawn like the sticker's tennis ball: yellow-green, a cel shade, a white seam, ink edge.
+function drawBall(g, x, y, r, rot) {
+  g.save(); g.translate(x, y);
+  g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = INK; g.fill();
+  g.beginPath(); g.arc(0, 0, r - 1.2, 0, 7); g.fillStyle = "#d4e64a"; g.fill(); g.save(); g.clip();
+  g.beginPath(); g.arc(r * .35, r * .4, r * 1.0, 0, 7); g.fillStyle = "#aabf2a"; g.fill();
+  g.beginPath(); g.arc(-r * .2, -r * .2, r * .85, 0, 7); g.fillStyle = "#d4e64a"; g.fill();
+  g.beginPath(); g.arc(-r * .38, -r * .42, r * .22, 0, 7); g.fillStyle = "#f3f8b8"; g.fill();
+  g.rotate(rot); g.lineWidth = Math.max(1, r / 6); g.strokeStyle = "#fbfbf0";
+  g.beginPath(); g.arc(-r * 1.15, 0, r * .8, -1.1, 1.1); g.stroke(); g.beginPath(); g.arc(r * 1.15, 0, r * .8, Math.PI - 1.1, Math.PI + 1.1); g.stroke();
+  g.restore(); g.restore();
+}
+function shadow(g, x, y, r, z) { const k = clamp(1 - z / 120, .35, 1); g.save(); g.globalAlpha = .28 * k; g.beginPath(); g.ellipse(x, y, r * .95 * k, r * .38 * k, 0, 0, 7); g.fillStyle = "#2a1a10"; g.fill(); g.restore(); }
+function bubble(g, s, x, y) {
+  const w = s.length * 9 + 14; x = clamp(x - w / 2, 2, W - w - 2);
+  rrect(g, x, y, w, 20, 8); g.fillStyle = INK; g.fill(); rrect(g, x + 2, y + 2, w - 4, 16, 7); g.fillStyle = "#fff"; g.fill();
+  text(g, s, x + w / 2, y + 4, 1.5, INK, "center");
+}
+function heart(g, x, y, r, a) {
+  g.save(); g.globalAlpha = a; g.translate(x, y); g.beginPath();
+  g.moveTo(0, r * .9); g.bezierCurveTo(-r * 1.6, -r * .2, -r * .7, -r * 1.4, 0, -r * .5); g.bezierCurveTo(r * .7, -r * 1.4, r * 1.6, -r * .2, 0, r * .9);
+  g.fillStyle = "#ff6f8e"; g.fill(); g.lineWidth = 1; g.strokeStyle = INK; g.stroke(); g.restore();
+}
+
+// ---- One screen: the room, the pet (a moving stand-in), the ball, and for 1B the toy box.
+const BOX = { x: 6, y: 178, w: 46, h: 40 };
+const REST0 = [40, 226];
+class Screen {
+  constructor(id, mode) {
+    this.id = id; this.mode = mode; this.c = document.getElementById(id); this.g = this.c.getContext("2d");
+    this.c.addEventListener("pointerdown", e => this.down(e)); this.c.addEventListener("pointermove", e => this.move(e));
+    this.c.addEventListener("pointerup", e => this.up(e)); this.c.addEventListener("pointercancel", e => this.up(e));
+    this.reset();
+  }
+  reset() {
+    this.p = { dx: 0, dy: 0, sy: 1, face: 1, st: "idle", t: 0, carry: false, tx: 0, snatched: false };
+    this.b = this.mode === "box" ? { st: "box", x: 30, y: 200, z: 0, vx: 0, vy: 0, vz: 0, rot: 0 }
+           : { st: "rest", x: REST0[0], y: REST0[1], z: 0, vx: 0, vy: 0, vz: 0, rot: 0 };
+    if (this.mode === "tilt") { this.b.x = 70; this.b.y = 224; }
+    this.drag = null; this.say = null; this.toast = null; this.puffs = []; this.hearts = [];
+    this.fetches = 0; this.sticker = false; this.lid = 0; this.chooser = null; this.restT = 0; this.tilt = 0; this.cool = 0; this.armed = false;
+  }
+  pos(e) { const r = this.c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+  get r() { return ballPx / 2; }
+  get k() { return cut[pet]; }
+  mouthX(face, dx = this.p.dx) { const m = PET[pet].mouth[0]; return (face > 0 ? m : 2 * this.k.cx - m) + dx; }
+  mouth() { return [this.mouthX(this.p.face), PET[pet].mouth[1] + this.p.dy]; }
+  feet() { return this.k.feet + this.p.dy; }
+  talk(s, t = 1.1) { this.say = { s, t }; }
+  free() { return ["idle", "tease"].includes(this.p.st); }
+
+  // Pointer: the chooser, the toy box, then the ball (a finger-sized area round it).
+  down(e) {
+    const [x, y] = this.pos(e);
+    if (this.chooser) { this.chooserTap(x, y); return; }
+    if (this.mode === "box" && this.b.st === "box" && x >= BOX.x - 4 && x < BOX.x + BOX.w + 4 && y >= BOX.y - 10 && y < BOX.y + BOX.h + 4) { this.openBox(); return; }
+    if (this.mode === "tilt") return;
+    const b = this.b;
+    if (b.st !== "rest" || Math.hypot(x - b.x, y - (b.y - this.r)) > this.r + 12) return;
+    if (this.p.st === "tease") { this.snatch(); return; }
+    if (!this.free()) return;
+    this.c.setPointerCapture(e.pointerId);
+    this.drag = { pts: [[x, y, performance.now()]], x0: x, y0: y };
+    b.st = "held"; play("strip_move");
+    this.hold(x, y);
+  }
+  hold(x, y) { const b = this.b, top = PET[pet].floorTop + 4; b.y = clamp(y + 12, top, 232); b.z = Math.max(0, b.y - y); b.x = clamp(x, 0, W); }
+  move(e) { if (!this.drag) return; const [x, y] = this.pos(e); this.drag.pts.push([x, y, performance.now()]); this.hold(x, y); }
+  up(e) {
+    if (!this.drag) return;
+    const pts = this.drag.pts, now = performance.now(), [x, y] = this.pos(e);
+    const old = pts.find(q => now - q[2] < 90) || pts[pts.length - 1];
+    const dt = Math.max(16, now - old[2]) / 1000; let vx = (x - old[0]) / dt, vy = (y - old[1]) / dt;
+    const moved = Math.hypot(x - this.drag.x0, y - this.drag.y0);
+    this.drag = null;
+    if (Math.hypot(vx, vy) < 120 || moved < 6) {  // a tap: a gentle toss toward the roomier side
+      const side = this.b.x < W / 2 ? 1 : -1; vx = side * 200; vy = -140;
+      if (Math.abs(this.b.x - this.k.cx) < 60) vx = (this.k.cx > W / 2 ? -1 : 1) * 200;
+    }
+    this.throwBall(clamp(vx * .9, -800, 800), clamp(vy * .6, -650, 200));
+  }
+  throwBall(vx, vy) {
+    const b = this.b; b.st = "fly"; b.vx = vx; b.vy = vy; b.vz = clamp(Math.hypot(vx, vy) * .4, 80, 300); b.thrown = true; b.bonked = false;
+    play("strip_open"); this.p.st = "watch"; this.p.t = 0; this.p.carry = false;
+  }
+  scripted(kind) {
+    if (this.b.st !== "rest" || !this.free()) return;
+    const room = this.b.x < this.k.cx ? -1 : 1;
+    if (kind === "left") this.throwBall(-650, -60);
+    if (kind === "right") this.throwBall(650, -60);
+    if (kind === "gentle") this.throwBall((this.b.x < W / 2 ? 1 : -1) * 170, -130);
+    if (kind === "wall") this.throwBall(room * -40, -560);
+  }
+
+  // The toy box: with only the ball it hops out; with more toys it opens like the treat tin.
+  openBox() {
+    play("pop"); this.lid = 1;
+    if (toysOwned > 1) { this.chooser = { sel: 0 }; play("strip_open"); return; }
+    this.ballOut();
+  }
+  ballOut() {
+    const b = this.b; Object.assign(b, { st: "fly", x: BOX.x + BOX.w / 2, y: 222, z: 34, vx: 110, vy: 6, vz: 170, thrown: false, bonked: false });
+    this.p.st = "idle"; this.talk("!", .7); this.p.hop = .5;
+  }
+  chooserTap(x, y) {
+    const n = 3, cw = 74, w = n * cw + 20, cx0 = (W - w) / 2;
+    if (y >= 44 && y < 162 && x >= cx0 + 10 && x < cx0 + 10 + n * cw) { this.chooser.sel = Math.floor((x - cx0 - 10) / cw); return this.choose(); }
+    if (x < W / 3) { this.chooser.sel = (this.chooser.sel + 2) % 3; play("strip_move"); }
+    else if (x > 2 * W / 3) { this.chooser.sel = (this.chooser.sel + 1) % 3; play("strip_move"); }
+    else this.choose();
+  }
+  choose() {
+    const s = this.chooser.sel; this.chooser = null; play("pop");
+    if (s === 0) this.ballOut(); else { this.lid = 0; this.toast = { s: s === 1 ? "Squeaky: comes with the reflash" : "Rope: comes with the reflash", t: 2 }; }
+  }
+  drawChooser(g) {
+    g.fillStyle = "rgba(10,8,20,.55)"; g.fillRect(0, 0, W, H);
+    const n = 3, cw = 74, w = n * cw + 20, x = (W - w) / 2, y = 44;
+    rrect(g, x + 10, y - 26, w - 20, 22, 8); g.fillStyle = "#1d1b2b"; g.fill(); rrect(g, x + 12, y - 24, w - 24, 18, 7); g.fillStyle = "#b9824a"; g.fill();
+    text(g, "TOY BOX", W / 2, y - 20, 1, "#fff3d6", "center");
+    rrect(g, x, y, w, 118, 12); g.fillStyle = "#1d1b2b"; g.fill(); rrect(g, x + 3, y + 3, w - 6, 112, 10); g.fillStyle = "#c99358"; g.fill();
+    rrect(g, x + 10, y + 10, w - 20, 98, 8); g.fillStyle = "#fff3d6"; g.fill();
+    const names = ["Ball", "Squeaky toy", "Rope"];
+    for (let i = 0; i < n; i++) {
+      const cx = x + 10 + i * cw + cw / 2, on = i === this.chooser.sel;
+      if (on) { rrect(g, cx - 32, y + 14, 64, 90, 10); g.fillStyle = HI; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
+      if (i === 0) drawBall(g, cx, y + 56, 20, .4); else pic(g, i === 1 ? "ui_shop_squeaky_chk" : "ui_shop_rope_chk", cx, y + 56, 52);
+    }
+    text(g, names[this.chooser.sel], W / 2, y + 128, 2, "#fff", "center");
+    text(g, "B: play with it", W / 2, y + 150, 2, "#c8c4d8", "center");
+  }
+
+  // The sausage dog's twist: as you reach for the ball it grabs it first and trots off with it.
+  snatch() {
+    const p = this.p, b = this.b; b.st = "mouth"; p.carry = true; p.snatched = true; play("grunt"); this.talk("Mine!", 1.2);
+    p.face = this.k.cx + p.dx > W / 2 ? -1 : 1; p.tx = p.dx + p.face * 75; p.st = "trot"; p.t = 0;
+  }
+
+  // ---- Simulation step.
+  step(dt) {
+    const p = this.p, b = this.b, P = PET[pet], k = this.k; p.t += dt;
+    if (this.say && (this.say.t -= dt) <= 0) this.say = null;
+    if (this.toast && (this.toast.t -= dt) <= 0) this.toast = null;
+    this.puffs = this.puffs.filter(q => (q.t += dt) < .5);
+    this.hearts = this.hearts.filter(q => (q.t += dt) < 1.4);
+    if (this.lid > 0 && b.st !== "box" && !this.chooser) this.lid = Math.max(0, this.lid - dt * 2);
+    if (this.mode === "tilt") return this.stepTilt(dt);
+
+    // The ball.
+    if (b.st === "fly") {
+      b.vz -= 700 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.rot += b.vx * dt / this.r;
+      const top = P.floorTop + 4;
+      if (b.y < top) { b.y = top; b.vy = Math.abs(b.vy) * .45; if (!b.bonked) { play("bonk"); b.bonked = true; } }
+      if (b.y > 232) { b.y = 232; b.vy = -Math.abs(b.vy) * .4; }
+      if (b.z <= 0) { b.z = 0; if (b.vz < -70) { b.vz = -b.vz * .42; b.vx *= .72; b.vy *= .55; play("bump"); } else { b.vz = 0; b.st = "roll"; } }
+    } else if (b.st === "roll") {
+      b.vx *= Math.pow(.15, dt); b.vy *= Math.pow(.05, dt); b.x += b.vx * dt; b.y = clamp(b.y + b.vy * dt, P.floorTop + 4, 232); b.rot += b.vx * dt / this.r;
+      if (Math.hypot(b.vx, b.vy) < 10) { b.st = "rest"; this.restT = 0; this.landed(); }
+    } else if (b.st === "rest") {
+      this.restT += dt;
+      if (this.mode === "box" && this.free() && this.restT > 10) { b.st = "home"; b.t = 0; b.fx = b.x; b.fy = b.y; play("rustle"); this.lid = 1; }
+    } else if (b.st === "home") {  // hopping back into the toy box
+      b.t += dt * 1.6; const e = clamp(b.t); b.x = b.fx + (BOX.x + BOX.w / 2 - b.fx) * e; b.y = b.fy + (BOX.y + 8 - b.fy) * e; b.z = Math.sin(e * Math.PI) * 40;
+      if (e >= 1) { b.st = "box"; play("pop"); }
+    }
+    if ((b.st === "fly" || b.st === "roll") && (b.x < -this.r - 2 || b.x > W + this.r + 2)) { b.st = "gone"; b.side = b.x < 0 ? -1 : 1; this.gone(); }
+
+    // The pet.
+    const run = (speed, target) => { const d = target - p.dx, s = speed * dt; p.dx += Math.abs(d) <= s ? d : Math.sign(d) * s; p.dy = -Math.abs(Math.sin(p.t * 15)) * 4; return Math.abs(target - p.dx) < .5; };
+    p.sy = 1;
+    if (p.hop > 0) { p.hop -= dt; p.dy = -Math.abs(Math.sin(p.hop * 12)) * 6; }
+    else if (!["chase", "back", "out", "trot", "over"].includes(p.st)) p.dy = 0;
+    if (b.st === "held") { p.sy = .94; p.face = b.x > k.cx + p.dx ? 1 : -1; }
+    switch (p.st) {
+      case "watch": if (b.st === "fly" || b.st === "roll") p.face = b.x > k.cx + p.dx ? 1 : -1; p.dy = -Math.abs(Math.sin(p.t * 10)) * 3; break;
+      case "chase": if (run(P.chase, b.x - this.mouthX(p.face, 0))) { p.st = "grab"; p.t = 0; } break;
+      case "grab": p.sy = .9; p.dy = 3; if (p.t > .25) { b.st = "mouth"; p.carry = true; play("snap"); this.goBack(); } break;
+      case "out": if (run(P.chase, p.tx)) { p.st = "away"; p.t = 0; } break;
+      case "away":
+        if (p.t > .35 && !p.a1) { p.a1 = true; play("bump"); }
+        if (p.t > .95 && !p.a2) { p.a2 = true; play("snap"); }
+        if (p.t > 1.6) { const s = b.side; p.dx = s > 0 ? W - k.x0 + 6 : -(k.x1 + 6); p.face = -s; b.st = "mouth"; p.carry = true; p.a1 = p.a2 = false; this.goBack(); } break;
+      case "back": if (run(P.back, p.tx)) {
+          if (p.over) { p.over = false; p.st = "skid"; p.t = 0; play("rustle"); } else this.arrive();
+        } break;
+      case "skid": p.sy = .93; if (Math.random() < .5) this.puffs.push({ x: this.k.cx + p.dx - p.face * 70 + (Math.random() - .5) * 30, y: this.feet() - 2, t: 0 });
+        if (p.t > .45) { p.face = -p.face; p.tx = 0; p.st = "back"; p.t = 0; } break;
+      case "drop": p.sy = .92; p.dy = 3; if (p.t > .3) this.dropped(); break;
+      case "again": p.dy = -Math.abs(Math.sin(p.t * 9)) * 9; if (p.t > 1.1) { p.st = "idle"; p.dy = 0; } break;
+      case "trot": if (run(P.back * .8, p.tx)) { p.st = "drop"; p.t = 0; p.nocount = true; } break;
+    }
+  }
+  landed() {  // the ball came to rest: fetch it if you threw it
+    const p = this.p, b = this.b;
+    if (!b.thrown || p.st !== "watch") return;
+    b.thrown = false; p.face = b.x > this.k.cx + p.dx ? 1 : -1; p.st = "chase"; p.t = 0;
+    if (pet === "sausage") play("sniff"); else play("pant");
+  }
+  gone() {
+    const p = this.p, k = this.k, s = this.b.side; p.face = s; p.st = "out"; p.t = 0;
+    p.tx = s > 0 ? W - k.x0 + 6 : -(k.x1 + 6);
+  }
+  goBack() {
+    const p = this.p; p.st = "back"; p.t = 0;
+    if (Math.abs(p.dx) < 2) { p.dx = 0; this.arrive(); return; }
+    p.face = p.dx > 0 ? -1 : 1;
+    const over = character && pet === "husky"; p.over = over; p.tx = over ? p.face * 55 : 0;
+    if (over) this.talk("", 0);
+  }
+  arrive() { const p = this.p; p.face = 1; p.st = "drop"; p.t = 0; p.nocount = false; }
+  dropped() {
+    const p = this.p, b = this.b, [mx, my] = this.mouth();
+    Object.assign(b, { st: "fly", x: mx, y: Math.min(232, this.feet() + 14), z: Math.max(4, this.feet() + 14 - my - 20), vx: 0, vy: 0, vz: 30, thrown: false, bonked: false });
+    p.carry = false; play("bump");
+    if (p.nocount) { p.st = "idle"; p.t = 0; this.talk("hehe", 1); return; }
+    this.fetches++;
+    for (let i = 0; i < 3; i++) this.hearts.push({ x: mx - 14 + i * 14, y: my - 20, t: -i * .15 });
+    if (!this.sticker) { this.sticker = true; this.toast = { s: "Sticker: Ball chaser", t: 2.2 }; setTimeout(() => play("sparkle"), 300); }
+    if (character && pet === "husky") { p.st = "again"; p.t = 0; this.talk("Again!", 1.2); play("awoo", 400); return; }
+    if (character && pet === "sausage" && this.fetches % 2 === 0) { p.st = "tease"; p.t = 0; return; }
+    p.st = "idle"; p.t = 0;
+  }
+
+  // 2B: tilt rolls the ball along the front of the floor; the pet chases and pounces.
+  stepTilt(dt) {
+    const p = this.p, b = this.b, P = PET[pet], r = this.r;
+    const a = Math.abs(tiltDeg) < 3 ? 0 : 900 * Math.sin(tiltDeg * Math.PI / 180);
+    if (a) this.armed = true;  // only a ball you rolled is worth a pounce: one it just dropped is not
+    if (b.st === "rest" || b.st === "roll") {
+      b.vx = (b.vx + a * dt) * Math.pow(.35, dt); b.x += b.vx * dt; b.rot += b.vx * dt / r;
+      if (b.x < r + 2) { b.x = r + 2; if (Math.abs(b.vx) > 60) play("bump"); b.vx = Math.abs(b.vx) * .5; }
+      if (b.x > W - r - 2) { b.x = W - r - 2; if (Math.abs(b.vx) > 60) play("bump"); b.vx = -Math.abs(b.vx) * .5; }
+    }
+    if (b.st === "fly") { b.vz -= 700 * dt; b.z += b.vz * dt; b.x += b.vx * dt; if (b.z <= 0) { b.z = 0; b.st = "roll"; play("bump"); } }
+    p.sy = 1;
+    if (p.st === "idle" || p.st === "chase") {
+      p.st = "chase"; this.cool -= dt;
+      const want = b.x > this.k.cx + p.dx ? 1 : -1; if (want !== p.face && Math.abs(b.x - (this.k.cx + p.dx)) > 20) p.face = want;
+      const target = b.x - this.mouthX(p.face, 0), d = target - p.dx, sp = Math.min(P.chase * .75, Math.abs(d) * 4) * dt;
+      p.dx += Math.sign(d) * Math.min(Math.abs(d), sp); p.dy = Math.abs(d) > 6 ? -Math.abs(Math.sin(p.t * 15)) * 4 : 0;
+      if (this.armed && this.cool <= 0 && Math.abs(this.mouthX(p.face) - b.x) < 10 && Math.abs(b.vx) < 110 && b.st !== "fly") { p.st = "pounce"; p.t = 0; play("strip_move"); }
+    } else if (p.st === "pounce") {
+      p.dy = -Math.sin(clamp(p.t / .35) * Math.PI) * 14;
+      if (p.t > .35) { b.st = "mouth"; p.carry = true; play("snap"); this.talk("Got it!", 1); p.st = "hold"; p.t = 0;
+        if (!this.sticker) { this.sticker = true; this.toast = { s: "Sticker: Ball chaser", t: 2.2 }; setTimeout(() => play("sparkle"), 300); } }
+    } else if (p.st === "hold") {
+      p.dy = 0; if (p.t > 1) { const [mx] = this.mouth(); Object.assign(b, { st: "fly", x: mx, y: 224, z: 14, vx: -p.face * 50, vz: 40 }); p.carry = false; p.st = "chase"; this.cool = .9; this.armed = false; }
+    }
+  }
+
+  // ---- Drawing.
+  draw() {
+    const g = this.g, p = this.p, b = this.b, k = this.k, r = this.r;
+    g.drawImage(images[`${pet}_room`], 0, 0);
+    if (this.mode === "box") this.drawBox(g);
+    const ballVisible = !["box", "gone", "mouth"].includes(b.st);
+    const behind = ballVisible && b.y < this.feet() - 2;
+    if (ballVisible) shadow(g, b.x, b.y, r, b.z);
+    if (behind) drawBall(g, b.x, b.y - b.z - r, r, b.rot);
+    if (p.st !== "away") this.drawPet(g);
+    if (ballVisible && !behind) drawBall(g, b.x, b.y - b.z - r, r, b.rot);
+    if (b.st === "mouth") { const [mx, my] = this.mouth(); drawBall(g, mx + p.face * 2, my + r * .3, r, 0); }
+    for (const q of this.puffs) { g.save(); g.globalAlpha = .5 * (1 - q.t / .5); g.beginPath(); g.arc(q.x, q.y - q.t * 10, 3 + q.t * 10, 0, 7); g.fillStyle = "#e8ddd0"; g.fill(); g.restore(); }
+    for (const q of this.hearts) if (q.t > 0) heart(g, q.x, q.y - q.t * 40, 5, clamp(1.4 - q.t));
+    if (this.say && this.say.s) bubble(g, this.say.s, k.cx + p.dx, Math.max(4, k.y0 + p.dy - 26));
+    if (this.toast) { const s = "★ " + this.toast.s, w = s.length * 6 + 16; rrect(g, (W - w) / 2, 6, w, 18, 7); g.fillStyle = "rgba(29,27,43,.88)"; g.fill(); text(g, s, W / 2, 11, 1, "#fff3d6", "center"); }
+    if (this.chooser) this.drawChooser(g);
+  }
+  drawPet(g) {
+    const p = this.p, k = this.k, fr = k.frames[Math.floor(performance.now() / 250) % k.frames.length];
+    g.save();
+    g.translate(0, k.feet + p.dy); g.scale(1, p.sy); g.translate(0, -k.feet);
+    if (p.face < 0) { g.translate(2 * k.cx + p.dx, 0); g.scale(-1, 1); g.drawImage(fr, 0, 0); }
+    else g.drawImage(fr, p.dx, 0);
+    g.restore();
+  }
+  drawBox(g) {  // a placeholder toy box: a wooden chest with a lid that pops open
+    const { x, y, w, h } = BOX;
+    rrect(g, x, y + 8, w, h - 8, 4); g.fillStyle = INK; g.fill(); rrect(g, x + 2, y + 10, w - 4, h - 12, 3); g.fillStyle = "#c99358"; g.fill();
+    g.fillStyle = "#a8743f"; g.fillRect(x + 2, y + 22, w - 4, 3); g.fillRect(x + 2, y + 32, w - 4, 3);
+    g.save(); g.translate(x, y + 9); g.rotate(-this.lid * .7);
+    rrect(g, -1, -7, w + 2, 9, 3); g.fillStyle = INK; g.fill(); rrect(g, 1, -5, w - 2, 5, 2); g.fillStyle = "#dba56a"; g.fill(); g.restore();
+    if (this.b.st === "box" && this.lid < .1) { g.fillStyle = "#e8c04a"; rrect(g, x + w / 2 - 4, y + 13, 8, 6, 2); g.fill(); }
+  }
+}
+
+// ---- Screens, loop, controls.
+let tiltDeg = 0, keyTilt = 0;
+const screens = {};
+function makeScreens() {
+  for (const [id, mode] of [["sFloor", "floor"], ["sBox", "box"], ["sFlick", "floor"], ["sTilt", "tilt"], ["sFetch", "floor"]]) screens[id] = new Screen(id, mode);
+}
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const slider = +document.getElementById("tiltSlider").value; tiltDeg = keyTilt || slider;
+  document.getElementById("tiltVal").textContent = `${tiltDeg}°`; document.getElementById("tiltDevice").style.transform = `rotate(${tiltDeg}deg)`;
+  for (const s of Object.values(screens)) { s.step(dt); s.draw(); }
+  requestAnimationFrame(loop);
+}
+document.getElementById("sTilt").addEventListener("keydown", e => { if (e.key === "ArrowLeft") { keyTilt = -18; e.preventDefault(); } if (e.key === "ArrowRight") { keyTilt = 18; e.preventDefault(); } });
+document.getElementById("sTilt").addEventListener("keyup", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") keyTilt = 0; });
+document.getElementById("sTilt").addEventListener("pointerdown", e => e.target.focus());
+document.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => screens[b.dataset.reset].reset());
+document.querySelectorAll("[data-throw]").forEach(b => b.onclick = () => screens.sFetch.scripted(b.dataset.throw));
+
+// Reviews (kept in this browser, per build: a rebuilt page starts empty)
+const STORE = "virtual-pets-ball-review-" + BUILD;
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+const saveAns = () => localStorage.setItem(STORE, JSON.stringify(answers));
+document.querySelectorAll("[data-review]").forEach(el => {
+  const id = el.dataset.review, a = answers[id] || (answers[id] = { verdict: "", note: "" });
+  el.className = "review";
+  el.innerHTML = `<div class="q">${el.dataset.q}</div><button class="yes">Yes</button><button class="no">No</button><textarea placeholder="Feedback (optional)"></textarea>`;
+  const yes = el.querySelector(".yes"), no = el.querySelector(".no"), ta = el.querySelector("textarea");
+  const paint = () => { yes.classList.toggle("on", a.verdict === "yes"); no.classList.toggle("on", a.verdict === "no"); };
+  yes.onclick = () => { a.verdict = a.verdict === "yes" ? "" : "yes"; paint(); saveAns(); };
+  no.onclick = () => { a.verdict = a.verdict === "no" ? "" : "no"; paint(); saveAns(); };
+  ta.value = a.note; ta.oninput = () => { a.note = ta.value; saveAns(); }; paint();
+});
+document.getElementById("copy").onclick = () => {
+  const lines = Object.entries(answers).filter(([, a]) => a.verdict || a.note.trim()).map(([id, a]) => `${id}: ${a.verdict || "-"}${a.note.trim() ? " | " + a.note.trim().replace(/\s+/g, " ") : ""}`);
+  const txt = `Ball mockup feedback (ball ${ballPx} px when copied)\n` + (lines.join("\n") || "(no answers yet)");
+  document.getElementById("exportText").value = txt;
+  navigator.clipboard.writeText(txt).then(() => document.getElementById("copied").textContent = "Copied: paste it into the chat.", () => document.getElementById("copied").textContent = "Select the text below and copy it.");
+};
+document.getElementById("clear").onclick = () => { if (confirm("Clear every answer on this page?")) { localStorage.removeItem(STORE); location.reload(); } };
+
+function seg(id, opts, get, set, after) {
+  const el = document.getElementById(id); el.innerHTML = "";
+  for (const [v, label] of opts) { const b = document.createElement("button"); b.textContent = label; b.className = get() === v ? "on" : ""; b.onclick = () => { set(v); seg(id, opts, get, set, after); if (after) after(); }; el.appendChild(b); }
+}
+function applyScale() {
+  const k = useTrue ? +document.getElementById("trueSlider").value : scale;
+  document.querySelectorAll(".screen canvas").forEach(c => { c.style.width = c.width * k + "px"; c.style.height = c.height * k + "px"; });
+  document.getElementById("trueInfo").textContent = useTrue ? "measure the black screen: 41 mm wide" : "";
+}
+const resetAll = () => Object.values(screens).forEach(s => s.reset());
+loadAll().then(() => {
+  cutPet("sausage"); cutPet("husky"); makeScreens();
+  seg("scales", [[1, "1×"], [2, "2×"], [3, "3×"], ["true", "True size"]], () => useTrue ? "true" : scale, v => { if (v === "true") useTrue = true; else { useTrue = false; scale = v; } }, applyScale);
+  seg("pets", [["sausage", "Sausage dog"], ["husky", "Husky"]], () => pet, v => { pet = v; }, resetAll);
+  seg("sizes", [[14, "S"], [18, "M"], [24, "L"]], () => ballPx, v => { ballPx = v; });
+  seg("chars", [[true, "On"], [false, "Off"]], () => character, v => { character = v; });
+  seg("toys", [[1, "just the ball"], [3, "+ squeaky + rope"]], () => toysOwned, v => { toysOwned = v; }, () => screens.sBox.reset());
+  document.getElementById("trueSlider").oninput = applyScale;
+  applyScale(); requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

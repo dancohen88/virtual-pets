@@ -10,10 +10,10 @@
 namespace petcore {
 
 namespace {
-const char* const kLabels[kCareCount] = {"Feed", "Treat", "Pet", "Sleep", "Bath"};
-const Icon kIcons[kCareCount] = {Icon::Bowl, Icon::Biscuit, Icon::Heart, Icon::Moon, Icon::Bubbles};
+const char* const kLabels[kCareCount] = {"Feed", "Treat", "Pet", "Sleep", "Bath", "More"};
+const Icon kIcons[kCareCount] = {Icon::Bowl, Icon::Biscuit, Icon::Heart, Icon::Moon, Icon::Bubbles, Icon::Bubbles};
 const int kNeedOf[kCareCount] = {static_cast<int>(Need::Hunger), -1, static_cast<int>(Need::Affection),
-                                 static_cast<int>(Need::Energy), static_cast<int>(Need::Hygiene)};
+                                 static_cast<int>(Need::Energy), static_cast<int>(Need::Hygiene), -1};
 const uint16_t kInk = rgb565(60, 35, 20);
 const uint16_t kHighlight = rgb565(255, 205, 120);
 const uint16_t kWhite = rgb565(255, 255, 255);
@@ -23,6 +23,18 @@ constexpr int kIcon = 13;         // half-size of an icon (the art's full-size s
 constexpr float kSlideS = 0.25f;
 constexpr float kPressS = 0.3f;   // a chosen slot's bounce
 constexpr int kRaisePx = 6;       // room above the panel for the raised, bouncing icon
+// More: the art's icon when the pack has one, else three dots on a gold coin-like disc.
+void drawMore(Display& d, HomeView& home, int cx, int cy, uint16_t paper) {
+  if (const Image* img = home.plain("ui/more")) {
+    d.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(cx), static_cast<float>(cy),
+                static_cast<float>(-img->ox), static_cast<float>(-img->oy));
+    return;
+  }
+  (void)paper;
+  d.fillEllipse(cx, cy, kIcon - 1, kIcon - 2, kInk);
+  d.fillEllipse(cx, cy, kIcon - 2, kIcon - 3, rgb565(242, 184, 75));
+  for (int k = -1; k <= 1; ++k) d.fillEllipse(cx + k * 6, cy, 2, 2, kInk);
+}
 }  // namespace
 
 const char* careLabel(int slot) { return slot >= 0 && slot < kCareCount ? kLabels[slot] : ""; }
@@ -38,9 +50,9 @@ int CareMenu::urgent(const Needs& needs) {
   return best;
 }
 
-void CareMenu::open(const Needs& needs) {
+void CareMenu::open(const Needs& needs, bool medicineDue) {
   open_ = true;
-  selected_ = urgent(needs);
+  selected_ = medicineDue ? kTreatSlot : urgent(needs);
   idleS_ = 0.0f;
 }
 
@@ -62,7 +74,7 @@ CarePanel::CarePanel(Display& display, HomeView& home, SoundBank& sfx)
 
 void CarePanel::open(const Needs& needs) {
   if (!menu_.isOpen()) sfx_.play("card_down", kChChime, 1.0f, true);  // (silent until it's picked)
-  menu_.open(needs);
+  menu_.open(needs, medicineDue_);
   pressed_ = -1;
 }
 
@@ -104,7 +116,7 @@ void CarePanel::update(float dt, const Needs& needs) {
   const float target = menu_.isOpen() ? 1.0f : 0.0f;
   if (slide_ < target) slide_ = slide_ + dt / kSlideS > 1.0f ? 1.0f : slide_ + dt / kSlideS;
   if (slide_ > target) slide_ = slide_ - dt / kSlideS < 0.0f ? 0.0f : slide_ - dt / kSlideS;
-  bool anyLow = false;
+  bool anyLow = medicineDue_;
   for (float level : needs.level) anyLow = anyLow || level < tuning::kMeterLowLevel;
   flashOn_ = anyLow && static_cast<int>(t_ * 2.0f) % 2 == 0;
 }
@@ -113,7 +125,8 @@ void CarePanel::addDirty(DirtyRects& d) {
   // The panel's whole band (with room above for the raised icon) whenever anything on it
   // changed: where it is, the selection, the flash, a bounce, a meter's level or the stash.
   const int y = panelY();
-  bool changed = y != shownY_ || menu_.selected() != shownSelected_ || pressed_ >= 0;
+  bool changed = y != shownY_ || menu_.selected() != shownSelected_ || pressed_ >= 0 || sick_ != shownSick_;
+  shownSick_ = sick_;
   if (slide_ > 0.0f) {
     changed = changed || flashOn_ != shownFlash_ || treats_ != shownTreats_;
     for (int i = 0; i < kNeedCount; ++i) {
@@ -140,7 +153,8 @@ void CarePanel::render(const Needs& needs, int treats) {
     const int bounce = i == pressed_ ? static_cast<int>(4.0f * std::sin(3.14159f * pressS_ / kPressS)) : 0;
     const int cy = y + (sel ? 14 : 17) - bounce;
     const int need = kNeedOf[i];
-    const bool low = need >= 0 && needs.level[need] < tuning::kMeterLowLevel;
+    const bool medicine = i == kTreatSlot && sick_;
+    const bool low = (need >= 0 && needs.level[need] < tuning::kMeterLowLevel) || (medicine && medicineDue_);
     uint16_t paper = kWhite;
     if (sel) {
       display_.fillEllipse(cx, y + 15, sw / 2 - 3, 14, kInk);
@@ -150,13 +164,21 @@ void CarePanel::render(const Needs& needs, int treats) {
       display_.fillEllipse(cx, cy, kIcon + 4, kIcon + 3, kLow);
       paper = kLow;
     }
-    if (need >= 0) {
+    if (i == kMoreSlot) {
+      drawMore(display_, home_, cx, cy, paper);
+    } else if (medicine) {
+      drawIcon(display_, home_, Icon::Medicine, cx, cy, kIcon - 1, false, paper);
+    } else if (need >= 0) {
       drawMeter(display_, home_, kIcons[i], cx, cy, kIcon, needs.level[need] / tuning::kLevelMax, paper);
     } else {
       drawIcon(display_, home_, kIcons[i], cx, cy, kIcon - 1, false, paper);
     }
     char label[16];
     std::snprintf(label, sizeof label, i == kTreat ? "%s x%d" : "%s", kLabels[i], treats);  // today's stash
+    if (medicine) {
+      if (sel) display_.drawText(cx - 24, y + 30, "Medicine", kInk);
+      continue;
+    }
     if (sel) {
       display_.drawText(cx - static_cast<int>(std::strlen(label)) * 3, y + 30, label, kInk);
     } else if (i == kTreat) {

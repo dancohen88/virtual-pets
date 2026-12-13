@@ -1,35 +1,373 @@
 [
- {"key": "stroke", "verdict": "tweak", "volume": null, "notes": "a tinkle sound just doesn't feel right for waking an egg", "updated": "2026-11-25T22:07:44.709Z"},
- {"key": "heartbeat", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-11-25T22:08:37.440Z"},
- {"key": "crack1", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-11-25T22:09:25.373Z"},
- {"key": "crack2", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-11-25T22:09:44.702Z"},
- {"key": "sparkle", "verdict": "b", "volume": null, "notes": "", "updated": "2026-11-25T22:10:01.664Z", "take": "sparkle_b", "take_desc": "three slower, lower bell notes"},
- {"key": "topple", "verdict": "tweak", "volume": null, "notes": "this sounds weird and does day egg rolling over", "updated": "2026-11-25T22:10:37.564Z"},
- {"key": "bump", "verdict": "tweak", "volume": null, "notes": "as above this doesn't read as an egg", "updated": "2026-11-25T22:11:06.975Z"},
- {"key": "pop", "verdict": "tweak", "volume": "right", "notes": "egg sounds are just off", "updated": "2026-11-25T22:11:45.322Z"},
- {"key": "dizzy", "verdict": "c", "volume": null, "notes": "", "updated": "2026-11-25T22:12:08.064Z", "take": "dizzy_c", "take_desc": "slower, wider wobble sliding further down"},
- {"key": "shiver", "verdict": "b", "volume": null, "notes": "", "updated": "2026-11-25T22:12:18.068Z", "take": "shiver_b", "take_desc": "fewer, slower, lower ticks"},
- {"key": "strain", "verdict": null, "volume": "right", "notes": "", "updated": "2026-11-25T22:12:56.639Z"},
- {"key": "hatch_pop", "verdict": "keep", "volume": null, "notes": "need to find better than this ", "updated": "2026-11-25T22:13:30.851Z"},
- {"key": "peek", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-11-25T22:13:49.901Z"},
- {"key": "fanfare", "verdict": "c", "volume": "quiet", "notes": "", "updated": "2026-11-25T22:14:06.367Z", "take": "fanfare_c", "take_desc": "four-note climb (C E G B) to a longer, bigger landing"},
- {"key": "sniff", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:07:13.407Z", "take": "sniff_b", "take_desc": "one sniff as recorded: a single slower inhale (bsb-0784, 1.40-1.72 s)"},
- {"key": "pour", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T17:07:27.381Z"},
- {"key": "crunch", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:07:50.980Z", "take": "crunch_b", "take_desc": "a softer chew with a little lead-in, from 1.99 s (bsb-1594, 1.99-2.22 s)"},
- {"key": "lick", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T17:08:13.963Z"},
- {"key": "gulp", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:08:32.004Z", "take": "gulp_b", "take_desc": "the slowed chomp alone, no cartoon swallow"},
- {"key": "snap", "verdict": null, "volume": null, "notes": "no idea what this sound is ", "updated": "2026-12-01T17:09:01.145Z"},
- {"key": "bonk", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T17:09:11.799Z", "take": "bonk_b", "take_desc": "springier: a little boing wobble in the tail"},
- {"key": "flop", "verdict": null, "volume": null, "notes": "these do not sound close to something flopping.  either in reality or a characterisation ", "updated": "2026-12-01T22:13:23.583Z"},
- {"key": "grunt", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T22:13:48.449Z"},
- {"key": "sigh", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-01T22:14:08.402Z"},
- {"key": "awoo", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T22:14:40.861Z", "take": "awoo_b", "take_desc": "Dog singing #2: a shorter, higher 'woo' that falls away (bsb-2451, 1.26-2.06 s)"},
- {"key": "pant", "verdict": "b", "volume": null, "notes": "", "updated": "2026-12-01T22:14:55.076Z", "take": "pant_b", "take_desc": "calmer, slower panting from later in the recording (bsb-1547, 10.06-11.06 s)"},
- {"key": "boop", "verdict": "b", "volume": null, "notes": "these boop type sounds are very jarring", "updated": "2026-12-01T22:34:09.110Z", "take": "boop_b", "take_desc": "a muted mouth 'pup': a round little pop (fs-691907, 0.05-0.20 s)"},
- {"key": "rustle", "verdict": "c", "volume": null, "notes": "", "updated": "2026-12-04T10:26:18.589Z", "take": "rustle_c", "take_desc": "the comforter being pulled up: a softer, rolling rustle (fs-404903, 1.20-1.70 s)"},
- {"key": "snore_sausage", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-04T10:26:07.256Z"},
- {"key": "snore_husky", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-04T10:26:53.173Z"},
- {"key": "mumble", "verdict": "c", "volume": null, "notes": "", "updated": "2026-12-04T10:30:55.758Z", "take": "mumble_c", "take_desc": "two tiny puppy whimpers in a row (fs-110817, 2.25-2.70 s)"},
- {"key": "grumble", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-04T10:31:09.396Z"},
- {"key": "yawn", "verdict": "keep", "volume": null, "notes": "", "updated": "2026-12-04T10:31:34.800Z"}
+ {
+  "key": "stroke",
+  "verdict": "tweak",
+  "volume": null,
+  "notes": "a tinkle sound just doesn't feel right for waking an egg",
+  "updated": "2026-11-25T22:07:44.709Z"
+ },
+ {
+  "key": "heartbeat",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-11-25T22:08:37.440Z"
+ },
+ {
+  "key": "crack1",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-11-25T22:09:25.373Z"
+ },
+ {
+  "key": "crack2",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-11-25T22:09:44.702Z"
+ },
+ {
+  "key": "sparkle",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-11-25T22:10:01.664Z",
+  "take": "sparkle_b",
+  "take_desc": "three slower, lower bell notes"
+ },
+ {
+  "key": "topple",
+  "verdict": "tweak",
+  "volume": null,
+  "notes": "this sounds weird and does day egg rolling over",
+  "updated": "2026-11-25T22:10:37.564Z"
+ },
+ {
+  "key": "bump",
+  "verdict": "tweak",
+  "volume": null,
+  "notes": "as above this doesn't read as an egg",
+  "updated": "2026-11-25T22:11:06.975Z"
+ },
+ {
+  "key": "pop",
+  "verdict": "tweak",
+  "volume": "right",
+  "notes": "egg sounds are just off",
+  "updated": "2026-11-25T22:11:45.322Z"
+ },
+ {
+  "key": "dizzy",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-11-25T22:12:08.064Z",
+  "take": "dizzy_c",
+  "take_desc": "slower, wider wobble sliding further down"
+ },
+ {
+  "key": "shiver",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-11-25T22:12:18.068Z",
+  "take": "shiver_b",
+  "take_desc": "fewer, slower, lower ticks"
+ },
+ {
+  "key": "strain",
+  "verdict": null,
+  "volume": "right",
+  "notes": "",
+  "updated": "2026-11-25T22:12:56.639Z"
+ },
+ {
+  "key": "hatch_pop",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "need to find better than this ",
+  "updated": "2026-11-25T22:13:30.851Z"
+ },
+ {
+  "key": "peek",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-11-25T22:13:49.901Z"
+ },
+ {
+  "key": "fanfare",
+  "verdict": "c",
+  "volume": "quiet",
+  "notes": "",
+  "updated": "2026-11-25T22:14:06.367Z",
+  "take": "fanfare_c",
+  "take_desc": "four-note climb (C E G B) to a longer, bigger landing"
+ },
+ {
+  "key": "sniff",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T17:07:13.407Z",
+  "take": "sniff_b",
+  "take_desc": "one sniff as recorded: a single slower inhale (bsb-0784, 1.40-1.72 s)"
+ },
+ {
+  "key": "pour",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T17:07:27.381Z"
+ },
+ {
+  "key": "crunch",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T17:07:50.980Z",
+  "take": "crunch_b",
+  "take_desc": "a softer chew with a little lead-in, from 1.99 s (bsb-1594, 1.99-2.22 s)"
+ },
+ {
+  "key": "lick",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T17:08:13.963Z"
+ },
+ {
+  "key": "gulp",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T17:08:32.004Z",
+  "take": "gulp_b",
+  "take_desc": "the slowed chomp alone, no cartoon swallow"
+ },
+ {
+  "key": "snap",
+  "verdict": null,
+  "volume": null,
+  "notes": "no idea what this sound is ",
+  "updated": "2026-12-01T17:09:01.145Z"
+ },
+ {
+  "key": "bonk",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T17:09:11.799Z",
+  "take": "bonk_b",
+  "take_desc": "springier: a little boing wobble in the tail"
+ },
+ {
+  "key": "flop",
+  "verdict": null,
+  "volume": null,
+  "notes": "these do not sound close to something flopping.  either in reality or a characterisation ",
+  "updated": "2026-12-01T22:13:23.583Z"
+ },
+ {
+  "key": "grunt",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T22:13:48.449Z"
+ },
+ {
+  "key": "sigh",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T22:14:08.402Z"
+ },
+ {
+  "key": "awoo",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T22:14:40.861Z",
+  "take": "awoo_b",
+  "take_desc": "Dog singing #2: a shorter, higher 'woo' that falls away (bsb-2451, 1.26-2.06 s)"
+ },
+ {
+  "key": "pant",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-01T22:14:55.076Z",
+  "take": "pant_b",
+  "take_desc": "calmer, slower panting from later in the recording (bsb-1547, 10.06-11.06 s)"
+ },
+ {
+  "key": "boop",
+  "verdict": "b",
+  "volume": null,
+  "notes": "these boop type sounds are very jarring",
+  "updated": "2026-12-01T22:34:09.110Z",
+  "take": "boop_b",
+  "take_desc": "a muted mouth 'pup': a round little pop (fs-691907, 0.05-0.20 s)"
+ },
+ {
+  "key": "rustle",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-04T10:26:18.589Z",
+  "take": "rustle_c",
+  "take_desc": "the comforter being pulled up: a softer, rolling rustle (fs-404903, 1.20-1.70 s)"
+ },
+ {
+  "key": "snore_sausage",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-04T10:26:07.256Z"
+ },
+ {
+  "key": "snore_husky",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-04T10:26:53.173Z"
+ },
+ {
+  "key": "mumble",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-04T10:30:55.758Z",
+  "take": "mumble_c",
+  "take_desc": "two tiny puppy whimpers in a row (fs-110817, 2.25-2.70 s)"
+ },
+ {
+  "key": "grumble",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-04T10:31:09.396Z"
+ },
+ {
+  "key": "yawn",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-04T10:31:34.800Z"
+ },
+ {
+  "key": "bath_splash",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:43:22.092Z",
+  "take": "bath_splash_b",
+  "take_desc": "a splash that settles into ripples: a rounder, softer one (fs-398039, 0.05-0.60 s)"
+ },
+ {
+  "key": "scrub",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:43:34.191Z",
+  "take": "scrub_c",
+  "take_desc": "a wet sponge squeezed: a quiet, bubbly squelch (fs-516104, 1.50-1.90 s)"
+ },
+ {
+  "key": "rinse",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:43:43.074Z",
+  "take": "rinse_c",
+  "take_desc": "a bucket poured out: a brighter flow thinning to a trickle (fs-378317, 0.80-2.10 s)"
+ },
+ {
+  "key": "shake_off",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:43:55.730Z"
+ },
+ {
+  "key": "card_down",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:44:17.507Z"
+ },
+ {
+  "key": "card_up",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:44:27.149Z",
+  "take": "card_up_b",
+  "take_desc": "a cloth swish played in reverse: the card sucked back up (fs-404903, 6.20-6.52 s)"
+ },
+ {
+  "key": "meter_tap",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:44:38.949Z",
+  "take": "meter_tap_c",
+  "take_desc": "a soft jaw pop: a tiny hollow 'tok' (fs-27476, 0.00-0.12 s)"
+ },
+ {
+  "key": "bubble",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:44:50.765Z"
+ },
+ {
+  "key": "strip_move",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:45:03.599Z"
+ },
+ {
+  "key": "strip_open",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:45:13.707Z"
+ },
+ {
+  "key": "alert_sausage",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:45:34.794Z",
+  "take": "alert_sausage_c",
+  "take_desc": "another double bark from the same dog, played 1.15x faster: a smaller, yippier dog (bsb-0612, 42.24-42.84 s)"
+ },
+ {
+  "key": "alert_husky",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:45:48.837Z"
+ },
+ {
+  "key": "cant_afford",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:45:57.099Z",
+  "take": "cant_afford_b",
+  "take_desc": "a pair of muffled wood taps, 'tok-tuk', the second lower"
+ },
+ {
+  "key": "page_turn",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-08T12:46:05.611Z",
+  "take": "page_turn_b",
+  "take_desc": "slower, softer, lower: a page sliding over"
+ }
 ]

@@ -10,9 +10,12 @@
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
 #include "petcore/FeedScene.h"
+#include "petcore/FetchScene.h"
 #include "petcore/HomeView.h"
 #include "petcore/Knock.h"
 #include "petcore/Life.h"
+#include "petcore/MoreScreens.h"
+#include "petcore/TreatTin.h"
 #include "petcore/PetTraits.h"
 #include "petcore/Platform.h"
 #include "petcore/AlertPolicy.h"
@@ -25,12 +28,13 @@
 #include "petcore/NeedsView.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
+#include "petcore/StickerMoment.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
 
 namespace petcore {
 
-enum class Action { Feed, Treat, Stroke, Sleep, Bath, Count };
+enum class Action { Feed, Treat, Stroke, Sleep, Bath, More, Count };
 
 class App {
  public:
@@ -48,9 +52,15 @@ class App {
   void saveNow();
 
   bool panelOpen() const { return panel_.isOpen(); }
+  bool stickerMoment() const { return moment_.active(); }  // for tests
+  bool batteryCueShown() const { return shownLow_; }       // for tests
   bool petWet() const { return bath_.wet(); }  // for tests
   bool creditsOpen() const { return credits_.isOpen(); }
   bool menuOpen() const { return menu_.isOpen(); }
+  const MoreScreens& more() const { return more_; }  // for tests
+  const TreatTin& tin() const { return tin_; }        // for tests
+  const FeedScene& feed() const { return feed_; }     // for tests
+  const FetchScene& fetchScene() const { return fetch_; }  // for tests
   const ParentMenu& menu() const { return menu_; }  // for tests
 
   // The hidden credits knock: taps C, C, C, A within 3 s (the hardware self-test's is A, C, A, C).
@@ -94,9 +104,18 @@ class App {
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
   SleepScene sleep_;     // into bed, rocked to sleep, Zs and snores
   BathScene bath_;       // the tub, foam, rinse and the shake-off; the smelly cloud
+  FetchScene fetch_;     // the free ball, and fetching it
   NeedsView needs_;      // thought bubbles over the pet
   CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
+  StickerMoment moment_;  // a sticker earned: its moment over the room
   CreditsScreen credits_;  // takes the whole screen and all input while open
+  MoreScreens more_;       // the More slot: shop, sticker book, options (whole screen too)
+  void handleMore(const InputFrame& in);
+  void renderMore();
+  TreatTin tin_;           // Treat with bought treats in the tin: choose one (over the dimmed room)
+  void handleTin(const InputFrame& in);
+  void renderTin();
+  void applyOptions();  // the players' volume and brightness
   Knock creditsKnock_{kCreditsKnock, 4, kCreditsWindowFrames};
   void renderCredits();
   ParentMenu menu_;  // takes the whole screen and all input while open (PIN first)
@@ -112,6 +131,7 @@ class App {
   void startOver();  // a new egg: the schedule and settings carry over
   void saveAtOnce();
   void choose(int slot);  // a care panel slot chosen
+  void giveMedicine();    // the Treat slot while it's sick
   const char* hint() const {
     if (const char* h = feed_.hint()) return h;
     if (const char* h = bath_.hint()) return h;
@@ -136,6 +156,8 @@ class App {
   unsigned lastSaveFrame_ = 0;
   LifeStage savedStage_;
   bool lastFaceDown_ = false;
+  bool shownLow_ = false;  // the low-battery cue is in the corner
+  void renderBatteryCue();
 };
 
 }  // namespace petcore

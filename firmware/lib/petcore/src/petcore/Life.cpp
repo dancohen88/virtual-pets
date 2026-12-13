@@ -127,6 +127,14 @@ void Life::save(SaveWriter& w) const {
     w.beginSection(SaveTag::Stats);
     pet_->state().stats.save(w);
     w.endSection();
+
+    w.beginSection(SaveTag::Shop);
+    pet_->state().inventory.save(w);
+    w.endSection();
+
+    w.beginSection(SaveTag::Awards);
+    pet_->state().awards.save(w);
+    w.endSection();
   }
 
   w.beginSection(SaveTag::Settings);  // section 6, after the pet's: older saves simply lack it
@@ -164,6 +172,8 @@ bool Life::load(const SaveRecord& record) {
     pet_.emplace(schedule_, timeMs_);
     pet_->load(r);
     if (record.section(SaveTag::Stats, r)) pet_->loadStats(r);  // older saves: none, zeros
+    if (record.section(SaveTag::Shop, r)) pet_->loadInventory(r);  // older saves: nothing bought
+    if (record.section(SaveTag::Awards, r)) pet_->loadAwards(r);  // older saves: an empty book
   }
   return true;
 }

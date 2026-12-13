@@ -1,0 +1,5 @@
+{
+  "_note": "Add this frames JSON to the \"ui\" list of BOTH pets in art/pack/packs.json (after ui_frames.json and the album). Its sprites become ui/<frame>: medicine(_sm), more_a/b/c(_sm) (rename the builder's pick to more), shop_<item> (96 px, layout A's big picture), shop_<item>_md (40 px, the grid), shop_<item>_chk (68 px, the check), coin(_sm), battery_low.",
+  "sausage_dog": {"ui": ["art/models/renders/ui_stage7/ui_stage7_frames.json"]},
+  "husky": {"ui": ["art/models/renders/ui_stage7/ui_stage7_frames.json"]}
+}

@@ -9,7 +9,7 @@
 
 namespace petcore {
 
-enum class Icon { Bone, Heart, Moon, Bubbles, Bowl, Biscuit, Hand, Tub };
+enum class Icon { Bone, Heart, Moon, Bubbles, Bowl, Biscuit, Hand, Tub, Medicine };
 
 const char* iconName(Icon icon);  // "bone", "heart", ... (the sprite is "ui/<name>")
 uint16_t iconColor(Icon icon);

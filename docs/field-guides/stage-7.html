@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<title>Stage 7 Field Guide</title>
+<meta name="claude:search" content="An interactive field guide to stage 7 of a handheld virtual pet project: a shop, sticker book, pet moods, a treat tin and a game of fetch with a ball, shown in simulator frames of a sausage dog and a husky. Readers mark ideas as spotted, tick off experiments, answer a quiz on GitHub issues, milestones and closing keywords, and earn stickers. Styled like a naturalist's notebook on grid paper.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field notebook on grid paper; specimen cards are drawn like the pets,
+   with a thick ink outline and a flat offset shadow (the cel-shaded look). */
+:root {
+  --paper: #eaf1f5;      /* husky-ice grid paper */
+  --grid: #d3e0e8;
+  --card: #fbfdfe;
+  --ink: #3b2518;        /* cocoa outline, same family as the pets' ink */
+  --muted: #5f5249;
+  --caramel: #c9732f;    /* sausage dog */
+  --slate: #4f6688;      /* husky */
+  --leaf: #3f7d4e;       /* spotted / done */
+  --shade: #cbd8e1;      /* flat cel shadow */
+  --f-display: "Fredoka", "Avenir Next Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+    --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+  --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font: 17px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.page { max-width: 980px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0; max-width: 65ch; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+code { background: var(--grid); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--slate); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible + label { outline: 3px solid var(--caramel); outline-offset: 3px; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.section { display: grid; gap: 20px; }
+.lede { color: var(--muted); font-size: 1.08rem; }
+
+/* Ink-outlined object: the one bold device on the page. */
+.inked { background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--shade); }
+
+/* Hero */
+.hero { display: grid; gap: 18px; }
+.specimens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.specimen { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.specimen img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; image-rendering: auto; }
+.tag { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.tag.saus { color: var(--caramel); } .tag.husk { color: var(--slate); }
+.specimen p { font-size: 0.95rem; color: var(--muted); }
+.strip { padding: 12px 14px 14px; display: grid; gap: 8px; margin: 0; }
+.strip img { width: 100%; height: auto; aspect-ratio: 8 / 3; object-fit: contain; border-radius: 10px; }
+.strip figcaption { font-size: 0.92rem; color: var(--muted); }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--f-mono); font-size: 0.88rem; color: var(--muted); }
+.tally b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.note { border-left: 4px solid var(--slate); background: var(--card); border-radius: 0 12px 12px 0; padding: 12px 16px; font-size: 0.97rem; max-width: none; }
+
+/* Habitat map */
+.map { padding: 18px; overflow-x: auto; }
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; list-style: none; padding: 0; margin: 0; }
+.parts li { display: grid; gap: 2px; min-width: 0; }
+.parts li strong { font-family: var(--f-display); font-weight: 500; font-size: 1.05rem; }
+.parts li span { color: var(--muted); font-size: 0.95rem; }
+
+/* Ideas */
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.idea { padding: 16px 18px; display: grid; gap: 10px; align-content: start; transition: transform 0.15s ease; }
+.idea.spotted { border-color: var(--leaf); }
+.idea dl { margin: 0; display: grid; gap: 6px; font-size: 0.95rem; }
+.idea dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.idea dd { margin: 0; min-width: 0; }
+.spot { justify-self: start; font: 600 0.9rem var(--f-display); color: var(--ink); background: transparent; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.spot[aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf); color: var(--card); }
+
+/* Experiments */
+.trials { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.trial { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border-left: 4px solid var(--caramel); background: var(--card); border-radius: 0 12px 12px 0; }
+.trial input { width: 22px; height: 22px; margin-top: 3px; accent-color: var(--leaf); }
+.trial label { display: grid; gap: 4px; cursor: pointer; }
+.trial label strong { font-family: var(--f-display); font-weight: 500; font-size: 1.08rem; }
+.trial pre { margin: 4px 0 0; padding: 8px 10px; background: var(--grid); border-radius: 8px; overflow-x: auto; font: 0.85rem/1.5 var(--f-mono); }
+
+/* GitHub corner */
+.corner { padding: 20px 22px; display: grid; gap: 16px; }
+.terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; margin: 0; }
+.terms div { min-width: 0; }
+.terms dt { font-family: var(--f-display); font-weight: 600; }
+.terms dd { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+.quiz { display: grid; gap: 18px; }
+.q { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.q legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { font: 0.95rem var(--f-body); color: var(--ink); background: var(--paper); border: 2px solid var(--grid); border-radius: 10px; padding: 6px 12px; cursor: pointer; text-align: left; }
+.opt.right { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 16%, var(--card)); }
+.opt.wrong { border-color: var(--caramel); }
+.why { font-size: 0.93rem; color: var(--muted); }
+
+/* Sticker book */
+.book { padding: 20px; display: grid; gap: 16px; }
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+.sticker { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.sticker svg { width: 104px; height: 104px; transition: transform 0.25s ease, filter 0.25s ease; }
+.sticker.locked svg { filter: grayscale(1) opacity(0.35); }
+.sticker.got svg { transform: rotate(-4deg); }
+.sticker b { font-family: var(--f-display); font-weight: 600; }
+.sticker span { font-size: 0.85rem; color: var(--muted); }
+.progress { font-family: var(--f-mono); font-size: 0.9rem; color: var(--muted); }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .specimens { grid-template-columns: 1fr; }
+  body { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Bring-up log: field notes down a timeline */
+.log { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: note; }
+.entry { position: relative; padding: 14px 16px 14px 56px; background: var(--card); border-radius: 12px; border: 2px solid var(--grid); display: grid; gap: 6px; }
+.entry::before { counter-increment: note; content: counter(note); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--ink); background: var(--caramel); color: var(--card); font: 600 0.9rem/22px var(--f-display); text-align: center; }
+.entry.ok::before { background: var(--leaf); }
+.entry h3 { font-size: 1.1rem; }
+.entry dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.95rem; }
+.entry dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.entry dd { margin: 0; min-width: 0; }
+.device svg { width: 100%; height: auto; max-height: 260px; }
+.facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 0.97rem; }
+.facts li { display: grid; gap: 1px; }
+.facts b { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+@media (max-width: 560px) { .entry dl { grid-template-columns: 1fr; } .entry dt { padding-top: 0; } }
+
+/* The slices: a gallery of specimen pairs */
+.slices { display: grid; gap: 20px; }
+.slice { padding: 16px 18px; display: grid; gap: 12px; }
+.slice .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.slice img { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 10px; border: 2px solid var(--grid); image-rendering: pixelated; }
+.slice h3 { display: flex; gap: 10px; align-items: baseline; }
+.slice h3 .num { font: 600 0.8rem var(--f-mono); color: var(--muted); letter-spacing: 0.1em; }
+.slice dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.95rem; }
+.slice dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.slice dd { margin: 0; min-width: 0; }
+.entry.open::before { background: var(--slate); }
+.flow { font-family: var(--f-mono); font-size: 0.85rem; background: var(--grid); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; margin: 0; }
+@media (max-width: 560px) { .slice dl { grid-template-columns: 1fr; } .slice dt { padding-top: 0; } }
+</style>
+
+<div class="page">
+
+  <header class="hero">
+    <span class="eyebrow">Virtual Pets · Field guide · Stage 7 of 9</span>
+    <h1>Coins, stickers and a treat tin</h1>
+    <p class="lede">Stage 6 gave the pet a day with stakes. Stage 7 gives the days something to show for them: a More slot with a shop, a sticker book and options; stickers that arrive with a moment of their own; and the looks Stage 6 had no art for (sick, sulking, a spoon of medicine, a low battery). Then a plain question, "what does buying actually do?", turned into five GitHub issues and a treat tin.</p>
+    <div class="specimens">
+      <figure class="specimen inked" style="margin:0">
+        <img src="img/stage-7/sd-favourite.png" alt="The sausage dog after eating its favourite treat, a thought bubble saying Yum, yum!" width="320" height="240">
+        <span class="tag saus">Specimen · the treat moment</span>
+        <p>Field marks: a thought bubble with what it ate. Its secret favourite gets a bark, a happy wiggle and a longer moment.</p>
+      </figure>
+      <figure class="specimen inked" style="margin:0">
+        <img src="img/stage-7/hu-sticker-moment.png" alt="The husky's sticker moment: a big sticker of the husky with a bone pops over the dimmed room" width="320" height="240">
+        <span class="tag husk">Specimen · the sticker moment</span>
+        <p>Field marks: the room dims, the sticker pops up big, then flies into the little book in the corner.</p>
+      </figure>
+    </div>
+    <div class="tally" aria-label="Stage 7 in numbers">
+      <span><b>7</b> pieces</span>
+      <span><b>328</b> host tests</span>
+      <span><b>45</b> commits on one branch</span>
+      <span><b>13</b> agent runs (<b>3</b> at once)</span>
+      <span><b>5</b> issues filed</span>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="slices-h">
+    <span class="eyebrow">What we built</span>
+    <h2 id="slices-h">Seven pieces with coins in them</h2>
+    <p>Every screen here was settled first in a true-size mockup page (Yes / No and a note per option), then built. Frames are from the simulator's preview recorder, drawn the way the device draws them.</p>
+    <div class="slices" id="slices"></div>
+  </section>
+
+  <section class="section" aria-labelledby="log-h">
+    <span class="eyebrow">Field notes</span>
+    <h2 id="log-h">What we found on the way</h2>
+    <p>Some came from the builder's eye, some from tests, one from the device-path check. Each note: what we saw, why, what changed.</p>
+    <ol class="log" id="log"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="ideas-h">
+    <span class="eyebrow">Ideas spotted in the wild</span>
+    <h2 id="ideas-h">Nine ideas living in this code</h2>
+    <p>Each has a real name you can look up. Find it in its habitat, then mark it spotted.</p>
+    <div class="ideas" id="ideas"></div>
+  </section>
+
+  <section class="section" aria-labelledby="trials-h">
+    <span class="eyebrow">Things to try</span>
+    <h2 id="trials-h">Five experiments, five minutes each</h2>
+    <p>Run firmware commands from the <code>firmware/</code> folder. Undo any edits afterwards with <code>git restore .</code> from the repo root.</p>
+    <ol class="trials" id="trials"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="gh-h">
+    <span class="eyebrow">GitHub corner · skill 7 of 9</span>
+    <h2 id="gh-h">Issues, milestones and closing keywords: tying commits to the plan</h2>
+    <div class="corner inked">
+      <p>Halfway through the stage the shop worked, but nothing bought did anything. Rather than a to-do list in chat, each missing piece became a GitHub <em>issue</em>, and each issue went into a <em>milestone</em> for the drop it belongs to. Commits then point at their issue by number, and the pull request will close the finished ones when it merges.</p>
+      <pre class="flow">Milestone "Stage 7"        #21 bought treats    #22 ball + fetch    #25 "Soon" tags
+Milestone "Reflash drop"   #23 home skins       #24 toy play
+
+e8c33db  Shop: toys and skins say "Soon" ...     Refs #25    → shows on #25's page
+da6d139  Bought treats: the treat tin ...        Refs #21    → shows on #21's page
+PR body:  Closes #21, closes #22, closes #25                → all three close when it merges</pre>
+      <dl class="terms">
+        <div><dt>Milestone</dt><dd>A named bucket of issues and PRs, often with a due date. Its page shows a progress bar: closed items out of all items. Here: one per stage, plus "Reflash drop" for what comes after launch.</dd></div>
+        <div><dt>Cross-reference</dt><dd>Write <code>#21</code> in a commit message, PR or comment, and once it's pushed, issue 21's timeline shows a link back. Nothing changes state: it's a footnote.</dd></div>
+        <div><dt>Closing keywords</dt><dd><code>close</code>, <code>fix</code> or <code>resolve</code> (any tense) before <code>#N</code> closes the issue, but only when the PR merges into the default branch (<code>main</code>), or the commit lands there. One keyword per issue: <code>Closes #21, closes #25</code>.</dd></div>
+        <div><dt>Why "Refs" on commits</dt><dd>Commits link with <code>Refs #21</code>; only the PR says <code>Closes</code>. The issue then closes when the work reaches <code>main</code>, not when one commit claims it's done.</dd></div>
+        <div><dt>Commit trailers</dt><dd>Lines like <code>Co-Authored-By: Name &lt;email&gt;</code> at the very end of a message, after a blank line. GitHub reads that one and shows both authors on the commit.</dd></div>
+        <div><dt>From the terminal</dt><dd><code>gh issue list --milestone "Reflash drop"</code> lists a drop's issues; <code>gh issue view 21</code> shows one with its cross-references.</dd></div>
+      </dl>
+      <div class="quiz" id="quiz"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="book-h">
+    <span class="eyebrow">Sticker book</span>
+    <h2 id="book-h">Stage 7 stickers</h2>
+    <div class="book inked">
+      <p class="progress" id="progress"></p>
+      <div class="stickers" id="stickers"></div>
+      <p class="why">The pets have a sticker book of their own now: 24 each, grey silhouettes until earned, a few kept secret. Progress here is saved in this browser only.</p>
+    </div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/design.md">Design decisions</a>
+    <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/agents.md">Project agents</a>
+    <a href="https://github.com/dancohen88/virtual-pets/issues">Issues</a>
+    <span>Next stage: growing up: teen art and the growth system (Stage 8).</span>
+  </footer>
+</div>
+
+<script>
+const SLICES = [
+  { n: 1, title: "The More slot", img: "more-menu",
+    you: "Open the care panel and go to its last slot, the treasure chest: Shop, Book and Options.",
+    pet: "Time keeps passing behind it, and the pet waits where it was.",
+    learned: "Settled in a mockup: three treasure-chest designs were tried, and a menu of three big tiles beat a long list." },
+  { n: 2, title: "Stickers and the sticker book", img: "book",
+    you: "Earn one by caring (first bath, a week of breakfasts, a secret or two). The book shows 24 per pet: earned ones in colour, the rest as grey silhouettes.",
+    pet: "The room dims, the sticker pops up big and flies into a little book in the corner (the hero picture above).",
+    learned: "The art named its files <code>sticker/0_big</code>, the firmware looked for <code>sticker/00_big</code>: a contract between two programs is only as good as both sides agreeing (field notes)." },
+  { n: 3, title: "Medicine, and the moods", img: "medicine",
+    you: "A sick pet's Treat slot becomes Medicine. Give it, and it pulls a face at the spoon.",
+    pet: "Sick lies down with an ice bag; sulking turns its back and peeks; overfed looks plump; just bathed looks wet.",
+    learned: "Stage 6 built all of these as logic only. The looks are one art pass, run alongside two others in separate file lanes." },
+  { n: 4, title: "The low-battery cue", img: null,
+    you: "Below 15% a small battery appears in the room's corner. Plug it in.",
+    pet: "At 3% it saves and switches itself off, as in Stage 6.",
+    learned: "The battery is read once a second over I2C, not every frame: reading hardware isn't free, and once a second is plenty for something that changes this slowly." },
+  { n: 5, title: "The shop", img: "shop",
+    you: "The item big on the left, the shelf on the right; B buys after a check. Toys and skins say SOON for now.",
+    pet: "Its coins come from the daily allowance. Three treats can be bought today; one of them is its secret favourite.",
+    learned: "A shop that sells things that do nothing is worse than no shop. A feature flag (<code>kToysOnSale</code>) keeps toys on the shelf but not for sale until their play arrives." },
+  { n: 6, title: "The treat tin, and the treat moment", img: "tin",
+    you: "With bought treats in it, Treat opens a tin over the dimmed room: the daily biscuit and each bought treat, big, with how many. Pick one, and throw it.",
+    pet: "It catches it and thinks about it in a bubble. The secret favourite gets a bark, a happy wiggle and a longer moment.",
+    learned: "The mockup tried three ways to choose (a tray, a swap button, the tin); the builder picked the tin and asked for an excited wiggle. The tin's art came out wider than planned, so four cells now sit 68 px apart: art and layout settle each other." },
+  { n: 7, title: "The free ball, and fetch", img: "fetch",
+    you: "A ball lies on the floor. Flick it and it flies, bounces and rolls; throw it hard and it leaves the room.",
+    pet: "It runs after it, off-screen if need be, and trots back with it. The husky skids to a stop and barks \"Again!\"; the sausage dog sometimes snatches it back as you reach for it (\"Mine!\"). Five in a row and it flops down, puffed.",
+    learned: "The ball is a dot on the floor plus a height, stepped in fixed slices of time, so a throw lands in the same spot whether the screen draws 20 or 60 frames a second. A tilt to roll it is saved for the reflash." },
+];
+
+const LOG = [
+  { title: "Two balls in the husky's skid",
+    saw: "In the recorded tour the skidding husky held a ball in its mouth while another sat on the floor by its paws.",
+    why: "The skid art already holds the ball, and the scene still drew its own \"carried\" ball, a stand-in meant for poses whose art has none.",
+    fix: "The scene now draws the ball only for poses without it: carry, grab, drop, snatch and skid all hold their own." },
+  { ok: true, title: "Caught by the region diff: a trail behind the running pet",
+    saw: "Comparing whole frames against dirty-region drawing, 90 frames of the off-screen fetch differed.",
+    why: "The box saying where the mirrored pet was drawn moved it sideways twice, so the device would have redrawn the wrong strip and left pieces behind.",
+    fix: "The box is now the pet's box joined with its mirror image whenever it's away from its spot. Both pets: 0 new differences." },
+  { title: "The sticker book showed only question marks",
+    saw: "Every sticker in the book drew as its fallback, though the art was in the pack.",
+    why: "The art agent named the sprites <code>sticker/0_big</code>; the firmware asked for <code>sticker/00_big</code> (zero-padded).",
+    fix: "The firmware's name format now matches the art. One string is the whole contract between the Python art scripts and the C++ book." },
+  { title: "Last round's feedback came back",
+    saw: "The builder's pasted mockup notes for round 2 still held round 1's notes.",
+    why: "The mockup keeps notes in the browser's localStorage under one key, so a rebuilt page reloaded the old ones.",
+    fix: "Notes are now kept under a key per build (a time stamp baked into the page), so a new mockup starts empty. The old notes were filtered out by hand first." },
+  { title: "The sausage dog's ear sank into its head",
+    saw: "The builder spotted part of the near ear missing in the new moods.",
+    why: "A sign error in the ear's roll values in the looks script. A quick blind fix (the wrong axis) made it worse.",
+    fix: "Handed back to the agent that knew the rig; it checked by counting the ear's visible pixels against the idle pose. Now every new pose gets an ear check at 1x and 3x." },
+  { ok: true, title: "Caught by a test: the treat became medicine",
+    saw: "A tin test earned coins by fast-forwarding days, and the Treat slot came back as Medicine.",
+    why: "Days of nobody caring made the test pet sick, which is the game working as designed.",
+    fix: "A test hook, <code>devAddCoins</code>, gives coins without living through the days, so the test checks only the tin." },
+  { ok: true, title: "Checked before flashing: 12 frames off by a rounding",
+    saw: "The device-path check said DO NOT FLASH: 12 frames differed between whole-frame and dirty-region drawing.",
+    why: "All on sprites drawn scaled: each tile rounds its edge pixels slightly differently. Identical by eye at 3x.",
+    fix: "The builder accepted them into the baseline (a human decision, not the agent's); the re-run showed 0 new. Flashed." },
+  { open: true, title: "Still open",
+    saw: "Toy play and home skins (#23, #24) come with the reflash, along with tilting to roll the ball.",
+    why: "Placed by drop, so the launch build stays small and finished.",
+    fix: "Also noted: the ball's spot isn't saved yet, a jaw that moves while it chews, and no recorder beat yet for the battery cue." },
+];
+
+const IDEAS = [
+  { id: "flag", name: "Feature flags", where: "Tuning.h · kToysOnSale, Shop.h · onSale()",
+    marks: "One constant decides whether toys and skins can be bought; the shelf, the SOON stamp and the test all read it.",
+    why: "Unfinished features ship switched off; turning them on later is a one-line change, not a rewrite." },
+  { id: "fallback", name: "Graceful degradation", where: "TreatTin.cpp · render()",
+    marks: "Each sprite is asked for by name; if the pack hasn't got it, the tin draws a plain stand-in.",
+    why: "Code and art land in either order, and a missing picture never crashes the device." },
+  { id: "modal", name: "Modal overlays and input routing", where: "App · handleTin, renderTin",
+    marks: "While the tin is open it gets the buttons first, and the room behind gets nothing.",
+    why: "One owner per press: no button can both pick a treat and open the care panel." },
+  { id: "split", name: "Separation of concerns", where: "TreatTin.h · \"Presentation and input only\"",
+    marks: "The tin only says which treat was picked; FeedScene does the throwing and the eating.",
+    why: "The tin can be tested for picking alone, and the throw is the same whatever chose it." },
+  { id: "dirty", name: "Dirty flag", where: "TreatTin · takeRedraw()",
+    marks: "Moving the highlight sets a flag; the frame loop redraws only when it's set, then clears it.",
+    why: "No redraw when nothing changed: less work and less battery." },
+  { id: "wrap", name: "Modular arithmetic for wrap-around", where: "TreatTin::move · (selected + step + stops) % stops",
+    marks: "A from the first treat jumps to Back at the end; C from Back comes round to the first.",
+    why: "Adding <code>stops</code> before the <code>%</code> keeps the result positive when stepping back from 0." },
+  { id: "golden", name: "Approval testing (golden master)", where: "art/pack/region_baseline/",
+    marks: "Known differences are written down once; the check fails only on new ones.",
+    why: "A person approves a difference one time, and every later run checks against that." },
+  { id: "seam", name: "Test seams", where: "Simulation::devAddCoins",
+    marks: "A small door into the simulation that only tests use.",
+    why: "A test sets up exactly the state it needs without side effects (like a pet falling sick)." },
+  { id: "proto", name: "Prototyping before building", where: "art/treats/make_mockup.py",
+    marks: "A web page at the device's true size with the real art, frames and sounds, and Yes / No per option.",
+    why: "Choosing between three tin designs costs minutes on a page and hours in firmware." },
+];
+
+const TRIALS = [
+  { id: "more", title: "Open the shop in the simulator",
+    body: "Press ↓ for the care panel, → to the last slot (the chest), ↓ to open More, then ↓ on Shop. Try buying with too few coins and listen.",
+    code: "pio run -e sim -t exec" },
+  { id: "tin", title: "Run the treat tin's tests",
+    body: "Six tests: without bought treats Treat throws the biscuit as before; with them the tin opens, biscuit first; a picked treat comes out of the tin; Back gives nothing; the favourite says yum, yum!",
+    code: "pio test -e native -f test_treat_tin -v" },
+  { id: "flag", title: "Put the toys on sale",
+    body: "In lib/petcore/src/petcore/Tuning.h set kToysOnSale to true and rerun test_more. Which test notices, and what does that tell you a feature flag is for? Put it back afterwards.",
+    code: "pio test -e native -f test_more -v" },
+  { id: "rec", title: "Record the treat moment",
+    body: "Record the tour and look at the frames whose names start with treat_bought and treat_favourite. What's different for the favourite?",
+    code: "RECORD=/tmp/rec pio run -e sim -t exec" },
+  { id: "issues", title: "Read the plan on GitHub",
+    body: "List what's left for the reflash, then open issue 21 and find the commit that points at it.",
+    code: "gh issue list --milestone \"Reflash drop\"\ngh issue view 21 --web" },
+];
+
+const QUIZ = [
+  { id: "q1", text: "A commit on stage-7-shop says \"Closes #21\" and is pushed. When does issue 21 close?",
+    opts: ["Straight away, on push", "When the commit reaches main, e.g. the PR merges", "Never: only PR bodies can close issues"], right: 1,
+    why: "Closing keywords act when the commit or PR lands on the default branch. Until then the issue only shows the reference." },
+  { id: "q2", text: "The PR body says \"Closes #21, #25\". What happens when it merges?",
+    opts: ["Both close", "Only #21 closes", "Neither closes"], right: 1,
+    why: "Each issue needs its own keyword: \"Closes #21, closes #25\"." },
+  { id: "q3", text: "Issue #23 (home skins) is in the \"Reflash drop\" milestone. What does that milestone's progress bar count?",
+    opts: ["Commits on a branch", "Closed items out of all its issues and PRs", "Days until the due date"], right: 1,
+    why: "A milestone tracks its items: the bar fills as they close." },
+];
+
+const STICKERS = [
+  { id: "carer", name: "Shopkeeper", how: "Open the Stage 7 guide", color: "--caramel", glyph: "coin" },
+  { id: "naturalist", name: "Naturalist", how: "Spot all nine ideas", color: "--slate", glyph: "lens" },
+  { id: "lullaby", name: "Tinkerer", how: "Tick off all five experiments", color: "--leaf", glyph: "tin" },
+  { id: "merger", name: "Cross-referencer", how: "Answer the GitHub corner right", color: "--slate", glyph: "hash" },
+  { id: "complete", name: "Stage 7 Complete", how: "Earn the other four", color: "--caramel", glyph: "paw" },
+];
+
+const KEY = "vp-field-guide-stage-7";
+let state = { spotted: {}, trials: {}, quiz: {} };
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} renderStickers(); };
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+
+// Slices
+const slicesEl = document.getElementById("slices");
+for (const s of SLICES) {
+  const card = el("article", "slice inked");
+  const pics = s.img ? `<div class="pair">
+      <img src="img/stage-7/sd-${s.img}.png" alt="The sausage dog: ${s.title.toLowerCase()}" width="320" height="240" loading="lazy">
+      <img src="img/stage-7/hu-${s.img}.png" alt="The husky: ${s.title.toLowerCase()}" width="320" height="240" loading="lazy"></div>` : "";
+  card.innerHTML = `<h3><span class="num">SLICE ${s.n}</span>${s.title}</h3>${pics}
+    <dl><dt>You</dt><dd>${s.you}</dd><dt>The pet</dt><dd>${s.pet}</dd><dt>Learned</dt><dd>${s.learned}</dd></dl>`;
+  slicesEl.appendChild(card);
+}
+
+// Field notes
+const logEl = document.getElementById("log");
+for (const e of LOG) {
+  const li = el("li", "entry" + (e.ok ? " ok" : "") + (e.open ? " open" : ""));
+  li.innerHTML = `<h3>${e.title}</h3><dl><dt>Saw</dt><dd>${e.saw}</dd><dt>Why</dt><dd>${e.why}</dd><dt>Fix</dt><dd>${e.fix}</dd></dl>`;
+  logEl.appendChild(li);
+}
+
+// Ideas
+const ideasEl = document.getElementById("ideas");
+for (const i of IDEAS) {
+  const card = el("article", "idea inked");
+  card.innerHTML = `<h3>${i.name}</h3>
+    <dl><div><dt>Habitat</dt><dd><code>${i.where}</code></dd></div>
+    <div><dt>Field marks</dt><dd>${i.marks}</dd></div>
+    <div><dt>Why it matters</dt><dd>${i.why}</dd></div></dl>`;
+  const btn = el("button", "spot");
+  btn.type = "button";
+  const paint = () => { const on = !!state.spotted[i.id]; btn.setAttribute("aria-pressed", on); btn.textContent = on ? "Spotted ✓" : "Mark spotted"; card.classList.toggle("spotted", on); };
+  btn.addEventListener("click", () => { state.spotted[i.id] = !state.spotted[i.id]; paint(); save(); });
+  paint(); card.appendChild(btn); ideasEl.appendChild(card);
+}
+
+// Experiments
+const trialsEl = document.getElementById("trials");
+for (const t of TRIALS) {
+  const li = el("li", "trial");
+  const id = "trial-" + t.id;
+  li.innerHTML = `<input type="checkbox" id="${id}"><label for="${id}"><strong>${t.title}</strong><span>${t.body}</span>${t.code ? `<pre>${t.code}</pre>` : ""}</label>`;
+  const box = li.querySelector("input");
+  box.checked = !!state.trials[t.id];
+  box.addEventListener("change", () => { state.trials[t.id] = box.checked; save(); });
+  trialsEl.appendChild(li);
+}
+
+// Quiz
+const quizEl = document.getElementById("quiz");
+for (const q of QUIZ) {
+  const fs = el("fieldset", "q");
+  fs.innerHTML = `<legend>${q.text}</legend>`;
+  const opts = el("div", "opts"); const why = el("p", "why");
+  const paint = () => {
+    const pick = state.quiz[q.id];
+    [...opts.children].forEach((b, n) => { b.classList.toggle("right", pick != null && n === q.right); b.classList.toggle("wrong", pick === n && n !== q.right); });
+    why.textContent = pick == null ? "" : (pick === q.right ? "Right. " : "Not quite. ") + q.why;
+  };
+  q.opts.forEach((o, n) => {
+    const b = el("button", "opt"); b.type = "button"; b.textContent = o;
+    b.addEventListener("click", () => { state.quiz[q.id] = n; paint(); save(); });
+    opts.appendChild(b);
+  });
+  fs.append(opts, why); quizEl.appendChild(fs); paint();
+}
+
+// Stickers
+function glyph(kind) {
+  const g = {
+    coin: '<circle cx="52" cy="52" r="22" /><circle cx="52" cy="52" r="14" fill="none" /><path d="M52 44 V60" fill="none" stroke-linecap="round" />',
+    lens: '<circle cx="46" cy="46" r="15" /><path d="M57 57 L74 74" fill="none" stroke-linecap="round" stroke-width="7" />',
+    tin: '<rect x="28" y="46" width="48" height="28" rx="4" /><rect x="24" y="34" width="56" height="10" rx="3" /><circle cx="42" cy="60" r="4" /><circle cx="58" cy="60" r="4" />',
+    hash: '<path d="M44 30 L38 74 M64 30 L58 74 M30 44 H76 M28 60 H74" fill="none" stroke-linecap="round" stroke-width="6" />',
+    paw: '<ellipse cx="52" cy="62" rx="13" ry="11" /><circle cx="36" cy="46" r="6" /><circle cx="46" cy="38" r="6" /><circle cx="58" cy="38" r="6" /><circle cx="68" cy="46" r="6" />',
+  };
+  return g[kind];
+}
+function earned() {
+  const all = (obj, list) => list.every(x => obj[x.id]);
+  const carer = true, naturalist = all(state.spotted, IDEAS), lullaby = all(state.trials, TRIALS);
+  const merger = QUIZ.every(q => state.quiz[q.id] === q.right);
+  return { carer, naturalist, lullaby, merger, complete: carer && naturalist && lullaby && merger };
+}
+function renderStickers() {
+  const got = earned(); const box = document.getElementById("stickers"); box.innerHTML = "";
+  let n = 0;
+  for (const s of STICKERS) {
+    const has = got[s.id]; if (has) n++;
+    const d = el("div", "sticker " + (has ? "got" : "locked"));
+    d.innerHTML = `<svg viewBox="0 0 104 104" role="img" aria-label="${s.name} sticker${has ? "" : " (locked)"}">
+      <circle cx="52" cy="52" r="46" fill="var(${s.color})" stroke="var(--ink)" stroke-width="5" />
+      <circle cx="52" cy="52" r="38" fill="none" stroke="var(--card)" stroke-width="3" stroke-dasharray="4 6" />
+      <g fill="var(--card)" stroke="var(--ink)" stroke-width="4">${glyph(s.glyph)}</g></svg>
+      <b>${has ? s.name : "???"}</b><span>${s.how}</span>`;
+    box.appendChild(d);
+  }
+  document.getElementById("progress").textContent = `${n} of ${STICKERS.length} stickers earned · ${Object.values(state.spotted).filter(Boolean).length}/9 ideas spotted · ${Object.values(state.trials).filter(Boolean).length}/5 experiments done`;
+}
+renderStickers();
+</script>

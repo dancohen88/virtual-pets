@@ -19,15 +19,19 @@
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggView.h"
+#include "petcore/TreatTin.h"
 #include "petcore/BathScene.h"
 #include "petcore/CarePanel.h"
 #include "petcore/Credits.h"
 #include "petcore/FeedScene.h"
+#include "petcore/FetchScene.h"
 #include "petcore/NeedsView.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
+#include "petcore/StickerMoment.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/HomeView.h"
+#include "petcore/MoreScreens.h"
 #include "petcore/TimeUtil.h"
 #include "petcore/Weather.h"
 
@@ -219,6 +223,47 @@ class Recorder {
     feedBeat("treat_bonk", 200, flickAt(t.headX, t.headY, 0.8f), every3);
     feed.startTreat();  // a feeble flick: short of the pet, onto the floor, then gobbled
     feedBeat("treat_floor", 200, flickAt(fv.treatRestX() + 40.0f, fv.treatRestY() - 30.0f, 0.5f), every3);
+
+    // Bought treats (TreatTin.h, #21): the tin opens over the dimmed room (biscuits and three
+    // treats), the selection moves along; then a bought treat caught ("Mmm!"), and the pet's
+    // secret favourite (its bark, "Yum yum!" and its excited wiggle).
+    {
+      petcore::TreatTin tin(display_, home, sfx);
+      const int tinTreats[petcore::kShopTreatCount] = {2, 1, 1};
+      tin.open(3, tinTreats);
+      auto tinBeat = [&](const char* name, const char* keys) {
+        const int n = static_cast<int>(std::strlen(keys));
+        for (int f = 0; f < n; ++f) {
+          petcore::InputFrame in;
+          in.a = keys[f] == 'A';
+          in.c = keys[f] == 'C';
+          tin.input(in);
+          home.update(now, kDt);
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            baby.render([] {});
+            tin.render();
+            display_.endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0 || tin.takeRedraw()) dirty_.addFull();
+            petcore::drawDirty(display_, dirty_, kBg, [&] {
+              baby.render([] {});
+              tin.render();
+            });
+          }
+          if (all_ || f == n - 1) save(name, f);
+        }
+      };
+      tinBeat("treat_tin", "..");
+      tinBeat("treat_tin_cheese", "C.");
+      tinBeat("treat_tin_back", "CCC.");
+    }
+    const int other = traits_.favouriteTreat == 0 ? 2 : 0;
+    feed.startTreat(other);
+    feedBeat("treat_bought", 200, flickAt(t.mouthX, t.mouthY, 0.35f), [](int f) { return f % 6 == 0; });
+    feed.startTreat(traits_.favouriteTreat);
+    feedBeat("treat_favourite", 200, flickAt(t.mouthX, t.mouthY, 0.35f), [](int f) { return f % 6 == 0; });
 
     // Stroking (Stage 5) through the same StrokeScene as the App: a finger rubbing side to side
     // on the head (a head pat), then on the body (it rolls over for a belly rub, and gets up
@@ -476,9 +521,31 @@ class Recorder {
       if (f == 0) panel.open(grubby.state().needs);
       if (f == 12) panel.choose(panel.hit(2 * 64 + 32, petcore::kPanelY + 16));  // the heart
     }, [](int f) { return f == 10 || (f >= 12 && f < 24 && f % 2 == 0) || f == 29; });
+    careBeat("care_medicine", 20, [&](int f) {  // sick: the Treat slot is Medicine, opened on it
+      panel.setSick(true, false);
+      if (f == 0) panel.open(grubby.state().needs);
+    }, [](int f) { return f == 10 || f == 19; });
+    panel.setSick(false, false);
+    panel.close();
     careBeat("care_idle", 240, [&](int f) {
       if (f == 0) panel.open(grubby.state().needs);
     }, [](int f) { return f == 170 || f == 180 || f == 186 || f == 239; });
+
+    // The baby's moods (BabyView::setMood; App picks wet > sick > sulk > plump): each loop for a
+    // while, the sulk long enough to catch its peek, then the medicine spoon once while sick.
+    panel.close();
+    auto moodBeat = [&](const char* name, int frames, petcore::BabyMood mood, int every) {
+      baby.setMood(mood);
+      careBeat(name, frames, [](int) {}, [every](int f) { return f % every == 0; });
+    };
+    moodBeat("mood_sick", 60, petcore::BabyMood::Sick, 12);
+    careBeat("mood_medicine", 60, [&](int f) {
+      if (f == 0) baby.takeMedicine();
+    }, [](int f) { return f % 6 == 0; });
+    moodBeat("mood_sulk", 300, petcore::BabyMood::Sulk, 20);
+    moodBeat("mood_plump", 60, petcore::BabyMood::Plump, 12);
+    moodBeat("mood_wet", 60, petcore::BabyMood::Wet, 12);
+    baby.setMood(petcore::BabyMood::Normal);
 
     // The credits (GitHub issue #7), both pages through the same CreditsScreen as the App: it
     // opens over the pet (a full redraw, as on the device), C turns the page, a tap closes it and
@@ -579,6 +646,188 @@ class Recorder {
     menuBeat("menu_weekdays", "BBCB");       // saved; the Weekdays editor on its second field
     menuBeat("menu_new_egg", "BBBBCCCCB");   // saved; the question, No highlighted
     menuBeat("menu_closed", "BT");           // No, then a tap outside the list: the pet is back
+    // The More slot's screens (MoreScreens.h): the menu, the shop with a purchase and a "need N
+    // more", the sticker book and options, through the same MoreScreens as the App. Keys as for
+    // the parent menu, plus '.' for a frame with nothing pressed; each beat's last frame is saved.
+    {
+      petcore::Schedule holiday;
+      holiday.holiday = true;
+      petcore::Simulation shopper(holiday, petcore::timeutil::localMsFromCivil(2026, 12, 5, 12, 0));
+      shopper.advanceBy(5 * petcore::timeutil::kMsPerDay);  // allowances, and the stickers time brings
+      petcore::Settings options;
+      petcore::MoreScreens more(display_, home, sfx);
+      bool moreShown = false;
+      auto moreBeat = [&](const char* name, const char* keys) {
+        const int n = static_cast<int>(std::strlen(keys));
+        for (int f = 0; f < n; ++f) {
+          petcore::InputFrame in;
+          in.a = keys[f] == 'A';
+          in.b = keys[f] == 'B';
+          in.c = keys[f] == 'C';
+          in.tapped = keys[f] == 'T';
+          in.tapX = in.tapY = 5;
+          more.input(in, shopper, options);
+          more.update(kDt);
+          home.update(now, kDt);
+          baby.update(kDt, false);
+          auto render = [&] {
+            if (more.isOpen()) {
+              more.render(shopper, options);
+            } else {
+              pet();
+            }
+          };
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            render();
+            display_.endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0 || more.takeRedraw() || more.isOpen() != moreShown) dirty_.addFull();
+            moreShown = more.isOpen();
+            home.addDirty(dirty_);
+            baby.addDirty(dirty_);
+            petcore::drawDirty(display_, dirty_, kBg, render);
+          }
+          if (all_ || f == n - 1) save(name, f);
+        }
+      };
+      more.open();
+      moreBeat("more_menu", ".");
+      moreBeat("more_shop", "B");
+      moreBeat("more_shop_check", "CB");          // chicken jerky: the check
+      moreBeat("more_shop_bought", "B.......");   // yes: coins fly
+      moreBeat("more_shop_bounce", "........");   // the item bounces
+      moreBeat("more_shop_soon", "................................CCCCCB....");  // home skin 2: not on sale yet
+      // Peanut cookies until the coins run short, then one more: "Need N more" and the shake.
+      moreBeat("more_shop_poor", "AAAABB......BB......BB......BB......BB......B....");
+      moreBeat("more_book", "T.CB");              // back to the menu, the book
+      moreBeat("more_book_page4", "A");           // wraps back to the funny moments: secrets
+      moreBeat("more_options", "T.CB");           // Options
+      moreBeat("more_options_changed", "BCB");    // quiet, bright
+      moreBeat("more_closed", "TT");              // back, back: the pet again
+    }
+    // A sticker's moment over the room (StickerMoment.h): dim, rays, the pop, the banner, the fly
+    // into the album and its bounce.
+    {
+      petcore::StickerMoment moment(display_, home, sfx);
+      moment.start(static_cast<int>(petcore::Sticker::Bonk));
+      const int keep[] = {6, 12, 20, 40, 79, 84, 90, 95, 99, 104, 109};
+      for (int f = 0; f < 110; ++f) {
+        moment.update(kDt);
+        home.update(now, kDt);
+        baby.update(kDt, false);
+        auto render = [&] {
+          pet();
+          moment.render();
+        };
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          render();
+          display_.endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          moment.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, render);
+        }
+        for (int k : keep) {
+          if (all_ || k == f) save("sticker_moment", f);
+        }
+      }
+    }
+    // The free ball and fetch (FetchScene.h, #22), at the tour's end so earlier frames keep their
+    // numbers: the ball in its corner; a gentle flick into the room, fetched and dropped in front;
+    // a hard one out of the room (off, away, back in carrying it); one off the back wall; the
+    // sausage dog's snatch or the husky's "Again!" (whichever this pet does); two more, and it's
+    // played out, flopped panting.
+    {
+      petcore::Schedule holiday;
+      holiday.holiday = true;
+      petcore::Simulation player(holiday, clearDay + noon);
+      now = clearDay + noon;
+      baby.setMood(petcore::BabyMood::Normal);
+      baby.setPose(petcore::BabyPose::Idle);
+      petcore::FetchScene fetch(display_, images_, home, baby, sfx, traits_);
+      // Pick the ball up where it's drawn at frame 4, drag it at (vx, vy) px/s for 4 frames, let go.
+      auto flick = [&](float vx, float vy) {
+        float x0 = 0.0f, y0 = 0.0f;
+        return [&, vx, vy, x0, y0](int f) mutable {
+          petcore::InputFrame in;
+          const petcore::Ball& b = fetch.ball();
+          if (f == 4) x0 = b.x(), y0 = b.y() - b.z() - petcore::tuning::kBallRadius;
+          if (f >= 4 && f <= 8) {
+            const float k = static_cast<float>(f - 4) * kDt;
+            in.touching = true;
+            in.touchX = static_cast<int>(x0 + vx * k);
+            in.touchY = static_cast<int>(y0 + vy * k);
+          }
+          return in;
+        };
+      };
+      auto touchBall = [&](int f) {
+        petcore::InputFrame in;
+        if (f >= 4 && f <= 6) {
+          in.touching = true;
+          in.touchX = static_cast<int>(fetch.ball().x());
+          in.touchY = static_cast<int>(fetch.ball().y() - petcore::tuning::kBallRadius);
+        }
+        return in;
+      };
+      auto none = [](int) { return petcore::InputFrame{}; };
+      auto fetchBeat = [&](const char* name, int frames, auto&& at, int every) {
+        for (int f = 0; f < frames; ++f) {
+          fetch.input(at(f), kDt, player);
+          fetch.update(kDt, player);
+          home.update(now, kDt);
+          baby.update(kDt, false);
+          auto render = [&] {
+            baby.render([&] { fetch.renderBehind(); });
+            fetch.render();
+          };
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            render();
+            display_.endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0) dirty_.addFull();
+            home.addDirty(dirty_);
+            baby.addDirty(dirty_);
+            fetch.addDirty(dirty_);
+            petcore::drawDirty(display_, dirty_, kBg, render);
+          }
+          if (all_ || f % every == 0 || f == frames - 1) save(name, f);
+        }
+        if (std::getenv("FETCH_TRACE")) {
+          std::printf("%s: fetched %u, row %d, free %d, teasing %d, ball %d, dx %.1f\n", name,
+                      static_cast<unsigned>(player.state().stats.fetches), fetch.fetch().inARow(),
+                      fetch.fetch().free(), fetch.fetch().teasing(), static_cast<int>(fetch.ball().phase()), fetch.fetch().offsetX());
+        }
+      };
+      // The sausage dog teases after every other ball: reach for it first (the snatch), then throw.
+      bool snatchShown = false;
+      auto throwBeat = [&](const char* name, int frames, auto&& at, int every) {
+        if (fetch.fetch().teasing()) {
+          fetchBeat("fetch_snatch", 150, touchBall, snatchShown ? 1000 : 5);
+          snatchShown = true;
+        }
+        fetchBeat(name, frames, at, every);
+      };
+      fetchBeat("ball_rest", 12, none, 11);
+      throwBeat("fetch_room", 210, flick(260.0f, -160.0f), 6);
+      throwBeat("fetch_out", 240, flick(-1100.0f, -60.0f), 6);
+      throwBeat("fetch_wall", 240, flick(fetch.ball().x() > 160.0f ? -90.0f : 90.0f, -1100.0f), 6);
+      throwBeat("fetch_more", 300, flick(-260.0f, -160.0f), 1000);
+      throwBeat("fetch_more", 300, flick(260.0f, -160.0f), 1000);
+      fetchBeat("fetch_puffed", 120, none, 10);
+      if (!fetch.fetch().puffed()) {
+        std::printf("Recorder: the fetch beats' pet isn't played out (%u fetched, %d in a row)\n",
+                    static_cast<unsigned>(player.state().stats.fetches), fetch.fetch().inARow());
+      }
+    }
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 

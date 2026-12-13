@@ -83,12 +83,23 @@ void Simulation::step(int64_t ms) {
   }
 
   pet_.stats.countMinute(m, n, pet_.plumpness, pet_.health, pet_.sick, pet_.sulking);  // ms is always one kStepMs minute
+  {  // runs of minutes behind the habit stickers (Awards.h)
+    AwardsBook& a = pet_.awards;
+    a.freshMinutes = n[Need::Hygiene] >= kSmellyLevel ? a.freshMinutes + 1 : 0;
+    a.lovedMinutes = n[Need::Affection] >= kBalancedLevel ? a.lovedMinutes + 1 : 0;
+    bool balanced = pet_.plumpness < kSpoiledPlumpness;
+    for (float l : n.level) balanced = balanced && l >= kBalancedLevel;
+    a.balancedRun = balanced ? a.balancedRun + 1 : 0;
+  }
   simTimeMs_ += ms;
 
   // A night slept: still in bed when the schedule's night ends (before bedtime below can reset it).
   if (pet_.sleeping && activityBefore == Activity::Asleep &&
       schedule_.activityAt(simTimeMs_) != Activity::Asleep) {
     ++pet_.stats.nightsSlept;
+  }
+  if (activityBefore == Activity::Asleep && schedule_.activityAt(simTimeMs_) != Activity::Asleep) {
+    pet_.awards.bedStreak = pet_.sleeping ? pet_.awards.bedStreak + 1 : 0;  // a night out of bed breaks it
   }
 
   // Bedtime: off to bed by itself (the owner is asleep too).
@@ -103,6 +114,7 @@ void Simulation::step(int64_t ms) {
     pet_.dozing = true;
     ++pet_.stats.sleepsCompleted;
     if (pet_.medicated) {  // medicine, then rest: better
+      pet_.awards.earn(Sticker::FeelingBetter);
       pet_.sick = false;
       pet_.medicated = false;
       if (pet_.health < kCuredHealth) pet_.health = kCuredHealth;
@@ -116,6 +128,7 @@ void Simulation::step(int64_t ms) {
     pet_.treatsTopUpMs = schedule_.nextWakeAfter(simTimeMs_);
     payAllowance();
   }
+  checkAwards();
 }
 
 // The morning allowance: base + care bonus for the day since the last one + a little luck.
@@ -141,6 +154,20 @@ void Simulation::payAllowance() {
 
 void Simulation::eat(float points) {
   if (points <= 0.0f) return;
+  pet_.stats.mealFood += points;
+  // Breakfast: a meal before kBreakfastByMin; days running make a streak.
+  const int64_t day = simTimeMs_ / timeutil::kMsPerDay;
+  if ((simTimeMs_ % timeutil::kMsPerDay) < kBreakfastByMin * timeutil::kMsPerMinute &&
+      day != pet_.awards.lastBreakfastDay) {
+    pet_.awards.breakfastStreak = day == pet_.awards.lastBreakfastDay + 1 ? pet_.awards.breakfastStreak + 1 : 1;
+    pet_.awards.lastBreakfastDay = static_cast<int32_t>(day);
+  }
+  feed(points);
+  checkAwards();
+}
+
+void Simulation::feed(float points) {
+  if (points <= 0.0f) return;
   pet_.stats.foodEaten += points;
   float& hunger = pet_.needs[Need::Hunger];
   hunger += points;
@@ -157,8 +184,9 @@ bool Simulation::giveTreat() {
   pet_.stats.affectionGiven += kTreatAffection;
   pet_.needs[Need::Affection] += kTreatAffection;
   pet_.needs.clampAll();
-  eat(kTreatHunger);
+  feed(kTreatHunger);
   addPlumpness(kTreatPlumpness);
+  checkAwards();
   return true;
 }
 
@@ -198,9 +226,52 @@ void Simulation::wake() {
 void Simulation::wash(float points) {
   if (points <= 0.0f) return;
   pet_.stats.hygieneScrubbed += points;
+  checkAwards();
   pet_.needs[Need::Hygiene] += points;
   pet_.needs.clampAll();
 }
+bool Simulation::buy(ShopItem item) {
+  const ItemInfo& info = itemInfo(item);
+  if (pet_.coins < info.price || !pet_.inventory.canAdd(item)) return false;
+  pet_.coins -= info.price;
+  pet_.inventory.add(item);
+  checkAwards();
+  return true;
+}
+
+bool Simulation::giveShopTreat(int slot, bool favourite) {
+  if (slot < 0 || slot >= kShopTreatCount || pet_.inventory.treats[slot] <= 0) return false;
+  --pet_.inventory.treats[slot];
+  ++pet_.stats.treatsGiven;
+  const float affection = kTreatAffection * (favourite ? kFavouriteTreatMultiplier : 1.0f);
+  pet_.stats.affectionGiven += affection;
+  pet_.needs[Need::Affection] += affection;
+  pet_.needs.clampAll();
+  feed(kTreatHunger);
+  addPlumpness(kTreatPlumpness);
+  checkAwards();
+  return true;
+}
+
+bool Simulation::wearSkin(int slot) {
+  if (slot >= kShopSkinCount || (slot >= 0 && !pet_.inventory.skins[slot])) return false;
+  pet_.inventory.skinWorn = slot < 0 ? -1 : slot;
+  return true;
+}
+
+bool Simulation::canFetch() const {
+  return !pet_.sick && !pet_.sulking && !pet_.sleeping && pet_.needs[Need::Energy] >= kFetchMinEnergy;
+}
+
+void Simulation::fetched() {
+  pet_.stats.affectionGiven += kFetchAffection;
+  ++pet_.stats.fetches;
+  pet_.needs[Need::Affection] += kFetchAffection;
+  pet_.needs[Need::Energy] -= kFetchEnergy;
+  pet_.needs.clampAll();
+  note(PetEvent::BallChased);
+}
+
 bool Simulation::giveMedicine() {
   if (!pet_.sick || pet_.medicated) return false;
   pet_.medicated = true;
@@ -209,6 +280,53 @@ bool Simulation::giveMedicine() {
 }
 
 void Simulation::setFaceDown(bool faceDown) { pet_.faceDown = faceDown; }
+
+void Simulation::note(PetEvent event) {
+  AwardsBook& a = pet_.awards;
+  switch (event) {
+    case PetEvent::TreatCaught:
+      ++a.catchStreak;
+      a.earn(Sticker::NiceCatch);
+      if (a.catchStreak >= kSnackNinjaCatches) a.earn(Sticker::SnackNinja);
+      break;
+    case PetEvent::TreatBonked:
+      a.catchStreak = 0;
+      a.earn(Sticker::Bonk);
+      break;
+    case PetEvent::TreatMissed: a.catchStreak = 0; break;
+    case PetEvent::FavouriteSpot: a.earn(Sticker::FoundTheSpot); break;
+    case PetEvent::ShookDry: a.earn(Sticker::SplashZone); break;
+    case PetEvent::ShakenAwake: a.earn(Sticker::GrumpyPants); break;
+    case PetEvent::BallChased: a.ballChased = true; break;
+    case PetEvent::Squeak: ++a.squeaks; break;
+    case PetEvent::TugWon: ++a.tugWins; break;
+  }
+  checkAwards();
+}
+
+// Everything the simulation can see for itself (scene events are earned in note()).
+void Simulation::checkAwards() {
+  AwardsBook& a = pet_.awards;
+  const CareStats& s = pet_.stats;
+  constexpr uint32_t kDayMin = 24 * 60;
+  a.earn(Sticker::Hello);  // it exists: it hatched
+  if (s.mealFood > 0.0f) a.earn(Sticker::FirstBreakfast);
+  if (s.hygieneScrubbed > 0.0f) a.earn(Sticker::RubADub);
+  if (s.nightsSlept > 0) a.earn(Sticker::SweetDreams);
+  if (a.breakfastStreak >= kBreakfastClubDays) a.earn(Sticker::BreakfastClub);
+  if (a.freshMinutes >= kSqueakyCleanDays * kDayMin) a.earn(Sticker::SqueakyClean);
+  if (a.bedStreak >= kEarlyToBedNights) a.earn(Sticker::EarlyToBed);
+  if (a.lovedMinutes >= kBestFriendsDays * kDayMin) a.earn(Sticker::BestFriends);
+  if (a.balancedRun >= static_cast<uint32_t>(kPerfectBalanceHours) * 60) a.earn(Sticker::PerfectBalance);
+  if (s.totalMinutes() >= kOldPalsDays * kDayMin) a.earn(Sticker::OldPals);
+  if (a.ballChased) a.earn(Sticker::BallChaser);
+  if (a.squeaks >= 1) a.earn(Sticker::FirstSqueak);
+  if (a.squeaks >= static_cast<uint32_t>(kSqueakAThonSqueaks)) a.earn(Sticker::SqueakAThon);
+  if (a.tugWins >= 1) a.earn(Sticker::TugOfWar);
+  if (a.tugWins >= static_cast<uint32_t>(kTugChampionWins)) a.earn(Sticker::TugChampion);
+  if (pet_.inventory.toys[0] && pet_.inventory.toys[1]) a.earn(Sticker::Collector);
+  if (pet_.plumpness >= kSpoiledPlumpness) a.earn(Sticker::RolyPoly);
+}
 
 void Simulation::retime(int64_t deltaMs) {
   simTimeMs_ += deltaMs;

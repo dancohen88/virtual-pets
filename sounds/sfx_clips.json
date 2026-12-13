@@ -471,12 +471,72 @@
  },
  {
   "effect": "alert_husky",
-  "key": "wc-howling-husky",
-  "title": "Howling Husky Dog.webm",
+  "key": "bsb-2450",
+  "title": "Dog singing #1",
   "verdict": "pick",
-  "start": 3.76,
-  "end": 4.9,
-  "notes": "picked by Claude: a real husky 'talking': a short arched 'wa' then a longer falling 'woo', fundamental 450-650 Hz so no virtual bass is needed; high-passed and its top softened (PICK_FILTERS)",
+  "start": 0.42,
+  "end": 1.22,
+  "notes": "picked by Claude: the rising 'a-woo' of the singing dog cut off while still up, so it calls rather than settles; played 1.25x faster (fundamental ~300-425 Hz, so the 2nd harmonic carries on the speaker), high-passed and its top softened (PICK_FILTERS)",
   "updated": "2026-12-05T12:00:00.000Z"
+ },
+ {
+  "effect": "ball_bounce",
+  "key": "bsb-0584",
+  "title": "Tennis Ball: Bounce",
+  "verdict": "pick",
+  "start": 3.365,
+  "end": 3.52,
+  "notes": "picked by Claude: one clean tennis-ball bounce: a short round 'tok' (~0.1 s), band-limited from 350 Hz; plays on every bounce, so it sits under the rest and the game varies its pitch",
+  "updated": "2026-12-12T12:00:00.000Z"
+ },
+ {
+  "effect": "ball_wall",
+  "key": "bsb-1825",
+  "title": "Balloon against wall #1",
+  "verdict": "pick",
+  "start": 0.04,
+  "end": 0.3,
+  "notes": "picked by Claude: a ball bouncing off a wall: one soft round thud, played 0.85x slower, low-passed at 2.4 kHz and given a soft attack so it is a bop, not a boing",
+  "updated": "2026-12-12T12:00:00.000Z"
+ },
+ {
+  "effect": "ball_grab",
+  "key": "fs-575332",
+  "title": "squishing and squeezing a wet sponge in a bowl",
+  "verdict": "pick",
+  "start": 0.4,
+  "end": 0.64,
+  "notes": "picked by Claude: one soft squish (a sponge squeezed in a hand): the closest real thing to a mouth closing on a felt ball; low-passed at 2.4 kHz so no wet top end",
+  "updated": "2026-12-12T12:00:00.000Z"
+ },
+ {
+  "effect": "ball_bounce_far",
+  "key": "bsb-0584",
+  "title": "Tennis Ball: Bounce",
+  "verdict": "pick",
+  "start": 3.365,
+  "end": 3.52,
+  "notes": "picked by Claude: the same bounce heard from another room: duller (low-passed 1.4 kHz), quieter, a little roomy",
+  "updated": "2026-12-12T12:00:00.000Z"
+ },
+ {
+  "effect": "ball_grab_far",
+  "key": "fs-575332",
+  "title": "squishing and squeezing a wet sponge in a bowl",
+  "verdict": "pick",
+  "start": 0.4,
+  "end": 0.64,
+  "notes": "picked by Claude: the same squish heard from another room: duller, quieter, a little roomy",
+  "updated": "2026-12-12T12:00:00.000Z"
+ },
+ {
+  "effect": "puff_sausage",
+  "key": "bsb-1547",
+  "title": "Dogs Breathing",
+  "verdict": "pick",
+  "start": 6.15,
+  "end": 7.3,
+  "notes": "picked by Claude: quick, heavy panting of an out-of-breath dog from the louder part of the recording, played 1.3x faster so it reads as a small dog's; a tired-out pant, a touch louder than the husky's polite stroking pant",
+  "updated": "2026-12-12T12:00:00.000Z"
  }
 ]

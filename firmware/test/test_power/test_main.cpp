@@ -87,6 +87,19 @@ void test_the_app_switches_off_when_nearly_flat() {
   TEST_ASSERT_TRUE(rig.power.powerOffs >= 1);
 }
 
+void test_app_shows_the_low_battery_cue_until_the_charger_goes_in() {
+  harness::Rig rig;
+  rig.power.percent = 80;
+  rig.tick(tuning::kBatteryPollFrames + 1);
+  TEST_ASSERT_FALSE(rig.app->batteryCueShown());
+  rig.power.percent = tuning::kBatteryLowPercent - 5;
+  rig.tick(tuning::kBatteryPollFrames + 1);
+  TEST_ASSERT_TRUE(rig.app->batteryCueShown());
+  rig.power.usb = true;
+  rig.tick(tuning::kBatteryPollFrames + 1);
+  TEST_ASSERT_FALSE(rig.app->batteryCueShown());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_lit_or_briefly_dark_it_stays_awake);
@@ -99,5 +112,6 @@ int main() {
   RUN_TEST(test_the_app_deep_sleeps_after_the_screen_has_been_dark_a_while);
   RUN_TEST(test_the_app_stays_awake_on_usb);
   RUN_TEST(test_the_app_switches_off_when_nearly_flat);
+  RUN_TEST(test_app_shows_the_low_battery_cue_until_the_charger_goes_in);
   return UNITY_END();
 }

@@ -233,6 +233,56 @@ EFFECTS = [
      "The husky needs something and the screen is dark: its call, a talky 'a-woo', with a buzz (not heard "
      "here). 1 dB above the other voices; at most every 30 min.",
      "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "recorded"),
+    # Shop and sticker book (Stage 7), read off docs/design.md: synthesized, all three takes ours.
+    ("cant_afford", "shop_nope",
+     "Buying with too few coins: the price and counter shake and it says 'Need N more'. A gentle, soft "
+     "'nope' under 0.5 s: friendly, not a buzzer, not sad. (The old bonk was 'terrible'.)",
+     "effect", [("1.0", 1.0)], "synthesized"),
+    ("page_turn", "book_pages",
+     "Turning a sticker-book page with A or C: a short, quiet paper flick (10 dB under the rest).",
+     "effect", [("1.0", 1.0), ("0.9", 0.9), ("1.1", 1.1)], "synthesized"),
+    # Fetch and the free ball (Stage 7, issue #22), read off the design.md bullet: timings are guesses until
+    # the firmware plays them. FeedScene's treat flick plays nothing on the throw itself, hence ball_throw.
+    ("ball_throw", "ball_room",
+     "OPTIONAL: the flick, the moment the ball leaves a finger (the treat flick plays nothing today). A light, "
+     "quiet whoosh; a plain tap's gentle toss could play it at pitch 1.2 and a hard flick at 0.9.",
+     "effect", [("1.0", 1.0), ("0.9 hard flick", 0.9), ("1.2 gentle toss", 1.2)], "synthesized"),
+    ("ball_bounce", "ball_room",
+     "Every time the ball bounces on the wooden floor (a gentle flick bounces a couple of times, then rolls): "
+     "the firmware varies the pitch a little (0.9 to 1.1) and lowers it as the bounces shrink; 3 dB under the rest.",
+     "effect", [("1.0", 1.0), ("0.9 low", 0.9), ("1.1 high", 1.1)], "recorded: BigSoundBank 0584"),
+    ("ball_wall", "ball_wall",
+     "A hard flick up the screen: the ball hits the room's back wall (a soft, round bop, never the egg's "
+     "bonk) and drops back to bounce on the floor.",
+     "effect", [("1.0", 1.0), ("0.9", 0.9), ("1.1", 1.1)], "recorded: BigSoundBank 1825"),
+    ("ball_grab", "ball_room",
+     "The pet's mouth closes on the felt tennis ball (picking it up, and again when the sausage dog snatches it "
+     "back): a soft, squishy mouthing, not a crunch.",
+     "effect", [("1.0", 1.0), ("0.9", 0.9), ("1.1", 1.1)], "recorded: Freesound 575332"),
+    ("ball_bounce_far", "ball_out",
+     "A long flick sends the ball out of the room: the same bounce heard from out of sight, duller, quieter and "
+     "a little roomy (10 dB under the near bounce), once or twice as it lands.",
+     "effect", [("1.0", 1.0), ("0.9", 0.9), ("1.1", 1.1)], "recorded: BigSoundBank 0584, muffled"),
+    ("ball_grab_far", "ball_out",
+     "Out of the room the pet gets the ball: the mouthing heard from out of sight, just before it runs back "
+     "in carrying it.",
+     "effect", [("1.0", 1.0), ("0.9", 0.9), ("1.1", 1.1)], "recorded: Freesound 575332, muffled"),
+    ("patter_sausage", "ball_sausage",
+     "While the sausage dog runs after the ball and back with it: one stride of tiny quick claws on the "
+     "boards, repeated every 0.26 to 0.3 s for as long as it runs; 10 dB under the rest. Its own pack only.",
+     "effect", [("1.0", 1.0), ("0.95", 0.95), ("1.05", 1.05)], "synthesized"),
+    ("patter_husky", "ball_husky",
+     "While the husky runs after the ball and back with it: heavier strides, every 0.3 s for as long as it "
+     "runs; 8 dB under the rest. Its own pack only.",
+     "effect", [("1.0", 1.0), ("0.95", 0.95), ("1.05", 1.05)], "synthesized"),
+    ("skid_husky", "ball_husky",
+     "The husky runs back so fast it skids past you on the boards, braking: a scrape of claws, then a soft pad "
+     "thump. Its own pack only.",
+     "effect", [("1.0", 1.0)], "synthesized"),
+    ("puff_sausage", "ball_tired",
+     "After about 5 fetches the sausage dog is played out: it flops down panting (one tired puff, a touch above "
+     "the stroking pant). The husky reuses its pant. Its own pack only.",
+     "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "recorded: BigSoundBank 1547"),
 ]
 
 
@@ -434,6 +484,72 @@ GROUPS = [
      "them); then the call again, as at the Persistent level's next check.",
      [[0.0, "alert_husky", 1.0, "voice", True], [4.0, "awoo", 1.0, "voice", True],
       [6.0, "yawn", 1.0, "voice", True], [9.0, "alert_husky", 1.0, "voice", True]]),
+    # Shop and sticker book (Stage 7): timings are guesses until the firmware plays them.
+    ("shop_nope", "Shop: not enough coins",
+     "Three tries at an item too dear: the nope, again a second later, then a third as a player mashes B. "
+     "It must stay friendly on the third.",
+     [[0.0, "cant_afford", 1.0, "effect", True], [1.4, "cant_afford", 1.0, "effect", True],
+      [2.4, "cant_afford", 1.0, "effect", True]]),
+    ("book_pages", "Sticker book: turning pages",
+     "A player flicks through four pages with A/C, then back one; the last turn follows a sparkle (a new "
+     "page's sticker) for loudness.",
+     [[0.0, "page_turn", 1.0, "effect", True], [0.7, "page_turn", 1.0, "effect", True],
+      [1.3, "page_turn", 0.9, "effect", True], [1.9, "page_turn", 1.1, "effect", True],
+      [2.8, "page_turn", 1.0, "effect", True], [4.0, "sparkle", 1.0, "chime", True]]),
+    # Fetch and the free ball (Stage 7, issue #22): timings are guesses until the firmware plays them.
+    ("ball_room", "Ball: a gentle flick (the husky)",
+     "Flick and let go (the whoosh), the ball bounces three times as the bounces shrink and rolls; the husky "
+     "trots over, takes it in its mouth, trots back and drops it near you (one more bounce), then 'Again!'.",
+     [[0.0, "ball_throw", 1.0, "effect", True],
+      [0.38, "ball_bounce", 1.0, "effect", True], [0.78, "ball_bounce", 0.95, "effect", False],
+      [1.1, "ball_bounce", 0.9, "effect", False]]
+     + [[1.0 + 0.3 * k, "patter_husky", 1.0, "effect", False] for k in range(5)]
+     + [[2.55, "ball_grab", 1.0, "effect", True]]
+     + [[2.9 + 0.3 * k, "patter_husky", 1.0, "effect", False] for k in range(4)]
+     + [[4.1, "ball_bounce", 1.0, "effect", False], [4.4, "ball_bounce", 0.9, "effect", False],
+        [4.9, "alert_husky", 1.0, "voice", True]]),
+    ("ball_sausage", "Ball: fetch, the sausage dog",
+     "A gentle flick; the sausage dog's tiny quick patter after it, the grab, back with it, the drop; then, as "
+     "you reach for it, the snatch back ('Mine!' with the grab) and a second, longer run after the drop.",
+     [[0.0, "ball_throw", 1.0, "effect", True], [0.35, "ball_bounce", 1.0, "effect", True],
+      [0.72, "ball_bounce", 0.95, "effect", False], [1.0, "ball_bounce", 0.9, "effect", False]]
+     + [[0.9 + 0.27 * k, "patter_sausage", 1.0, "effect", False] for k in range(5)]
+     + [[2.3, "ball_grab", 1.1, "effect", True]]
+     + [[2.6 + 0.27 * k, "patter_sausage", 1.0, "effect", False] for k in range(4)]
+     + [[3.8, "ball_bounce", 1.0, "effect", False], [4.1, "ball_bounce", 0.9, "effect", False],
+        [4.7, "ball_grab", 1.1, "effect", True], [4.75, "grunt", 1.2, "voice", True]]
+     + [[5.3 + 0.27 * k, "patter_sausage", 1.0, "effect", False] for k in range(3)]),
+    ("ball_husky", "Ball: the husky skids",
+     "The husky runs back with the ball so fast it skids past: the run, the skid, the drop (a bounce), then "
+     "'Again!' and the run back out.",
+     [[0.0, "ball_grab", 1.0, "effect", True]]
+     + [[0.4 + 0.3 * k, "patter_husky", 1.0, "effect", False] for k in range(3)]
+     + [[1.35, "skid_husky", 1.0, "effect", True], [2.1, "ball_bounce", 1.0, "effect", True],
+        [2.4, "ball_bounce", 0.9, "effect", False], [2.9, "alert_husky", 1.0, "voice", True]]
+     + [[3.8 + 0.3 * k, "patter_husky", 1.0, "effect", False] for k in range(3)]),
+    ("ball_wall", "Ball: a hard flick up (the back wall)",
+     "A hard flick up the screen: the whoosh, a beat later the ball hits the back wall (the soft bop), falls "
+     "and bounces twice on the floor. Three flicks in a row, to hear whether the wall bop stays pleasant.",
+     [[3.0 * k + dt, s, p, "effect", True]
+      for k in range(3) for dt, s, p in ((0.0, "ball_throw", 0.9), (0.3, "ball_wall", 1.0 + 0.05 * (k - 1)),
+                                         (0.75, "ball_bounce", 1.0), (1.1, "ball_bounce", 0.9))]),
+    ("ball_out", "Ball: out of the room",
+     "A long flick: the ball leaves the room (the whoosh); you hear it land twice out of sight; the husky "
+     "dashes off (the patter fades with distance in the game, not here); a muffled pick-up; it comes back in "
+     "carrying it and drops it (a near bounce).",
+     [[0.0, "ball_throw", 0.9, "effect", True],
+      [0.6, "ball_bounce_far", 1.0, "effect", True], [1.05, "ball_bounce_far", 0.9, "effect", False]]
+     + [[0.5 + 0.3 * k, "patter_husky", 1.0, "effect", False] for k in range(4)]
+     + [[2.6, "ball_grab_far", 1.0, "effect", True]]
+     + [[3.3 + 0.3 * k, "patter_husky", 1.0, "effect", False] for k in range(3)]
+     + [[4.4, "ball_bounce", 1.0, "effect", False], [4.7, "ball_bounce", 0.9, "effect", False]]),
+    ("ball_tired", "Ball: played out, or won't fetch",
+     "After the 5th fetch the sausage dog is played out and flops down panting; then (a separate moment) the "
+     "husky's pant, the sound it reuses; then a sulking pet that watches the ball go and sighs.",
+     [[0.0, "flop", 1.0, "effect", True], [0.35, "puff_sausage", 1.0, "voice", True],
+      [3.0, "pant", 1.0, "voice", True],
+      [6.0, "ball_throw", 1.0, "effect", True], [6.4, "ball_bounce", 1.0, "effect", False],
+      [6.8, "ball_bounce", 0.9, "effect", False], [7.8, "sigh", 1.0, "voice", True]]),
 ]
 
 

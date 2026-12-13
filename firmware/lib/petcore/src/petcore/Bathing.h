@@ -30,6 +30,7 @@ class Bathing {
   float phaseT() const { return phaseS_; }       // seconds into the current phase
   bool justRinsed() const { return rinsed_; }    // the jug tipped this frame
   bool justShook() const { return shook_; }      // started shaking itself dry this frame
+  bool shookByOwner() const { return shookByOwner_; }  // ...because the owner shook it (not by itself)
 
  private:
   Phase phase_ = Phase::None;
@@ -45,6 +46,7 @@ class Bathing {
   bool scrubbing_ = false;
   bool rinsed_ = false;
   bool shook_ = false;
+  bool shookByOwner_ = false;
 };
 
 }  // namespace petcore

@@ -227,6 +227,16 @@ void setup() {
   // The saved pet, caught up to now on the first tick (time passed while it was off).
   Serial.println(saves.load(*life) ? "Save: loaded the saved pet" : "Save: none, a new egg");
 #endif
+#if defined(DEV_TEST_KIT)
+  // Development build (TEST=kit): catch the pet up now, then make it well and give it coins, so
+  // the shop and the treat tin can be tried at once. Applied again at every boot.
+  life->advanceTo(gameClock->nowMs());
+  if (life->stage() == petcore::LifeStage::Baby) {
+    life->pet().devCure();
+    life->pet().devAddCoins(30);
+    Serial.println("Test kit: cured, +30 coins");
+  }
+#endif
   app = std::make_unique<petcore::App>(*life, *gameClock, display, input, motion, sound, images,
                                        petcore::petTraits(kPetName), &saves, &rtcClock, &powerCtl);
 }

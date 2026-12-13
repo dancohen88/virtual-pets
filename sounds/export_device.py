@@ -16,7 +16,7 @@ sfx_clips.json) then replace those sounds outright; see apply_clip_picks(). No p
 means the synthesized set ships unchanged.
 
 Alert calls (Stage 6): alert_sausage (a quick double bark) and alert_husky (a talky "a-woo") are recorded
-picks (BigSoundBank 0612, a Commons husky recording) with B/C takes in ALT_CUTS. Each pet's pack carries
+picks (BigSoundBank 0612 and 2450, the singing dog) with B/C takes in ALT_CUTS. Each pet's pack carries
 only its own, named "snd/alert": see write_pet_manifests(), which writes device/sounds_<pet>.json.
 
 Sources: synthesized effects from synth_sfx.py (original, the project's own) plus three
@@ -55,6 +55,12 @@ ALT_CUTS: swishes cut from a hand-rub and a comforter, a tongue pop and mouth po
 finger tap on wood. Everything is band-limited (nothing under ~350 Hz, nothing above ~3.5 kHz), rounded by a
 fade-in and sits well under the rest; no synthesized fallback: they exist once picked.
 
+Fetch and the free ball (Stage 7, issue #22): ball_bounce, ball_wall, ball_grab, ball_bounce_far, ball_grab_far
+and puff_sausage are recorded picks (BigSoundBank tennis-ball and wall recordings, a squeezed sponge for the felt
+mouthing, the out-of-breath dogs for the panting) with B/C takes in ALT_CUTS; the _far twins are the same cuts
+muffled and roomy (FAR). patter_sausage, patter_husky, skid_husky and ball_throw are synthesized (synth_sfx.py).
+The patters and the skid and puff belong to one pet's pack each: see PET_ONLY.
+
 Processing for every clip: trim silence, match loudness (gated RMS to TARGET_RMS_DB, with
 per-sound offsets for the deliberately quiet ones), soft-limit peaks to PEAK_DB, then short
 fades so nothing clicks. Pitch for baby/teen voices is applied at playback by raising the
@@ -85,7 +91,12 @@ TRIM_DB = -48.0
 # stroke blip ~5 times a second while rubbing, the shiver ticks while cold.
 # Tuned for the synthesized sounds: a recorded pick drops its entry (see apply_clip_picks()).
 # (boop and flop: synthesized fallbacks only; the recorded picks use PICK_OFFSET_DB.)
-OFFSET_DB = {"heartbeat": -12.0, "stroke": -4.0, "shiver": -6.0, "dizzy": -6.0, "boop": -4.0, "flop": -3.0}
+OFFSET_DB = {"heartbeat": -12.0, "stroke": -4.0, "shiver": -6.0, "dizzy": -6.0, "boop": -4.0, "flop": -3.0,
+             # Stage 7: the shop's soft "nope" a touch under the rest; the page flick is quiet, as it repeats.
+             "cant_afford": -4.0, "page_turn": -10.0,
+             # Stage 7, fetch: a whole stride of claw ticks repeats every ~0.3 s while the pet runs, so both
+             # patters sit well under the rest; the skid is a one-off; the throw whoosh is a light extra.
+             "patter_sausage": -10.0, "patter_husky": -8.0, "skid_husky": -3.0, "ball_throw": -8.0}
 
 # Recorded picks (start, duration in seconds), chosen from the clips' loudness envelopes:
 # a dense run of crackle in each egg-crack recording, and the most isolated whimper in the
@@ -244,6 +255,15 @@ def build():
         # stroking (Stage 5 slice 3); awoo, pant, grunt and sigh arrive as recorded picks
         "boop": synth["boop"],
         "flop": synth["flop"],
+        # shop and sticker book (Stage 7), synthesized
+        "cant_afford": synth["cant_afford"],
+        "page_turn": synth["page_turn"],
+        # fetch and the free ball (Stage 7, issue #22): the claws and the throw whoosh are synthesized;
+        # ball_bounce, ball_wall, ball_grab, their _far twins and puff_sausage arrive as recorded picks
+        "patter_sausage": synth["patter_sausage"],
+        "patter_husky": synth["patter_husky"],
+        "skid_husky": synth["skid_husky"],
+        "ball_throw": synth["ball_throw"],
     }
     apply_verdicts(clips)
     apply_clip_picks(clips)
@@ -313,7 +333,12 @@ PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0, "awoo": -2.0, "grunt": -1.0, "pan
                   # alert calls (Stage 6): the one pet noise meant to be noticed from across a room, so a
                   # touch ABOVE the rest (+1 dB; the other voices sit at 0 to -3), but it plays at most
                   # every 30 minutes, so it needn't be held back like the repeating sounds.
-                  "alert_sausage": 1.0, "alert_husky": 1.0}
+                  "alert_sausage": 1.0, "alert_husky": 1.0,
+                  # fetch (Stage 7): the bounce plays on every bounce and the grab on every pick-up, so they
+                  # sit a little under the rest; the wall is a one-off. The _far twins are heard from out of
+                  # the room, so well under their near versions. The sausage dog's puff is one tired-out pant.
+                  "ball_bounce": -3.0, "ball_wall": -2.0, "ball_grab": -4.0,
+                  "ball_bounce_far": -10.0, "ball_grab_far": -10.0, "puff_sausage": -4.0}
 
 # ffmpeg filters for a pick before finish(). The cat purr lives below 200 Hz, which the Core2's
 # tiny speaker can't play (above 400 Hz it is 34 dB down). "Virtual bass": saturating it adds
@@ -368,9 +393,27 @@ PITCH_UP_YAWN = PITCH_UP + "," + HP.format(300) + SOFT_ENDS
 ALERT_BAND = HP.format(300) + ",lowpass=f=4500:poles=2"
 ALERT_BARK = ALERT_BAND + ",areverse,afade=t=in:d=0.06,areverse"
 ALERT_HOWL = ALERT_BAND + ",afade=t=in:d=0.01,areverse,afade=t=in:d=0.15,areverse"
+# Fetch (Stage 7, issue #22). A tennis ball on boards: nothing under ~350 Hz (the speaker's floor), a
+# short tail fade so no cut ends mid-sound. The wall thud is played 0.85x slower (rounder, lower) and
+# low-passed with a soft attack: a bop, never the boing of the egg's bonk. The _far twins (the ball and the
+# pet's mouth heard from out of the room) are the same cuts, low-passed at 1.4 kHz (a wall's worth of
+# muffling), padded and run through two short echoes for a little room.
+BALL_BAND = "highpass=f=350:poles=2,lowpass=f=4500:poles=2,areverse,afade=t=in:d=0.015,areverse"
+BALL_WALL_SOFT = ("aresample=16000,asetrate=13600,aresample=16000,highpass=f=380:poles=2,"
+                  "lowpass=f=2400:poles=2,afade=t=in:d=0.004,areverse,afade=t=in:d=0.03,areverse")
+BALL_GRAB = ("highpass=f=380:poles=2,lowpass=f=2400:poles=2,afade=t=in:d=0.008,areverse,afade=t=in:d=0.03,areverse")
+FAR = ("highpass=f=400:poles=2,lowpass=f=1400:poles=2,afade=t=in:d=0.004,apad=pad_dur=0.25,"
+       "aecho=0.8:0.6:55|110:0.4|0.2,areverse,afade=t=in:d=0.05,areverse")
 PICK_FILTERS = {
+    "ball_bounce": BALL_BAND,
+    "ball_wall": BALL_WALL_SOFT,
+    "ball_grab": BALL_GRAB,
+    "ball_bounce_far": FAR,
+    "ball_grab_far": FAR,
+    # A tired-out pant: 1.3x faster so it reads as a small dog's.
+    "puff_sausage": "aresample=16000,asetrate=20800,aresample=16000," + HP.format(350) + SOFT_ENDS,
     "alert_sausage": ALERT_BARK,
-    "alert_husky": ALERT_HOWL,
+    "alert_husky": PITCH_1_25 + "," + ALERT_HOWL,
     "snore_sausage": SNORE_LIFT,
     "snore_husky": SNORE_LIFT + SOFT_ENDS_LONG,
     # A big dog's yawn and a Malinois's yelp: 1.15x faster reads as a pup's (the baby pitch goes
@@ -408,15 +451,47 @@ PICK_FILTERS = {
 # curated recordings, (key, start, end, ffmpeg filter or None, description). A B or C verdict
 # there ships that cut instead of the sfx_clips.json pick (see apply_clip_picks()).
 PITCH_UP_FWUMP = "aresample=16000,asetrate=22400,aresample=16000"  # 1.4x (the recording is mostly under 300 Hz)
+BALL_B = ("bsb-0584", 10.495, 10.65)
+BALL_C = ("bsb-1045", 0.165, 0.33)
+GRAB_B = ("fs-398730", 0.15, 0.46)
+GRAB_C = ("fs-768890", 1.80, 2.02)
 ALT_CUTS = {
+    "ball_bounce": {
+        "b": (*BALL_B, BALL_BAND, "another bounce from the same tennis-ball recording: a touch brighter"),
+        "c": (*BALL_C, BALL_BAND, "a firmer, lower rebound from 'Ball Rebounds'"),
+    },
+    "ball_wall": {
+        "b": ("bsb-1826", 0.0, 0.2, BALL_WALL_SOFT, "the second ball against a wall: a little shorter and drier"),
+        "c": ("bsb-0584", 3.365, 3.52, BALL_WALL_SOFT, "the tennis-ball bounce slowed to 0.85x and softened: the roundest 'bop'"),
+    },
+    "ball_grab": {
+        "b": (*GRAB_B, BALL_GRAB, "a dog taking a treat: a soft two-part 'tk-tk' of mouth and lips, drier"),
+        "c": (*GRAB_C, BALL_GRAB, "a muted mouth pop: a light round 'pup' as the mouth closes"),
+    },
+    "ball_bounce_far": {
+        "b": (*BALL_B, FAR, "take B's bounce from out of the room"),
+        "c": (*BALL_C, FAR, "take C's rebound from out of the room"),
+    },
+    "ball_grab_far": {
+        "b": (*GRAB_B, FAR, "take B's treat grab from out of the room"),
+        "c": (*GRAB_C, FAR, "take C's mouth pop from out of the room"),
+    },
+    "puff_sausage": {
+        "b": ("bsb-1547", 3.0, 4.1, "aresample=16000,asetrate=20800,aresample=16000," + HP.format(350) + SOFT_ENDS,
+              "an earlier stretch of the out-of-breath dogs, 1.3x faster: a slower, steadier pant"),
+        "c": ("fs-137981", 24.08, 25.1, HP.format(350) + SOFT_ENDS,
+              "a small dog panting indoors (Mexico City recording), unshifted: a lighter, breathier pant"),
+    },
     "alert_sausage": {
         "b": ("bsb-0612", 16.50, 17.12, ALERT_BARK, "the same small dog's rapid triple bark, 'ruf-ruf-ruf': bouncier, more insistent"),
         "c": ("bsb-0612", 42.24, 42.84, PITCH_UP + "," + ALERT_BARK,
               "another double bark from the same dog, played 1.15x faster: a smaller, yippier dog"),
     },
     "alert_husky": {
-        "b": ("wc-howling-husky", 19.03, 20.17, ALERT_HOWL, "a sharp 'ah!' then one long steady 'woooo' that starts to fall"),
-        "c": ("wc-howling-husky", 8.43, 9.60, ALERT_HOWL, "a rising 'a-' into a long 'woo' that slides down"),
+        "b": ("bsb-2451", 0.88, 1.88, PITCH_UP_FWUMP + "," + ALERT_HOWL,
+              "Dog singing #2: a low 'a-' stepping up into a higher 'roo', played 1.4x faster so it sits above the speaker's floor"),
+        "c": ("bsb-2451", 1.26, 2.10, PITCH_1_25 + "," + ALERT_HOWL,
+              "Dog singing #2: the rising 'roo' with a short bark-like tail, played 1.25x faster"),
     },
     "pour": {
         "b": ("bsb-2072", 2.44, 3.28, None, "Cereal in bowl #2: the end of a long pour, trailing off"),
@@ -638,13 +713,19 @@ def apply_clip_picks(clips):
 PET_ALERTS = {"sausage_dog": "alert_sausage", "husky": "alert_husky"}
 
 
+# Sounds only one pet's pack carries (Stage 7, fetch): their paws, their skid, their panting.
+PET_ONLY = {"sausage_dog": ("patter_sausage", "puff_sausage"), "husky": ("patter_husky", "skid_husky")}
+
+
 def write_pet_manifests(manifest):
-    shared = {n: m for n, m in manifest.items() if n not in PET_ALERTS.values()}
+    every_only = {n for names in PET_ONLY.values() for n in names}
+    shared = {n: m for n, m in manifest.items() if n not in PET_ALERTS.values() and n not in every_only}
     for pet, call in PET_ALERTS.items():
         if call not in manifest:
             continue
+        own = {n: manifest[n] for n in PET_ONLY.get(pet, ()) if n in manifest}
         with open(os.path.join(OUT, f"sounds_{pet}.json"), "w") as f:
-            json.dump({**shared, "alert": manifest[call]}, f, indent=2)
+            json.dump({**shared, **own, "alert": manifest[call]}, f, indent=2)
             f.write("\n")
 
 

@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stickers: moment and book (mockup for review)</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#2a2530; --mute:#6b6575; --card:#fff; --line:#e4ded6; --yes:#2e8b57; --no:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; padding:10px 20px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  header label { font-size:13px; opacity:.9; }
+  header button, .seg button { font:inherit; font-size:13px; border:1px solid #fff4; background:transparent; color:#fff; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  header button.on { background:#fff; color:var(--ink); }
+  main { max-width:1200px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:22px; }
+  section h2 { font-size:18px; margin:0 0 4px; }
+  .note { color:var(--mute); font-size:13.5px; margin:0 0 12px; max-width:75ch; }
+  .row { display:flex; flex-wrap:wrap; gap:22px; align-items:flex-start; }
+  .screen { background:#000; padding:6px; border-radius:10px; display:inline-block; }
+  .screen canvas { display:block; image-rendering:pixelated; image-rendering:crisp-edges; }
+  .ctl { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; font-size:13.5px; }
+  .ctl button { font:inherit; font-size:13px; border:1px solid var(--line); background:#faf8f5; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  .ctl button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .review { border-top:1px dashed var(--line); margin-top:12px; padding-top:10px; display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+  .review .q { font-weight:600; font-size:13.5px; min-width:220px; max-width:320px; }
+  .review button { font:inherit; font-size:13px; padding:4px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .review button.yes.on { background:var(--yes); color:#fff; border-color:var(--yes); }
+  .review button.no.on { background:var(--no); color:#fff; border-color:var(--no); }
+  .review textarea { flex:1; min-width:260px; min-height:38px; font:inherit; font-size:13.5px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  table { border-collapse:collapse; width:100%; }
+  td, th { border-bottom:1px solid var(--line); padding:8px 6px; vertical-align:middle; text-align:left; font-size:13.5px; }
+  th { color:var(--mute); font-weight:600; }
+  td canvas { image-rendering:pixelated; display:block; background:#1d1b2b; border-radius:6px; }
+  td .review { border:0; margin:0; padding:0; }
+  .pagehead td { background:#faf8f5; font-weight:700; }
+  .tag { font-size:11.5px; padding:1px 7px; border-radius:10px; background:#eee8f6; color:#5b4a7a; margin-left:6px; }
+  #export textarea { width:100%; min-height:120px; font:12.5px ui-monospace, monospace; }
+  kbd { font:12px ui-monospace, monospace; background:#eee; padding:0 4px; border-radius:3px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stickers mockup</h1>
+  <label>Scale</label>
+  <span id="scales"></span>
+  <label>True size <input id="trueSlider" type="range" min="0.3" max="1.4" step="0.01" value="0.64"></label>
+  <span id="trueInfo" style="font-size:12px;opacity:.8"></span>
+  <label>Pet</label><span id="pets"></span>
+</header>
+<main>
+<section>
+  <h2>How to read this page</h2>
+  <p class="note">Every screen below is drawn pixel for pixel at the Core2's 320×240. <b>3×</b> is comfortable for judging on a laptop; for the real readability check, choose <b>True size</b> and drag its slider until the black screen area measures <b>41 mm wide</b> with a ruler (the device's screen is 41 × 31 mm), then look at it from a normal hand-held distance. <b>The stickers are the real renders</b> (art/models/stickers.py): each pet's 24, rendered at their final sizes (big ~150 px, thumbnail ~44 px) and drawn 1:1, plus the album they fly into. Not-yet-earned slots are each sticker's own mask in flat grey, as the firmware will draw them. Switch <b>Pet</b> in the bar to see the other set. Text is a stand-in for the device's built-in font at size 2 (the same width per letter); compare it with the real frames in the last section. Every view has <b>Yes / No</b> and a feedback box; your answers stay in this browser, and <b>Copy my feedback</b> at the bottom gathers them to paste back.</p>
+</section>
+
+<section>
+  <h2>1. The moment: a sticker is earned</h2>
+  <p class="note">The album (bottom right) is the real render at 1×. Over the room as it is, the screen dims, light rays turn, the sticker pops in with sparkles and the fanfare plays, the banner and name show for about two seconds, then the sticker flies into the book (bottom right), which gives a little bounce. Click the screen or <b>Play</b> to replay it (with sound).</p>
+  <div class="ctl"><button id="play">▶ Play</button> Sticker: <select id="momentPick"></select></div>
+  <div class="screen"><canvas id="moment" width="320" height="240"></canvas></div>
+  <div data-review="moment" data-q="The moment overall (timing, flash, fly-to-book)"></div>
+  <div data-review="moment_text" data-q="Banner and name readable at true size?"></div>
+  <div data-review="moment_sound" data-q="The fanfare + sparkle for it"></div>
+  <div class="row" style="margin-top:12px">
+    <div><div class="ctl"><b>The album</b> at 1× and 2×, on the room and on white (drawn at 3×)</div><canvas id="albumView" width="200" height="90" style="width:600px;height:270px;image-rendering:pixelated;border-radius:8px"></canvas></div>
+  </div>
+  <div data-review="album" data-q="Reads as an album at 1×? (wide, stitched spine, pages, sticker on the cover)"></div>
+</section>
+
+<section>
+  <h2>2. The sticker book</h2>
+  <p class="note">Four pages of six. Earned stickers in colour; unearned ones as <b>grey slots</b> with the sticker's silhouette (secret ones show a "?" and no name until earned). The selected slot sits on a highlight with its name and how to earn it underneath, as the care panel does. <b>Click a slot</b> to select it; click it again to toggle earned / not earned. Two layouts to compare side by side.</p>
+  <div class="ctl">Page: <span id="pages"></span></div>
+  <div class="row">
+    <div>
+      <div class="ctl"><b>One big + thumbnails</b> (big ~150 px, 19 mm; thumbs ~44 px)</div>
+      <div class="screen"><canvas id="bookBig" width="320" height="240"></canvas></div>
+      <div class="note">Click a thumbnail to select it; click it (or the big one) again to toggle earned.</div>
+      <div data-review="book_big_real" data-q="The book page with the real stickers, readable at true size?"></div>
+    </div>
+  </div>
+  <div data-review="grey_slots" data-q="The grey slots for stickers not yet earned"></div>
+  <div data-review="secret_slots" data-q="Secret stickers: grey with a ? and no name"></div>
+  <div data-review="thumbs_read" data-q="Do the six thumbnails tell apart at true size?"></div>
+</section>
+
+<section>
+  <h2>3. The 24 stickers, both pets</h2>
+  <p class="note">Each row: the husky's and the sausage dog's sticker, big at 1× and the thumbnail at 1× and 3×, on the book's page colour. The 1× ones are true pixels: judge those at True size (or from arm's length). Yes to keep the picture, No to redo it, and say what you'd change.</p>
+  <table id="stickerTable"><thead><tr><th>Name and how it's earned</th><th>Husky</th><th>Sausage dog</th><th>Picture OK?</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section>
+  <h2>4. Real device frames, same scale</h2>
+  <p class="note">Recorded from the simulator through the device's own drawing code: the care panel's label and the credits page use the real size-2 font, the reference for how big the sticker names and hints will really be.</p>
+  <div class="row">
+    <div class="screen"><canvas class="ref" data-k="ref_idle" width="320" height="240"></canvas></div>
+    <div class="screen"><canvas class="ref" data-k="ref_care" width="320" height="240"></canvas></div>
+    <div class="screen"><canvas class="ref" data-k="ref_credits" width="320" height="240"></canvas></div>
+  </div>
+</section>
+
+<section id="export">
+  <h2>Your feedback</h2>
+  <div class="ctl"><button id="copy">Copy my feedback</button> <button id="clear">Clear all answers</button> <span id="copied" class="note"></span></div>
+  <textarea id="exportText" readonly placeholder="Your answers appear here after Copy."></textarea>
+</section>
+</main>
+
+<script>
+/*IMG*/
+/*SND*/
+/*BUILD*/
+const W = 320, H = 240;
+const PAGES = [
+  { title: "Firsts", colour: "#f2b84b", dark: "#7a5410", stickers: [
+    { id: "hello", name: "Hello, world", hint: "Hatch from the egg", art: "Popping out of its egg, the top of the shell as a hat" },
+    { id: "breakfast1", name: "First breakfast", hint: "Its first meal", art: "Nose-deep in its heaped bowl of kibble" },
+    { id: "rubadub", name: "Rub-a-dub", hint: "Its first bath", art: "Caked in mud, a rubber duck waiting on its head" },
+    { id: "dreams", name: "Sweet dreams", hint: "First night in bed", art: "Asleep on a fat pillow, Zs floating up" },
+    { id: "catch1", name: "Nice catch", hint: "Catch a flicked treat", art: "A flicked biscuit snapped out of the air" },
+    { id: "spot", name: "Found the spot", hint: "Stroke its best spot", secret: true, art: "Eyes shut in bliss under a scratching hand, a heart" },
+  ]},
+  { title: "Good habits", colour: "#6cc3a0", dark: "#1f5c45", stickers: [
+    { id: "club", name: "Breakfast club", hint: "Breakfast by 10, 7 days", art: "Napkin tucked in, licking its chops, the morning sun" },
+    { id: "clean", name: "Squeaky clean", hint: "Never smelly for a week", art: "A crown of foam, bubbles, a sparkle" },
+    { id: "bed7", name: "Early to bed", hint: "7 nights in bed in a row", art: "Nightcap on, a crescent moon and stars" },
+    { id: "friends", name: "Best friends", hint: "Loved for 3 days running", art: "A big heart behind it, eyes shut, leaning in" },
+    { id: "balance", name: "Perfect balance", hint: "A day with every need met", art: "A rainbow over it" },
+    { id: "pals", name: "Old pals", hint: "30 days together", art: "Hugging a calendar page torn to 30" },
+  ]},
+  { title: "Toy box", colour: "#6aa8e8", dark: "#1f4a7a", stickers: [
+    { id: "ball", name: "Ball chaser", hint: "Chase the ball", art: "The tennis ball bounding along, its chaser behind" },
+    { id: "squeak1", name: "First squeak", hint: "Squeak the squeaky toy", art: "The rubber chicken clamped in its jaws, teeth over it" },
+    { id: "squeak50", name: "Squeak-a-thon", hint: "Squeak it 50 times", art: "The chicken squashed flat under its paw, squeaks bursting" },
+    { id: "tug1", name: "Tug of war", hint: "Win a tug-of-war", art: "Gripping the rope toy, braced and pulling" },
+    { id: "tug10", name: "Tug champion", hint: "Win 10 tug-of-wars", art: "Up on a gold cup, the rope draped over the rim" },
+    { id: "collector", name: "Collector", hint: "Own both toys", art: "A toy tub with the chicken and the rope spilling out" },
+  ]},
+  { title: "Funny moments", colour: "#e88aa8", dark: "#7a2846", stickers: [
+    { id: "bonk", name: "Bonk!", hint: "A treat bonks its head", secret: true, art: "A biscuit bouncing off a sore pink bump, stars" },
+    { id: "ninja", name: "Snack ninja", hint: "5 catches in a row", secret: true, art: "Red ninja headband, a biscuit snapped up" },
+    { id: "plump", name: "Roly-poly", hint: "Get plump", secret: true, art: "The whole pet, round as a ball, stubby legs and tail tip" },
+    { id: "splash", name: "Splash zone", hint: "Shake it dry yourself", secret: true, art: "Ears flying, an uneven spray flung off one side" },
+    { id: "grumpy", name: "Grumpy pants", hint: "Shaken awake", secret: true, art: "Heavy lids, cross brows, frown, bed hair, a raincloud" },
+    { id: "better", name: "Feeling better", hint: "Nursed back to health", secret: true, art: "The plaster flies off, all sparkles" },
+  ]},
+];
+
+// ---------------------------------------------------------------- state
+let scale = 3, useTrue = false, pet = "husky", page = 0, selGrid = 0, selBig = 0, selOne = 0;
+const earned = {};
+PAGES.forEach((p, pi) => p.stickers.forEach((s, i) => earned[s.id] = (pi === 0 && i < 4) || (pi === 1 && i % 2 === 0) || (pi === 3 && i === 2)));
+const images = {};
+function loadAll() {
+  return Promise.all(Object.entries(IMG).map(([k, src]) => new Promise(res => {
+    const im = new Image(); im.onload = () => { images[k] = im; res(); }; im.onerror = res; im.src = src;
+  })));
+}
+
+// ---------------------------------------------------------------- drawing helpers
+function mk(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+// The device's built-in font is 6x8 per letter at size 1: keep that advance so lengths match.
+function text(ctx, s, x, y, size, colour, align = "left") {
+  ctx.save();
+  ctx.font = `bold ${8 * size}px Menlo, Consolas, monospace`;
+  ctx.textBaseline = "top"; ctx.fillStyle = colour;
+  const adv = 6 * size, w = s.length * adv;
+  let sx = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+  for (let i = 0; i < s.length; i++) {
+    const cw = ctx.measureText(s[i]).width;
+    ctx.fillText(s[i], Math.round(sx + i * adv + (adv - cw) / 2), Math.round(y));
+  }
+  ctx.restore();
+}
+function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function silhouette(src, colour) {
+  const c = mk(src.width, src.height), g = c.getContext("2d");
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+// A sticker of size s (the big render for s >= 100, else the thumbnail), drawn 1:1 centred:
+// earned in colour, or not yet: its own alpha mask in flat grey (what the firmware draws).
+function stickerIndex(st, pageIdx) { return pageIdx * 6 + PAGES[pageIdx].stickers.indexOf(st); }
+function sticker(st, pageIdx, s, isEarned, forPet) {
+  const im = images[`${forPet || pet}_st${stickerIndex(st, pageIdx)}_${s >= 100 ? "big" : "thumb"}`];
+  const c = mk(s, s), g = c.getContext("2d");
+  if (!im) return c;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(isEarned ? im : silhouette(im, "#4d5361"), Math.round((s - im.width) / 2), Math.round((s - im.height) / 2));
+  if (!isEarned && st.secret) {
+    const sz = s >= 120 ? 8 : s >= 90 ? 6 : s >= 56 ? 4 : 3;
+    g.beginPath(); g.arc(s / 2, s / 2, sz * 5.5, 0, 7); g.fillStyle = "#2b2f3a"; g.fill();
+    text(g, "?", s / 2, s / 2 - sz * 4, sz, "#e4e6ee", "center");
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------- the book
+function bookFrame(g, P) {
+  g.fillStyle = "#1d1b2b"; g.fillRect(0, 0, W, H);
+  g.fillStyle = P.colour; g.fillRect(0, 0, W, 24);
+  text(g, P.title, 8, 4, 2, P.dark);
+  const n = P.stickers.filter(s => earned[s.id]).length;
+  text(g, `${n}/6`, W - 8, 4, 2, P.dark, "right");
+  for (let i = 0; i < PAGES.length; i++) { g.beginPath(); g.arc(W / 2 - 18 + i * 12, 12, 3, 0, 7); g.fillStyle = i === page ? P.dark : "#ffffff99"; g.fill(); }
+}
+function infoBar(g, P, st) {
+  const got = earned[st.id];
+  const name = got || !st.secret ? st.name : "???";
+  const hint = got ? "Earned!" : st.secret ? "A secret!" : st.hint;
+  text(g, name, W / 2, 196, 2, got ? "#ffffff" : "#b8b4c8", "center");
+  text(g, hint, W / 2, 218, 2, got ? P.colour : "#8e8aa0", "center");
+}
+function drawBig() {
+  const c = document.getElementById("bookBig"), g = c.getContext("2d"), P = PAGES[page];
+  bookFrame(g, P);
+  const st = P.stickers[selBig];
+  rrect(g, 4, 28, 160, 162, 12); g.fillStyle = "#2a2840"; g.fill();
+  g.drawImage(sticker(st, page, 156, earned[st.id]), 6, 31);
+  const cw = 50, ch = 52, x0 = 168, y0 = 36, s = 44;
+  P.stickers.forEach((t, i) => {
+    const cx = x0 + (i % 3) * cw, cy = y0 + Math.floor(i / 3) * (ch + 22);
+    if (i === selBig) { rrect(g, cx, cy, cw - 2, ch, 8); g.fillStyle = "#3b3852"; g.fill(); g.lineWidth = 2; g.strokeStyle = P.colour; g.stroke(); }
+    g.drawImage(sticker(t, page, s, earned[t.id]), cx + (cw - 2 - s) / 2, cy + (ch - s) / 2);
+  });
+  infoBar(g, P, st);
+}
+function cellAt(id, x, y) {
+  if (id === "bookGrid") { if (y < 28 || y > 192) return -1; return Math.min(2, Math.floor((x - 4) / 104)) + 3 * Math.min(1, Math.floor((y - 28) / 82)); }
+  if (x < 168 || y < 36 || y > 36 + 2 * 74) return -1;
+  const col = Math.min(2, Math.floor((x - 168) / 50)), row = Math.min(1, Math.floor((y - 36) / 74));
+  return col + 3 * row;
+}
+for (const id of ["bookBig"]) {
+  document.getElementById(id).addEventListener("click", e => {
+    const r = e.target.getBoundingClientRect();
+    const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+    let i = cellAt(id, x, y);
+    if (id === "bookBig" && x < 166 && y > 28 && y < 190) i = selBig;  // the big one: toggle it
+    if (i < 0) return;
+    const st = PAGES[page].stickers[i];
+    const sel = id === "bookGrid" ? selGrid : selBig;
+    if (i === sel) earned[st.id] = !earned[st.id];
+    else if (id === "bookGrid") selGrid = i; else selBig = i;
+    drawAll();
+  });
+}
+
+// ---------------------------------------------------------------- the moment
+let momentStart = -1, momentSticker = [0, 0], played = {};
+const ease = t => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);  // ease-out-back
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+function star(g, x, y, r, col) {
+  g.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * .35 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath(); g.fillStyle = col; g.fill();
+}
+function bookIcon(g, x, y, bounce, P) {
+  const im = images.ui_album, b = Math.sin(clamp(bounce) * Math.PI) * 8, sq = 1 + Math.sin(clamp(bounce) * Math.PI) * .08;
+  g.save(); g.imageSmoothingEnabled = false; g.translate(x, y - b); g.scale(sq, 2 - sq);
+  g.drawImage(im, -im.width / 2, -im.height / 2);
+  g.restore();
+}
+function drawAlbumView() {
+  const c = document.getElementById("albumView"), g = c.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, 200, 90);
+  g.drawImage(images.ref_idle, 160, 150, 100, 90, 0, 0, 100, 90);
+  g.fillStyle = "rgba(14,10,30,.0)"; g.fillRect(0, 0, 100, 90);
+  g.imageSmoothingEnabled = false;
+  const a = images.ui_album, b = images.ui_album_2x;
+  g.drawImage(a, 50 - a.width / 2, 45 - a.height / 2);
+  g.drawImage(b, 150 - b.width / 2, 45 - b.height / 2);
+}
+function drawMoment(now) {
+  const c = document.getElementById("moment"), g = c.getContext("2d");
+  const [pi, si] = momentSticker, P = PAGES[pi], st = P.stickers[si];
+  let t = momentStart < 0 ? 99 : (now - momentStart) / 1000;
+  t = Math.floor(t * 30) / 30;  // the device draws at ~30 fps
+  g.drawImage(images.ref_idle, 0, 0);
+  const done = t > 3.4;
+  const dim = done ? 0 : clamp(t / .25) * (t > 3.0 ? clamp((3.4 - t) / .4) : 1);
+  g.fillStyle = `rgba(14,10,30,${.6 * dim})`; g.fillRect(0, 0, W, H);
+  const cx = 160, cy = 104;
+  if (t < 3.0) {
+    const ra = clamp((t - .1) / .3) * (t > 2.6 ? clamp((3.0 - t) / .4) : 1);
+    g.save(); g.translate(cx, cy); g.rotate(t * .5);
+    for (let i = 0; i < 12; i++) {
+      g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 170, i * Math.PI / 6, i * Math.PI / 6 + Math.PI / 12); g.closePath();
+      g.fillStyle = `rgba(255,226,140,${.28 * ra})`; g.fill();
+    }
+    g.restore();
+    for (let i = 0; i < 12; i++) {
+      const p = clamp((t - .2) / 1.1); if (p <= 0 || p >= 1) continue;
+      const a = i / 12 * 2 * Math.PI + .3, d = 30 + p * 110;
+      star(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d * .8, 7 * (1 - p) + 2, i % 3 ? "#fff3b0" : "#ffffff");
+    }
+  }
+  const S = 156;
+  if (t >= .15 && t < 3.4) {
+    let k = ease(clamp((t - .15) / .45)), x = cx, y = cy;
+    if (t > 2.6) { const f = clamp((t - 2.6) / .55); const e = f * f * (3 - 2 * f); x = cx + (284 - cx) * e; y = cy + (204 - cy) * e - Math.sin(f * Math.PI) * 40; k = 1 - .84 * e; }
+    const img = sticker(st, pi, 156, true);
+    g.save(); g.imageSmoothingEnabled = k < .999; g.translate(x, y); g.rotate((1 - clamp((t - .15) / .45)) * -.25); g.scale(k, k);
+    g.drawImage(img, -S / 2, -S / 2); g.restore();
+  }
+  if (t > .45 && t < 2.6) {
+    const a = clamp((t - .45) / .2);
+    g.globalAlpha = a;
+    rrect(g, 34, 6, 252, 34, 8); g.fillStyle = P.colour; g.fill(); g.lineWidth = 2; g.strokeStyle = "#2a2230"; g.stroke();
+    text(g, "NEW STICKER!", 160, 11, 3, "#2a2230", "center");
+    const nw = st.name.length * 12 + 24;
+    rrect(g, 160 - nw / 2, 176, nw, 26, 8); g.fillStyle = "rgba(20,16,36,.85)"; g.fill();
+    text(g, st.name, 160, 181, 2, "#ffffff", "center");
+    g.globalAlpha = 1;
+  }
+  if (t > 2.5) bookIcon(g, 282, 206, (t - 3.15) / .35, P);
+  if (momentStart >= 0) {
+    if (t >= .15 && !played.f) { played.f = 1; new Audio(SND.fanfare).play().catch(() => {}); }
+    if (t >= .3 && !played.s) { played.s = 1; new Audio(SND.sparkle).play().catch(() => {}); }
+    if (t >= 3.15 && !played.t) { played.t = 1; new Audio(SND.meter_tap).play().catch(() => {}); }
+  }
+  if (t < 4) requestAnimationFrame(drawMoment);
+}
+function playMoment() { momentStart = performance.now(); played = {}; requestAnimationFrame(drawMoment); }
+document.getElementById("play").onclick = playMoment;
+document.getElementById("moment").onclick = playMoment;
+
+// ---------------------------------------------------------------- sticker table
+function buildTable() {
+  const tb = document.querySelector("#stickerTable tbody"); tb.innerHTML = "";
+  const cell = (st, pi, who) => {
+    const big = sticker(st, pi, 156, true, who), th = sticker(st, pi, 48, true, who);
+    const cv = mk(156 + 8 + 48 + 8 + 144, 156); const g = cv.getContext("2d");
+    g.fillStyle = "#1d1b2b"; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
+    g.drawImage(big, 0, 0); g.drawImage(th, 164, 54); g.drawImage(th, 220, 6, 144, 144);
+    cv.style.width = cv.width + "px"; cv.style.height = cv.height + "px";
+    const td = document.createElement("td"); td.appendChild(cv); return td;
+  };
+  PAGES.forEach((P, pi) => {
+    const h = document.createElement("tr"); h.className = "pagehead";
+    h.innerHTML = `<td colspan="4">Page ${pi + 1}: ${P.title}</td>`; tb.appendChild(h);
+    P.stickers.forEach(st => {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td");
+      td1.innerHTML = `<b>${st.name}</b>${st.secret ? '<span class="tag">secret</span>' : ""}<br>${st.hint}<br><span class="note">${st.art || ""}</span>`;
+      tr.appendChild(td1); tr.appendChild(cell(st, pi, "husky")); tr.appendChild(cell(st, pi, "sausage"));
+      const td2 = document.createElement("td"); const d = document.createElement("div");
+      d.dataset.review = "sticker_" + st.id; d.dataset.q = ""; td2.appendChild(d); tr.appendChild(td2);
+      tb.appendChild(tr);
+    });
+  });
+  hydrateReviews();
+}
+
+// ---------------------------------------------------------------- reviews (kept in this browser)
+// One store per build (BUILD is stamped by make_mockup.py), so a rebuilt page starts with no answers
+// instead of showing the last round's notes as if they were new.
+const STORE = "virtual-pets-sticker-review-" + (typeof BUILD === "undefined" ? "dev" : BUILD);
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+const save = () => localStorage.setItem(STORE, JSON.stringify(answers));
+function hydrateReviews() {
+  document.querySelectorAll("[data-review]").forEach(el => {
+    if (el.dataset.ready) return; el.dataset.ready = 1;
+    const id = el.dataset.review, a = answers[id] || (answers[id] = { verdict: "", note: "" });
+    el.className = "review";
+    el.innerHTML = (el.dataset.q ? `<div class="q">${el.dataset.q}</div>` : "") +
+      `<button class="yes">Yes</button><button class="no">No</button><textarea placeholder="Feedback (optional)"></textarea>`;
+    const yes = el.querySelector(".yes"), no = el.querySelector(".no"), ta = el.querySelector("textarea");
+    const paint = () => { yes.classList.toggle("on", a.verdict === "yes"); no.classList.toggle("on", a.verdict === "no"); };
+    yes.onclick = () => { a.verdict = a.verdict === "yes" ? "" : "yes"; paint(); save(); };
+    no.onclick = () => { a.verdict = a.verdict === "no" ? "" : "no"; paint(); save(); };
+    ta.value = a.note; ta.oninput = () => { a.note = ta.value; save(); };
+    paint();
+  });
+}
+document.getElementById("copy").onclick = () => {
+  const lines = [];
+  document.querySelectorAll("[data-review]").forEach(el => {
+    const id = el.dataset.review, a = answers[id];
+    if (!a || (!a.verdict && !a.note.trim())) return;
+    lines.push(`${id}: ${a.verdict || "-"}${a.note.trim() ? " | " + a.note.trim().replace(/\s+/g, " ") : ""}`);
+  });
+  const txt = `Sticker mockup feedback (real renders; pet shown: ${pet})\n` + (lines.join("\n") || "(no answers yet)");
+  document.getElementById("exportText").value = txt;
+  navigator.clipboard.writeText(txt).then(() => document.getElementById("copied").textContent = "Copied: paste it into the chat.",
+    () => document.getElementById("copied").textContent = "Select the text below and copy it.");
+};
+document.getElementById("clear").onclick = () => { if (confirm("Clear every answer on this page?")) { localStorage.removeItem(STORE); location.reload(); } };
+
+// ---------------------------------------------------------------- controls
+function seg(id, opts, get, set) {
+  const el = document.getElementById(id); el.innerHTML = "";
+  for (const [v, label] of opts) {
+    const b = document.createElement("button"); b.textContent = label; b.className = get() === v ? "on" : "";
+    b.onclick = () => { set(v); seg(id, opts, get, set); drawAll(); }; el.appendChild(b);
+  }
+}
+function applyScale() {
+  const k = useTrue ? +document.getElementById("trueSlider").value : scale;
+  document.querySelectorAll(".screen canvas").forEach(c => { c.style.width = W * k + "px"; c.style.height = H * k + "px"; });
+  document.getElementById("trueInfo").textContent = useTrue ? "measure the black screen: 41 mm wide" : "";
+}
+function drawAll() {
+  drawBig(); drawAlbumView(); applyScale();
+  if (momentStart < 0 || performance.now() - momentStart > 4000) { momentStart = -1; drawMoment(performance.now()); }
+  document.querySelectorAll("canvas.ref").forEach(c => c.getContext("2d").drawImage(images[c.dataset.k], 0, 0));
+  seg("pages", PAGES.map((p, i) => [i, `${i + 1}. ${p.title}`]), () => page, v => { page = v; selGrid = selBig = selOne = 0; });
+}
+function setupMomentPick() {
+  const sel = document.getElementById("momentPick");
+  PAGES.forEach((P, pi) => P.stickers.forEach((st, si) => { const o = document.createElement("option"); o.value = pi + "," + si; o.textContent = `${P.title}: ${st.name}`; sel.appendChild(o); }));
+  sel.onchange = () => { momentSticker = sel.value.split(",").map(Number); playMoment(); };
+}
+loadAll().then(() => {
+  seg("scales", [[1, "1×"], [2, "2×"], [3, "3×"], ["true", "True size"]], () => useTrue ? "true" : scale,
+      v => { if (v === "true") useTrue = true; else { useTrue = false; scale = v; } });
+  seg("pets", [["husky", "Husky"], ["sausage", "Sausage dog"]], () => pet, v => { pet = v; });
+  document.getElementById("trueSlider").oninput = applyScale;
+  setupMomentPick(); hydrateReviews(); buildTable(); drawAll();
+});
+</script>
+</body>
+</html>
