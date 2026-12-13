@@ -7,7 +7,6 @@ docs/private-terms.txt
 firmware/.pio/
 # the simulator's saved pets (START=egg pio run -e sim -t exec starts over)
 firmware/sim_saves/
-firmware/.vscode/
 art/**/renders/
 *.blend1
 sounds/processed/
@@ -25,6 +24,8 @@ art/moodboards/
 
 # --- Tooling noise ------------------------------------------------------------
 .DS_Store
+# editor settings (VS Code makes one per folder it opens)
+.vscode/
 __pycache__/
 *.pyc
 
