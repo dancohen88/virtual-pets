@@ -122,8 +122,8 @@ def contact(arm, bones):
     dg = bpy.context.evaluated_depsgraph_get()
     pts = []
     for ob in bpy.data.objects:
-        if ob.parent != arm or ob.parent_bone not in bones or ob.name.endswith(".Outline"):
-            continue
+        if ob.type != "MESH" or ob.parent != arm or ob.parent_bone not in bones or ob.name.endswith(".Outline"):
+            continue  # (not an Empty hung off a bone, e.g. a held prop's root)
         ev = ob.evaluated_get(dg)
         me = ev.to_mesh()
         mw = ev.matrix_world
