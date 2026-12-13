@@ -169,6 +169,15 @@ state.
   new sections under new tag numbers (never reuse one). Older saves then load with defaults for
   the new fields, and older firmware skips what it doesn't know. Bump `kSaveFormat` only for a
   change that can't work that way (it makes older firmware refuse the save).
+- **Where it lives on the device:** the NVS partition, 0x9000, 0x5000 bytes long. `partitions.csv`
+  (one large app, no over-the-air slots) keeps it exactly where the board's default table put it,
+  so a reflash keeps the pet; `scripts/check_partitions.py` fails the build if it ever moves.
+  Before a risky flash, back the save up and, if needed, put it back (`<port>` from
+  `ls /dev/cu.usbserial-*`; backups go in the gitignored `nvs_backups/`):
+  ```
+  ~/.platformio/packages/tool-esptool/esptool --port <port> read-flash 0x9000 0x5000 nvs_backups/<pet>-<date>.bin
+  ~/.platformio/packages/tool-esptool/esptool --port <port> write-flash 0x9000 nvs_backups/<pet>-<date>.bin
+  ```
 - **Care stats** (`CareStats.h`, section 5) count how the pet is raised from the hatch:
   minutes by mode, need-level sums, minutes critical, balanced and plump, food, affection and
   scrubbing given, treats, sleeps and nights slept. Facts only, no scores: growth and the adult
