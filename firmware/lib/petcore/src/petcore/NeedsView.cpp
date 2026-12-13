@@ -11,13 +11,27 @@ constexpr float kPopS = 0.15f;
 const Icon kMeters[kNeedCount] = {Icon::Bowl, Icon::Heart, Icon::Moon, Icon::Bubbles};
 }  // namespace
 
+Rect thoughtBubbleRect(const Rect& head) { return {head.right() - 8, head.y - 54, 52, 57}; }
+
+void drawThoughtBubble(Display& display, HomeView& home, const Rect& head, Icon icon, float pop, int bob) {
+  const Rect b = thoughtBubbleRect(head);
+  const int r = static_cast<int>(17.0f * pop);
+  const int bx = b.x + 32, by = b.y + 20 + bob;
+  display.fillEllipse(head.right() - 2, head.y - 4, 3, 3, kInk);
+  display.fillEllipse(head.right() - 2, head.y - 4, 2, 2, kBubble);
+  display.fillEllipse(head.right() + 5, head.y - 13, 5, 4, kInk);
+  display.fillEllipse(head.right() + 5, head.y - 13, 4, 3, kBubble);
+  if (r > 2) {
+    display.fillEllipse(bx, by, r + 1, r, kInk);
+    display.fillEllipse(bx, by, r, r - 1, kBubble);
+    if (pop >= 1.0f) drawIcon(display, home, icon, bx, by, 10, false, kBubble);
+  }
+}
+
 NeedsView::NeedsView(Display& display, HomeView& home, BabyView& baby, SoundBank& sfx)
     : display_(display), home_(home), baby_(baby), sfx_(sfx) {}
 
-Rect NeedsView::bubbleRect() const {
-  const Rect& head = baby_.headBox();
-  return {head.right() - 8, head.y - 54, 52, 57};
-}
+Rect NeedsView::bubbleRect() const { return thoughtBubbleRect(baby_.headBox()); }
 
 void NeedsView::update(float dt, const Simulation& sim, bool canHint) {
   t_ += dt;
@@ -53,20 +67,7 @@ void NeedsView::render() {
     // Pops up, bobs gently, and goes: two little puffs leading up to the bubble with the icon.
     const float age = tuning::kHintShowS - hintS_;
     const float pop = age < kPopS ? age / kPopS : 1.0f;
-    const Rect b = bubbleRect();
-    const int bob = static_cast<int>(2.0f * std::sin(t_ * 3.0f));
-    const int r = static_cast<int>(17.0f * pop);
-    const int bx = b.x + 32, by = b.y + 20 + bob;
-    const Rect& head = baby_.headBox();
-    display_.fillEllipse(head.right() - 2, head.y - 4, 3, 3, kInk);
-    display_.fillEllipse(head.right() - 2, head.y - 4, 2, 2, kBubble);
-    display_.fillEllipse(head.right() + 5, head.y - 13, 5, 4, kInk);
-    display_.fillEllipse(head.right() + 5, head.y - 13, 4, 3, kBubble);
-    if (r > 2) {
-      display_.fillEllipse(bx, by, r + 1, r, kInk);
-      display_.fillEllipse(bx, by, r, r - 1, kBubble);
-      if (pop >= 1.0f) drawIcon(display_, home_, hint_, bx, by, 10, false, kBubble);
-    }
+    drawThoughtBubble(display_, home_, baby_.headBox(), hint_, pop, static_cast<int>(2.0f * std::sin(t_ * 3.0f)));
   }
 }
 

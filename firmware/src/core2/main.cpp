@@ -222,8 +222,14 @@ void setup() {
   life->devHatchNow();  // development build (START=baby): straight to the hatch
   Serial.println("Save: START=baby, a new pet (the saved one is replaced)");
 #elif defined(DEV_START_TEEN)
-  life->devHatchNow(true);  // development build (START=teen): the hatch, then a teen at once
+  life->devHatchNow(petcore::Life::DevStart::Teen);  // development build (START=teen): the hatch, then a teen at once
   Serial.println("Save: START=teen, a new pet, a teen once hatched (the saved one is replaced)");
+#elif defined(DEV_START_SIGNS)
+  life->devHatchNow(petcore::Life::DevStart::Signs);  // development build: the signs of growing up at once
+  Serial.println("Save: START=signs, a new pet showing the signs of growing up (the saved one is replaced)");
+#elif defined(DEV_START_READY)
+  life->devHatchNow(petcore::Life::DevStart::Ready);  // development build: ready to grow up at once
+  Serial.println("Save: START=ready, a new pet ready to grow up (the saved one is replaced)");
 #elif defined(DEV_START_EGG)
   Serial.println("Save: START=egg, a new egg (the saved one is replaced)");
 #else

@@ -12,6 +12,11 @@
 
 namespace petcore {
 
+// A thought bubble over a pet's head (its head box on screen) with an icon in it, two little puffs
+// leading up to it; `pop` (0..1) grows it in, `bob` lifts it in px. Also used by GrowUp.
+Rect thoughtBubbleRect(const Rect& head);
+void drawThoughtBubble(Display& display, HomeView& home, const Rect& head, Icon icon, float pop, int bob);
+
 class NeedsView {
  public:
   NeedsView(Display& display, HomeView& home, BabyView& baby, SoundBank& sfx);

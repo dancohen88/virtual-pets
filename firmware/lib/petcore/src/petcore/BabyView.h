@@ -102,9 +102,19 @@ class BabyView {
   void setRoll(float progress);
   // Squash and stretch: a kick of `amount` (0.15 = 15% shorter), springing back with a wobble.
   void squash(float amount) { squash_.impulse(-amount * 18.0f); }
+  // Growing up (GrowUp.h), set each frame while they play: a white glow over its art (0 none ..
+  // 1 a white silhouette), and a stretch about its feet (1, 1: as drawn).
+  void setGlow(float glow) { glow_ = glow; }
+  void setScale(float sx, float sy) {
+    scaleX_ = sx;
+    scaleY_ = sy;
+  }
   // Draw the scene (home, shadow, baby, and the bed's rim when asleep). The caller begins/ends
   // the frame. `behind` draws whatever stands behind the baby (the bowl), over the floor.
   void render(const std::function<void()>& behind = nullptr);
+  // Just the pet, as render() draws it (no room, shadow or bed): GrowUp draws it again, glowing,
+  // over the dimmed room.
+  void drawPet();
   // The screen areas this frame changes: the baby's box, only when its picture changed.
   void addDirty(DirtyRects& d);
   bool hit(int x, int y) const;  // generous: a fingertip is ~80 px across
@@ -196,6 +206,11 @@ class BabyView {
   bool inBed_ = false;      // asleep or settling
   bool inTub_ = false;
   float shake_ = -1.0f;
+  float glow_ = 0.0f, scaleX_ = 1.0f, scaleY_ = 1.0f;
+  int shownGlow_ = 0;
+  Rect shownStretch_{};  // the stretched box last drawn (empty: drawn as is)
+  int glowLevel() const;
+  const Image* art(const char* name);  // lit, or glowing while it glows
   float hopTarget_ = 0.0f;  // where its feet are heading (in bed, in the tub, on the floor)
   bool blink_ = false;
   float blinkIn_ = 1.5f;    // seconds until the next blink

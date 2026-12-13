@@ -50,6 +50,9 @@ class HomeView {
   // A sprite as it should look in the current light: darker and bluer at night.
   const Image* lit(const char* name) { return night_ ? images_.getNight(name) : images_.get(name); }
   const Image* plain(const char* name) { return images_.get(name); }  // never dimmed (UI icons)
+  // Glowing white (growing up): `level` of ImageCache::kGlowSteps, outshining day or night.
+  const Image* glowing(const char* name, int level) { return images_.getGlow(name, level); }
+  void dropGlows() { images_.dropGlows(); }
   bool info(const char* name, Sprite& out) const { return images_.info(name, out); }  // size, no decode
 
  private:

@@ -1,6 +1,7 @@
 #include "petcore/Sprites.h"
 
 #include <cstring>
+#include <iterator>
 
 namespace petcore {
 
@@ -139,6 +140,34 @@ const Image* ImageCache::getNight(const char* name) {
     if (c == kTransparent) c ^= 0x0020;  // never turn into the colour key
   }
   return (images_[key] = std::move(img)).get();
+}
+
+const Image* ImageCache::getGlow(const char* name, int level) {
+  if (level <= 0) return get(name);
+  if (level > kGlowSteps) level = kGlowSteps;
+  const std::string key = std::string(name) + "#glow" + static_cast<char>('0' + level);
+  auto it = images_.find(key);
+  if (it != images_.end()) return it->second.get();
+  const Image* day = get(name);
+  if (!day) return nullptr;
+  auto img = std::make_unique<Image>(*day);
+  // Each channel moved level/kGlowSteps of the way to full (rgb565: 31, 63, 31).
+  for (uint16_t& c : img->pixels) {
+    if (c == kTransparent) continue;
+    int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+    r += (31 - r) * level / kGlowSteps;
+    g += (63 - g) * level / kGlowSteps;
+    b += (31 - b) * level / kGlowSteps;
+    c = static_cast<uint16_t>((r << 11) | (g << 5) | b);
+    if (c == kTransparent) c ^= 0x0020;  // never turn into the colour key
+  }
+  return (images_[key] = std::move(img)).get();
+}
+
+void ImageCache::dropGlows() {
+  for (auto it = images_.begin(); it != images_.end();) {
+    it = it->first.find("#glow") != std::string::npos ? images_.erase(it) : std::next(it);
+  }
 }
 
 }  // namespace petcore

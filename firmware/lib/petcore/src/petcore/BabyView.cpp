@@ -490,7 +490,6 @@ void BabyView::render(const std::function<void()>& behind) {
     return;
   }
   const float ground = groundY();
-  const float y = ground - hopLift();
   // Two-layer shadow, as under the egg: a soft wide one and a dark contact patch. It stays on
   // the ground through a hop, shrinking as the pet rises.
   const float shrink = 1.0f - 0.45f * hopLift() / kHopPx;
@@ -498,8 +497,17 @@ void BabyView::render(const std::function<void()>& behind) {
   display_.shadeEllipse(cx, cy, static_cast<int>(shadowHalfW_ * 1.05f * shrink), static_cast<int>(9 * shrink), 0.80f);
   display_.shadeEllipse(cx, cy - 1, static_cast<int>(shadowHalfW_ * 0.55f * shrink), 4, 0.62f);
   if (behind) behind();
+  drawPet();
+  home_.renderFront(0, 0);  // tucked into its bed: the rim in front (none when there's no bed)
+}
+
+void BabyView::drawPet() {
+  if (!available()) return;
+  const float y = groundY() - hopLift();
   char name[24];
   fx::Scale sc = fx::squash(squash_.value());
+  sc.sx *= scaleX_;
+  sc.sy *= scaleY_;
   // Facing left: mirrored about its feet (side-on poses only; a turn frame says for itself).
   const bool mirrored = turning() ? turn_[static_cast<int>(turnT_)].mirrored : sideOn(pose_) && face_ < 0;
   if (mirrored) sc.sx = -sc.sx;
@@ -511,12 +519,12 @@ void BabyView::render(const std::function<void()>& behind) {
     sc.sy *= 1.0f - 0.04f * std::fabs(w);
   }
   if (poseFrameName(name, sizeof name)) {
-    if (const Image* img = home_.lit(name)) {
+    if (const Image* img = art(name)) {
       display_.drawImage(img->pixels.data(), img->w, img->h, x, y, static_cast<float>(-img->ox),
                          static_cast<float>(-img->oy), 0.0f, sc.sx, sc.sy);
     }
     const Image* lids = nullptr;  // a plump, wet, ready or puffed loop's blink layer, when the art has one
-    if (blink_ && (moodLoop(name, sizeof name, true) || blinkLayer(name, sizeof name)) && (lids = home_.lit(name))) {
+    if (blink_ && (moodLoop(name, sizeof name, true) || blinkLayer(name, sizeof name)) && (lids = art(name))) {
       display_.drawImage(lids->pixels.data(), lids->w, lids->h, x, y, static_cast<float>(-lids->ox),
                          static_cast<float>(-lids->oy), 0.0f, sc.sx, sc.sy);
     }
@@ -524,17 +532,40 @@ void BabyView::render(const std::function<void()>& behind) {
     for (bool layer : {false, true}) {
       if (layer && !blink_) break;
       if (!frameName(name, sizeof name, frame_, layer)) continue;
-      const Image* img = home_.lit(name);  // darker and bluer at night
+      const Image* img = art(name);  // darker and bluer at night
       if (!img) continue;
       display_.drawImage(img->pixels.data(), img->w, img->h, x, y, static_cast<float>(-img->ox),
                          static_cast<float>(-img->oy), 0.0f, sc.sx, sc.sy);
     }
   }
-  home_.renderFront(0, 0);  // tucked into its bed: the rim in front (none when there's no bed)
+}
+
+int BabyView::glowLevel() const {
+  return static_cast<int>(glow_ * ImageCache::kGlowSteps + 0.5f);
+}
+
+const Image* BabyView::art(const char* name) {
+  const int level = glowLevel();
+  return level > 0 ? home_.glowing(name, level) : home_.lit(name);
 }
 
 void BabyView::addDirty(DirtyRects& d) {
   if (!available()) return;
+  // Glowing or stretched (growing up): its box, grown by the stretch, while that lasts and once after.
+  Rect stretch{};
+  if (scaleX_ != 1.0f || scaleY_ != 1.0f) {
+    const Rect p = placed();
+    const int dw = static_cast<int>(p.w * std::fabs(scaleX_ - 1.0f) / 2.0f) + 3;
+    const int dh = static_cast<int>(p.h * std::fabs(scaleY_ - 1.0f)) + 3;
+    stretch = {p.x - dw, p.y - dh, p.w + 2 * dw, p.h + dh + 2};
+  }
+  if (!shownStretch_.empty()) d.add(shownStretch_);
+  if (!stretch.empty()) d.add(stretch);
+  shownStretch_ = stretch;
+  if (glowLevel() != shownGlow_) {
+    shownGlow_ = glowLevel();
+    d.add(placed());
+  }
   // What's shown, folded into one number to compare: a pose's picture by its name (FNV-1a), the
   // idle loop by its frame.
   char name[24];

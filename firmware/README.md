@@ -106,6 +106,9 @@ Set at build time by `scripts/dev_flags.py` (sim and core2), compiled out of nor
 START=baby PET=husky pio run -e core2 -t upload   # boot straight into the hatch, then the baby
 START=baby pio run -e sim -t exec                 # the same in the simulator
 START=egg pio run -e sim -t exec                  # a new egg, ignoring the saved pet
+START=teen pio run -e sim -t exec                 # the hatch, then a teen at once
+START=signs pio run -e sim -t exec                # the hatch, then a puppy showing the signs of growing up
+START=ready pio run -e sim -t exec                # the hatch, then a puppy ready to grow up ("!" and the moment)
 HUD=1 pio run -e sim -t exec                      # the developer's status line and needs bars on screen
 TEST=kit pio run -e core2 -t upload               # keep the saved pet, but at every boot cure it, end a sulk, fill its needs, add 30 coins
 ```

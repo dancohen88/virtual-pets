@@ -228,7 +228,7 @@ void test_a_save_from_before_growth_loads_as_a_baby_and_catches_up_on_growing() 
 
 void test_a_development_start_as_a_teen_grows_up_as_it_hatches() {
   Life life(holiday(), kMondayEight);
-  life.devHatchNow(true);
+  life.devHatchNow(Life::DevStart::Teen);
   life.advanceBy(tuning::kHatchingMs + kMsPerMinute);
   TEST_ASSERT_EQUAL(LifeStage::Baby, life.stage());  // hatched...
   TEST_ASSERT_EQUAL(Growth::Teen, life.pet().state().growth);  // ...and a teen at once

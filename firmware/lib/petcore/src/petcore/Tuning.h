@@ -106,6 +106,19 @@ constexpr float kGrowthAppetite = 1.2f;
 // The voice by stage, played faster or slower (no pitched copies stored).
 constexpr float kBabyVoicePitch = 1.15f;  // the puppy: higher (chosen 2026-12-13, middle of the three offered)
 constexpr float kTeenVoicePitch = 1.0f;   // the teen: as recorded
+// On screen (#34, GrowUp.h): now and then a sign while the signs show; once it's ready, a "!" over
+// its head until the owner taps it, or it starts by itself; then the moment.
+constexpr float kGrowFirstSignS = 8.0f;   // on-screen seconds to the first sign after you look
+constexpr float kGrowSignEveryS = 40.0f;  // then one every so often: pacing, a tummy rumble, a stretch in turn
+constexpr float kGrowAutoStartS = 30.0f;  // the "!" unanswered this long on screen: the moment starts anyway
+// Each pet's own sounds for the signs (the rest are shared).
+struct GrowStyle {
+  float pacePx;              // how far it trots off before coming back (its run art must stay on screen)
+  const char* paceSound;     // "snd/<name>": trotting off and back
+  const char* stretchSound;  // a big stretch with a groan
+};
+constexpr GrowStyle kSausageDogGrowing{28.0f, "pace_sausage", "stretch_sausage"};  // long: a short trot
+constexpr GrowStyle kHuskyGrowing{56.0f, "pace_husky", "stretch_husky"};
 
 // --- Actions ---
 // Food beyond "full" turns into plumpness (0..1), which slowly wears off.

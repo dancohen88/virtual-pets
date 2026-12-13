@@ -28,6 +28,7 @@
 #include "petcore/NeedsView.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
+#include "petcore/GrowUp.h"
 #include "petcore/StickerMoment.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/HomeView.h"
@@ -827,6 +828,52 @@ class Recorder {
         std::printf("Recorder: the fetch beats' pet isn't played out (%u fetched, %d in a row)\n",
                     static_cast<unsigned>(player.state().stats.fetches), fetch.fetch().inARow());
       }
+    }
+    // Growing up (GrowUp.h, #34), last of all because it turns the pet into the teen: the three
+    // signs (pacing, the tummy rumble and bowl thought, the stretch), then the "!" over its head,
+    // a tap, and the moment (glow, flash, the teen, "I feel weird!", back to the room).
+    {
+      baby.setMood(petcore::BabyMood::Normal);
+      baby.setPose(petcore::BabyPose::Idle);
+      baby.setTravel(0.0f, 1);
+      petcore::GrowUp grow(display_, home, baby, sfx, traits_.growing);
+      bool grown = false;
+      auto growBeat = [&](const char* name, int frames, bool ready, int every) {
+        for (int f = 0; f < frames; ++f) {
+          if (grow.update(kDt, !grown, ready && !grown, true)) {
+            baby.setGrowth(petcore::Growth::Teen);
+            grown = true;
+          }
+          home.update(now, kDt);
+          baby.update(kDt, false);
+          auto render = [&] {
+            baby.render();
+            grow.render();
+          };
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            render();
+            display_.endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0) dirty_.addFull();
+            home.addDirty(dirty_);
+            baby.addDirty(dirty_);
+            grow.addDirty(dirty_);
+            petcore::drawDirty(display_, dirty_, kBg, render);
+          }
+          if (all_ || f % every == 0 || f == frames - 1) save(name, f);
+        }
+      };
+      grow.update(petcore::tuning::kGrowFirstSignS, true, false, true);  // the wait for the first sign
+      growBeat("grow_pace", 84, false, 6);
+      grow.update(petcore::tuning::kGrowSignEveryS, true, false, true);
+      growBeat("grow_rumble", 100, false, 10);
+      grow.update(petcore::tuning::kGrowSignEveryS, true, false, true);
+      growBeat("grow_stretch", 62, false, 4);
+      growBeat("grow_prompt", 30, true, 5);
+      grow.begin();  // tapped
+      growBeat("grow_moment", static_cast<int>(petcore::GrowUp::kEndS / kDt) + 30, true, 6);
     }
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }

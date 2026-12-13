@@ -64,6 +64,11 @@ class ImageCache {
   const Image* get(const char* name);  // nullptr if the pack has no such sprite
   // The same sprite darker and bluer, for night scenes (made once, cached alongside).
   const Image* getNight(const char* name);
+  // The same sprite mixed towards white, `level` steps of kGlowSteps (kGlowSteps: a white
+  // silhouette), for the growing-up glow. Made on demand; dropGlows() frees them all afterwards.
+  static constexpr int kGlowSteps = 6;
+  const Image* getGlow(const char* name, int level);
+  void dropGlows();
   // A sprite's size and anchor offset without decoding it (some sprites are only a rectangle).
   bool info(const char* name, Sprite& out) const { return available() && pack_->find(name, out); }
   const SpritePack* pack() const { return pack_; }

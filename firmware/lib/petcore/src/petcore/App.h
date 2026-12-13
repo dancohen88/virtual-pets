@@ -28,6 +28,7 @@
 #include "petcore/NeedsView.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
+#include "petcore/GrowUp.h"
 #include "petcore/StickerMoment.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
@@ -53,6 +54,9 @@ class App {
 
   bool panelOpen() const { return panel_.isOpen(); }
   bool stickerMoment() const { return moment_.active(); }  // for tests
+  bool growPrompting() const { return grow_.prompting(); }  // for tests: the "!" is up
+  bool growingUp() const { return grow_.active(); }          // for tests: the moment is playing
+  GrowSign growSign() const { return grow_.sign(); }         // for tests
   bool batteryCueShown() const { return shownLow_; }       // for tests
   bool petWet() const { return bath_.wet(); }  // for tests
   bool creditsOpen() const { return credits_.isOpen(); }
@@ -112,6 +116,7 @@ class App {
   NeedsView needs_;      // thought bubbles over the pet
   CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
   StickerMoment moment_;  // a sticker earned: its moment over the room
+  GrowUp grow_;           // growing up: the signs, the "!" and the moment
   CreditsScreen credits_;  // takes the whole screen and all input while open
   MoreScreens more_;       // the More slot: shop, sticker book, options (whole screen too)
   void handleMore(const InputFrame& in);
