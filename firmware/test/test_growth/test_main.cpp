@@ -3,6 +3,7 @@
 #include <unity.h>
 
 #include "petcore/Growth.h"
+#include "petcore/Life.h"
 #include "petcore/Simulation.h"
 #include "petcore/TimeUtil.h"
 
@@ -225,6 +226,14 @@ void test_a_save_from_before_growth_loads_as_a_baby_and_catches_up_on_growing() 
   TEST_ASSERT_TRUE(loaded.state().readyToGrow);  // ...worked out again from its care facts at the next step
 }
 
+void test_a_development_start_as_a_teen_grows_up_as_it_hatches() {
+  Life life(holiday(), kMondayEight);
+  life.devHatchNow(true);
+  life.advanceBy(tuning::kHatchingMs + kMsPerMinute);
+  TEST_ASSERT_EQUAL(LifeStage::Baby, life.stage());  // hatched...
+  TEST_ASSERT_EQUAL(Growth::Teen, life.pet().state().growth);  // ...and a teen at once
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_points_come_from_meals_baths_nights_play_balance_and_affection);
@@ -239,5 +248,6 @@ int main(int, char**) {
   RUN_TEST(test_catch_up_grows_it_at_the_same_minute_however_time_is_split);
   RUN_TEST(test_a_teen_is_saved_and_loaded_as_a_teen);
   RUN_TEST(test_a_save_from_before_growth_loads_as_a_baby_and_catches_up_on_growing);
+  RUN_TEST(test_a_development_start_as_a_teen_grows_up_as_it_hatches);
   return UNITY_END();
 }

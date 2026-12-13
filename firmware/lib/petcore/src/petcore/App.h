@@ -82,6 +82,9 @@ class App {
   void renderHatch();
   void renderStatus();
   bool sceneChanged(int scene);
+  // The pet's growth stage as drawn: a new stage (grown, or a teen loaded) switches the art, the
+  // bowl and ball placement and the voice, and redraws everything.
+  void syncGrowth();
   void renderBaby();
   void renderBabyPlaceholder();  // no baby art in the pack
   void renderBabyHud();
@@ -142,6 +145,7 @@ class App {
   const char* shownHint_ = nullptr;
   bool shownActivity_ = false;
   DirtyRects dirty_;
+  int shownGrowth_ = -1;  // the Growth the views were last set to (-1: not yet)
   int lastScene_ = -1;  // 0 egg, 1 hatch, 2 baby, 3 dark: a change redraws everything
   unsigned frame_ = 0;
   int lastTouchX_ = -1, lastTouchY_ = -1;

@@ -9,6 +9,7 @@ bool SoundBank::play(const char* name, SoundChannel channel, float pitch, bool i
   char key[32];
   std::snprintf(key, sizeof key, "snd/%s", name);
   SoundClip clip;
+  if (channel == kChVoice) pitch *= voicePitch_;
   if (pack_ && pack_->findSound(key, clip)) {
     sound_.play(clip.pcm, clip.samples, static_cast<int>(static_cast<float>(clip.sampleRate) * pitch),
                 channel, interrupt);

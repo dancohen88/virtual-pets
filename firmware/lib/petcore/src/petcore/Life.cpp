@@ -27,6 +27,7 @@ void Life::advanceBy(int64_t ms) {
       stage_ = LifeStage::Baby;
       pet_.emplace(schedule_, timeMs_);
       pet_->setFaceDown(faceDown_);
+      if (devTeen_) pet_->devGrowUp();
     }
   }
   if (stage_ == LifeStage::Baby && carryMs_ > 0) {
@@ -74,8 +75,9 @@ void Life::setSchedule(const Schedule& schedule) {
   if (pet_) pet_->setSchedule(schedule_);
 }
 
-void Life::devHatchNow() {
+void Life::devHatchNow(bool asTeen) {
   if (stage_ != LifeStage::Egg) return;
+  devTeen_ = asTeen;
   stage_ = LifeStage::Hatching;
   hatchingStartMs_ = timeMs_;
 }

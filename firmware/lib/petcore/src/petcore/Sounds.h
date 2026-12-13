@@ -25,10 +25,14 @@ class SoundBank {
   // to a beep if one is given. Returns true if the clip played.
   bool play(const char* name, SoundChannel channel, float pitch = 1.0f, bool interrupt = false,
             int fallbackHz = 0, int fallbackMs = 0);
+  // The voice channel's pitch for the pet's growth stage (Tuning.h, kBabyVoicePitch...): every
+  // kChVoice clip plays this much faster on top of its own pitch.
+  void setVoicePitch(float pitch) { voicePitch_ = pitch; }
 
  private:
   const SpritePack* pack_;
   Sound& sound_;
+  float voicePitch_ = 1.0f;
 };
 
 }  // namespace petcore

@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 namespace petcore {
 
@@ -42,7 +43,7 @@ int BabyView::countFrames(const char* pattern) const {
   char name[24];
   int n = 0;
   while (n < kMaxFrames) {
-    std::snprintf(name, sizeof name, pattern, n);
+    std::snprintf(name, sizeof name, pattern, group_, n);
     Sprite s;
     if (!images_.info(name, s)) break;
     ++n;
@@ -62,38 +63,61 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
   x_ = home_.homeX();
   yAwake_ = static_cast<float>(home_.floorY()) + kAwakePx;
   yInBed_ = static_cast<float>(home_.floorY()) + kInBedPx;
+  load();
+}
+
+bool BabyView::artInfo(const char* name, Sprite& out) const {
+  char full[24];
+  const int len = std::snprintf(full, sizeof full, "%s/%s", group_, name);
+  return len > 0 && static_cast<size_t>(len) < sizeof full && images_.info(full, out);
+}
+
+void BabyView::setGrowth(Growth growth) {
+  // The teen's art if the pack has it; a pack without it keeps the baby's (an older pack, or the
+  // launch build's): the pet still grows, it just looks the same.
+  Sprite probe;
+  const char* group = growth == Growth::Teen && images_.info("teen/idle0", probe) ? "teen" : "baby";
+  if (std::strcmp(group, group_) == 0) return;
+  group_ = group;
+  load();
+}
+
+void BabyView::load() {
+  bounds_ = {};
+  head_ = {};
+  shadowHalfW_ = 0.0f;
   char name[24];
-  frames_ = countFrames("baby/idle%d");
-  eatFrames_ = countFrames("baby/eat%d");
-  patFrames_ = countFrames("baby/pat%d");
-  rollFrames_ = countFrames("baby/roll%d");
-  bellyFrames_ = countFrames("baby/belly%d");
-  sleepFrames_ = countFrames("baby/sleep%d");
-  stirFrames_ = countFrames("baby/stir%d");
-  wakeFrames_ = countFrames("baby/wake%d");
-  medicineFrames_ = countFrames("baby/medicine%d");
-  excitedFrames_ = countFrames("baby/excited%d");
-  sickFrames_ = countFrames("baby/sick%d");
-  sulkFrames_ = countFrames("baby/sulk%d");
-  plumpFrames_ = countFrames("baby/plump%d");
-  wetFrames_ = countFrames("baby/wet%d");
-  runFrames_ = countFrames("baby/run%d");
-  carryFrames_ = countFrames("baby/carry%d");
-  grabFrames_ = countFrames("baby/grab%d");
-  dropFrames_ = countFrames("baby/drop%d");
-  readyFrames_ = countFrames("baby/ready%d");
-  skidFrames_ = countFrames("baby/skid%d");
-  puffedFrames_ = countFrames("baby/puffed%d");
-  turnFrames_ = countFrames("baby/turn%d");
-  carryTurnFrames_ = countFrames("baby/carryturn%d");
+  frames_ = countFrames("%s/idle%d");
+  eatFrames_ = countFrames("%s/eat%d");
+  patFrames_ = countFrames("%s/pat%d");
+  rollFrames_ = countFrames("%s/roll%d");
+  bellyFrames_ = countFrames("%s/belly%d");
+  sleepFrames_ = countFrames("%s/sleep%d");
+  stirFrames_ = countFrames("%s/stir%d");
+  wakeFrames_ = countFrames("%s/wake%d");
+  medicineFrames_ = countFrames("%s/medicine%d");
+  excitedFrames_ = countFrames("%s/excited%d");
+  sickFrames_ = countFrames("%s/sick%d");
+  sulkFrames_ = countFrames("%s/sulk%d");
+  plumpFrames_ = countFrames("%s/plump%d");
+  wetFrames_ = countFrames("%s/wet%d");
+  runFrames_ = countFrames("%s/run%d");
+  carryFrames_ = countFrames("%s/carry%d");
+  grabFrames_ = countFrames("%s/grab%d");
+  dropFrames_ = countFrames("%s/drop%d");
+  readyFrames_ = countFrames("%s/ready%d");
+  skidFrames_ = countFrames("%s/skid%d");
+  puffedFrames_ = countFrames("%s/puffed%d");
+  turnFrames_ = countFrames("%s/turn%d");
+  carryTurnFrames_ = countFrames("%s/carryturn%d");
   {
     Sprite zz;
-    hasZz_ = sleepFrames_ > 0 && images_.info("baby/@zz", zz);
+    hasZz_ = sleepFrames_ > 0 && artInfo("@zz", zz);
     zzX_ = zz.ox, zzY_ = zz.oy;
   }
   Sprite probe;
-  hasCatch_ = images_.info("baby/catch", probe);
-  hasBonk_ = images_.info("baby/bonk", probe);
+  hasCatch_ = artInfo("catch", probe);
+  hasBonk_ = artInfo("bonk", probe);
   // One box covering every frame and blink layer, in bed and out: the loop's pictures differ
   // only a little, so redrawing the whole box on each change is simpler than tracking each
   // frame's own box.
@@ -108,23 +132,25 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
       }
     }
     const struct { const char* pattern; int n; } loops[] = {
-        {"baby/eat%d", eatFrames_}, {"baby/pat%d", patFrames_}, {"baby/roll%d", rollFrames_},
-        {"baby/belly%d", bellyFrames_}, {"baby/sleep%d", sleepFrames_}, {"baby/stir%d", stirFrames_},
-        {"baby/wake%d", wakeFrames_}, {"baby/medicine%d", medicineFrames_}, {"baby/excited%d", excitedFrames_}, {"baby/sick%d", sickFrames_},
-        {"baby/sulk%d", sulkFrames_}, {"baby/plump%d", plumpFrames_}, {"baby/wet%d", wetFrames_},
-        {"baby/plump%d_blink", plumpFrames_}, {"baby/wet%d_blink", wetFrames_},
-        {"baby/run%d", runFrames_}, {"baby/carry%d", carryFrames_}, {"baby/grab%d", grabFrames_},
-        {"baby/drop%d", dropFrames_}, {"baby/ready%d", readyFrames_}, {"baby/skid%d", skidFrames_},
-        {"baby/puffed%d", puffedFrames_}, {"baby/turn%d", turnFrames_}, {"baby/carryturn%d", carryTurnFrames_},
-        {"baby/ready%d_blink", readyFrames_}, {"baby/puffed%d_blink", puffedFrames_}};
+        {"%s/eat%d", eatFrames_}, {"%s/pat%d", patFrames_}, {"%s/roll%d", rollFrames_},
+        {"%s/belly%d", bellyFrames_}, {"%s/sleep%d", sleepFrames_}, {"%s/stir%d", stirFrames_},
+        {"%s/wake%d", wakeFrames_}, {"%s/medicine%d", medicineFrames_}, {"%s/excited%d", excitedFrames_}, {"%s/sick%d", sickFrames_},
+        {"%s/sulk%d", sulkFrames_}, {"%s/plump%d", plumpFrames_}, {"%s/wet%d", wetFrames_},
+        {"%s/plump%d_blink", plumpFrames_}, {"%s/wet%d_blink", wetFrames_},
+        {"%s/run%d", runFrames_}, {"%s/carry%d", carryFrames_}, {"%s/grab%d", grabFrames_},
+        {"%s/drop%d", dropFrames_}, {"%s/ready%d", readyFrames_}, {"%s/skid%d", skidFrames_},
+        {"%s/puffed%d", puffedFrames_}, {"%s/turn%d", turnFrames_}, {"%s/carryturn%d", carryTurnFrames_},
+        {"%s/ready%d_blink", readyFrames_}, {"%s/puffed%d_blink", puffedFrames_}};
     for (const auto& loop : loops) {
       for (int i = 0; i < loop.n; ++i) {
-        std::snprintf(name, sizeof name, loop.pattern, i);
+        std::snprintf(name, sizeof name, loop.pattern, group_, i);
         addBounds(name, y);
       }
     }
-    addBounds("baby/catch", y);
-    addBounds("baby/bonk", y);
+    for (const char* still : {"catch", "bonk"}) {
+      std::snprintf(name, sizeof name, "%s/%s", group_, still);
+      addBounds(name, y);
+    }
     if (!bounds_.empty()) {  // room for the shadow under the feet
       const int halfW = static_cast<int>(shadowHalfW_ * 1.05f) + 2;
       bounds_ = unite(bounds_, {static_cast<int>(x_) - halfW, static_cast<int>(y) - 12, 2 * halfW, 20});
@@ -142,9 +168,9 @@ BabyView::BabyView(Display& display, ImageCache& images, HomeView& home)
   // The head: the art's box if the pack has it (offsets from the anchor, like "baby/@mouth"),
   // else the top of the front end (both pets face right).
   Sprite a, b;
-  if (images_.info("baby/@headbox0", a) && images_.info("baby/@headbox1", b)) {
+  if (artInfo("@headbox0", a) && artInfo("@headbox1", b)) {
     head_ = {static_cast<int>(x_) + a.ox, static_cast<int>(yAwake_) + a.oy, b.ox - a.ox, b.oy - a.oy};
-  } else if (frames_ > 0 && images_.info("baby/idle0", a)) {
+  } else if (frames_ > 0 && artInfo("idle0", a)) {
     const int top = static_cast<int>(yAwake_) + a.oy;
     head_ = {static_cast<int>(x_) + a.ox + a.w * 6 / 10, top, a.w * 4 / 10, a.h * 6 / 10};
   }
@@ -238,7 +264,7 @@ bool BabyView::blinkLayer(char* out, size_t n) const {
   if (turning() || (pose_ != BabyPose::Ready && pose_ != BabyPose::Puffed)) return false;
   const int fn = poseFrames(pose_);
   if (fn <= 0) return false;
-  const int len = std::snprintf(out, n, pose_ == BabyPose::Ready ? "baby/ready%d_blink" : "baby/puffed%d_blink",
+  const int len = std::snprintf(out, n, pose_ == BabyPose::Ready ? "%s/ready%d_blink" : "%s/puffed%d_blink", group_,
                                 static_cast<int>(poseT_) % fn);
   return len > 0 && static_cast<size_t>(len) < n;
 }
@@ -319,7 +345,7 @@ bool BabyView::moodLoop(char* out, size_t n, bool blink) const {
   // Plump and wet are the idle with a difference, so they keep its step; sick and sulk have their own.
   const bool idleLike = mood_ == BabyMood::Plump || mood_ == BabyMood::Wet;
   const int i = (idleLike ? frame_ : static_cast<int>(moodT_)) % frames;
-  const int len = std::snprintf(out, n, blink ? "baby/%s%d_blink" : "baby/%s%d", name, i);
+  const int len = std::snprintf(out, n, blink ? "%s/%s%d_blink" : "%s/%s%d", group_, name, i);
   return len > 0 && static_cast<size_t>(len) < n;
 }
 
@@ -330,39 +356,39 @@ void BabyView::wakeUp() {
 bool BabyView::poseFrameName(char* out, size_t n) const {
   int len = 0;
   if (once_ == BabyPose::Stir) {
-    len = std::snprintf(out, n, "baby/stir%d", static_cast<int>(onceT_));
+    len = std::snprintf(out, n, "%s/stir%d", group_, static_cast<int>(onceT_));
   } else if (once_ == BabyPose::Wake) {
-    len = std::snprintf(out, n, "baby/wake%d", static_cast<int>(onceT_));
+    len = std::snprintf(out, n, "%s/wake%d", group_, static_cast<int>(onceT_));
   } else if (once_ == BabyPose::Medicine) {
-    len = std::snprintf(out, n, "baby/medicine%d", static_cast<int>(onceT_));
+    len = std::snprintf(out, n, "%s/medicine%d", group_, static_cast<int>(onceT_));
   } else if (once_ == BabyPose::Excited) {
-    len = std::snprintf(out, n, "baby/excited%d", static_cast<int>(onceT_));
+    len = std::snprintf(out, n, "%s/excited%d", group_, static_cast<int>(onceT_));
   } else if (moodLoop(out, n, false)) {
     return true;
   } else if (asleep_ && sleepFrames_ > 0 && pose_ == BabyPose::Idle) {
-    len = std::snprintf(out, n, "baby/sleep%d", static_cast<int>(sleepT_) % sleepFrames_);
+    len = std::snprintf(out, n, "%s/sleep%d", group_, static_cast<int>(sleepT_) % sleepFrames_);
   } else if (pose_ == BabyPose::Eat && eatFrames_ > 0) {
-    len = std::snprintf(out, n, "baby/eat%d", static_cast<int>(poseT_) % eatFrames_);
+    len = std::snprintf(out, n, "%s/eat%d", group_, static_cast<int>(poseT_) % eatFrames_);
   } else if (pose_ == BabyPose::Pat && patFrames_ > 0) {
-    len = std::snprintf(out, n, "baby/pat%d", static_cast<int>(poseT_) % patFrames_);
+    len = std::snprintf(out, n, "%s/pat%d", group_, static_cast<int>(poseT_) % patFrames_);
   } else if (pose_ == BabyPose::Belly && bellyFrames_ > 0) {
-    len = std::snprintf(out, n, "baby/belly%d", static_cast<int>(poseT_) % bellyFrames_);
+    len = std::snprintf(out, n, "%s/belly%d", group_, static_cast<int>(poseT_) % bellyFrames_);
   } else if (pose_ == BabyPose::Roll && rollFrames_ > 0) {
-    len = std::snprintf(out, n, "baby/roll%d", rollFrame());
+    len = std::snprintf(out, n, "%s/roll%d", group_, rollFrame());
   } else if (turning()) {
-    len = std::snprintf(out, n, turnCarry_ ? "baby/carryturn%d" : "baby/turn%d", turn_[static_cast<int>(turnT_)].frame);
+    len = std::snprintf(out, n, turnCarry_ ? "%s/carryturn%d" : "%s/turn%d", group_, turn_[static_cast<int>(turnT_)].frame);
   } else if (pose_ == BabyPose::Snatch && poseFrames(pose_) > 0) {  // the drop, backwards
     const int back = babyart::kDropRelease - static_cast<int>(poseT_);
-    len = std::snprintf(out, n, "baby/drop%d", back < 0 ? 0 : back);
+    len = std::snprintf(out, n, "%s/drop%d", group_, back < 0 ? 0 : back);
   } else if (const int fn = poseFrames(pose_)) {
     const int i = poseLoops(pose_) ? static_cast<int>(poseT_) % fn : (poseT_ >= fn ? fn - 1 : static_cast<int>(poseT_));
     static const char* const kNames[] = {"run", "carry", "grab", "drop", "ready", "skid", "puffed"};
     const int k = static_cast<int>(pose_) - static_cast<int>(BabyPose::Run);
-    len = std::snprintf(out, n, "baby/%s%d", kNames[k], i);
+    len = std::snprintf(out, n, "%s/%s%d", group_, kNames[k], i);
   } else if (pose_ == BabyPose::Catch && hasCatch_) {
-    len = std::snprintf(out, n, "baby/catch");
+    len = std::snprintf(out, n, "%s/catch", group_);
   } else if (pose_ == BabyPose::Bonk && hasBonk_) {
-    len = std::snprintf(out, n, "baby/bonk");
+    len = std::snprintf(out, n, "%s/bonk", group_);
   } else {
     return false;  // no art for this pose: the idle loop
   }
@@ -370,7 +396,7 @@ bool BabyView::poseFrameName(char* out, size_t n) const {
 }
 
 bool BabyView::frameName(char* out, size_t n, int frame, bool blink) const {
-  const int len = std::snprintf(out, n, blink ? "baby/idle%d_blink" : "baby/idle%d", frame);
+  const int len = std::snprintf(out, n, blink ? "%s/idle%d_blink" : "%s/idle%d", group_, frame);
   return len > 0 && static_cast<size_t>(len) < n;
 }
 

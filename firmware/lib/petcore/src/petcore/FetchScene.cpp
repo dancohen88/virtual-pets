@@ -25,14 +25,14 @@ FetchBody FetchScene::bodyFrom(ImageCache& images, const BabyView& baby) {
   b.homeX = baby.anchorX();
   b.homeY = baby.anchorY();
   Sprite pt;
-  // The art's own points win (offsets from the anchor, like "baby/@mouth"); else from its mouth.
-  if (images.info("baby/@mouth", pt)) {
+  // The art's own points win (offsets from the anchor, like "<group>/@mouth"); else from its mouth.
+  if (baby.artInfo("@mouth", pt)) {
     b.grabX = b.dropX = static_cast<float>(pt.ox);
     b.dropY = static_cast<float>(pt.oy);
     b.grabY = kFetchDropAhead - kBallRadius;
   }
-  if (images.info("baby/@grab", pt)) b.grabX = static_cast<float>(pt.ox), b.grabY = static_cast<float>(pt.oy);
-  if (images.info("baby/@drop", pt)) b.dropX = static_cast<float>(pt.ox), b.dropY = static_cast<float>(pt.oy);
+  if (baby.artInfo("@grab", pt)) b.grabX = static_cast<float>(pt.ox), b.grabY = static_cast<float>(pt.oy);
+  if (baby.artInfo("@drop", pt)) b.dropX = static_cast<float>(pt.ox), b.dropY = static_cast<float>(pt.oy);
   const Rect& r = baby.bounds();
   if (!r.empty()) {
     const float left = b.homeX - static_cast<float>(r.x), right = static_cast<float>(r.right()) - b.homeX;
@@ -44,12 +44,12 @@ FetchBody FetchScene::bodyFrom(ImageCache& images, const BabyView& baby) {
     int n = 0;
     char name[24];
     Sprite s;
-    while (n < 16 && (std::snprintf(name, sizeof name, pattern, n), images.info(name, s))) ++n;
+    while (n < 16 && (std::snprintf(name, sizeof name, pattern, baby.artGroup(), n), images.info(name, s))) ++n;
     return n;
   };
   using namespace babyart;
-  if (const int n = count("baby/grab%d")) b.grabS = static_cast<float>(n) / kGrabFps;
-  if (const int n = count("baby/drop%d"); n > kDropRelease) {
+  if (const int n = count("%s/grab%d")) b.grabS = static_cast<float>(n) / kGrabFps;
+  if (const int n = count("%s/drop%d"); n > kDropRelease) {
     b.dropS = static_cast<float>(n) / kDropFps;
     b.releaseS = static_cast<float>(kDropRelease) / kDropFps;
     b.snatchS = static_cast<float>(kDropRelease + 1) / kDropFps;

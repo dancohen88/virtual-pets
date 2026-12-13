@@ -21,6 +21,9 @@ class FeedView {
   // (petX, petY): the baby's anchor (its feet, on the floor); petBounds: the box its frames cover.
   FeedView(Display& display, ImageCache& images, HomeView& home, float petX, float petY,
            const Rect& petBounds);
+  // Place the bowl and the biscuit for the pet as drawn now: its anchor, its box and its art's
+  // points ("<group>/@mouth", "@head", "@bowl"; group "baby" or "teen"). Again when it grows.
+  void place(float petX, float petY, const Rect& petBounds, const char* group);
 
   // Once per frame, with whatever is on screen (nullptr = none).
   void update(float dt, const Meal* meal, const TreatToss* toss);

@@ -58,9 +58,10 @@ class Life {
   Settings& settings() { return settings_; }
   const Settings& settings() const { return settings_; }
 
-  // Development builds only (START=baby, see scripts/dev_flags.py): skip incubation and hatch
-  // day, so the hatch starts now and the baby follows kHatchingMs later. No effect after the egg.
-  void devHatchNow();
+  // Development builds only (START=baby / START=teen, see scripts/dev_flags.py): skip incubation
+  // and hatch day, so the hatch starts now and the baby follows kHatchingMs later (a teen at once
+  // with asTeen). No effect after the egg.
+  void devHatchNow(bool asTeen = false);
 
   // The whole life as save sections (see Save.h; SaveStore does the slots). load() replaces
   // this life with the saved one and is false if the record isn't a usable pet, in which case
@@ -78,6 +79,7 @@ class Life {
   int64_t carryMs_ = 0;  // game time not yet stepped
   int64_t hatchingStartMs_ = -1;
   bool faceDown_ = false;
+  bool devTeen_ = false;  // START=teen: grow up as soon as it hatches (never saved)
   ElapsedTracker tracker_;
 };
 

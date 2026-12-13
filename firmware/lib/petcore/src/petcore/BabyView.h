@@ -12,6 +12,7 @@
 #include <functional>
 
 #include "petcore/Dirty.h"
+#include "petcore/Growth.h"
 #include "petcore/Fx.h"
 #include "petcore/HomeView.h"
 #include "petcore/Platform.h"
@@ -51,6 +52,13 @@ class BabyView {
   BabyView(Display& display, ImageCache& images, HomeView& home);
 
   bool available() const { return frames_ > 0; }  // the pack has baby art
+  // Growing up (Growth.h): draw the teen's art ("teen/..." sprites) once it's a teen, if the pack
+  // has it, else carry on with the baby's. Measures the new art again (bounds, head, points).
+  void setGrowth(Growth growth);
+  // Which art it draws: "baby" or "teen", the prefix of every sprite and point it uses.
+  const char* artGroup() const { return group_; }
+  // A sprite or point of the art it draws, by its name without the group ("@mouth", "grab0").
+  bool artInfo(const char* name, Sprite& out) const;
   // Once per frame: steps the idle loop and the blink timer. Asleep: eyes shut, slow breaths.
   void update(float dt, bool asleep);
   // Being settled in bed (Settling), before update: in its bed, eyes drooping (0 open .. 1 shut),
@@ -112,7 +120,8 @@ class BabyView {
  private:
   bool frameName(char* out, size_t n, int frame, bool blink) const;
   bool poseFrameName(char* out, size_t n) const;  // the current pose's picture
-  int countFrames(const char* pattern) const;
+  int countFrames(const char* pattern) const;  // pattern: "%s/idle%d" (group, frame)
+  void load();  // measure the art of group_
   int loopFrames() const;  // the current pose's loop length (0: not a loop)
   int rollFrame() const;
   void addBounds(const char* name, float y);
@@ -121,6 +130,7 @@ class BabyView {
   ImageCache& images_;
   HomeView& home_;
 
+  const char* group_ = "baby";  // the art drawn: "baby" or "teen" (setGrowth)
   int frames_ = 0;          // idle frames in the pack
   int eatFrames_ = 0;       // eat loop frames (0: eats in its idle pose for now)
   int patFrames_ = 0, rollFrames_ = 0, bellyFrames_ = 0;

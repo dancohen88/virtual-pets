@@ -221,6 +221,9 @@ void setup() {
 #if defined(DEV_START_BABY)
   life->devHatchNow();  // development build (START=baby): straight to the hatch
   Serial.println("Save: START=baby, a new pet (the saved one is replaced)");
+#elif defined(DEV_START_TEEN)
+  life->devHatchNow(true);  // development build (START=teen): the hatch, then a teen at once
+  Serial.println("Save: START=teen, a new pet, a teen once hatched (the saved one is replaced)");
 #elif defined(DEV_START_EGG)
   Serial.println("Save: START=egg, a new egg (the saved one is replaced)");
 #else

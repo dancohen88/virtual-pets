@@ -170,6 +170,9 @@ void setup() {
 #if defined(DEV_START_BABY)
   life->devHatchNow();  // development build (START=baby): straight to the hatch
   std::printf("START=baby: a new pet (the saved one is replaced)\n");
+#elif defined(DEV_START_TEEN)
+  life->devHatchNow(true);  // development build (START=teen): the hatch, then a teen at once
+  std::printf("START=teen: a new pet, a teen once hatched (the saved one is replaced)\n");
 #elif defined(DEV_START_EGG)
   std::printf("START=egg: a new egg (the saved one is replaced)\n");
 #else

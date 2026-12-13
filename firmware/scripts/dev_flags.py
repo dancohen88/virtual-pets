@@ -1,6 +1,7 @@
 # PlatformIO pre-build script (sim, core2): development switches from environment variables.
 #   START=baby PET=husky pio run -e core2 -t upload   boot straight into the hatch, then the baby
 #   START=egg pio run -e sim -t exec                  a new egg, ignoring the saved pet
+#   START=teen pio run -e sim -t exec                 boot into the hatch, then a teen at once
 #   HUD=1 pio run -e sim -t exec                      the developer's status line and needs bars
 #   TEST=kit pio run -e core2 -t upload               keeps the saved pet, but at every boot cures it,
 #                                                     ends a sulk, fills its needs and adds 30 coins
@@ -15,11 +16,14 @@ start = os.environ.get("START", "")
 if start == "baby":
     env.Append(CPPDEFINES=["DEV_START_BABY"])  # noqa: F821
     print("dev_flags: START=baby (boots into the hatch, replacing the saved pet; development build, don't ship)")
+elif start == "teen":
+    env.Append(CPPDEFINES=["DEV_START_TEEN"])  # noqa: F821
+    print("dev_flags: START=teen (boots into the hatch, then a teen at once, replacing the saved pet; development build, don't ship)")
 elif start == "egg":
     env.Append(CPPDEFINES=["DEV_START_EGG"])  # noqa: F821
     print("dev_flags: START=egg (a new egg, replacing the saved pet; development build, don't ship)")
 elif start:
-    raise SystemExit(f"dev_flags: unknown START={start!r} (known: baby, egg)")
+    raise SystemExit(f"dev_flags: unknown START={start!r} (known: baby, teen, egg)")
 
 if os.environ.get("HUD", "") == "1":
     env.Append(CPPDEFINES=["DEV_HUD"])  # noqa: F821

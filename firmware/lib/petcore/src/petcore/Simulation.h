@@ -121,6 +121,11 @@ class Simulation {
   // Growing up (Growth.h): the baby becomes a teen, in front of the owner. Call it at the moment
   // the screen shows the change; false (and nothing happens) unless readyToGrow.
   bool grow();
+  // Development builds only (START=teen), never gameplay: a teen now, whatever its age.
+  void devGrowUp() {
+    pet_.readyToGrow = true;
+    grow();
+  }
 
   // Parent menu: the clock was corrected by deltaMs (no time passes for the pet; its next bedtime
   // and treat top-up follow the corrected clock), or the routine changed.

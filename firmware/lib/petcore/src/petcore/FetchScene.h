@@ -46,9 +46,10 @@ class FetchScene {
   const Ball& ball() const { return ball_; }      // for tests and the recorder
   const Fetch& fetch() const { return fetch_; }
   Ball& ballForTour() { return ball_; }           // the recorder's scripted throws
+  // The pet's reach for fetch, from the art it draws now (its group's points and grab/drop frames).
+  static FetchBody bodyFrom(ImageCache& images, const BabyView& baby);
 
  private:
-  static FetchBody bodyFrom(ImageCache& images, const BabyView& baby);
   bool ballBehind() const { return ball_.y() < baby_.anchorY() - 2.0f; }
   bool ballLoose() const;  // on the floor or in the air (not in the mouth, not out of the room)
   bool carriedByScene() const;  // in its mouth and no art draws it there

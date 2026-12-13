@@ -46,6 +46,16 @@ FeedView::FeedView(Display& display, ImageCache& images, HomeView& home, float p
     bowlHalfW_ = static_cast<float>(bowlBox_.w) * 0.5f;
     bowlH_ = static_cast<float>(-bowlBox_.y);  // anchor to the rim's top: where kibble pours in
   }
+  place(petX, petY, petBounds, "baby");
+}
+
+void FeedView::place(float petX, float petY, const Rect& petBounds, const char* group) {
+  const float floor = static_cast<float>(home_.floorY());
+  char name[24];
+  auto point = [&](const char* p, Sprite& out) {
+    std::snprintf(name, sizeof name, "%s/%s", group, p);
+    return images_.info(name, out);
+  };
   // First guess until the art says where the snout reaches: just in front of the pet's right
   // side, on the floor a little nearer the viewer than its feet.
   const float right = static_cast<float>(petBounds.empty() ? petX + 50 : petBounds.right());
@@ -64,25 +74,25 @@ FeedView::FeedView(Display& display, ImageCache& images, HomeView& home, float p
   target_.mouthY = top + h * 0.45f;
   target_.headX = petX;
   target_.headY = top + h * 0.18f;
-  // The art's own points win over the guesses: "baby/@mouth", "baby/@head", "baby/@bowl" are
-  // offsets from the baby's anchor (its feet, standing on the floor: see BabyView's awake spot).
+  // The art's own points win over the guesses: "<group>/@mouth", "@head", "@bowl" are
+  // offsets from the pet's anchor (its feet, standing on the floor: see BabyView's awake spot).
   Sprite pt;
-  if (images_.info("baby/@mouth", pt)) {
+  if (point("@mouth", pt)) {
     target_.mouthX = petX + pt.ox;
     target_.mouthY = petY + pt.oy;
   }
-  if (images_.info("baby/@head", pt)) {
+  if (point("@head", pt)) {
     target_.headX = petX + pt.ox;
     target_.headY = petY + pt.oy;
   }
-  if (images_.info("baby/@bowl", pt)) {
+  if (point("@bowl", pt)) {
     bowlX_ = petX + pt.ox;
     bowlY_ = petY + pt.oy;
   }
   // With the art's mouth known, the biscuit waits on the open floor just ahead of the face: a toss
   // up and a little back drops it into the jaws (caught only on the way down; see TreatToss), and a
   // miss lands where the pet can gobble it.
-  if (images_.info("baby/@mouth", pt)) {
+  if (point("@mouth", pt)) {
     restX_ = target_.mouthX + 30.0f;
     restY_ = static_cast<float>(display_.height()) - 16.0f;
     target_.floorY = restY_;

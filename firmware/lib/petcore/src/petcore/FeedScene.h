@@ -45,6 +45,8 @@ class FeedScene {
 
   const char* hint() const;  // what to do now (dev HUD), or nullptr
   const FeedView& view() const { return view_; }
+  // The pet grew (BabyView::setGrowth): place the bowl and biscuit for its new art.
+  void refit() { view_.place(baby_.anchorX(), baby_.anchorY(), baby_.bounds(), baby_.artGroup()); }
   const Meal* meal() const { return meal_ ? &*meal_ : nullptr; }
   const TreatToss* toss() const { return toss_ ? &*toss_ : nullptr; }
 

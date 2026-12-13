@@ -236,6 +236,7 @@ void App::tick() {
     eggView_.updateHatch(kFrameDt);
     renderHatch();
   } else {
+    syncGrowth();
     const Mode mode = life_.pet().mode();
     const bool asleep = mode == Mode::Asleep || mode == Mode::Napping;
     if (asleep && strokes_.active()) strokes_.reset();  // dropped off mid-cuddle: back in its bed
@@ -440,6 +441,17 @@ void App::renderHeader() {
                   minute / 60, minute % 60, speed);
   }
   display_.drawText(4, 4, line, kInk);
+}
+
+void App::syncGrowth() {
+  const Growth growth = life_.pet().state().growth;
+  if (static_cast<int>(growth) == shownGrowth_) return;
+  shownGrowth_ = static_cast<int>(growth);
+  babyView_.setGrowth(growth);
+  feed_.refit();
+  if (!fetch_.busy()) fetch_.restart();  // re-measured from the new art (the ball goes back to its corner)
+  sfx_.setVoicePitch(growth == Growth::Teen ? tuning::kTeenVoicePitch : tuning::kBabyVoicePitch);
+  lastScene_ = -1;  // the old art's box: redraw everything
 }
 
 bool App::sceneChanged(int scene) {
