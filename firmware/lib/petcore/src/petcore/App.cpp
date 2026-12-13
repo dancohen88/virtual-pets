@@ -565,9 +565,11 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
   if (sleep_.input(in, motion, life_.pet(), hitPet(in.tapX, in.tapY))) return;
   // In the bath, or wet and shaken: the bath scene's (docs/design.md, "Bath").
   if (bath_.input(in, motion, life_.pet(), hitPet(in.touchX, in.touchY))) return;
-  // A finger on the ball picks it up (FetchScene); anywhere else on the pet strokes it.
-  if (mode != Mode::Asleep && mode != Mode::Napping && !strokes_.active() &&
-      fetch_.input(in, kFrameDt, life_.pet())) {
+  // A finger on the ball picks it up (FetchScene); anywhere else on the pet strokes it. The ball
+  // hears every frame, even while a stroke's pose lingers, so a new touch on it always takes it
+  // (only a new touch does: a stroke sliding onto the ball leaves it be).
+  if (mode != Mode::Asleep && mode != Mode::Napping && fetch_.input(in, kFrameDt, life_.pet())) {
+    if (strokes_.active()) strokes_.reset();  // a stroke's pose ends at once: it stands for the throw
     return;
   }
   // A finger on the pet strokes it (a quick tap is a boop); see StrokeScene. Not while it sleeps.

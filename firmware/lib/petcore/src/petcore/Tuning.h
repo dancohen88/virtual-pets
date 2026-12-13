@@ -223,6 +223,7 @@ constexpr float kFetchAgainS = 1.1f;
 constexpr float kFetchSighS = 1.5f;           // won't fetch: watches it go, sighs
 constexpr float kFetchTrotPx = 75.0f;         // the sausage dog's snatch: how far it trots off with it
 constexpr float kFetchSayS = 1.2f;            // a speech bubble ("Mine!", "Again!")
+constexpr float kFetchTiredSayS = 2.0f;       // a longer one when it's too tired or played out
 constexpr float kFetchAffection = 4.0f;       // each ball brought back: about a short stroke's worth
 constexpr float kFetchEnergy = 2.0f;          // ...and it tires a little
 constexpr float kFetchMinEnergy = kCriticalLevel;  // more tired than this: it won't fetch
@@ -243,11 +244,13 @@ struct FetchStyle {
   bool asksAgain;     // bounces and asks for another ("Again!") after each one
   const char* patterSound;  // "snd/<name>": paws on the floor while it runs
   const char* puffSound;    // played out, panting
+  const char* puffedSay;    // played out: its speech bubble as it flops
 };
 // The cheeky sausage dog scurries, and every other time won't quite give it up.
-constexpr FetchStyle kSausageDogFetching{220.0f, 170.0f, 0.0f, 2, false, "patter_sausage", "puff_sausage"};
+constexpr FetchStyle kSausageDogFetching{220.0f, 170.0f, 0.0f, 2, false, "patter_sausage", "puff_sausage",
+                                              "Puff puff"};
 // The boisterous husky bounds there and back so fast it skids past, then begs for another.
-constexpr FetchStyle kHuskyFetching{300.0f, 300.0f, 55.0f, 0, true, "patter_husky", "pant"};
+constexpr FetchStyle kHuskyFetching{300.0f, 300.0f, 55.0f, 0, true, "patter_husky", "pant", "Phew!"};
 
 // --- Needs you can see (Stage 5): peek at the meters; thought bubbles when a need is low ---
 constexpr float kCareIdleS = 6.0f;              // the care panel tucks itself away after this long untouched

@@ -94,20 +94,22 @@ void FetchScene::setShown(bool shown) {
 }
 
 bool FetchScene::input(const InputFrame& in, float dt, Simulation& sim) {
+  const bool fresh = in.touching && !fingerDown_;  // a new touch, not a stroke sliding across
+  fingerDown_ = in.touching;
   if (!shown_) return false;
   // The sausage dog's tease: reach for the ball and it gets there first.
-  if (fetch_.teasing() && in.touching && ball_.resting() && ball_.hit(static_cast<float>(in.touchX), static_cast<float>(in.touchY))) {
+  if (fetch_.teasing() && fresh && ball_.resting() && ball_.hit(static_cast<float>(in.touchX), static_cast<float>(in.touchY))) {
     fetch_.snatch(ball_);
     return true;
   }
   const bool held = ball_.phase() == Ball::Phase::Held;
-  const bool mayTouch = held || (fetch_.free() && !fetch_.teasing());
+  const bool mayTouch = held || (fetch_.mayPickUp() && !fetch_.teasing());
   const bool thrown = ball_.touch(mayTouch && in.touching, static_cast<float>(in.touchX), static_cast<float>(in.touchY),
                                   dt, baby_.anchorX() + baby_.travel());
   if (thrown) {
     const bool willing = fetch_.willing(sim.canFetch());
     ball_.setCanLeave(willing);
-    fetch_.thrown(willing);
+    fetch_.thrown(willing, sim.tooTiredToFetch());
     sfx_.play("ball_throw", kChEffect, 1.0f, true);
   }
   fetch_.setHeld(ball_.phase() == Ball::Phase::Held);

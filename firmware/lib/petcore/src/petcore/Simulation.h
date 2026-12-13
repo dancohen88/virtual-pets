@@ -66,6 +66,8 @@ class Simulation {
   // The ball (Fetch.h): is it up for fetch (not sick, sulking, in bed or worn out)? A ball
   // brought back fills the heart a little, tires it a little and counts towards Ball chaser.
   bool canFetch() const;
+  // Why not, when it's only tiredness (not sick, sulking or asleep): it says so.
+  bool tooTiredToFetch() const;
   void fetched();
   // Sleep (docs/design.md, "Sleep (slice 4)"). In bed it sleeps until it's wake time (or it's
   // rested, after a daytime sleep), then dozes on until wake(): the owner's tap. A pet woken in the
@@ -84,10 +86,15 @@ class Simulation {
   // (or the tin's full).
   bool buy(ShopItem item);
   void devAddCoins(int n) { pet_.coins += n; }  // tests and the simulator, never gameplay
-  void devCure() {  // a development build (TEST=kit) only, never gameplay
+  // A development build (TEST=kit) only, never gameplay: well, over any sulk, and every need
+  // full (else low affection would start a new sulk at the next step).
+  void devCure() {
     pet_.sick = false;
     pet_.medicated = false;
     pet_.health = tuning::kLevelMax;
+    pet_.sulking = false;
+    pet_.sulkVisitsLeft = 0;
+    for (float& v : pet_.needs.level) v = tuning::kLevelMax;
   }
   // A bought treat from the tin (slot 0..2). The secret favourite (the caller knows it, from
   // PetTraits) gives twice the happiness. False if none left. Like biscuits, it won't end a sulk.

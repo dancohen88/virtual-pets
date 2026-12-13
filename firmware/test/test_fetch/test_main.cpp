@@ -360,6 +360,78 @@ void test_no_fetch_in_bed_or_while_sulking() {
   TEST_ASSERT_FALSE(sulky.canFetch());
 }
 
+// --- Saying why it won't (a speech bubble) ---
+void test_too_tired_it_sighs_and_says_so() {
+  Ball ball(60.0f, 226.0f);
+  Fetch fetch(kSausageDogFetching, FetchBody{});
+  TEST_ASSERT_TRUE(flick(ball, 1200.0f, -60.0f));
+  fetch.thrown(false, true);
+  TEST_ASSERT_TRUE(fetch.pose() == FetchPose::Watch);  // watches it go, then sighs
+  TEST_ASSERT_EQUAL_STRING("Too tired", fetch.saying());
+  const Run r = play(fetch, ball);
+  TEST_ASSERT_TRUE(r.events & Fetch::kSighed);
+  TEST_ASSERT_FALSE(r.ran);
+}
+
+void test_sick_or_sulking_it_only_sighs() {
+  Ball ball(60.0f, 226.0f);
+  Fetch fetch(kHuskyFetching, FetchBody{});
+  TEST_ASSERT_TRUE(flick(ball, 1200.0f, -60.0f));
+  fetch.thrown(false, false);
+  TEST_ASSERT_NULL(fetch.saying());
+  TEST_ASSERT_TRUE(play(fetch, ball).events & Fetch::kSighed);
+}
+
+// Five in a row: it flops down saying its line; thrown again while played out, it says it again.
+void playOut(const FetchStyle& style, const char* line) {
+  Ball ball(60.0f, 226.0f);
+  Fetch fetch(style, FetchBody{});
+  for (int i = 0; i < kFetchesBeforePuffed; ++i) {
+    if (fetch.teasing()) {  // the sausage dog's tease: reach for it, let it trot off and drop it
+      fetch.snatch(ball);
+      play(fetch, ball);
+    }
+    throwFor(fetch, ball, i % 2 ? -250.0f : 250.0f, -150.0f);
+    if (i < kFetchesBeforePuffed - 1) play(fetch, ball);
+  }
+  for (float t = 0.0f; t < 20.0f && !(fetch.takeEvents() & Fetch::kPuffed); t += kDt) {
+    ball.update(kDt);
+    fetch.update(kDt, ball);
+  }
+  TEST_ASSERT_TRUE(fetch.pose() == FetchPose::Puffed);
+  TEST_ASSERT_EQUAL_STRING(line, fetch.saying());
+  for (float t = 0.0f; t < kFetchFlopS + 0.5f; t += kDt) {
+    ball.update(kDt);
+    fetch.update(kDt, ball);
+  }
+  TEST_ASSERT_TRUE(fetch.free());
+  TEST_ASSERT_NULL(fetch.saying());
+  throwFor(fetch, ball, 1200.0f, -60.0f, fetch.willing(true));
+  TEST_ASSERT_TRUE(fetch.pose() == FetchPose::Puffed);
+  TEST_ASSERT_EQUAL_STRING(line, fetch.saying());
+}
+
+void test_played_out_each_pet_says_its_line() {
+  playOut(kSausageDogFetching, "Puff puff");
+  playOut(kHuskyFetching, "Phew!");
+}
+
+void test_too_tired_is_only_tiredness() {
+  Simulation sim(Schedule{}, kMondayTen);
+  TEST_ASSERT_FALSE(sim.tooTiredToFetch());
+  for (int i = 0; i < 100 && sim.canFetch(); ++i) sim.fetched();  // each one tires it a little
+  TEST_ASSERT_FALSE(sim.canFetch());
+  TEST_ASSERT_TRUE(sim.tooTiredToFetch());
+  sim.putToBed();
+  TEST_ASSERT_FALSE(sim.tooTiredToFetch());  // asleep: no bubble
+  Schedule holiday;
+  holiday.holiday = true;
+  Simulation sulky(holiday, kMondayTen);
+  for (int m = 0; m < 12 * 60 && !sulky.state().sulking; m += 10) sulky.advanceBy(10 * timeutil::kMsPerMinute);
+  TEST_ASSERT_TRUE(sulky.state().sulking);
+  TEST_ASSERT_FALSE(sulky.tooTiredToFetch());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_a_gentle_flick_lands_it_in_the_room);
@@ -382,5 +454,9 @@ int main() {
   RUN_TEST(test_holding_the_ball_it_waits_ready);
   RUN_TEST(test_a_ball_brought_back_fills_the_heart_a_little_and_earns_ball_chaser);
   RUN_TEST(test_no_fetch_in_bed_or_while_sulking);
+  RUN_TEST(test_too_tired_it_sighs_and_says_so);
+  RUN_TEST(test_sick_or_sulking_it_only_sighs);
+  RUN_TEST(test_played_out_each_pet_says_its_line);
+  RUN_TEST(test_too_tired_is_only_tiredness);
   return UNITY_END();
 }

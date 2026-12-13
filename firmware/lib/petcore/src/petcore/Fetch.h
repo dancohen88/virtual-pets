@@ -53,10 +53,12 @@ class Fetch {
   // Is it up for a game? (The Simulation's say, and not played out.) The ball may only leave
   // the room when it is (Ball::setCanLeave).
   bool willing(bool simSaysYes) const { return simSaysYes && puffedS_ <= 0.0f; }
-  // The player just threw the ball: go after it, or (not willing) watch it and sigh.
-  void thrown(bool willing);
-  // The ball is under the player's finger (it waits, ready), or not.
-  void setHeld(bool held) { held_ = held; }
+  // The player just threw the ball: go after it, or (not willing) watch it and sigh, saying
+  // "Too tired" if that's why (`tired`: Simulation::tooTiredToFetch).
+  void thrown(bool willing, bool tired = false);
+  // The ball is under the player's finger (it waits, ready), or not. Picked up while it asks
+  // again or sighs, it stops and waits for the throw.
+  void setHeld(bool held);
   // The sausage dog's tease: it's waiting for you to reach for the ball, to snatch it first.
   bool teasing() const { return state_ == State::Tease; }
   void snatch(Ball& ball);
@@ -67,8 +69,15 @@ class Fetch {
     return e;
   }
 
-  // Free: the ball may be picked up (it isn't chasing, carrying or dropping it).
+  // Free: nothing under way, so the panel, stroking and other care may have the hands.
   bool free() const { return state_ == State::Idle || state_ == State::Tease; }
+  // The ball may be picked up: it isn't going for the ball (chasing, carrying or dropping it).
+  // Wider than free(): the ball can be taken while it asks again, sighs, lies played out or
+  // trots home, so a reach for it is never ignored.
+  bool mayPickUp() const {
+    return free() || state_ == State::Again || state_ == State::Sigh || state_ == State::Puffed ||
+           state_ == State::Home;
+  }
   // Back on its spot at once (another scene needs it there: a meal, the bath, bed).
   void reset();
   bool away() const { return state_ == State::Away; }  // out of the room: draw no pet
@@ -91,9 +100,9 @@ class Fetch {
   void arrive();
   void release(Ball& ball);  // the ball leaves its jaws
   void dropped();            // the drop's over: what next
-  void say(const char* s) {
+  void say(const char* s, float holdS = tuning::kFetchSayS) {
     say_ = s;
-    sayS_ = tuning::kFetchSayS;
+    sayS_ = holdS;
   }
   float offscreenDx(int side) const;
 
