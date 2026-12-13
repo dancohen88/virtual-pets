@@ -442,7 +442,7 @@ void MoreScreens::renderShop(const Simulation& sim) {
   if (boughtS_ >= 0.0f) k += 0.18f * std::sin(kPi * clamp01((boughtS_ - 0.5f) / 0.45f));
   itemIcon(sel, kBigCx, kBigCy, static_cast<int>(kBigHalf * k + 0.5f));
   if (info.kind == ItemKind::Treat && pet.inventory.treats[info.slot] > 0) {  // how many in the tin
-    char x[6];
+    char x[16];  // room for any int, so the compiler can see it never truncates
     std::snprintf(x, sizeof x, "x%d", pet.inventory.treats[info.slot]);
     d.fillRect(kBigX + kBigW - 34, kBigY + 6, 28, 18, kGold);
     centred(d, kBigX + kBigW - 20, kBigY + 7, x, kDark, 2);
@@ -574,7 +574,7 @@ void MoreScreens::renderOptions(const Simulation& sim, const Settings& settings)
   Display& d = display_;
   header("Options", kBlue, kBlueInk, -1, -1.0f);
   const int worn = sim.state().inventory.skinWorn;
-  char skin[16];
+  char skin[24];
   std::snprintf(skin, sizeof skin, "Skin %d", worn + 1);
   const char* labels[kOptionCount] = {"Sound", "Screen", "Home", "Credits"};
   const char* values[kOptionCount] = {kVolumeNames[static_cast<int>(settings.volume)],
