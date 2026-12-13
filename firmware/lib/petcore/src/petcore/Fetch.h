@@ -25,9 +25,12 @@ struct FetchBody {
   float halfWidth = 110.0f;              // the art's furthest reach either side of the anchor
   float grabS = tuning::kFetchGrabS;     // the pick-up and the drop take this long (the art's own length)
   float dropS = tuning::kFetchDropS;
+  float releaseS = tuning::kFetchDropS;  // ...the ball leaving its jaws this far into the drop
+  float snatchS = 0.0f;                  // the sausage dog's snatch (the drop backwards) before it trots
+  float snatchTakeS = 0.0f;              // ...the ball back in its jaws this far in
 };
 
-enum class FetchPose { Idle, Ready, Watch, Run, Carry, Grab, Drop, Skid, Again, Puffed, Sigh };
+enum class FetchPose { Idle, Ready, Watch, Run, Carry, Grab, Drop, Skid, Again, Puffed, Sigh, Snatch };
 
 class Fetch {
  public:
@@ -81,12 +84,13 @@ class Fetch {
   float mouthY() const { return body_.homeY + body_.dropY; }
 
  private:
-  enum class State { Idle, Watch, Chase, Grab, Out, Away, Back, Skid, Drop, Again, Tease, Trot, Sigh, Puffed, Home };
+  enum class State { Idle, Watch, Chase, Grab, Out, Away, Back, Skid, Drop, Again, Tease, Snatch, Trot, Sigh, Puffed, Home };
   void go(State s);
   bool runTo(float target, float speed, float dt);
   void bringBack();
   void arrive();
-  void dropped(Ball& ball);
+  void release(Ball& ball);  // the ball leaves its jaws
+  void dropped();            // the drop's over: what next
   void say(const char* s) {
     say_ = s;
     sayS_ = tuning::kFetchSayS;
@@ -102,6 +106,7 @@ class Fetch {
   float target_ = 0.0f;     // where it's running to (an offset)
   bool overshooting_ = false;
   bool snatchDrop_ = false; // the drop after a snatch: not a fetch
+  bool released_ = false;   // this drop's ball has left its jaws
   int side_ = 0;            // which way the ball went out
   bool held_ = false;
   bool awayLanded_ = false, awayGrabbed_ = false;

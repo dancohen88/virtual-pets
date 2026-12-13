@@ -54,13 +54,11 @@ void Fetch::thrown(bool willing) {
 
 void Fetch::snatch(Ball& ball) {
   if (state_ != State::Tease) return;
-  ball.carry();
   say("Mine!");
   events_ |= kSnatched;
-  face_ = mouthX() > kScreenW / 2.0f ? -1 : 1;  // off the way its head has room to go
-  target_ = dx_ + static_cast<float>(face_) * kFetchTrotPx;
   snatchDrop_ = true;
-  go(State::Trot);
+  if (body_.snatchTakeS <= 0.0f) ball.carry();
+  go(State::Snatch);  // its jaws back round the ball (the drop played backwards), then off
 }
 
 void Fetch::bringBack() {
@@ -78,12 +76,20 @@ void Fetch::bringBack() {
 
 void Fetch::arrive() {
   face_ = 1;  // back to its usual 3/4 facing to give it up
+  released_ = false;
   go(State::Drop);
 }
 
-void Fetch::dropped(Ball& ball) {
-  const float floorY = body_.homeY + kFetchDropAhead, centreY = body_.homeY + body_.dropY;
+void Fetch::release(Ball& ball) {
+  // Let go at the jaws (the art's "@drop"); it lands in front of its feet, at least.
+  const float centreY = body_.homeY + body_.dropY;
+  float floorY = body_.homeY + kFetchDropAhead;
+  if (centreY + kBallRadius > floorY) floorY = centreY + kBallRadius;
   ball.drop(mouthX(), floorY, floorY - kBallRadius - centreY);
+  released_ = true;
+}
+
+void Fetch::dropped() {
   if (snatchDrop_) {
     snatchDrop_ = false;
     say("hehe");
@@ -198,11 +204,24 @@ void Fetch::update(float dt, Ball& ball) {
         go(State::Back);
       }
       break;
+    case State::Snatch:
+      if (ball.phase() != Ball::Phase::Carried && t_ >= body_.snatchTakeS) ball.carry();
+      if (t_ >= body_.snatchS) {
+        if (ball.phase() != Ball::Phase::Carried) ball.carry();
+        face_ = mouthX() > kScreenW / 2.0f ? -1 : 1;  // off the way its head has room to go
+        target_ = dx_ + static_cast<float>(face_) * kFetchTrotPx;
+        go(State::Trot);
+      }
+      break;
     case State::Trot:
       if (runTo(target_, style_.backSpeed * 0.8f, dt)) arrive();
       break;
     case State::Drop:
-      if (t_ >= body_.dropS) dropped(ball);
+      if (!released_ && t_ >= body_.releaseS) release(ball);
+      if (t_ >= body_.dropS) {
+        if (!released_) release(ball);
+        dropped();
+      }
       break;
     case State::Again:
       if (t_ >= kFetchAgainS) go(State::Idle);
@@ -228,6 +247,7 @@ FetchPose Fetch::pose() const {
     case State::Trot: return FetchPose::Carry;
     case State::Skid: return FetchPose::Skid;
     case State::Drop: return FetchPose::Drop;
+    case State::Snatch: return FetchPose::Snatch;
     case State::Again: return FetchPose::Again;
     case State::Sigh: return t_ < kSighAfterS ? FetchPose::Watch : FetchPose::Sigh;
     case State::Puffed: return FetchPose::Puffed;

@@ -57,6 +57,15 @@ class FetchScene {
   Rect bubbleBox() const;
   void drawBall(float cx, float cy, float spin);
   void showPose();
+  void stepDust(float dt);
+  Rect dustBox() const;
+  struct Puff {
+    float x = 0, y = 0, age = 0;
+    bool alive = false;
+  };
+  Puff dust_[8];
+  float dustIn_ = 0.0f;
+  Rect shownDust_{};
 
   Display& display_;
   ImageCache& images_;

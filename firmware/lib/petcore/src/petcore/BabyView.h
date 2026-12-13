@@ -24,11 +24,21 @@ namespace petcore {
 // it is (setRoll); Catch and Bonk hold "baby/catch" / "baby/bonk". Asleep it loops "baby/sleep<i>";
 // Fetch (FetchScene): Run, Carry (running with the ball), Ready (crouched, waiting for a throw)
 // and Puffed (flopped, panting) loop "baby/run<i>" ... "baby/puffed<i>"; Grab, Drop and Skid play
-// "baby/grab<i>", "baby/drop<i>", "baby/skid<i>" once from when they're set, holding the last frame.
+// "baby/grab<i>", "baby/drop<i>", "baby/skid<i>" once from when they're set, holding the last frame;
+// Snatch plays the drop backwards from its release frame (the ball taken back into its jaws).
+// Run, Carry, Grab and Skid are side-on, drawn facing right and mirrored to go left; turning
+// between them and its usual 3/4 facing plays "baby/turn0/1" ("baby/carryturn0/1" with the ball).
+// Ready and Puffed have blink layers like the idle.
+namespace babyart {  // the fetch art's own pace (its frames JSONs) and its events
+constexpr float kRunFps = 12.0f, kGrabFps = 12.0f, kDropFps = 10.0f, kReadyFps = 8.0f, kPuffedFps = 10.0f,
+                kSkidFps = 12.0f, kTurnFps = 12.0f;
+constexpr int kGrabBite = 2;     // grab2: the jaws close on the ball (it's in the art from here)
+constexpr int kDropRelease = 2;  // drop2: the ball leaves the jaws
+}  // namespace babyart
 // Stir and Wake play "baby/stir<i>" / "baby/wake<i>" once (stir(), wakeUp()). Any pose the pack
 // has no art for shows the idle loop instead (asleep: with its eyes shut).
 enum class BabyPose { Idle, Eat, Catch, Bonk, Pat, Roll, Belly, Sleep, Stir, Wake, Medicine, Excited,
-                      Run, Carry, Grab, Drop, Ready, Skid, Puffed };
+                      Run, Carry, Grab, Drop, Ready, Skid, Puffed, Snatch };
 
 // How it is in itself, which replaces the idle loop while it's awake and doing nothing else:
 // "baby/sick<i>", "baby/sulk<i>" (back turned), "baby/plump<i>", "baby/wet<i>" (after the bath,
@@ -123,6 +133,23 @@ class BabyView {
   float dx_ = 0.0f;         // fetching: along the floor from its spot...
   int face_ = 1;            // ...and which way it faces
   Rect shownPlaced_{};      // where the screen last showed it
+  int turnFrames_ = 0, carryTurnFrames_ = 0;
+  static bool sideOn(BabyPose pose);
+  static float poseFps(BabyPose pose);
+  // Turning between side-on and its 3/4 facing: a few frames, each a turn picture and a mirror.
+  struct TurnStep {
+    int frame;
+    bool mirrored;
+  };
+  TurnStep turn_[3] = {};
+  int turnLen_ = 0;
+  float turnT_ = 0.0f;
+  bool turnCarry_ = false;
+  bool lastSide_ = false, lastCarry_ = false;
+  int lastFace_ = 1;
+  void queueTurn(bool fromSide, int fromFace, bool toSide, int toFace, bool carry);
+  bool turning() const { return turnLen_ > 0 && turnT_ < static_cast<float>(turnLen_); }
+  bool blinkLayer(char* out, size_t n) const;  // the current pose's blink layer (ready, puffed)
   BabyMood mood_ = BabyMood::Normal;
   float moodT_ = 0.0f;      // position in the sick or sulk loop, in frames
   float sulkPeekIn_ = 4.0f; // seconds of back-turned breathing before the next peek

@@ -15,7 +15,8 @@ const uint16_t kFeltShade = rgb565(170, 191, 42);
 const uint16_t kSeam = rgb565(251, 251, 240);
 const uint16_t kBubble = rgb565(255, 255, 255);
 constexpr float kStartX = 36.0f, kStartY = 224.0f;  // where the ball first lies: the front corner
-constexpr float kArtFps = 12.0f;                    // BabyView's fetch poses (kFetchFps there)
+const uint16_t kDust = rgb565(236, 226, 212);
+constexpr float kDustS = 0.45f;                     // a puff of dust from the skid
 constexpr int kSaySize = 2;                         // speech bubble text: 12 x 16 px a letter
 }  // namespace
 
@@ -37,19 +38,22 @@ FetchBody FetchScene::bodyFrom(ImageCache& images, const BabyView& baby) {
     const float left = b.homeX - static_cast<float>(r.x), right = static_cast<float>(r.right()) - b.homeX;
     b.halfWidth = left > right ? left : right;
   }
-  if (baby.hasArt(BabyPose::Grab)) {
+  // The pick-up and the drop take as long as their art; the ball leaves the jaws at the drop's
+  // release frame, and the sausage dog's snatch is the drop played back from there.
+  auto count = [&](const char* pattern) {
     int n = 0;
     char name[24];
     Sprite s;
-    while (n < 16 && (std::snprintf(name, sizeof name, "baby/grab%d", n), images.info(name, s))) ++n;
-    b.grabS = static_cast<float>(n) / kArtFps;
-  }
-  if (baby.hasArt(BabyPose::Drop)) {
-    int n = 0;
-    char name[24];
-    Sprite s;
-    while (n < 16 && (std::snprintf(name, sizeof name, "baby/drop%d", n), images.info(name, s))) ++n;
-    b.dropS = static_cast<float>(n) / kArtFps;
+    while (n < 16 && (std::snprintf(name, sizeof name, pattern, n), images.info(name, s))) ++n;
+    return n;
+  };
+  using namespace babyart;
+  if (const int n = count("baby/grab%d")) b.grabS = static_cast<float>(n) / kGrabFps;
+  if (const int n = count("baby/drop%d"); n > kDropRelease) {
+    b.dropS = static_cast<float>(n) / kDropFps;
+    b.releaseS = static_cast<float>(kDropRelease) / kDropFps;
+    b.snatchS = static_cast<float>(kDropRelease + 1) / kDropFps;
+    b.snatchTakeS = 1.0f / kDropFps;  // drop1: back in its jaws
   }
   return b;
 }
@@ -69,8 +73,8 @@ FetchScene::FetchScene(Display& display, ImageCache& images, HomeView& home, Bab
   while (ballFrames_ < 16 && (std::snprintf(name, sizeof name, "props/ball%d", ballFrames_), images.info(name, s))) {
     ++ballFrames_;
   }
-  // The grab art closes on the ball partway through: from then the floor ball is hidden.
-  grabHideS_ = bodyFrom(images, baby).grabS * 0.5f;
+  // The grab art closes on the ball at its bite frame: from then the floor ball is hidden.
+  grabHideS_ = static_cast<float>(babyart::kGrabBite) / babyart::kGrabFps;
 }
 
 void FetchScene::restart() {
@@ -130,6 +134,7 @@ void FetchScene::update(float dt, Simulation& sim) {
   }
   if (fe & Fetch::kPuffed) puffIn_ = 0.0f;
   if (fe & Fetch::kBroughtBack) sim.fetched();
+  stepDust(dt);
 
   const FetchPose pose = fetch_.pose();
   if ((pose == FetchPose::Run || pose == FetchPose::Carry) && !fetch_.away()) {
@@ -163,6 +168,7 @@ void FetchScene::showPose() {
     case FetchPose::Drop: bp = BabyPose::Drop; break;
     case FetchPose::Skid: bp = BabyPose::Skid; break;
     case FetchPose::Puffed: bp = BabyPose::Puffed; break;
+    case FetchPose::Snatch: bp = baby_.hasArt(BabyPose::Snatch) ? BabyPose::Snatch : BabyPose::Idle; break;
     default: bp = BabyPose::Idle; break;  // watching, sighing, asking again: the idle (and its excite)
   }
   baby_.setPose(bp);
@@ -183,6 +189,8 @@ bool FetchScene::carriedByScene() const {
   if (fp == FetchPose::Carry && baby_.hasArt(BabyPose::Carry)) return false;
   if (fp == FetchPose::Drop && baby_.hasArt(BabyPose::Drop)) return false;
   if (fp == FetchPose::Grab && baby_.hasArt(BabyPose::Grab)) return false;
+  if (fp == FetchPose::Snatch && baby_.hasArt(BabyPose::Snatch)) return false;
+  if (fp == FetchPose::Skid && baby_.hasArt(BabyPose::Skid)) return false;  // it skids home with it
   return true;
 }
 
@@ -227,6 +235,12 @@ void FetchScene::addDirty(DirtyRects& d) {
     d.add(shownCarried_);
     d.add(carried);
   }
+  const Rect dust = dustBox();
+  if (!dust.empty() || !shownDust_.empty()) {
+    d.add(shownDust_);
+    d.add(dust);
+  }
+  shownDust_ = dust;
   if (fetch_.saying() != shownSay_ || bubble.x != shownBubble_.x) {
     d.add(shownBubble_);
     d.add(bubble);
@@ -239,9 +253,10 @@ void FetchScene::addDirty(DirtyRects& d) {
 
 void FetchScene::drawBall(float cx, float cy, float spin) {
   if (ballFrames_ > 0) {
-    float turn = std::fmod(spin, 6.2831853f);
-    if (turn < 0.0f) turn += 6.2831853f;
-    const int i = static_cast<int>(turn / 6.2831853f * static_cast<float>(ballFrames_)) % ballFrames_;
+    // The art's frames are 45 degrees apart (its seam repeats every half turn), rolling to the
+    // right; rolling left runs them backwards, as the spin goes down.
+    const int step = static_cast<int>(std::floor(spin / 0.7853982f));
+    const int i = ((step % ballFrames_) + ballFrames_) % ballFrames_;
     char name[24];
     std::snprintf(name, sizeof name, "props/ball%d", i);
     if (const Image* img = home_.lit(name)) {
@@ -264,7 +279,42 @@ void FetchScene::drawBall(float cx, float cy, float spin) {
   }
 }
 
+// The husky's skid kicks up dust behind its feet: little puffs that swell and fade (shrink).
+void FetchScene::stepDust(float dt) {
+  for (Puff& p : dust_) {
+    if (p.alive && (p.age += dt) >= kDustS) p.alive = false;
+  }
+  if (fetch_.pose() != FetchPose::Skid) {
+    dustIn_ = 0.0f;
+    return;
+  }
+  if ((dustIn_ -= dt) > 0.0f) return;
+  dustIn_ = 0.06f;
+  for (Puff& p : dust_) {
+    if (p.alive) continue;
+    const float behind = -static_cast<float>(fetch_.facing()) * rng_.range(10.0f, 40.0f);
+    p = {baby_.anchorX() + baby_.travel() + behind, baby_.anchorY() - rng_.range(0.0f, 4.0f), 0.0f, true};
+    break;
+  }
+}
+
+Rect FetchScene::dustBox() const {
+  Rect box{};
+  for (const Puff& p : dust_) {
+    if (!p.alive) continue;
+    const Rect r{static_cast<int>(p.x) - 10, static_cast<int>(p.y) - 16, 21, 22};
+    box = box.empty() ? r : unite(box, r);
+  }
+  return box;
+}
+
 void FetchScene::renderBehind() {
+  for (const Puff& p : dust_) {  // behind its legs
+    if (!p.alive) continue;
+    const float k = p.age / kDustS, r = 3.0f + 7.0f * std::sin(3.14159f * (0.3f + 0.7f * k)) * (1.0f - 0.5f * k);
+    display_.fillEllipse(static_cast<int>(p.x), static_cast<int>(p.y - 6.0f * k), static_cast<int>(r),
+                         static_cast<int>(r * 0.7f), kDust);
+  }
   if (!ballLoose() || !ballBehind()) return;
   const float z = ball_.z(), k = z > 100.0f ? 0.4f : 1.0f - 0.006f * z;
   display_.shadeEllipse(static_cast<int>(ball_.x()), static_cast<int>(ball_.y()), static_cast<int>(kBallRadius * k),
