@@ -13,7 +13,7 @@ Two virtual pets, a cheeky sausage dog and a boisterous husky, living on [M5Stac
 
 - **The egg:** keep it warm by rubbing it, stand it up when it topples, and be there on hatch day: it hatches only while someone is playing with it.
 - **Care:** one panel of meters and actions (Feed, Treat, Pet, Sleep, Bath and More). Stroking gives head pats and belly rubs. A bath is scrub, rinse, then shake the device and it shakes itself dry. You rock it to sleep by tilting the device.
-- **Daily life:** the pet follows a weekday and weekend routine and needs less while its owner is at school or asleep. It calls, with a bark and a buzz, when it needs something. Left alone too long it gets sick (medicine and a good sleep cure it) or sulks.
+- **Daily life:** the pet follows a weekday and weekend routine and needs less while its owner is away or asleep. It calls, with a bark and a buzz, when it needs something. Left alone too long it gets sick (medicine and a good sleep cure it) or sulks.
 - **Coins and the shop:** a daily allowance buys treats, each pet has a secret favourite, and good care earns stickers for a sticker book.
 - **Fetch:** flick the ball and the pet chases it, off-screen if it has to. The husky skids to a stop and asks "Again!"; the sausage dog sometimes snatches the ball back.
 
