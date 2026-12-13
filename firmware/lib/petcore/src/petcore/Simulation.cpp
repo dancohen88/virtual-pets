@@ -263,6 +263,10 @@ bool Simulation::canFetch() const {
   return !pet_.sick && !pet_.sulking && !pet_.sleeping && pet_.needs[Need::Energy] >= kFetchMinEnergy;
 }
 
+bool Simulation::tooTiredToFetch() const {
+  return !pet_.sick && !pet_.sulking && !pet_.sleeping && pet_.needs[Need::Energy] < kFetchMinEnergy;
+}
+
 void Simulation::fetched() {
   pet_.stats.affectionGiven += kFetchAffection;
   ++pet_.stats.fetches;

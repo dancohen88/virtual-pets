@@ -66,6 +66,8 @@ class Simulation {
   // The ball (Fetch.h): is it up for fetch (not sick, sulking, in bed or worn out)? A ball
   // brought back fills the heart a little, tires it a little and counts towards Ball chaser.
   bool canFetch() const;
+  // Why not, when it's only tiredness (not sick, sulking or asleep): it says so.
+  bool tooTiredToFetch() const;
   void fetched();
   // Sleep (docs/design.md, "Sleep (slice 4)"). In bed it sleeps until it's wake time (or it's
   // rested, after a daytime sleep), then dozes on until wake(): the owner's tap. A pet woken in the

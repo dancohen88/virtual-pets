@@ -39,17 +39,24 @@ void Fetch::reset() {
   go(State::Idle);
 }
 
-void Fetch::thrown(bool willing) {
+void Fetch::thrown(bool willing, bool tired) {
   if (puffedS_ > 0.0f) {  // still played out: it flops down again rather than chase it
+    say(style_.puffedSay, kFetchTiredSayS);
     go(State::Puffed);
     return;
   }
   if (!willing) {
+    if (tired) say("Too tired", kFetchTiredSayS);  // sick or sulking: just the sigh
     go(State::Sigh);
     return;
   }
   face_ = 1;
   go(State::Watch);
+}
+
+void Fetch::setHeld(bool held) {
+  if (held && !held_ && (state_ == State::Again || state_ == State::Sigh)) go(State::Idle);
+  held_ = held;
 }
 
 void Fetch::snatch(Ball& ball) {
@@ -103,6 +110,7 @@ void Fetch::dropped() {
   if (inARow_ >= kFetchesBeforePuffed) {
     puffedS_ = kFetchPuffedS;
     events_ |= kPuffed;
+    say(style_.puffedSay, kFetchTiredSayS);
     go(State::Puffed);
     return;
   }

@@ -61,6 +61,7 @@ class App {
   const TreatTin& tin() const { return tin_; }        // for tests
   const FeedScene& feed() const { return feed_; }     // for tests
   const FetchScene& fetchScene() const { return fetch_; }  // for tests
+  bool stroking() const { return strokes_.active(); }      // for tests
   const ParentMenu& menu() const { return menu_; }  // for tests
 
   // The hidden credits knock: taps C, C, C, A within 3 s (the hardware self-test's is A, C, A, C).

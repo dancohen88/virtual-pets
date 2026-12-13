@@ -76,6 +76,7 @@ class FetchScene {
   Ball ball_;
   Fetch fetch_;
   bool shown_ = true;
+  bool fingerDown_ = false;  // last frame's touch, to tell a new touch from one sliding on
   int ballFrames_ = 0;
   bool owned_ = false;      // the pet's pose is this scene's (not idle at its spot)
   FetchPose shownPose_ = FetchPose::Idle;
