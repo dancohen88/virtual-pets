@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <title>Stage 7 Field Guide</title>
-<meta name="claude:search" content="An interactive field guide to stage 7 of a handheld virtual pet project: a shop, sticker book, pet moods and a treat tin, shown in simulator frames of a sausage dog and a husky. Readers mark ideas as spotted, tick off experiments, answer a quiz on GitHub issues, milestones and closing keywords, and earn stickers. Styled like a naturalist's notebook on grid paper.">
+<meta name="claude:search" content="An interactive field guide to stage 7 of a handheld virtual pet project: a shop, sticker book, pet moods, a treat tin and a game of fetch with a ball, shown in simulator frames of a sausage dog and a husky. Readers mark ideas as spotted, tick off experiments, answer a quiz on GitHub issues, milestones and closing keywords, and earn stickers. Styled like a naturalist's notebook on grid paper.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -153,7 +153,7 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
 .facts b { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
 @media (max-width: 560px) { .entry dl { grid-template-columns: 1fr; } .entry dt { padding-top: 0; } }
 
-/* Six slices: a gallery of specimen pairs */
+/* The slices: a gallery of specimen pairs */
 .slices { display: grid; gap: 20px; }
 .slice { padding: 16px 18px; display: grid; gap: 12px; }
 .slice .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -187,17 +187,17 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
       </figure>
     </div>
     <div class="tally" aria-label="Stage 7 in numbers">
-      <span><b>6</b> pieces</span>
-      <span><b>307</b> host tests</span>
-      <span><b>27</b> commits on one branch</span>
-      <span><b>10</b> agent runs (<b>3</b> at once)</span>
+      <span><b>7</b> pieces</span>
+      <span><b>328</b> host tests</span>
+      <span><b>45</b> commits on one branch</span>
+      <span><b>13</b> agent runs (<b>3</b> at once)</span>
       <span><b>5</b> issues filed</span>
     </div>
   </header>
 
   <section class="section" aria-labelledby="slices-h">
     <span class="eyebrow">What we built</span>
-    <h2 id="slices-h">Six pieces with coins in them</h2>
+    <h2 id="slices-h">Seven pieces with coins in them</h2>
     <p>Every screen here was settled first in a true-size mockup page (Yes / No and a note per option), then built. Frames are from the simulator's preview recorder, drawn the way the device draws them.</p>
     <div class="slices" id="slices"></div>
   </section>
@@ -233,7 +233,7 @@ Milestone "Reflash drop"   #23 home skins       #24 toy play
 
 e8c33db  Shop: toys and skins say "Soon" ...     Refs #25    → shows on #25's page
 da6d139  Bought treats: the treat tin ...        Refs #21    → shows on #21's page
-PR body:  Closes #21, closes #25                             → both close when it merges</pre>
+PR body:  Closes #21, closes #22, closes #25                → all three close when it merges</pre>
       <dl class="terms">
         <div><dt>Milestone</dt><dd>A named bucket of issues and PRs, often with a due date. Its page shows a progress bar: closed items out of all items. Here: one per stage, plus "Reflash drop" for what comes after launch.</dd></div>
         <div><dt>Cross-reference</dt><dd>Write <code>#21</code> in a commit message, PR or comment, and once it's pushed, issue 21's timeline shows a link back. Nothing changes state: it's a footnote.</dd></div>
@@ -290,9 +290,21 @@ const SLICES = [
     you: "With bought treats in it, Treat opens a tin over the dimmed room: the daily biscuit and each bought treat, big, with how many. Pick one, and throw it.",
     pet: "It catches it and thinks about it in a bubble. The secret favourite gets a bark, a happy wiggle and a longer moment.",
     learned: "The mockup tried three ways to choose (a tray, a swap button, the tin); the builder picked the tin and asked for an excited wiggle. The tin's art came out wider than planned, so four cells now sit 68 px apart: art and layout settle each other." },
+  { n: 7, title: "The free ball, and fetch", img: "fetch",
+    you: "A ball lies on the floor. Flick it and it flies, bounces and rolls; throw it hard and it leaves the room.",
+    pet: "It runs after it, off-screen if need be, and trots back with it. The husky skids to a stop and barks \"Again!\"; the sausage dog sometimes snatches it back as you reach for it (\"Mine!\"). Five in a row and it flops down, puffed.",
+    learned: "The ball is a dot on the floor plus a height, stepped in fixed slices of time, so a throw lands in the same spot whether the screen draws 20 or 60 frames a second. A tilt to roll it is saved for the reflash." },
 ];
 
 const LOG = [
+  { title: "Two balls in the husky's skid",
+    saw: "In the recorded tour the skidding husky held a ball in its mouth while another sat on the floor by its paws.",
+    why: "The skid art already holds the ball, and the scene still drew its own \"carried\" ball, a stand-in meant for poses whose art has none.",
+    fix: "The scene now draws the ball only for poses without it: carry, grab, drop, snatch and skid all hold their own." },
+  { ok: true, title: "Caught by the region diff: a trail behind the running pet",
+    saw: "Comparing whole frames against dirty-region drawing, 90 frames of the off-screen fetch differed.",
+    why: "The box saying where the mirrored pet was drawn moved it sideways twice, so the device would have redrawn the wrong strip and left pieces behind.",
+    fix: "The box is now the pet's box joined with its mirror image whenever it's away from its spot. Both pets: 0 new differences." },
   { title: "The sticker book showed only question marks",
     saw: "Every sticker in the book drew as its fallback, though the art was in the pack.",
     why: "The art agent named the sprites <code>sticker/0_big</code>; the firmware asked for <code>sticker/00_big</code> (zero-padded).",
@@ -314,9 +326,9 @@ const LOG = [
     why: "All on sprites drawn scaled: each tile rounds its edge pixels slightly differently. Identical by eye at 3x.",
     fix: "The builder accepted them into the baseline (a human decision, not the agent's); the re-run showed 0 new. Flashed." },
   { open: true, title: "Still open",
-    saw: "The free ball and fetch (#22) comes before launch; toy play and home skins (#23, #24) come with the reflash.",
+    saw: "Toy play and home skins (#23, #24) come with the reflash, along with tilting to roll the ball.",
     why: "Placed by drop, so the launch build stays small and finished.",
-    fix: "Also noted: a jaw that moves while it chews, and no recorder beat yet for the battery cue." },
+    fix: "Also noted: the ball's spot isn't saved yet, a jaw that moves while it chews, and no recorder beat yet for the battery cue." },
 ];
 
 const IDEAS = [
