@@ -17,29 +17,53 @@ firmware/
 ├── platformio.ini        the three environments
 ├── lib/petcore/          the game core — pure C++, no Arduino or M5 code
 │   └── src/petcore/
-│       ├── Tuning.h      every gameplay number (drain rates, multipliers, step size)
-│       ├── Needs.h       hunger, affection, energy, hygiene (0..100, 100 = fully met)
+│       ├── Tuning.h      every gameplay number (drain rates, prices, ball physics, fetch timings)
+│       ├── PetTraits.h   what differs between the two pets (pace, favourite treat, how it fetches)
+│       ├── Platform.h    the hardware abstraction boundary: Display, Input, Motion, Sound, Storage
+│       ├── Clock.h       Clock interface, monotonic ElapsedTracker, AcceleratedClock (debug speed)
+│       │
+│       │   the simulation (no drawing)
 │       ├── Life.*        the whole life on one time line: Egg -> Hatching -> Baby
 │       ├── Egg.*         warmth, balance (toppling), incubation, hatch-day attention
-│       ├── Simulation.*  the baby's needs: fixed-step simulation, catch-up, hidden health, actions
+│       ├── Simulation.*  the baby: fixed-step needs, catch-up, health, sickness, sulking, coins, actions
+│       ├── Needs.h       hunger, affection, energy, hygiene (0..100, 100 = fully met)
+│       ├── CareStats.*   facts about how it's raised, counted from the hatch (for growth later)
 │       ├── Schedule.*    weekday/weekend routine, school hours, bedtime, holiday switch
-│       ├── Clock.h       Clock interface, monotonic ElapsedTracker, AcceleratedClock (debug speed)
+│       ├── Settings.h    the parent's PIN, alert level, volume and brightness
+│       ├── Shop.h        the stock, prices and what's been bought; toys and skins "Soon" for now
+│       ├── Awards.h      the 24 stickers per pet and the counters that earn them
+│       ├── Meal.*, TreatToss.*, Bathing.*, Settling.*, Stroking.*
+│       │                 each care action's rules: a meal, a thrown treat, the bath, bedtime, a finger
+│       ├── Ball.*        the free ball: flick, flight (floor spot + height), bounces, rolling
+│       ├── Fetch.*       what the pet does about a thrown ball, in each pet's own way
+│       ├── AlertPolicy.h, PowerPolicy.h, ScreenPower.*
+│       │                 when the pet may call, when the device deep sleeps, screen dimming
 │       ├── Save.*        saving the pet: a growable binary format, CRC, two alternating slots
 │       ├── TimeUtil.*    calendar maths on local time
-│       ├── Platform.h    the hardware abstraction boundary: Display, Input, Motion, Sound, Storage
+│       │
+│       │   on screen (presentation only: reads state, never changes the simulation)
+│       ├── App.*         routes input and draws the right scene each frame
+│       ├── HomeView.*, Weather.*   the room by day or night, and the weather at the window
+│       ├── EggView.*, BabyView.*   the egg and the baby: loops, moods, poses, moving and mirroring
+│       ├── FeedScene.*, FeedView.*, BathScene.*, SleepScene.*, StrokeScene.*, FetchScene.*
+│       │                 each action on screen, with its sounds
+│       ├── CarePanel.*, NeedsView.*, Icons.*   the care panel, the pet's hints, small icons
+│       ├── MoreScreens.*, TreatTin.*, StickerMoment.*, StickerArt.*
+│       │                 shop, sticker book and options; the treat tin; earning a sticker
+│       ├── ParentMenu.*, Credits.*, Knock.h    the hidden menus and the knocks that open them
 │       ├── Sprites.*     asset packs: read the index, decode run-length-encoded RGB565 sprites
+│       ├── Sounds.*      sound effects by name from the pack
 │       ├── Fx.*          juice toolkit: easing, springs, squash, particles, screen shake, hit-stop
-│       ├── EggView.*     how the egg looks and reacts (sprites + juice); presentation only
-│       ├── Stroking.*    what a finger on the baby means: head pat, roll over + belly rub, boop
-│       ├── StrokeScene.* stroking on screen: poses, hearts past the finger, happy noises
-│       └── App.*         routes input to Life; the egg via EggView, then the placeholder baby
+│       └── Dirty.*       dirty rectangles: redraw and send only what changed
 ├── src/
 │   ├── m5/               Display/Input/Sound built on M5Unified (shared by sim and core2)
 │   ├── sim/main.cpp      simulator entry point: computer clock, keyboard stand-ins, speed keys
 │   ├── sim/FileStorage.h saves in firmware/sim_saves/ (gitignored), one set per pet
-│   ├── sim/Recorder.h    preview recorder: a scripted tour of the egg, saved as PNG frames
-│   ├── core2/main.cpp    device entry point: RTC clock, IMU gravity / shake / face-down
+│   ├── sim/Recorder.h    preview recorder: a scripted tour of every screen, saved as PNG frames
+│   ├── core2/main.cpp    device entry point: RTC clock, IMU gravity / shake / face-down, power
+│   ├── core2/HardwareTuning.h   Core2 constants confirmed on real boards
 │   └── core2/NvsStorage.h saves in the ESP32's NVS flash (namespace "pet")
+├── scripts/              build steps: embed the pet's pack, development switches
 └── test/                 one folder per test suite (Unity)
 ```
 
@@ -83,11 +107,17 @@ START=baby PET=husky pio run -e core2 -t upload   # boot straight into the hatch
 START=baby pio run -e sim -t exec                 # the same in the simulator
 START=egg pio run -e sim -t exec                  # a new egg, ignoring the saved pet
 HUD=1 pio run -e sim -t exec                      # the developer's status line and needs bars on screen
+TEST=kit pio run -e core2 -t upload               # keep the saved pet, but cure it and add 30 coins at every boot
 ```
 
 Either `START` replaces the saved pet with the new one at its first save. A normal build loads
 the saved pet (a new egg if there isn't one), so flash without `START` before handing a device
-over, or the pet there is replaced.
+over, or the pet there is replaced. `TEST=kit` is for trying the shop on a device: flash a normal
+build after it.
+
+The recorder has two more: `REGIONS=1` draws the tour through dirty regions, as the device does
+(compare the two runs with `art/pack/diff_frames.py`), and `FETCH_TRACE=1` prints the fetch beats'
+state.
 
 ## Simulator controls
 
@@ -96,7 +126,10 @@ over, or the pet there is replaced.
 | ← ↓ → | Core2 buttons A / B / C. A or B opens the care panel (meters and actions in one, on the most urgent need); A/C move, B chooses |
 | Mouse click | Touch: tap the clock to open the care panel, then tap a slot to choose it (a tap elsewhere closes it); tap the egg (stands a fallen egg up), tap the baby (a boop; in bed it stirs, or wakes once it is dozing) |
 | Mouse drag on the egg | Rub it to warm it up |
+| Mouse drag on the ball | Flick it: it flies the way you flicked, bounces and rolls; a hard flick sends it out of the room, and the pet fetches it. A plain click tosses it a little way. A pet that's sick, sulking, asleep or worn out only watches. Five fetches in a row and it flops down, puffed |
 | Mouse drag on the baby | Stroke it: on the head a head pat; on the body it rolls over for a belly rub. In the bath (B → Bath) it scrubs: foam builds up; then click the jug to rinse |
+| Care panel → More | Shop (← / → move, ↓ buys after a check: ↓ yes, ← no), Book (one big sticker beside the page's six; ← / → turn pages, click a thumbnail), Options (sound, screen brightness, the home skin worn, credits). Each has a Back: the last stop of ← / →, or a click on the header |
+| Care panel → Treat | With bought treats, opens the treat tin: the daily biscuit and each bought treat; pick one to throw it |
 | `A` / `D` | Tilt the device left / right by 10° (the egg leans; past 30° it falls over). With the baby in bed (B → Sleep), press them in turn about once a second to rock it to sleep |
 | `S` | Level the device again (tilt 0°) |
 | `X` | Shake (the egg wobbles dizzily; a sleeping baby wakes, grumpy; a wet baby shakes itself dry) |
@@ -167,8 +200,7 @@ All numbers are in `Tuning.h`; the rules are tested in `test_egg` and `test_hatc
 
 - Holding the Core2's power button cuts power in hardware, with no chance to save: up to the
   last 10 s of play can be lost that way (screen-off saves cover the usual case).
-- On real hardware, still to confirm: which IMU axes map to the screen's right/down (the
-  `kSignX` / `kSignY` constants in `src/core2/main.cpp`), the face-down sign (`az < -0.7`),
-  the shake threshold (|total − 1 g| > 1 g), and RTC behaviour.
-- The device has no screen-off yet, so attention assumes the screen is on (Stage 6 adds sleep).
-- The screens are placeholders; real art arrives in Stage 3.
+- The face-down sign is still to confirm on a device (`src/core2/HardwareTuning.h`).
+- The ball's spot isn't saved: after a restart it's back at its starting spot.
+- Toys and home skins are in the shop as "Soon" (`kToysOnSale` in `Tuning.h`) until their play
+  and art arrive; so is tilting to roll the ball.
