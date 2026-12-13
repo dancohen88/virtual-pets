@@ -49,7 +49,7 @@ void Simulation::step(int64_t ms) {
     case Mode::Asleep: drain = kSleepMultiplier; break;
   }
 
-  n[Need::Hunger] -= kHungerDrainPerHour * drain * hours;
+  n[Need::Hunger] -= kHungerDrainPerHour * drain * (pet_.growthSigns ? kGrowthAppetite : 1.0f) * hours;
   n[Need::Affection] -= kAffectionDrainPerHour * drain * hours;
   n[Need::Hygiene] -= kHygieneDrainPerHour * drain * hours;
   if (m == Mode::Asleep) {
@@ -128,7 +128,21 @@ void Simulation::step(int64_t ms) {
     pet_.treatsTopUpMs = schedule_.nextWakeAfter(simTimeMs_);
     payAllowance();
   }
+  // Growing up: due once old enough and grown enough (Growth.h); it then waits to be seen.
+  if (pet_.growth == Growth::Baby) {
+    if (!pet_.readyToGrow && growth::ready(pet_.stats)) pet_.readyToGrow = true;
+    if (!pet_.growthSigns && (pet_.readyToGrow || growth::signs(pet_.stats))) pet_.growthSigns = true;
+  }
   checkAwards();
+}
+
+bool Simulation::grow() {
+  if (!pet_.readyToGrow || pet_.growth != Growth::Baby) return false;
+  pet_.growth = Growth::Teen;
+  pet_.readyToGrow = false;
+  pet_.growthSigns = false;
+  pet_.teenAtMinute = pet_.stats.totalMinutes();
+  return true;
 }
 
 // The morning allowance: base + care bonus for the day since the last one + a little luck.
@@ -372,6 +386,10 @@ void Simulation::save(SaveWriter& w) const {
   w.u32(pet_.luck);
   w.u32(pet_.paidBalancedMinutes);
   w.u32(pet_.paidTotalMinutes);
+  w.i32(static_cast<int32_t>(pet_.growth));  // Stage 8
+  w.flag(pet_.readyToGrow);
+  w.flag(pet_.growthSigns);
+  w.u32(pet_.teenAtMinute);
 }
 
 void Simulation::load(SaveReader& r) {
@@ -401,6 +419,12 @@ void Simulation::load(SaveReader& r) {
   r.u32(pet_.luck);
   r.u32(pet_.paidBalancedMinutes);
   r.u32(pet_.paidTotalMinutes);
+  int growthStage = static_cast<int>(Growth::Baby);  // a save from before growth: a baby, worked out again next step
+  r.i32(growthStage, static_cast<int>(Growth::Baby), static_cast<int>(Growth::Teen));
+  pet_.growth = static_cast<Growth>(growthStage);
+  r.flag(pet_.readyToGrow);
+  r.flag(pet_.growthSigns);
+  r.u32(pet_.teenAtMinute);
 }
 
 }  // namespace petcore

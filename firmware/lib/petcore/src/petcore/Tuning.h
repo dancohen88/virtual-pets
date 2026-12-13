@@ -86,6 +86,24 @@ constexpr int kTugChampionWins = 10;
 constexpr float kBalancedLevel = 40.0f;     // a minute counts as balanced with every need at least this...
 constexpr float kSpoiledPlumpness = 0.5f;   // ...and plumpness under this (at or over it counts as spoiled)
 
+// --- Growing up (Stage 8, Growth.h; docs/design.md, "Growth after hatching") ---
+// Baby -> teen between 2 and 4 days after the hatch: sooner with good care, never later than 4 days.
+// Points are worked out from the care stats above, so they cover the whole life since the hatch.
+// A well-looked-after day earns about 18-22; a bare-minimum one about 5.
+constexpr uint32_t kTeenEarliestHours = 48;
+constexpr uint32_t kTeenLatestHours = 96;
+constexpr float kTeenPoints = 45.0f;
+constexpr float kGrowthPerMeal = 1.0f;          // a full bowl's worth (kMealAmount) of meals
+constexpr float kGrowthPerBath = 2.0f;          // a whole bath's scrubbing (kLevelMax of hygiene)
+constexpr float kGrowthPerNight = 4.0f;         // a night slept in bed
+constexpr float kGrowthPerFetch = 0.25f;        // a ball brought back
+constexpr float kGrowthPerBalancedHour = 0.5f;  // an hour with every need at kBalancedLevel+, not plump
+constexpr float kGrowthPerAffection = 1.0f;     // a whole heart (kLevelMax) of stroking and treats
+// The day before: restless, and hungrier (its hunger drains this much faster until it grows).
+constexpr uint32_t kGrowthSignsHours = 24;
+constexpr float kGrowthSignsPoints = 16.0f;  // about a day of ordinary care: signs 18-24 h ahead (measured)
+constexpr float kGrowthAppetite = 1.2f;
+
 // --- Actions ---
 // Food beyond "full" turns into plumpness (0..1), which slowly wears off.
 constexpr float kPlumpnessPerOverflowPoint = 0.001f;  // a whole meal over full = +0.035, under a treat
