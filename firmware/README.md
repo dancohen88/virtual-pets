@@ -107,12 +107,12 @@ START=baby PET=husky pio run -e core2 -t upload   # boot straight into the hatch
 START=baby pio run -e sim -t exec                 # the same in the simulator
 START=egg pio run -e sim -t exec                  # a new egg, ignoring the saved pet
 HUD=1 pio run -e sim -t exec                      # the developer's status line and needs bars on screen
-TEST=kit pio run -e core2 -t upload               # keep the saved pet, but cure it and add 30 coins at every boot
+TEST=kit pio run -e core2 -t upload               # keep the saved pet, but at every boot cure it, end a sulk, fill its needs, add 30 coins
 ```
 
 Either `START` replaces the saved pet with the new one at its first save. A normal build loads
 the saved pet (a new egg if there isn't one), so flash without `START` before handing a device
-over, or the pet there is replaced. `TEST=kit` is for trying the shop on a device: flash a normal
+over, or the pet there is replaced. `TEST=kit` is for trying the shop and fetch on a device: flash a normal
 build after it.
 
 The recorder has two more: `REGIONS=1` draws the tour through dirty regions, as the device does

@@ -84,10 +84,15 @@ class Simulation {
   // (or the tin's full).
   bool buy(ShopItem item);
   void devAddCoins(int n) { pet_.coins += n; }  // tests and the simulator, never gameplay
-  void devCure() {  // a development build (TEST=kit) only, never gameplay
+  // A development build (TEST=kit) only, never gameplay: well, over any sulk, and every need
+  // full (else low affection would start a new sulk at the next step).
+  void devCure() {
     pet_.sick = false;
     pet_.medicated = false;
     pet_.health = tuning::kLevelMax;
+    pet_.sulking = false;
+    pet_.sulkVisitsLeft = 0;
+    for (float& v : pet_.needs.level) v = tuning::kLevelMax;
   }
   // A bought treat from the tin (slot 0..2). The secret favourite (the caller knows it, from
   // PetTraits) gives twice the happiness. False if none left. Like biscuits, it won't end a sulk.
