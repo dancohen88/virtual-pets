@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from lib import props  # noqa: E402
 from lib import rig  # noqa: E402
+from lib import teen  # noqa: E402
 from lib import toon as tk  # noqa: E402
 
 OUT = os.path.join(HERE, "renders", "sausage_dog")
@@ -47,9 +48,44 @@ L = dict(
     keel=True,                         # the deep chest
     az=-60, yaw=-0.58,                 # camera azimuth (degrees round from the front); head turned to it
 )
+# The rest of the look, as the teen concepts vary it (baby values): eye radius, legs' distance out
+# from the middle, head pitch (< 0 chin up) and height on the body (fraction of h), ear width, the
+# lids' lower edge at Smug = 1, standing paws (None: hidden specks), a scruffy tuft, Smug/BrowRaise
+# as worn standing, and the whole pet's scale about its anchor.
+X = dict(eye=0.10, leg_y=0.32, pitch=-0.14, head_up=0.96, head_fwd=0.98, ear_w=0.26, ear_drop=0.8,
+         lid_smug=0.2, paw=None, tuft=False, smug=1.0, brow=1.0, scale=1.0)
+# Concept stills for the growth stages (Stage 8, GitHub issue #30; lib/teen.py). TEEN=<variant> builds
+# the model with these changes and renders stills only (renders/sausage_dog/teen_concepts/); unset,
+# this script makes the baby exactly as before. The camera stays the baby's (CAM and TARGET from its L).
+TEENS = {
+    # A "growth spurt": growing into its ears and paws. Smaller head, longer snout and ears, leggier
+    # (body up on longer legs), a leaner body a touch longer, big cream paws, smaller eyes.
+    "A": (dict(len=1.68, h=0.37, w=0.43, z=0.57, leg=(0.12, 0.19, 0.16, 0.62), head=0.74,
+               snout=(0.74, 0.215, 0.18), ear=0.68, tail=0.56),
+          dict(eye=0.085, leg_y=0.29, ear_w=0.33, paw=(0.19, 0.14, 0.075))),
+    # B "just older": the baby with a smaller head and a longer snout, 10% bigger on screen.
+    "B": (dict(head=0.78, snout=(0.68, 0.235, 0.195), ear=0.63, tail=0.52),
+          dict(eye=0.09, scale=1.10)),
+    # C "lazy teen": A's body plus attitude. Heavy half-lids, head carried low and level on a
+    # slouch, ears so long they nearly brush the floor, and a scruffy tuft on top.
+    "C": (dict(len=1.68, h=0.37, w=0.43, z=0.57, leg=(0.12, 0.19, 0.16, 0.62), head=0.74,
+               snout=(0.74, 0.215, 0.18), ear=0.80, tail=0.56),
+          dict(eye=0.085, leg_y=0.29, ear_w=0.33, paw=(0.19, 0.14, 0.075), head_up=0.76, pitch=0.0,
+               lid_smug=-0.05, tuft=True)),
+    # P "puppy" (the other framing: today's art becomes the teen): smaller on screen, a bigger head,
+    # a shorter body, snout and legs, bigger eyes, softer wider ears; still long enough to be a sausage.
+    "P": (dict(len=1.44, h=0.42, w=0.50, z=0.46, leg=(0.14, 0.13, 0.10, 0.66), head=1.0,
+               snout=(0.44, 0.25, 0.21), ear=0.50, tail=0.36),
+          dict(eye=0.13, ear_w=0.31, scale=0.74, smug=0.55, pitch=-0.10)),
+}
+TEEN = teen.variant()
+BABY_L = dict(L)
+if TEEN and TEEN != "baby":
+    L.update(TEENS[TEEN][0])
+    X.update(TEENS[TEEN][1])
 _az = math.radians(L["az"])
 CAM = (8.06 * math.cos(_az), 8.06 * math.sin(_az), 2.6)  # same distance, swung round to the side
-TARGET = (0.32 * L["len"], 0.0, L["z"] + 0.10)
+TARGET = (0.32 * BABY_L["len"], 0.0, BABY_L["z"] + 0.10)
 
 COL = {
     "fur": (0.80, 0.55, 0.33),     # caramel
@@ -64,7 +100,7 @@ ink = tk.ink()
 fur, dark, muzzle = (tk.toon(f"SD_{k}", COL[k]) for k in ("fur", "dark", "muzzle"))
 nose_m, eye_m, white = tk.flat("SD_nose", COL["nose"]), tk.flat("SD_eye", COL["eye"]), tk.flat("Glint", (1, 1, 1))
 stroke = tk.flat("SD_stroke", (0.24, 0.13, 0.08))
-O = dict(outline=ink, outline_width=0.035)
+O = dict(outline=ink, outline_width=0.035 / X["scale"])  # (scaled pets keep the line)
 
 # Body: long and low even as a baby. blunt<1 turns the ellipsoid into a sausage.
 BODY_Z = L["z"]
@@ -116,8 +152,12 @@ def k_shin(centre_z, wrist):
 
 for sx in (1, -1):
     for sy in (1, -1):
-        tk.blob(f"Leg{sx:+d}{sy:+d}", (leg_x * L["len"] * sx, 0.32 * sy, leg_z), (leg_r, leg_r, leg_h), fur,
+        tk.blob(f"Leg{sx:+d}{sy:+d}", (leg_x * L["len"] * sx, X["leg_y"] * sy, leg_z), (leg_r, leg_r, leg_h), fur,
                 keys={"Legs": k_shin(leg_z, PAW[sx][1])}, **O)
+        if X["paw"]:  # (teen concepts) big standing paws, a little forward of the leg
+            tk.blob(f"Paw{sx:+d}{sy:+d}", (leg_x * L["len"] * sx + 0.08, X["leg_y"] * sy, X["paw"][2] - 0.02),
+                    X["paw"], paw_m, segs=(24, 12), **O)
+            continue
         tk.blob(f"Paw{sx:+d}{sy:+d}", (leg_x * L["len"] * sx, 0.32 * sy, leg_z), (0.003,) * 3, paw_m, segs=(24, 12),
                 keys={"Legs": k_paw(PAW[sx][0], leg_z - (LEG_TOP - LEG_LEN))}, **O)
 # Tail: a tapering cone carrying on the line of the back, angled up (which also keeps the dog
@@ -131,8 +171,8 @@ tk.blob("Tail", TAIL_BASE + _tail_dir * L["tail"] * 0.8, (0.08, 0.08, L["tail"])
 # Head: oversized (baby proportions) and turned toward the viewer.
 # pitch < 0 lifts the chin a touch: smug, not sleepy.
 hs = L["head"]
-H = tk.HeadFrame((L["len"] * 0.98, 0.0, BODY_Z + L["h"] * 0.96), (0.70 * hs, 0.66 * hs, 0.62 * hs),
-                 yaw=L["yaw"], pitch=-0.14)
+H = tk.HeadFrame((L["len"] * X["head_fwd"], 0.0, BODY_Z + L["h"] * X["head_up"]), (0.70 * hs, 0.66 * hs, 0.62 * hs),
+                 yaw=L["yaw"], pitch=X["pitch"])
 tk.blob("Head", H.c, H.r, fur, rot=H.rot(), **O)
 sn_len, sn_w, sn_h = L["snout"]
 sn_fwd = H.r[0] * 0.6 + sn_len * 0.55
@@ -159,7 +199,7 @@ def k_tongue(radii, rot):
 tk.blob("Tongue", TONGUE_IN, (0.004,) * 3, tk.toon("SD_tongue", (0.96, 0.52, 0.58)), segs=(24, 12),
         keys={"Tongue": k_tongue((0.075, 0.05, 0.12), H.rot(x=-0.3))}, **O)
 
-EYE_R = 0.10
+EYE_R = X["eye"]
 for side in (1, -1):
     s = "L" if side > 0 else "R"
     eye = H.surface(0.78, 0.46 * side, 0.22, depth=0.97)
@@ -171,7 +211,7 @@ for side in (1, -1):
     # Eyelid: a fur-coloured dome over the eye; clip_below sets where its lower edge sits.
     # Basis: clipped almost to nothing (open eye); Smug: lower edge at half-mast.
     tk.blob(f"Lid.{s}", eye, (EYE_R * 1.12,) * 3, fur, rot=H.rot(), clip_below=0.97, segs=(32, 16),
-            keys={"Smug": tk.k_override(clip_below=0.2), "Blink": tk.k_override(clip_below=-0.95)}, **O)
+            keys={"Smug": tk.k_override(clip_below=X["lid_smug"]), "Blink": tk.k_override(clip_below=-0.95)}, **O)
     # Closed-eye lash line: a thin ink bar across the shut lid, a speck hidden in the eye until Blink.
     lash = eye + look * EYE_R * 1.18 + H.m @ tk.Vector((0, 0, -EYE_R * 0.15))
     tk.blob(f"Lash.{s}", lash, (0.004, 0.004, 0.004), stroke, rot=H.rot(x=0.12 * side), segs=(16, 8),
@@ -183,8 +223,12 @@ for side in (1, -1):
             rot=H.rot(x=-0.2 * side), segs=(16, 8), keys=brow_keys)
     # Floppy ears hang beside the head.
     # Long ears hang below the jaw.
-    tk.blob(f"Ear.{s}", H.at(0.02 * hs, 0.64 * hs * side, -0.14 * hs - (L["ear"] - 0.46) * 0.8),
-            (0.26, 0.07, L["ear"]), dark, rot=H.rot(x=0.15 * side, y=0.22), **O)
+    tk.blob(f"Ear.{s}", H.at(0.02 * hs, 0.64 * hs * side, -0.14 * hs - (L["ear"] - 0.46) * X["ear_drop"]),
+            (X["ear_w"], 0.07, L["ear"]), dark, rot=H.rot(x=0.15 * side, y=0.22), **O)
+if X["tuft"]:  # (teen concepts) a scruffy tuft: three little flicks of cocoa fur on the crown
+    for i, (f, sd, tilt) in enumerate(((0.10, 0.06, -0.5), (-0.06, -0.10, 0.35), (-0.18, 0.12, 0.9))):
+        tk.blob(f"Tuft{i}", H.surface(f, sd, 1.0, depth=0.93), (0.05, 0.05, 0.15), dark, taper=0.85,
+                rot=H.rot(x=tilt, y=-0.35 + 0.25 * i), segs=(16, 12), **O)
 
 tk.setup_stage(CAM, TARGET, key_loc=(3.0, -8.5, 7.5), shadow=((0.15, 0.0), (L["len"] * 1.5, 0.75)))
 
@@ -199,10 +243,10 @@ arm = rig.build_rig(
     # Legs (Stage 5 stroking: paddling on its back): one bone per leg at its top, off root so the
     # feet stay planted when the body leans. F/H front/hind, L/R the pet's own left/right.
     + [rig.Bone(f"leg.{'F' if sx > 0 else 'H'}{'L' if sy > 0 else 'R'}",
-                (leg_x * L["len"] * sx, 0.32 * sy, LEG_TOP), "root") for sx in (1, -1) for sy in (1, -1)]
+                (leg_x * L["len"] * sx, X["leg_y"] * sy, LEG_TOP), "root") for sx in (1, -1) for sy in (1, -1)]
     # and a wrist per leg, where the paw folds when the Legs key has grown it at the shin's end
     + [rig.Bone(f"paw.{'F' if sx > 0 else 'H'}{'L' if sy > 0 else 'R'}",
-                (leg_x * L["len"] * sx, 0.32 * sy, LEG_TOP - LEG_LEN + PAW[sx][1]),
+                (leg_x * L["len"] * sx, X["leg_y"] * sy, LEG_TOP - LEG_LEN + PAW[sx][1]),
                 f"leg.{'F' if sx > 0 else 'H'}{'L' if sy > 0 else 'R'}") for sx in (1, -1) for sy in (1, -1)],
     [(r"Body|Chest|Tummy", "body"),
      (r"Leg\+1\+1", "leg.FL"), (r"Leg\+1-1", "leg.FR"), (r"Leg-1\+1", "leg.HL"), (r"Leg-1-1", "leg.HR"),
@@ -213,6 +257,13 @@ arm = rig.build_rig(
 
 tk.set_key("Smug", 1.0)
 tk.set_key("BrowRaise", 1.0)
+if TEEN:  # concept stills only (lib/teen.py): standing as in idle0, from the idle's camera
+    _ear = (-3.0 * rig.wave(0.0, lag=0.15), 0, 0)  # idle0's pose: the ears a step behind the head
+    teen.concept(arm, "sausage_dog", TEEN, {"ear.L": _ear, "ear.R": _ear}, {"Smug": X["smug"], "BrowRaise": X["brow"], "Breathe": 0.0},
+                 (TARGET[0], 0, 0), 80, OUT, os.path.join(OUT, "baby", "sausage_dog_baby_frames.json"),
+                 scale=X["scale"], mouth=S.at(sn_len * 0.92, 0, -0.55 * S.r[2]),
+                 extra={"nose": "Nose", "headc": "Head"})
+    sys.exit(0)
 tk.standard_outputs(OUT, "sausage_dog")
 
 # --- baby idle: cheeky and deadpan. One slow breath, one lazy wag, a smug little head tilt,
