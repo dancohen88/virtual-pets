@@ -120,6 +120,9 @@ TARGETS = [
      "soft downward notes, a muted wood tap pair or a friendly 'mm-mm'. Not a buzzer, not an error ping, not sad."),
     ("page_turn", "book_pages", "About 0.1 to 0.3 s: one paper page flicked over, a soft dry swish with a tiny "
      "tick as it lands; quiet, nothing crinkly or rustling on."),
+    # Growing up (Stage 8, issue #34): all nine sounds are synthesized (no Freesound key was available, and the
+    # magical ones are better made than found), so there are no recorded candidates and no TARGETS here; add a
+    # target and sfx_manifest.json candidates if a recording is wanted for the tummy or the stretch.
     # Fetch and the free ball (Stage 7, issue #22). The claws (patter_*, skid_husky) and ball_throw are
     # synthesized; these are the recorded ones.
     ("ball_bounce", "ball_room", "About 0.1 to 0.2 s: ONE tennis-ball bounce on a wooden floor, a round dry 'tok'. "

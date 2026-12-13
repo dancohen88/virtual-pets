@@ -96,7 +96,10 @@ OFFSET_DB = {"heartbeat": -12.0, "stroke": -4.0, "shiver": -6.0, "dizzy": -6.0, 
              "cant_afford": -4.0, "page_turn": -10.0,
              # Stage 7, fetch: a whole stride of claw ticks repeats every ~0.3 s while the pet runs, so both
              # patters sit well under the rest; the skid is a one-off; the throw whoosh is a light extra.
-             "patter_sausage": -10.0, "patter_husky": -8.0, "skid_husky": -3.0, "ball_throw": -8.0}
+             "patter_sausage": -10.0, "patter_husky": -8.0, "skid_husky": -3.0, "ball_throw": -8.0,
+             # Stage 8, growing up: the soft pads repeat while it paces, so they sit under the rest; the tummy is
+             # a small, gentle noise; the build is 3 s long and must not drown the moment's other sounds.
+             "pace_sausage": -9.0, "pace_husky": -8.0, "tummy_rumble": -3.0, "grow_build": -4.0}
 
 # Recorded picks (start, duration in seconds), chosen from the clips' loudness envelopes:
 # a dense run of crackle in each egg-crack recording, and the most isolated whimper in the
@@ -264,6 +267,16 @@ def build():
         "patter_husky": synth["patter_husky"],
         "skid_husky": synth["skid_husky"],
         "ball_throw": synth["ball_throw"],
+        # growing up (Stage 8, issue #34): all synthesized
+        "pace_sausage": synth["pace_sausage"],
+        "pace_husky": synth["pace_husky"],
+        "tummy_rumble": synth["tummy_rumble"],
+        "stretch_sausage": synth["stretch_sausage"],
+        "stretch_husky": synth["stretch_husky"],
+        "grow_ready": synth["grow_ready"],
+        "grow_tap": synth["grow_tap"],
+        "grow_build": synth["grow_build"],
+        "grow_pop": synth["grow_pop"],
     }
     apply_verdicts(clips)
     apply_clip_picks(clips)
@@ -714,7 +727,9 @@ PET_ALERTS = {"sausage_dog": "alert_sausage", "husky": "alert_husky"}
 
 
 # Sounds only one pet's pack carries (Stage 7, fetch): their paws, their skid, their panting.
-PET_ONLY = {"sausage_dog": ("patter_sausage", "puff_sausage"), "husky": ("patter_husky", "skid_husky")}
+# Growing up (Stage 8): each pet's own pacing and stretch.
+PET_ONLY = {"sausage_dog": ("patter_sausage", "puff_sausage", "pace_sausage", "stretch_sausage"),
+            "husky": ("patter_husky", "skid_husky", "pace_husky", "stretch_husky")}
 
 
 def write_pet_manifests(manifest):

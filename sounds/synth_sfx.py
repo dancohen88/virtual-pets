@@ -453,6 +453,216 @@ def throw(rng, length=0.22, sweep=(1400, 3600, 2200), rise=0.07, decay=0.06, q=0
     return noise_burst(length, rng, a, q=q, attack=rise, decay=decay, sweep=centre)
 
 
+# Growing up (Stage 8, issue #34): the signs, then the moment. All synthesized, all with their energy above
+# ~400 Hz: the speaker can't play below that, so the tummy and the stretch read through their mid-frequency
+# formants and bubbles rather than any bass, and the soft paws are carried by a 500-900 Hz "pad", not a click.
+def pace(rng, steps=7, spacing=0.2, pad=720, pad_q=1.1, wood=520, decay=0.02, soft=0.5, pair=0.05,
+         length=1.5, lead=0.12):
+    """A restless pad-pad trot on a wooden floor, one trip (about 1.5 s). Each footfall is a SOFT pad: a
+    band-passed noise puff with a slowish attack (no claw tick) and a faint wood "tock" under it; paws land in
+    near-pairs (front, back) like a walking dog, with a seeded wobble in timing and gain. The pad sits at
+    500-900 Hz so the speaker plays it; nothing above ~2 kHz, so it never skitters."""
+    n = int(length * RATE)
+    out = [0.0] * n
+    for k in range(steps):
+        base = lead + k * spacing + rng.uniform(-0.12, 0.12) * spacing
+        for j, (dt, g) in enumerate(((0.0, 1.0), (pair, 0.7))):
+            f = pad * rng.uniform(0.92, 1.08) * (0.9 if j else 1.0)
+            step = noise_burst(0.09, rng, f, q=pad_q, attack=0.005, decay=decay)
+            mix(step, tone(0.09, wood * rng.uniform(0.95, 1.05), ((1.0, 1.0), (2.1, 0.2)), attack=0.004,
+                           decay=decay * 1.2), gain=soft)
+            swell = 0.7 + 0.3 * math.sin(math.pi * min(1.0, base / (length - 0.2)))  # a touch louder mid-trip
+            mix(out, step, at=max(0.0, base + dt), gain=g * swell * rng.uniform(0.8, 1.0))
+    return out[:n]
+
+
+def pace_sausage(rng, **kw):
+    """The sausage dog: light and quick: short legs, eight soft pairs, a higher, drier pad."""
+    kw = {"steps": 8, "spacing": 0.2, "pad": 820, "wood": 600, "decay": 0.016, "pair": 0.042, **kw}
+    return pace(rng, **kw)
+
+
+def pace_husky(rng, **kw):
+    """The husky: a little heavier: six slower pairs, a rounder, lower pad with more thump."""
+    kw = {"steps": 6, "spacing": 0.27, "pad": 680, "wood": 500, "decay": 0.028, "pair": 0.06, "soft": 0.8, **kw}
+    return pace(rng, **kw)
+
+
+def tummy_rumble(rng, length=1.15, flutter=(40.0, 27.0), formants=(640, 1150), bubbles=6, bubble_lo=420,
+                 bubble_hi=900, squelch=0.55, surges=2):
+    """A real stomach growl, not a bass rumble: an irregular, slowing flutter of resonant pulses (30-40 a second)
+    that ring in the 600-1200 Hz formants where the speaker can play them, a wet squelchy hiss that wobbles
+    between them, and a scatter of rising "blup" bubbles. The flutter rate drifts down and the whole thing swells
+    in `surges` waves, as a gut does."""
+    n = int(length * RATE)
+    out = [0.0] * n
+    filters = [Biquad("bp", f, 3.0) for f in formants]
+    wet = Biquad("bp", 950, 1.4)
+    phase = 0.0
+    lfo = rng.uniform(0, TAU)
+    for i in range(n):
+        t = i / RATE
+        u = t / length
+        rate = flutter[0] + (flutter[1] - flutter[0]) * u + 4.0 * math.sin(TAU * 2.3 * t + lfo)
+        phase += rate / RATE
+        pulse = 0.0
+        if phase >= 1.0:
+            phase -= 1.0 + rng.uniform(-0.25, 0.25)
+            pulse = rng.uniform(0.5, 1.0) * 6.0
+        grow = sum(f(pulse) for f in filters)
+        slosh = (0.5 + 0.5 * math.sin(TAU * 4.5 * t + lfo * 2)) ** 2
+        v = grow + squelch * 0.9 * wet(rng.uniform(-1, 1)) * slosh
+        swell = math.sin(math.pi * min(1.0, u * 1.02)) ** 0.8 * (0.65 + 0.35 * math.sin(TAU * surges * u - 1.2))
+        out[i] = v * swell
+    for k in range(bubbles):
+        at = rng.uniform(0.08, length - 0.2)
+        f0 = rng.uniform(bubble_lo, bubble_hi)
+        dur = rng.uniform(0.05, 0.09)
+        blup = tone(dur + 0.05, lambda t, f0=f0, dur=dur: f0 * (1.0 + 0.7 * min(1.0, t / dur)),
+                    ((1.0, 1.0), (2.0, 0.3)), attack=0.004, decay=0.022)
+        mix(out, blup, at=at, gain=rng.uniform(0.35, 0.7))
+    return out
+
+
+def stretch(rng, f_lo=330.0, f_hi=520.0, f_rel=300.0, length=1.4, rise=0.55, nasal=(450, 1100), open_=(780, 1350),
+            breath=0.22, wobble_hz=5.5):
+    """A dog's stretching groan: "nnnnngh" rising as it pushes up tall (a voiced buzz through nasal formants,
+    straining a little), then a contented "aaah" release as the pitch settles and the mouth opens, ending on a
+    breath. Built from harmonics weighted by moving formants, so the energy sits at 450-1500 Hz, well above the
+    speaker's floor, and there is nothing percussive in it: no crack, no pop, no creak."""
+    n = int(length * RATE)
+    out = [0.0] * n
+    phase = 0.0
+    air = Biquad("bp", 1600, 0.8)
+    jit = 0.0
+    for i in range(n):
+        t = i / RATE
+        u = t / length
+        if u < rise:  # push: eased climb
+            a = u / rise
+            f0 = f_lo + (f_hi - f_lo) * (a * a * (3 - 2 * a))
+            open_amt = 0.0
+            amp = 0.25 + 0.75 * a ** 0.8
+        else:  # release: pitch settles, mouth opens, level falls away
+            a = (u - rise) / (1 - rise)
+            f0 = f_hi + (f_rel - f_hi) * (1 - (1 - a) ** 2)
+            open_amt = min(1.0, a * 2.5)
+            amp = (1 - a) ** 1.3
+        jit += (rng.uniform(-1, 1) - jit) * 0.02  # slow, irregular strain in the voice
+        f0 *= 1.0 + 0.012 * math.sin(TAU * wobble_hz * t) * min(1.0, u * 3) + 0.01 * jit
+        phase += TAU * f0 / RATE
+        f1 = nasal[0] + (open_[0] - nasal[0]) * open_amt
+        f2 = nasal[1] + (open_[1] - nasal[1]) * open_amt
+        v, h = 0.0, 1
+        while f0 * h < 3800:
+            fh = f0 * h
+            w = (math.exp(-0.5 * ((fh - f1) / 160.0) ** 2) + 0.7 * math.exp(-0.5 * ((fh - f2) / 260.0) ** 2)
+                 + 0.12) / h ** 0.7
+            v += w * math.sin(phase * h)
+            h += 1
+        breathy = air(rng.uniform(-1, 1)) * breath * (0.6 + 0.8 * open_amt + 0.4 * (1 - amp))
+        out[i] = (v * 0.45 + breathy) * amp
+    return out
+
+
+def stretch_sausage(rng, **kw):
+    """The sausage dog's stretch: a smaller, higher, quicker groan."""
+    kw = {"f_lo": 400.0, "f_hi": 640.0, "f_rel": 380.0, "length": 1.25, **kw}
+    return stretch(rng, **kw)
+
+
+def stretch_husky(rng, **kw):
+    """The husky's stretch: bigger and longer, a deeper groan with more breath in the release."""
+    kw = {"f_lo": 340.0, "f_hi": 490.0, "f_rel": 310.0, "length": 1.7, "rise": 0.5, "breath": 0.3, **kw}
+    return stretch(rng, **kw)
+
+
+def grow_ready(rng, notes=(1568.0, 2349.0), step=0.17, tail=(2637.0, 3136.0, 3951.0), tail_at=0.36, tail_step=0.065,
+               decay=0.16, length=0.62):
+    """A bouncing "!" appears: a curious, bright "ding-ding" (G6, then D7 a fifth up, bell partials slightly
+    detuned for a shimmer), then a quick rising twinkle trailing off."""
+    s = silence(0.0)
+    for k, f in enumerate(notes):
+        for det, g in ((1.0, 1.0), (1.004, 0.6)):
+            bell = tone(0.45, f * det, ((1.0, 1.0), (2.76, 0.35), (5.4, 0.12)), attack=0.002, decay=decay)
+            mix(s, bell, at=k * step, gain=g * (0.8 + 0.25 * k))
+    for k, f in enumerate(tail):
+        mix(s, tone(0.25, f, ((1.0, 1.0), (2.76, 0.25)), attack=0.002, decay=0.07), at=tail_at + k * tail_step,
+            gain=0.5 - 0.1 * k)
+    return s[: int(length * RATE)]
+
+
+def grow_tap(rng, length=0.5, sweep=(900, 6500), swell=0.28, glide=(1100, 3600), shimmer_hz=24.0, ping=3951.0):
+    """The tap that starts it: a whoosh-up shimmer. Airy noise whose band sweeps up as it swells, a sine glide
+    with a fast tremolo riding it (the shimmer), and a bright ping at the top of the sweep."""
+    n = int(length * RATE)
+    lo, hi = sweep
+
+    def centre(t):
+        return lo * (hi / lo) ** min(1.0, t / (length * 0.85))
+    air = noise_burst(length, rng, lo, q=0.9, attack=swell, decay=0.1, sweep=centre)
+    glide_f = lambda t: glide[0] * (glide[1] / glide[0]) ** min(1.0, t / (length * 0.85))
+    sine = tone(length, glide_f, ((1.0, 1.0), (2.0, 0.3)), attack=swell * 0.8, decay=0.12)
+    for i in range(len(sine)):
+        sine[i] *= 0.55 + 0.45 * math.sin(TAU * shimmer_hz * i / RATE)
+    out = [a * 1.2 + b * 0.5 for a, b in zip(air, sine)]
+    mix(out, tone(0.2, ping, ((1.0, 1.0), (2.76, 0.3)), attack=0.002, decay=0.06), at=length * 0.62, gain=0.45)
+    return out[:n]
+
+
+def grow_build(rng, length=3.0, rate0=3.0, rate1=17.0, f0=620.0, f1=2500.0, air_gain=0.35, depth=0.8):
+    """About 3 s of glowing: a shimmering riser. A stack of detuned partials climbs from f0 to f1 while its
+    loudness pulses, the pulse rate accelerating from rate0 to rate1 a second (the puppy pulses faster and
+    faster); a bright airy noise band climbs with it; the level climbs too, ending on its peak. Nothing below
+    ~600 Hz, so the speaker plays all of it."""
+    n = int(length * RATE)
+    out = [0.0] * n
+    ph = [0.0, 0.0, 0.0, 0.0]
+    ratios = (1.0, 1.5, 2.0, 2.52)
+    gains = (1.0, 0.55, 0.45, 0.25)
+    pulse = 0.0
+    air = Biquad("bp", 2000, 1.0)
+    for i in range(n):
+        t = i / RATE
+        u = t / length
+        rate = rate0 + (rate1 - rate0) * u ** 1.4
+        pulse += TAU * rate / RATE
+        gate = (0.5 + 0.5 * math.cos(pulse)) ** 2  # a pulse peaks at phase 0
+        gate = (1 - depth) + depth * gate
+        f = f0 * (f1 / f0) ** (u ** 0.9)
+        v = 0.0
+        for k in range(4):
+            ph[k] += TAU * f * ratios[k] * (1.0 + 0.003 * k) / RATE
+            if f * ratios[k] < 7000:
+                v += gains[k] * math.sin(ph[k])
+        if i % 64 == 0:
+            nb = Biquad("bp", f * 1.8, 1.0)
+            nb.x1, nb.x2, nb.y1, nb.y2 = air.x1, air.x2, air.y1, air.y2
+            air = nb
+        v += air_gain * 2.0 * air(rng.uniform(-1, 1))
+        level = 0.18 + 0.82 * u ** 1.2
+        out[i] = v * gate * level
+    return out
+
+
+def grow_pop(rng, length=0.62, burst=0.9, chord=(1046.5, 1318.5, 1568.0, 2093.0), decay=0.22, sparkle_at=0.07):
+    """The white flash where the puppy becomes the teen: bigger and brighter than the hatch pop. A hard
+    broadband burst of bright air, a sharp sweeping "pop" (500 to 1500 Hz), a ringing major chord of bells that
+    blooms and fades, and a showering twinkle on top."""
+    out = noise_burst(0.3, rng, 3200, q=0.45, attack=0.001, decay=0.07)
+    out = [v * burst for v in out]
+    mix(out, tone(0.2, lambda t: 500 + 1000 * min(1.0, t / 0.05), ((1.0, 1.0), (2.0, 0.6), (3.0, 0.3)),
+                  attack=0.001, decay=0.05), gain=0.9)
+    for f in chord:
+        for det in (1.0, 1.005):
+            mix(out, tone(0.6, f * det, ((1.0, 1.0), (2.76, 0.3), (5.4, 0.1)), attack=0.004, decay=decay), at=0.02,
+                gain=0.4)
+    for k, f in enumerate((2637.0, 3136.0, 3951.0, 4186.0, 5274.0)):
+        mix(out, tone(0.25, f, ((1.0, 1.0), (2.76, 0.2)), attack=0.002, decay=0.08), at=sparkle_at + k * 0.045,
+            gain=0.45 - 0.05 * k)
+    return out[: int(length * RATE)]
+
+
 def generate(seed=7):
     """All synthesized effects: {name: [float samples at RATE]} (unnormalized)."""
     rng = random.Random(seed)
@@ -486,6 +696,16 @@ def generate(seed=7):
         "patter_husky": patter_husky(rng),
         "skid_husky": skid(rng),
         "ball_throw": throw(rng),
+        # Growing up (Stage 8, issue #34), appended last for the same reason.
+        "pace_sausage": pace_sausage(rng),
+        "pace_husky": pace_husky(rng),
+        "tummy_rumble": tummy_rumble(rng),
+        "stretch_sausage": stretch_sausage(rng),
+        "stretch_husky": stretch_husky(rng),
+        "grow_ready": grow_ready(rng),
+        "grow_tap": grow_tap(rng),
+        "grow_build": grow_build(rng),
+        "grow_pop": grow_pop(rng),
     }
 
 
@@ -587,6 +807,64 @@ VARIANTS = {
         "b": ("shorter and airier: a quick 'fft'", dict(length=0.15, sweep=(2000, 4200, 3000), rise=0.04, decay=0.04)),
         "c": ("softer, lower and longer", dict(length=0.3, sweep=(1000, 2600, 1500), rise=0.1, decay=0.08)),
     },
+    # Growing up (Stage 8, issue #34): all synthesized; B and C are different characters, not just tweaks.
+    "pace_sausage": {
+        "b": ("fewer, slower, rounder pads: a calmer, more tired pacing", dict(steps=7, spacing=0.22, pad=700,
+                                                                              decay=0.022, soft=0.7)),
+        "c": ("quicker and drier: a nervous little scurry, still no claws", dict(steps=10, spacing=0.14, pad=950,
+                                                                                decay=0.012, pair=0.035)),
+    },
+    "pace_husky": {
+        "b": ("softer and rounder: a muffled, heavy pad, almost no wood", dict(pad=640, wood=470, soft=1.0,
+                                                                              decay=0.034, pair=0.07)),
+        "c": ("brisker: seven lighter steps, a touch more wood", dict(steps=7, spacing=0.22, pad=760, wood=540,
+                                                                      soft=0.6, decay=0.022)),
+    },
+    "tummy_rumble": {
+        "b": ("squelchier: more wet gurgle, more bubbles, a faster flutter", dict(squelch=1.0, bubbles=10,
+                                                                              flutter=(52.0, 36.0), length=1.05)),
+        "c": ("one long low growl: slower, deeper flutter, fewer bubbles, higher formants so it carries",
+              dict(flutter=(30.0, 20.0), bubbles=3, formants=(560, 900), length=1.3, surges=1)),
+    },
+    "stretch_sausage": {
+        "b": ("a softer, rubbery stretch: a smooth rising squeak-groan, no strain", dict(f_lo=480.0, f_hi=760.0,
+                                                                                    breath=0.1, wobble_hz=3.0,
+                                                                                    nasal=(520, 1500))),
+        "c": ("a longer groan with a bigger contented sigh at the end", dict(length=1.6, rise=0.45, breath=0.35)),
+    },
+    "stretch_husky": {
+        "b": ("a softer, rubbery stretch: smooth and higher, no strain", dict(f_lo=380.0, f_hi=600.0, breath=0.12,
+                                                                          wobble_hz=3.0, nasal=(500, 1400))),
+        "c": ("a longer, deeper groan that ends in a big airy sigh", dict(length=2.0, f_lo=320.0, f_hi=450.0, f_rel=300.0,
+                                                                         breath=0.45)),
+    },
+    "grow_ready": {
+        "b": ("three quick dings climbing, a chime-like 'ding-ding-ding!'", dict(notes=(1568.0, 1976.0, 2637.0),
+                                                                          step=0.12, tail=(3136.0, 3951.0),
+                                                                          tail_at=0.4, tail_step=0.08)),
+        "c": ("a rising twinkle: a quick harp-like run up, ending on a ring", dict(notes=(1319.0,), step=0.0,
+                                                                              tail=(1568.0, 1976.0, 2349.0, 2637.0,
+                                                                                    3136.0, 3951.0),
+                                                                              tail_at=0.08, tail_step=0.055,
+                                                                              decay=0.24)),
+    },
+    "grow_tap": {
+        "b": ("shorter and brighter: a quick 'fwip-ting'", dict(length=0.35, swell=0.18, sweep=(1500, 7000),
+                                                               shimmer_hz=30.0)),
+        "c": ("softer and slower, a lower magical swell", dict(length=0.55, swell=0.35, sweep=(700, 4500),
+                                                              glide=(800, 2400), shimmer_hz=16.0)),
+    },
+    "grow_build": {
+        "b": ("a bigger acceleration: a slow beat that ends in a near-continuous trill", dict(rate0=2.0, rate1=26.0,
+                                                                                         f1=3000.0)),
+        "c": ("lower and warmer, a steadier build with less air", dict(f0=520.0, f1=1700.0, air_gain=0.15,
+                                                                    rate0=3.5, rate1=14.0)),
+    },
+    "grow_pop": {
+        "b": ("a shorter, drier pop: a snappier burst and a quick shower", dict(length=0.45, decay=0.14,
+                                                                             burst=1.1)),
+        "c": ("a longer bloom: the chord rings out, the burst softer", dict(length=0.7, decay=0.32, burst=0.6)),
+    },
     # boop and flop have no synthesized takes any more: the builder rejected the synthesized
     # pair on a listen, and their A/B/C are recordings (export_device.py ALT_CUTS). The
     # functions stay, as the fallback before any pick exists.
@@ -596,7 +874,10 @@ EFFECTS = {"stroke": stroke, "sparkle": sparkle, "topple": topple, "bump": bump,
            "heartbeat": heartbeat, "shiver": shiver, "strain": strain, "big_pop": big_pop, "fanfare": fanfare,
            "snap": snap, "bonk": bonk, "gloop": gloop, "boop": boop, "flop": flop,
            "cant_afford": cant_afford, "page_turn": page_turn,
-           "patter_sausage": patter_sausage, "patter_husky": patter_husky, "skid_husky": skid, "ball_throw": throw}
+           "patter_sausage": patter_sausage, "patter_husky": patter_husky, "skid_husky": skid, "ball_throw": throw,
+           "pace_sausage": pace_sausage, "pace_husky": pace_husky, "tummy_rumble": tummy_rumble,
+           "stretch_sausage": stretch_sausage, "stretch_husky": stretch_husky, "grow_ready": grow_ready,
+           "grow_tap": grow_tap, "grow_build": grow_build, "grow_pop": grow_pop}
 
 # Takes built by a different function than the effect's own.
 ALT_FUNCS = {("cant_afford", "b"): cant_afford_taps, ("cant_afford", "c"): cant_afford_hum}

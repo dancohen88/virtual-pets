@@ -137,6 +137,10 @@ Excerpts of these recordings ship inside the firmware's asset packs (the free ba
 | Puff (the sausage dog played out) | ["Dogs Breathing"](https://bigsoundbank.com/dogs-breathing-s1547.html) (BigSoundBank; two cuts are takes A and B) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 | Puff, alternative take | ["A dog groaning, moaning, sniffing, panting and grunting."](https://freesound.org/people/felix.blume/sounds/137981/) (Freesound) | felix.blume | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
+## Growing-up sounds in the device build
+
+The growing-up sounds (the puppy's pacing and stretching, the tummy rumble, and the "!", tap, build and pop of the moment) are all synthesized by `sounds/synth_sfx.py` (original, the project's own); no third-party audio is used, so there is nothing to credit for them.
+
 ## Tools
 
 Built with [PlatformIO](https://platformio.org), [M5Unified / M5GFX](https://github.com/m5stack/M5Unified), [Blender](https://www.blender.org), and [FFmpeg](https://ffmpeg.org).
