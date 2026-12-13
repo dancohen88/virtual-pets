@@ -91,7 +91,7 @@ Built in nine stages, each ending with a pull request and a field guide that exp
 | 8 | Growing up: the teen and the growth system | Coming |
 | 9 | Finish: a long soak test, then wrap-up | Coming |
 
-The pets ship in three drops: a launch build (up to Stage 7), a USB reflash a few days later (the teen, toys and home skins), and a first over-the-air update (adults, running away, the two pets meeting). The [build plan](docs/design.md#build-plan-ordered-stages-dates-dont-matter) has the detail.
+The pets ship in three drops: a launch build (up to Stage 7), a USB reflash a few days later (the teen, toys and home skins), and a first update, also by USB (adults, running away, the two pets meeting). The [build plan](docs/design.md#build-plan-ordered-stages-dates-dont-matter) has the detail.
 
 ## How it's built
 
