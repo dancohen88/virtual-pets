@@ -103,9 +103,9 @@ constexpr float kGrowthPerAffection = 1.0f;     // a whole heart (kLevelMax) of 
 constexpr uint32_t kGrowthSignsHours = 24;
 constexpr float kGrowthSignsPoints = 16.0f;  // about a day of ordinary care: signs 18-24 h ahead (measured)
 constexpr float kGrowthAppetite = 1.2f;
-// The voice by stage, played faster or slower (no pitched copies stored): to choose by ear.
-constexpr float kBabyVoicePitch = 1.0f;
-constexpr float kTeenVoicePitch = 1.0f;
+// The voice by stage, played faster or slower (no pitched copies stored).
+constexpr float kBabyVoicePitch = 1.15f;  // the puppy: higher (chosen 2026-12-13, middle of the three offered)
+constexpr float kTeenVoicePitch = 1.0f;   // the teen: as recorded
 
 // --- Actions ---
 // Food beyond "full" turns into plumpness (0..1), which slowly wears off.
