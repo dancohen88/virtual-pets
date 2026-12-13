@@ -7,6 +7,7 @@ Run from the project root, after art/models/<pet>.py (it opens the .blend that w
 saves it back, so no earlier output changes):
     blender --background --factory-startup --python art/models/fetch.py
     PETS=husky ONLY=run,carry blender ...     # one pet, some loops
+    STAGE=puppy blender ...     # the puppy's (lib/stage.py), after STAGE=puppy <pet>.py
 
 Outputs in art/models/renders/<pet>/fetch/: one frames JSON per loop (the pack's "baby" group, so
 baby/<loop><i>), each with "loops" (frames, fps), and "points" / "events" where it has them:
@@ -56,7 +57,11 @@ sys.path.insert(0, os.path.dirname(HERE))
 import looks_common as lc  # noqa: E402
 from lib import props  # noqa: E402
 from lib import rig  # noqa: E402
+from lib import stage  # noqa: E402
 from lib import toon as tk  # noqa: E402
+
+# STAGE=puppy (lib/stage.py): the puppy's .blend in, renders/<pet>/puppy/fetch/ out. Its ball is the same
+# 24 px ball (the pack's one props/ball), so the ball in its jaws is today's size.
 
 PETS = [p for p in os.environ.get("PETS", "sausage_dog,husky").split(",") if p]
 ONLY = set(filter(None, os.environ.get("ONLY", "").split(",")))
@@ -85,7 +90,7 @@ class Pet:
         c = Vector((cam.location.x - target[0], cam.location.y - target[1], 0)).normalized()
         self.to_cam, self.screen_r = c, Vector((-c.y, c.x, 0))
         self.side_yaw = math.degrees(math.atan2(self.screen_r.y, self.screen_r.x))  # +X to screen right
-        with open(os.path.join(HERE, "renders", pet, "baby", f"{pet}_baby_frames.json")) as f:
+        with open(os.path.join(stage.out_root(HERE, pet), "baby", f"{pet}_baby_frames.json")) as f:
             self.idle_anchor = json.load(f)["anchor"]
         rig.pose(self.arm, keys=self.rest)
         self.cam = tk.scene().camera
@@ -148,7 +153,7 @@ def render_loop(P, loop, frames, swap=None, fps=12, loops=None, points=None, eve
     """Render one loop with the idle's camera into renders/<pet>/fetch/, check its anchor against
     the idle's, add loops, points (absolute render pixels) and events to its frames JSON, and write
     1x and 3x contact sheets on the backdrop."""
-    out = os.path.join(HERE, "renders", P.name, "fetch")
+    out = os.path.join(stage.out_root(HERE, P.name), "fetch")
     name = f"{P.name}_baby_{loop}"
     P.pose()
     anchor = rig.render_frames(P.arm, out, name, frames, overlays or {}, anchor_world=tuple(P.anchor_w),
@@ -227,7 +232,7 @@ def ball_props(P, d):
         root, obs = make_ball(P, f"Loose{k}", d)
         root.matrix_world = Matrix.Translation(centre) @ ball_frame(P, "z", 45 * k)
         layers[f"ball{k}"] = obs
-    out = os.path.join(HERE, "renders", P.name, "fetch")
+    out = os.path.join(stage.out_root(HERE, P.name), "fetch")
     # render_props un-hides every part of the pet when it's done, including the parts only some
     # frames show (the husky's sleeping tail, the sausage dog's snoring mouth): put them back after.
     was = [(ob, ob.hide_render) for ob in bpy.data.objects]
@@ -298,7 +303,13 @@ def husky():
     P.pose()
     sn = bpy.data.objects["Snout"].matrix_world
     s_fwd, s_up = sn.col[0].xyz.normalized(), sn.col[2].xyz.normalized()
-    held, held_obs = mouth_ball(P, "Held", sn.translation + s_fwd * 0.14 - s_up * 0.20, D)
+    fwd, down = 0.14, 0.20
+    if lc.look(arm, "scale", 1.0) != 1.0:  # the puppy's shorter snout: the same spots on it, measured
+        co = [v.co for v in bpy.data.objects["Snout"].data.vertices]
+        fwd = 0.14 / 0.36 * (max(c.x for c in co) - min(c.x for c in co)) / 2 * sn.col[0].xyz.length
+        down = 0.20 / 0.25 * (max(c.z for c in co) - min(c.z for c in co)) / 2 * sn.col[2].xyz.length
+        print(f"puppy held ball: {fwd:.3f} along the snout, {down:.3f} under it")
+    held, held_obs = mouth_ball(P, "Held", sn.translation + s_fwd * fwd - s_up * down, D)
 
     # ---- run: a bounding gallop, one stride a loop, 6 frames at 12 fps (0.5 s a stride).
     Y = P.side_yaw - 6   # a touch toward the camera: his chest and the white of his front show
@@ -466,6 +477,8 @@ def sausage_dog():
     REST = {"Breathe": 0.0, "Smug": 1.0, "BrowRaise": 1.0, "Blink": 0.0, "Plump": 0.0, "Tongue": 0.0,
             "Tummy": 0.0, "Legs": 0.0, "Snore": 0.0, "Yawn": 0.0}
     P = Pet("sausage_dog", (0.32 * 1.62, 0.0, 0.58), 80, REST)
+    SC = lc.look(P.arm, "scale", 1.0)
+    P.rest["Smug"] = REST["Smug"] = lc.look(P.arm, "smug", 1.0)  # (the puppy's standing lids)
     arm = P.arm
     FLOOR = {b.name for b in arm.pose.bones if b.name not in {"tail", "ear.L", "ear.R"}}
     LEGS = ("FL", "FR", "HL", "HR")
@@ -495,7 +508,13 @@ def sausage_dog():
     P.pose()
     sn = bpy.data.objects["Snout"].matrix_world
     s_fwd, s_up = sn.col[0].xyz.normalized(), sn.col[2].xyz.normalized()
-    held, held_obs = mouth_ball(P, "Held", sn.translation + s_fwd * 0.30 - s_up * 0.17, D)
+    fwd, down = 0.30, 0.17
+    if SC != 1.0:  # the puppy's shorter snout: the same spots on it (half way to its tip, just under its middle)
+        co = [v.co for v in bpy.data.objects["Snout"].data.vertices]
+        fwd = 0.5 * (max(c.x for c in co) - min(c.x for c in co)) / 2 * sn.col[0].xyz.length
+        down = 0.96 * (max(c.z for c in co) - min(c.z for c in co)) / 2 * sn.col[2].xyz.length
+        print(f"puppy held ball: {fwd:.3f} along the snout, {down:.3f} under it")
+    held, held_obs = mouth_ball(P, "Held", sn.translation + s_fwd * fwd - s_up * down, D)
     HOLD = (held_obs + SNORE, SMIRK)
     Y = P.side_yaw - 4
     SHIFT = P.screen_r * float(os.environ.get("SD_SHIFT", "0.27"))  # the long side-on loop centred on the anchor

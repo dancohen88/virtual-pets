@@ -2,6 +2,10 @@
 
 Run from the project root:
     blender --background --factory-startup --python art/models/husky.py
+    STAGE=puppy blender ...   # the baby's new puppy look instead (lib/stage.py): renders/husky/puppy/
+
+Stage 8: the launch baby is the puppy (the teen concepts' P, below), and the art this script makes
+with STAGE unset carries on unchanged as the teen (art/pack/packs.json lists both).
 
 Outputs in art/models/renders/husky/. Shape keys in the .blend:
     Plump  - overfeeding (body and belly swell together)
@@ -25,10 +29,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from lib import props  # noqa: E402
 from lib import rig  # noqa: E402
+from lib import stage  # noqa: E402
 from lib import teen  # noqa: E402
 from lib import toon as tk  # noqa: E402
 
-OUT = os.path.join(HERE, "renders", "husky")
+OUT = stage.out_root(HERE, "husky")  # STAGE=puppy: renders/husky/puppy/ (lib/stage.py)
 CAM = (6.0, -5.4, 2.7)
 TARGET = (0.25, 0.0, 0.85)
 
@@ -42,7 +47,7 @@ TARGET = (0.25, 0.0, 0.85)
 # pet about its anchor (ink built 1/scale thick, so the line stays the baby's).
 X = dict(rise=0.0, shins=False, body_len=1.0, body_w=1.0, head=1.0, head_dx=0.0, head_dz=0.0, pitch=0.0,
          ear=1.0, ear_tilt=0.32, ear_taper=0.6, snout=1.0, eye=0.145, lid=0.985, paw=None, tuft=False,
-         ruff=False, flop=False, scale=1.0)
+         ruff=False, flop=False, scale=1.0, leg_len=0.70)
 # Concept stills for the growth stages (Stage 8, GitHub issue #30; lib/teen.py). TEEN=<variant> builds
 # the model with these changes and renders stills only (renders/husky/teen_concepts/); unset, this
 # script makes the baby exactly as before. The camera stays the baby's.
@@ -62,11 +67,17 @@ TEENS = {
     # P "puppy" (the other framing: today's art becomes the teen): smaller on screen, a bigger head on
     # a shorter, rounder body, a short snout, short legs, big eyes, and soft ears leaning out.
     "P": dict(rise=-0.04, body_len=0.86, body_w=1.04, head=1.10, ear=0.82, ear_tilt=0.55, ear_taper=0.38,
-              snout=0.72, eye=0.17, paw=(0.20, 0.20), scale=0.72),
+              snout=0.72, eye=0.17, paw=(0.20, 0.20), scale=0.72, leg_len=0.60),
 }
 TEEN = teen.variant()
 if TEEN and TEEN != "baby":
     X.update(TEENS[TEEN])
+# The baby is the puppy, concept P as approved (Stage 8, #32); today's art (STAGE unset) is the teen.
+PUPPY = stage.puppy()
+if PUPPY:
+    if TEEN:
+        raise ValueError("STAGE=puppy and TEEN= are separate runs")
+    X.update(TEENS["P"])
 RISE, BL, BW, HS = X["rise"], X["body_len"], X["body_w"], X["head"]
 
 COL = {
@@ -103,7 +114,7 @@ tk.blob("Chest", (0.66 * BL, 0, 0.80 + RISE), _che, white,
 # the body, but on his back four balls read as blobs stuck on the tummy, not legs. So each leg also
 # has a grey shin (husky legs, white socks), a speck buried in the paw until the Legs key grows it
 # from the hip down and slides a slightly smaller paw out to its end. Legs = 0 everywhere else.
-LEG_TOP, LEG_LEN = 0.44 + RISE, 0.70       # hip/shoulder pivot height; pivot to paw centre with the Legs key
+LEG_TOP, LEG_LEN = 0.44 + RISE, X["leg_len"]  # hip/shoulder pivot height; pivot to paw centre with the Legs key
 SHIN_R = 0.105
 # Per leg (front, hind): the paw's radii with the Legs key, and its wrist: how far up from the paw's
 # centre it folds, where the shin ends. Front paws are little ovals, so a folded wrist shows at 1x
@@ -132,15 +143,17 @@ for sx in (1, -1):
     for sy in (1, -1):
         if X["paw"]:  # (growth concepts) standing paws of another size, feet on the floor; grey shins above
             pr, ph = X["paw"]
+            # (the puppy, P: its paws grow shins on its back as the baby's do, with the Legs key)
+            legs_key = {} if X["shins"] else {"Legs": k_paw(PAW[sx][0], LEG_LEN - (LEG_TOP - (ph - 0.04)))}
             tk.blob(f"Leg{sx:+d}{sy:+d}", (0.52 * BL * sx + 0.03, 0.40 * BW * sy, ph - 0.04), (pr * 1.1, pr, ph),
-                    white, **O)
+                    white, keys=legs_key, **O)
             if X["shins"]:
                 top, bot = LEG_TOP + 0.10, ph
                 tk.blob(f"Shin{sx:+d}{sy:+d}", (0.52 * BL * sx, 0.40 * BW * sy, (top + bot) / 2),
                         (0.12, 0.12, (top - bot) / 2), white, taper=-0.25, segs=(24, 12), **O)  # white legs
             else:
                 tk.blob(f"Shin{sx:+d}{sy:+d}", (0.52 * BL * sx, 0.40 * BW * sy, 0.20), (0.003,) * 3, grey,
-                        segs=(24, 12), **O)
+                        segs=(24, 12), keys={"Legs": k_shin(0.20, PAW[sx][1])}, **O)
             continue
         tk.blob(f"Leg{sx:+d}{sy:+d}", (0.52 * sx, 0.40 * sy, 0.20), (0.21, 0.21, 0.24), white,
                 keys={"Legs": k_paw(PAW[sx][0], LEG_LEN - (LEG_TOP - 0.20))}, **O)
@@ -210,7 +223,10 @@ for side in (1, -1):
     tk.blob(f"Eye.{s}", eye, (EYE_R,) * 3, iris, segs=(24, 12), subsurf=1)
     look = (tk.Vector(CAM) - eye).normalized()  # pupils look at the viewer
     tk.blob(f"Pupil.{s}", eye + look * EYE_R * 0.55, (EYE_R * 0.55,) * 3, pupil, segs=(20, 10), subsurf=1)
-    tk.glint(f"Glint.{s}", eye, EYE_R, CAM, glint_m, size=0.34)
+    _g = tk.glint(f"Glint.{s}", eye, EYE_R, CAM, glint_m, size=0.34)
+    if PUPPY:  # its bigger eyes' catchlights poked out through the shut lids as white dots: they go when it blinks
+        _gc = sum((v.co for v in _g.data.vertices), tk.Vector()) / len(_g.data.vertices)
+        rig.add_key([_g], "Blink", lambda co, c=_gc: c + (co - c) * 1e-3)
     # Basis: clipped almost to nothing so wide-open eyes have no visible lid. Cap-grey with no
     # outline, so a closed lid melts into the face (a white outlined dome read as blank goggles).
     tk.blob(f"Lid.{s}", eye, (EYE_R * 1.08,) * 3, grey, rot=H.rot(), clip_below=X["lid"], segs=(32, 16),
@@ -265,7 +281,29 @@ if TEEN:  # concept stills only (lib/teen.py): standing as in idle0, from the id
                  (TARGET[0], 0, 0), 108, OUT, os.path.join(OUT, "baby", "husky_baby_frames.json"),
                  scale=X["scale"], mouth=S.surface(0.9, 0, -0.6), extra={"nose": "Nose", "headc": "Head"})
     sys.exit(0)
+if PUPPY:
+    # Today's camera and anchor, not a new fit, so the puppy really is smaller on screen: the teen's
+    # lens (fitted to 108 px; renders/husky/teen_concepts/husky_lens.json x 2, as the anchor check
+    # against the teen's idle below confirms), and the rig scaled about the anchor with its feet as
+    # deep as the teen's (TEEN_FLOOR: the teen's lowest point in idle0).
+    TEEN_FLOOR = -0.039818957448005676
+    stage.fix_lens(37.67764663696289)
+    stage.scale_about_anchor(arm, X["scale"], (TARGET[0], 0, 0))
+    _ear = 4.0 * rig.wave(0.0, lag=0.15)
+    rig.pose(arm, {"ear.L": (-_ear, 0, 0), "ear.R": (_ear, 0, 0), "tail.1": (0, 0, 14.0 * rig.wave(0.0, 2, lag=0.12)),
+                   "tail.2": (0, 0, 10.0 * rig.wave(0.0, 2, lag=0.25))}, {"Breathe": 0.0})
+    _z0, _ = rig.contact(arm, {b.name for b in arm.pose.bones})
+    stage.scale_about_anchor(arm, X["scale"], (TARGET[0], 0, 0), TEEN_FLOOR - _z0)
+    rig.pose(arm)
+    arm["scale"] = X["scale"]  # for the later passes (looks_common.look)
 tk.standard_outputs(OUT, "husky")
+
+
+def stop(section):  # STOP=<section>: end the run after it (iterating on one loop)
+    if os.environ.get("STOP") == section:
+        print("STOP after", section)
+        sys.exit(0)
+
 
 # --- baby idle: boisterous. Quick puppy breaths, a busy wag, ears that bounce after the head.
 FPS, N = 8, 8
@@ -281,8 +319,14 @@ for i in range(N):
         "tail.1": (0, 0, 14.0 * rig.wave(t, 2, lag=0.12)),
         "tail.2": (0, 0, 10.0 * rig.wave(t, 2, lag=0.25)),
     }, {"Breathe": b}))
-rig.render_frames(arm, os.path.join(OUT, "baby"), "husky_baby", frames, {"blink": {"Blink": 1.0}},
-                  anchor_world=(TARGET[0], 0, 0), height_px=108, fps=FPS)  # ~0.8 of the egg (136 px): it fitted inside
+idle_anchor = rig.render_frames(arm, os.path.join(OUT, "baby"), "husky_baby", frames, {"blink": {"Blink": 1.0}},
+                                anchor_world=(TARGET[0], 0, 0), height_px=108, fps=FPS)  # ~0.8 of the egg (136 px): it fitted inside
+if PUPPY:  # the puppy's camera is the teen's: same anchor, same floor line
+    with open(os.path.join(HERE, "renders", "husky", "baby", "husky_baby_frames.json")) as f:
+        _teen = json.load(f)["anchor"]
+    if max(abs(a - b) for a, b in zip(idle_anchor, _teen)) > 0.01:
+        raise RuntimeError(f"puppy idle anchor {idle_anchor} != the teen's {_teen}")
+stop("idle")
 rig.pose(arm, keys={"Breathe": 0.0})
 
 # --- baby eat (Stage 5 feeding): boisterous and messy. Two bites a loop (4 frames, ~0.5 s each,
@@ -290,6 +334,11 @@ rig.pose(arm, keys={"Breathe": 0.0})
 # device spawns the spills on the "toss" frames), dive again; tail going like mad, bum in the air.
 # The bowl is built only now, after the idle frames, and rendered from the same fitted camera.
 BOWL_AT = (1.84, -0.10, 0.0)  # under the snout when the head is down; clear of both front paws
+if PUPPY:  # today's bowl (the pack has one bowl for every stage), as far from the diving nose (eat0) as the teen's
+    rig.pose(arm, {"body": (0, 6, 0), "head": (0, 22, 15)})
+    _n = bpy.data.objects["Nose"].matrix_world.translation
+    BOWL_AT = (round(_n.x + 1.84 - 1.938, 3), round(_n.y - 0.10 + 0.024, 3), 0.0)  # (1.938, -0.024): the teen's nose
+    rig.pose(arm)
 bowl_mats = (tk.toon("HU_bowl", (0.86, 0.22, 0.24)), tk.toon("HU_bowl_in", (0.98, 0.93, 0.84)))
 kib = [tk.toon("Kibble", (0.62, 0.36, 0.18)), tk.toon("Kibble2", (0.74, 0.47, 0.24)),
        tk.toon("Kibble3", (0.50, 0.28, 0.14))]
@@ -339,6 +388,12 @@ rig.pose(arm, keys={"Breathe": 0.0})
 # front of the jaws) or bonks (the top of the head). Mouth and head were measured in idle0 by
 # projecting the head mesh (2026-11-29): re-measure them if the head or the camera changes.
 MOUTH, HEAD = (37, -26), (22, -85)
+if PUPPY:  # measured on the puppy's idle0 (lib/stage.py project, rig.measure_box): the front of the jaws, the crown
+    MOUTH = stage.project(arm, "head", S.surface(0.9, 0, -0.6), frames[0][1], frames[0][2], eat_anchor)
+    _top, _ = rig.measure_box(arm, {"head"}, frames[0][1], frames[0][2], (TARGET[0], 0, 0), 108,
+                              os.path.join(OUT, "baby"), expect_anchor=eat_anchor)
+    HEAD = (stage.project(arm, "head", H.c, frames[0][1], frames[0][2], eat_anchor)[0], _top[1] - round(eat_anchor[1]))
+    print("PUPPY MOUTH", MOUTH, "HEAD", HEAD)
 eat_json = os.path.join(OUT, "baby", "husky_baby_eat_frames.json")
 with open(os.path.join(OUT, "props", "husky_bowl_frames.json")) as f:
     bowl_off = json.load(f)["pet_offset"]
@@ -349,6 +404,7 @@ spec["points"] = {name: [ax + dx, ay + dy] for name, (dx, dy) in
                    {"bowl": bowl_off, "mouth": MOUTH, "head": HEAD}.items()}
 with open(eat_json, "w") as f:
     json.dump(spec, f, indent=2)
+stop("eat")
 
 # --- baby stroke (Stage 5 stroking: docs/design.md "Stroking (slice 3)"), from the idle's camera.
 # Head scratches are his favourite: he leans in hard, the whole front end pushing up into the
@@ -489,6 +545,7 @@ spec["loops"] = {"pat": {"frames": N, "fps": FPS}, "roll": {"frames": len(ROLL),
 spec["points"] = {"headbox0": [hx0, hy0], "headbox1": [hx1, hy1]}  # top-left, bottom-right (exclusive)
 with open(stroke_json, "w") as f:
     json.dump(spec, f, indent=2)
+stop("stroke")
 
 # --- bath tub (Stage 5 bath: docs/design.md "Bath (slice 5)"), from the idle's camera. Two layers
 # round the pet sitting in it (sunk BabyView's 4 px), both anchored at its anchor: tub/back (the whole
@@ -498,10 +555,11 @@ with open(stroke_json, "w") as f:
 # Points: tub/@water (the water surface above the anchor) and tub/@jug (a floor spot right of the tub).
 rig.pose(arm, keys={"Breathe": 0.0, "Blink": 0.0, "Tummy": 0.0, "Legs": 0.0})
 TUB_AT, TUB_R, TUB_H = (0.28, 0, 0), (1.58, 1.14), 0.95
-tub_spec = props.bath_tub(arm, os.path.join(OUT, "props"), "husky_tub", CAM, ink, TUB_AT, *TUB_R, TUB_H, 0.80,
-                          [(-1.05, -0.68, 0.12), (1.55, 0.35, 0.1)], (TARGET[0], 0, 0), 108, stroke_anchor,
-                          outline_width=0.035,
-                          rest_keys={"Breathe": 0.0, "Blink": 0.0, "Tummy": 0.0, "Legs": 0.0}, jug_at=(2.45, -0.3, 0))
+if not PUPPY:  # (the pack has one tub for every stage: today's; the puppy is reviewed in it)
+    tub_spec = props.bath_tub(arm, os.path.join(OUT, "props"), "husky_tub", CAM, ink, TUB_AT, *TUB_R, TUB_H, 0.80,
+                              [(-1.05, -0.68, 0.12), (1.55, 0.35, 0.1)], (TARGET[0], 0, 0), 108, stroke_anchor,
+                              outline_width=0.035, rest_keys={"Breathe": 0.0, "Blink": 0.0, "Tummy": 0.0, "Legs": 0.0},
+                              jug_at=(2.45, -0.3, 0))
 # --- baby sleep (Stage 5 sleep: docs/design.md "Sleep (slice 4)"), from the idle's camera, built
 # after every other output so none of them change. He curls up tight in his bed: lying down, turned
 # so his length runs across the screen and the curl's inside (face, tail) faces us, his big head
@@ -555,7 +613,8 @@ for i in range(NB):
     r = 0.16 + 0.10 * math.sin(math.pi * min(1.0, u * 1.15)) if u < 0.85 else 0.20 - 0.25 * (u - 0.85)
     ob = tk.blob(f"SleepTail{i}", rig.along(path, u), (r, r * 0.9, r), white if i >= NB - 3 else grey, **O)
     sleep_tail += [ob, bpy.data.objects[ob.name + ".Outline"]]
-rig.attach(arm, sleep_tail, "body")
+with stage.unscaled(arm):  # (built in the full-size rig's rest frame: hung on at full size)
+    rig.attach(arm, sleep_tail, "body")
 
 
 def breathing(rot, loc, b, head_bob=1.0):

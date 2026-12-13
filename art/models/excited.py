@@ -7,6 +7,7 @@ Run from the project root, after art/models/<pet>.py (it opens the .blend that w
 saves it back, so no earlier output changes):
     blender --background --factory-startup --python art/models/excited.py
     PETS=husky blender ...      # one pet
+    STAGE=puppy blender ...     # the puppy's (lib/stage.py), after STAGE=puppy <pet>.py
 
 Outputs in art/models/renders/<pet>/looks/<pet>_baby_excited_frames.json, the pack's "baby" group
 (baby/excited0..N), with a "loops" entry {"excited": {"frames": N, "fps": 10}}:
@@ -78,13 +79,14 @@ def sausage_dog():
     TARGET = (0.32 * 1.62, 0.0, 0.48 + 0.10)
     ANCHOR = (TARGET[0], 0, 0)
     HEIGHT = 80
-    arm = lc.open_pet(PET)
-    REST = {"Breathe": 0.0, "Smug": 1.0, "BrowRaise": 1.0, "Blink": 0.0, "Plump": 0.0, "Tongue": 0.0,
+    arm = lc.open_pet(PET)  # (STAGE=puppy: the puppy's, lib/stage.py; its scale and lids saved on its rig)
+    SC = lc.look(arm, "scale", 1.0)
+    REST = {"Breathe": 0.0, "Smug": lc.look(arm, "smug", 1.0), "BrowRaise": 1.0, "Blink": 0.0, "Plump": 0.0, "Tongue": 0.0,
             "Tummy": 0.0, "Legs": 0.0, "Snore": 0.0, "Yawn": 0.0}
     TAIL_BONES = {"tail"}
     FLOOR_BONES = {b.name for b in arm.pose.bones if b.name not in TAIL_BONES | {"ear.L", "ear.R"}}
     rig.pose(arm, keys=REST)
-    HUMPS = hump_keys(["Body", "Chest", "Tummy"], 7, amp=0.22, width=0.15, start=0.14)  # (nearer the head, it hides under the neck)
+    HUMPS = hump_keys(["Body", "Chest", "Tummy"], 7, amp=0.22 * SC, width=0.15, start=0.14)  # (nearer the head, it hides under the neck)
     for h in HUMPS:
         REST[h] = 0.0
     rig.pose(arm, keys=REST)

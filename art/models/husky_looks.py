@@ -5,6 +5,7 @@ Run from the project root, after art/models/husky.py (it opens the .blend that w
 saves it back, so no earlier output changes):
     blender --background --factory-startup --python art/models/husky_looks.py
     ONLY=sick,wet blender ...   # just those loops
+    STAGE=puppy blender ...     # the puppy's (lib/stage.py), after STAGE=puppy <pet>.py
 
 Outputs in art/models/renders/husky/looks/, one frames JSON per loop (all in the pack's "baby"
 group, so the firmware finds baby/<loop><i>):
@@ -42,7 +43,8 @@ ANCHOR = (TARGET[0], 0, 0)
 HEIGHT = 108
 OW = 0.035
 
-arm = lc.open_pet(PET)
+arm = lc.open_pet(PET)  # (STAGE=puppy: the puppy's, lib/stage.py, writing renders/husky/puppy/looks/)
+SC = lc.look(arm, "scale", 1.0)  # the puppy's scale (props placed off his parts in world units follow it)
 ink = bpy.data.materials["Ink"]
 GREY, WHITE = bpy.data.materials["HU_grey"], bpy.data.materials["HU_white"]
 FUR = [GREY, WHITE, bpy.data.materials["HU_inner_ear"]]
@@ -105,7 +107,7 @@ def build_ice(rot, keys, loc):
     rig.pose(arm, rot, keys, loc)
     head = bpy.data.objects["Head"]
     m = head.matrix_world @ Matrix.Translation((0.14, -0.20, 0.62)) @ Euler((-0.32, 0.22, 0)).to_matrix().to_4x4()
-    obs = lc.ice_pack("", ink, 0.46, OW)
+    obs = lc.ice_pack("", ink, 0.46, OW / SC)  # (m carries the pet's scale)
     return lc.attach_to(arm, obs, "head", m)
 
 
@@ -163,7 +165,7 @@ if lc.wanted("medicine"):
         shown, gone = list(ICE), ([] if k.get("Yawn") else MOUTH)
         if tip is not None:
             rig.pose(arm, rot, keys, loc)
-            mouth = bpy.data.objects["Mouth"].matrix_world.translation + FWD * 0.12 + Vector((0, 0, 0.04))
+            mouth = bpy.data.objects["Mouth"].matrix_world.translation + (FWD * 0.12 + Vector((0, 0, 0.04))) * SC
             at = mouth + HANDLE * tip
             obs, _ = lc.spoon(str(i), ink, 1.35, 0.03)
             lc.place(obs, lc.frame_matrix(at, -HANDLE, TO_CAM * 0.8 + Vector((0, 0, 1))))  # bowl tipped to you
@@ -212,8 +214,8 @@ def build_puff(rot, keys, loc):
     # Out past his far cheek on screen (the side he peeked from): the nose itself points away from us.
     head = bpy.data.objects["Head"].matrix_world.translation
     side = (SCREEN_R + Vector((0, 0, 0.35))).normalized()
-    obs = lc.puff("", ink, 0.19, 0.03)
-    lc.place(obs, lc.frame_matrix(head + side * 1.05 + Vector((0, 0, -0.15)), side))
+    obs = lc.puff("", ink, 0.19 * SC, 0.03)
+    lc.place(obs, lc.frame_matrix(head + (side * 1.05 + Vector((0, 0, -0.15))) * SC, side))
     for ob in obs:
         ob.hide_render = True
     return obs

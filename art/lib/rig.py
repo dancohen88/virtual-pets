@@ -146,12 +146,22 @@ def settle(arm, rot, keys=None, loc=None, bones=None, x=None, x_bones=None):
     pose(arm, rot, keys, loc)
     every = {b.name for b in arm.pose.bones}
     z0, (_, cy) = contact(arm, set(bones) if bones else every)
-    loc["root"] = (0.0, -cy, -z0)
+    loc["root"] = _to_arm(arm, (0.0, -cy, -z0))
     if x is not None:
         pose(arm, rot, keys, loc)
         _, (cx, _) = contact(arm, set(x_bones or bones or every))
-        loc["root"] = (x - cx, -cy, -z0)
+        loc["root"] = _to_arm(arm, (x - cx, -cy, -z0))
     return loc
+
+
+def _to_arm(arm, shift):
+    """A world-axes shift as root's loc. The same numbers unless the armature object itself is
+    scaled (lib/stage.py: the puppy is the rig scaled about its anchor), when root's loc is in the
+    armature's smaller units. contact() measures in the world, with root at its given loc."""
+    if tuple(arm.matrix_world.to_3x3()) == tuple(Euler().to_matrix()):
+        return shift
+    m = arm.matrix_world.to_3x3().inverted()
+    return tuple(m @ Vector(shift))
 
 
 def local_rot(parent_rot, want):
@@ -221,8 +231,14 @@ def _alpha_bbox(px, cut=0.5):
 
 def fit_camera(height_px, tmp_dir):
     """Scale the lens so the pet (as currently posed) stands height_px tall on a 320x240 frame.
-    Perspective makes size not quite proportional to focal length, so it refines twice."""
+    Perspective makes size not quite proportional to focal length, so it refines twice.
+
+    A camera carrying a "fixed_lens" property (lib/stage.py: the puppy, which keeps the teen's lens
+    so it really is smaller on screen) is not fitted: it gets that lens, as if fitted."""
     cam = tk.scene().camera
+    if cam.data.get("fixed_lens"):
+        cam.data.lens = cam.data["fixed_lens"]
+        return cam.data.lens
     tmp = os.path.join(tmp_dir, "_fit.png")
     for _ in range(3):
         box = _alpha_bbox(tk.load_rgba(tk.render(tmp, 320, 240, samples=1)))
@@ -385,7 +401,10 @@ def to_rest(arm, bone, p_world):
     """Where a posed world point sits in `bone`'s rest frame: to build a part that, hung off that
     bone, lands on the point in this pose (a tail tip over the nose)."""
     pb = arm.pose.bones[bone]
-    return pb.bone.matrix_local @ pb.matrix.inverted() @ Vector(p_world)
+    p = Vector(p_world)
+    if tuple(arm.matrix_world) != tuple(Euler().to_matrix().to_4x4()):  # (a scaled rig: lib/stage.py)
+        p = arm.matrix_world.inverted() @ p
+    return pb.bone.matrix_local @ pb.matrix.inverted() @ p
 
 
 def bead_path(points, n=12):
