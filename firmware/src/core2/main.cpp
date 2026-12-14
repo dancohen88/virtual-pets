@@ -56,7 +56,10 @@ BuildTime buildTime() {
 
 constexpr const char* kBuildStamp = __DATE__ " " __TIME__;
 // Compile -> upload -> boot takes about this long, so the stamp is that far behind real time.
-constexpr int64_t kFlashLagMs = 25 * 1000;
+// A full upload writes the ~4 MB pack partition as well as the app: measured at 85 s (main.cpp
+// compiled 22:22:17, booted about 22:23:42). A flash of the app alone boots ~1 min sooner, so
+// its clock runs that much ahead until the next full upload.
+constexpr int64_t kFlashLagMs = 85 * 1000;
 
 void setRtc(int64_t localMs) {
   int year, month, day, hour, minute, second;
