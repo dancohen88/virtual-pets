@@ -6,7 +6,9 @@
 #include <esp_sleep.h>
 #include <esp_timer.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <memory>
 
 #include "../m5/M5Platform.h"
@@ -203,12 +205,16 @@ selftest::SecretKnock selfTestKnock;
 
 // Memory report on the serial monitor: at boot, then every ~30 s. The decoded pictures live in
 // PSRAM, which the ESP32 reaches 4 MB of; the image cache keeps them under its budget. "lowest"
-// is the least PSRAM ever free since boot, "block" the largest single allocation still possible
-// (fragmentation shows as a block much smaller than free).
+// is the least PSRAM free after any frame since boot (sampled here, as the framework's own
+// minimum, heap_caps_get_minimum_free_size, reads 0 for PSRAM from the first line of setup()),
+// "block" the largest single allocation still possible (fragmentation shows as a block much
+// smaller than free).
+size_t psramLowest = SIZE_MAX;
+void notePsram() { psramLowest = std::min(psramLowest, heap_caps_get_free_size(MALLOC_CAP_SPIRAM)); }
 void memoryReport() {
   Serial.printf("memory: PSRAM free %u KB (lowest %u, block %u), internal free %u KB; pictures %u KB in %u\n",
                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
-                static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024),
+                static_cast<unsigned>(psramLowest / 1024),
                 static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024),
                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                 static_cast<unsigned>(images.bytes() / 1024), static_cast<unsigned>(images.count()));
@@ -272,6 +278,7 @@ void setup() {
 void loop() {
   const int64_t start = esp_timer_get_time();
   app->tick();                                   // polls input, which calls M5.update()
+  notePsram();
   if (selfTestKnock.update()) selftest::run();  // tap A, C, A, C within 3 s; never returns
   const int64_t workUs = esp_timer_get_time() - start;
 
