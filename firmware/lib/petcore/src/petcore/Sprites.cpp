@@ -157,10 +157,17 @@ bool decodeSprite(const Sprite& s, uint16_t* dst) {
   return true;
 }
 
+const Image* ImageCache::keep(const std::string& key, std::unique_ptr<Image> image) {
+  bytes_ += sizeOf(*image);
+  Entry& e = images_[key];
+  e.image = std::move(image);
+  return hit(e);
+}
+
 const Image* ImageCache::get(const char* name) {
   if (!available()) return nullptr;
   auto it = images_.find(name);
-  if (it != images_.end()) return it->second.get();
+  if (it != images_.end()) return hit(it->second);
   Sprite s;
   if (!pack_->find(name, s) || !pack_->fetch(s, scratch_)) return nullptr;
   auto img = std::make_unique<Image>();
@@ -170,13 +177,13 @@ const Image* ImageCache::get(const char* name) {
   img->oy = s.oy;
   img->pixels.resize(static_cast<size_t>(s.w) * s.h);
   if (!decodeSprite(s, img->pixels.data())) return nullptr;
-  return (images_[name] = std::move(img)).get();
+  return keep(name, std::move(img));
 }
 
 const Image* ImageCache::getNight(const char* name) {
   const std::string key = std::string(name) + "#night";
   auto it = images_.find(key);
-  if (it != images_.end()) return it->second.get();
+  if (it != images_.end()) return hit(it->second);
   const Image* day = get(name);
   if (!day) return nullptr;
   auto img = std::make_unique<Image>(*day);
@@ -189,7 +196,7 @@ const Image* ImageCache::getNight(const char* name) {
     c = static_cast<uint16_t>((r << 11) | (g << 5) | b);
     if (c == kTransparent) c ^= 0x0020;  // never turn into the colour key
   }
-  return (images_[key] = std::move(img)).get();
+  return keep(key, std::move(img));
 }
 
 const Image* ImageCache::getGlow(const char* name, int level) {
@@ -197,7 +204,7 @@ const Image* ImageCache::getGlow(const char* name, int level) {
   if (level > kGlowSteps) level = kGlowSteps;
   const std::string key = std::string(name) + "#glow" + static_cast<char>('0' + level);
   auto it = images_.find(key);
-  if (it != images_.end()) return it->second.get();
+  if (it != images_.end()) return hit(it->second);
   const Image* day = get(name);
   if (!day) return nullptr;
   auto img = std::make_unique<Image>(*day);
@@ -211,13 +218,42 @@ const Image* ImageCache::getGlow(const char* name, int level) {
     c = static_cast<uint16_t>((r << 11) | (g << 5) | b);
     if (c == kTransparent) c ^= 0x0020;  // never turn into the colour key
   }
-  return (images_[key] = std::move(img)).get();
+  return keep(key, std::move(img));
 }
 
 void ImageCache::dropGlows() {
   for (auto it = images_.begin(); it != images_.end();) {
-    it = it->first.find("#glow") != std::string::npos ? images_.erase(it) : std::next(it);
+    if (it->first.find("#glow") != std::string::npos) {
+      bytes_ -= sizeOf(*it->second.image);
+      it = images_.erase(it);
+    } else {
+      ++it;
+    }
   }
+}
+
+void ImageCache::trim() {
+  if (budget_ == 0 || bytes_ <= budget_) return;
+  // Oldest first. A few hundred entries at most, and only when over budget.
+  std::vector<std::pair<uint32_t, const std::string*>> byAge;
+  byAge.reserve(images_.size());
+  for (const auto& kv : images_) byAge.emplace_back(kv.second.used, &kv.first);
+  std::sort(byAge.begin(), byAge.end());
+  const size_t target = budget_ - budget_ / 4;  // a quarter under, so it isn't trimming every frame
+  std::vector<std::string> drop;
+  size_t bytes = bytes_;
+  for (const auto& old : byAge) {
+    if (bytes <= target) break;
+    bytes -= sizeOf(*images_.at(*old.second).image);
+    drop.push_back(*old.second);
+  }
+  for (const std::string& key : drop) images_.erase(key);
+  bytes_ = bytes;
+}
+
+void ImageCache::clear() {
+  images_.clear();
+  bytes_ = 0;
 }
 
 }  // namespace petcore

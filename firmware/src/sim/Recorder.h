@@ -48,6 +48,13 @@ class Recorder {
            const petcore::PetTraits& traits)
       : display_(display), images_(images), dir_(std::move(dir)), traits_(traits) {}
 
+  // Each frame ends as the App's do: the image cache trims between frames, so a run with a small
+  // IMAGE_BUDGET drops and re-decodes pictures all through the tour.
+  void endFrame() {
+    display_.endFrame();
+    images_.trim();
+  }
+
   void run() {
     std::string cmd = "mkdir -p '" + dir_ + "'";
     if (std::system(cmd.c_str()) != 0) return;
@@ -136,7 +143,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           baby.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();  // a new scene
@@ -169,7 +176,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render([&] { feed.renderBehind(); });
           feed.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -244,7 +251,7 @@ class Recorder {
             display_.beginFrame(kBg);
             baby.render([] {});
             tin.render();
-            display_.endFrame();
+            endFrame();
           } else {
             dirty_.clear();
             if (f == 0 || tin.takeRedraw()) dirty_.addFull();
@@ -281,7 +288,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render();
           strokes.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -353,7 +360,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render();
           sleep.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -413,7 +420,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render([&] { bath.renderBehind(); });
           bath.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -468,7 +475,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render();
           needs.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -502,7 +509,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -570,7 +577,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0 || credits.takeRedraw() || credits.isOpen() != creditsShown) dirty_.addFull();  // opened, turned or closed: whole
@@ -621,7 +628,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0 || menu.takeRedraw() || menu.isOpen() != menuShown) dirty_.addFull();
@@ -681,7 +688,7 @@ class Recorder {
           if (!regions_) {
             display_.beginFrame(kBg);
             render();
-            display_.endFrame();
+            endFrame();
           } else {
             dirty_.clear();
             if (f == 0 || more.takeRedraw() || more.isOpen() != moreShown) dirty_.addFull();
@@ -725,7 +732,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -791,7 +798,7 @@ class Recorder {
           if (!regions_) {
             display_.beginFrame(kBg);
             render();
-            display_.endFrame();
+            endFrame();
           } else {
             dirty_.clear();
             if (f == 0) dirty_.addFull();
@@ -853,7 +860,7 @@ class Recorder {
           if (!regions_) {
             display_.beginFrame(kBg);
             render();
-            display_.endFrame();
+            endFrame();
           } else {
             dirty_.clear();
             if (f == 0) dirty_.addFull();
@@ -905,7 +912,7 @@ class Recorder {
     if (!regions_) {
       display_.beginFrame(kBg);
       render();
-      display_.endFrame();
+      endFrame();
       return;
     }
     dirty_.clear();

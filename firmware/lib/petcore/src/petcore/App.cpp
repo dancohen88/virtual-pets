@@ -128,6 +128,7 @@ void App::applyScreenLevel() {
 }
 
 void App::tick() {
+  home_.trimImages();  // first, while no picture from the last frame is held
   if (frame_ == 0) {
     // Woken by its own timer to see whether the pet wants to call: stay dark, sleep again soon.
     if (powerCtl_ && powerCtl_->wokeByTimer()) power_.startDark(tuning::kTimerWakeAwakeFrames);

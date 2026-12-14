@@ -135,7 +135,11 @@ void loadPack() {
     std::printf("No asset pack at %s (run: python3 art/pack/build_pack.py); drawing placeholders\n",
                 path.c_str());
   }
-  images = std::make_unique<petcore::ImageCache>(&pack);
+  // IMAGE_BUDGET=<bytes> shrinks the picture cache's budget, e.g. to check that pictures dropped
+  // and decoded again draw the same (the device keeps ImageCache::kDefaultBudgetBytes).
+  const char* budget = std::getenv("IMAGE_BUDGET");
+  images = std::make_unique<petcore::ImageCache>(
+      &pack, budget && *budget ? std::strtoul(budget, nullptr, 10) : petcore::ImageCache::kDefaultBudgetBytes);
 }
 KeyEdge faster(kPinFaster), slower(kPinSlower), jump(kPinJump), faceDown(kPinFaceDown);
 KeyEdge tiltLeft(kPinTiltLeft), tiltRight(kPinTiltRight), level(kPinLevel), shake(kPinShake);

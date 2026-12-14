@@ -53,6 +53,7 @@ class HomeView {
   // Glowing white (growing up): `level` of ImageCache::kGlowSteps, outshining day or night.
   const Image* glowing(const char* name, int level) { return images_.getGlow(name, level); }
   void dropGlows() { images_.dropGlows(); }
+  void trimImages() { images_.trim(); }  // between frames: keeps the decoded pictures in budget
   bool info(const char* name, Sprite& out) const { return images_.info(name, out); }  // size, no decode
 
  private:

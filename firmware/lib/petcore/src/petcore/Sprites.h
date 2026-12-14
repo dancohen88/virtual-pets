@@ -101,12 +101,19 @@ struct Image {
 };
 
 // Decodes sprites on first use and keeps them: decoding is cheap, but not free every frame.
-// On the Core2 large buffers land in PSRAM (8 MB), so a scene's worth of frames fits easily.
+// On the Core2 they land in PSRAM, of which the ESP32 reaches only 4 MB, and every picture of a
+// pet decoded would be 8-10 MB. So the cache has a budget: past it, trim() drops the pictures
+// drawn longest ago (least recently used, LRU) until it is a quarter under, and they decode
+// again from the pack if they come back.
 class ImageCache {
  public:
-  explicit ImageCache(const SpritePack* pack) : pack_(pack) {}
+  static constexpr size_t kDefaultBudgetBytes = 2500 * 1000;  // decoded pixels; leaves ~1.5 MB of PSRAM
+  // budgetBytes 0: no limit.
+  explicit ImageCache(const SpritePack* pack, size_t budgetBytes = kDefaultBudgetBytes)
+      : pack_(pack), budget_(budgetBytes) {}
   bool available() const { return pack_ != nullptr && pack_->count() > 0; }
-  const Image* get(const char* name);  // nullptr if the pack has no such sprite
+  // A picture valid until the next trim() or clear(); nullptr if the pack has no such sprite.
+  const Image* get(const char* name);
   // The same sprite darker and bluer, for night scenes (made once, cached alongside).
   const Image* getNight(const char* name);
   // The same sprite mixed towards white, `level` steps of kGlowSteps (kGlowSteps: a white
@@ -117,11 +124,30 @@ class ImageCache {
   // A sprite's size and anchor offset without decoding it (some sprites are only a rectangle).
   bool info(const char* name, Sprite& out) const { return available() && pack_->find(name, out); }
   const SpritePack* pack() const { return pack_; }
-  void clear() { images_.clear(); }
+  // Between frames only: drops nothing unless over budget. Never called mid-frame, so a picture
+  // from get() can be held for the rest of the frame.
+  void trim();
+  void clear();
+  size_t bytes() const { return bytes_; }  // decoded pixels held
+  size_t count() const { return images_.size(); }
 
  private:
+  struct Entry {
+    std::unique_ptr<Image> image;
+    uint32_t used = 0;  // when last asked for, in get() calls
+  };
+  const Image* hit(Entry& e) {
+    e.used = ++uses_;
+    return e.image.get();
+  }
+  const Image* keep(const std::string& key, std::unique_ptr<Image> image);
+  static size_t sizeOf(const Image& image) { return image.pixels.size() * sizeof(uint16_t); }
+
   const SpritePack* pack_;
-  std::unordered_map<std::string, std::unique_ptr<Image>> images_;
+  size_t budget_;
+  size_t bytes_ = 0;
+  uint32_t uses_ = 0;
+  std::unordered_map<std::string, Entry> images_;
   std::vector<uint8_t> scratch_;  // a picture's rows read from flash, reused
 };
 

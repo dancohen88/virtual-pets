@@ -223,6 +223,61 @@ void test_flash_pack_rejects_an_index_past_its_end() {
   TEST_ASSERT_EQUAL_INT(0, pack.count());
 }
 
+// Four 5x3 pictures, 30 bytes each decoded.
+std::vector<uint8_t> fourPictures() {
+  return writePack({{"p/a", 5, 3, kGoldenRows}, {"p/b", 5, 3, kGoldenRows}, {"p/c", 5, 3, kGoldenRows},
+                    {"p/d", 5, 3, kGoldenRows}});
+}
+
+void test_image_cache_trims_the_longest_unused_pictures_to_its_budget() {
+  FlashLike flash(fourPictures());
+  SpritePack pack;
+  TEST_ASSERT_TRUE(pack.open(flash));
+  ImageCache cache(&pack, /*budgetBytes=*/70);  // two pictures' worth
+  cache.get("p/a");
+  cache.get("p/b");
+  const Image* c = cache.get("p/c");
+  cache.get("p/a");  // a drawn again: now b is the longest unused
+  TEST_ASSERT_EQUAL_UINT32(90, cache.bytes());
+  cache.trim();  // between frames
+  TEST_ASSERT_TRUE(cache.bytes() <= 70);
+  const int reads = flash.reads;
+  cache.get("p/a");  // the most recently drawn stays
+  TEST_ASSERT_EQUAL_INT(reads, flash.reads);
+  cache.get("p/b");  // dropped: read and decoded again, the same picture
+  TEST_ASSERT_EQUAL_INT(reads + 1, flash.reads);
+  const uint16_t expected[15] = {T, R, R, R, G, B, G, B, T, T, T, T, T, T, T};
+  TEST_ASSERT_EQUAL_UINT16_ARRAY(expected, cache.get("p/b")->pixels.data(), 15);
+  (void)c;
+}
+
+void test_image_cache_drops_nothing_mid_frame() {
+  FlashLike flash(fourPictures());
+  SpritePack pack;
+  pack.open(flash);
+  ImageCache cache(&pack, 70);
+  const Image* a = cache.get("p/a");
+  cache.get("p/b");
+  cache.get("p/c");
+  cache.get("p/d");  // over budget, but a frame may still be drawing a
+  TEST_ASSERT_EQUAL_INT(4, static_cast<int>(cache.count()));
+  TEST_ASSERT_EQUAL_PTR(a, cache.get("p/a"));
+}
+
+void test_image_cache_without_a_budget_keeps_everything() {
+  FlashLike flash(fourPictures());
+  SpritePack pack;
+  pack.open(flash);
+  ImageCache cache(&pack, 0);
+  for (const char* n : {"p/a", "p/b", "p/c", "p/d"}) cache.get(n);
+  cache.getNight("p/a");
+  cache.trim();
+  TEST_ASSERT_EQUAL_INT(5, static_cast<int>(cache.count()));
+  TEST_ASSERT_EQUAL_UINT32(150, cache.bytes());
+  cache.clear();
+  TEST_ASSERT_EQUAL_UINT32(0, cache.bytes());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_opens_and_finds_the_golden_sprite);
@@ -234,5 +289,8 @@ int main() {
   RUN_TEST(test_flash_pack_maps_only_the_sounds);
   RUN_TEST(test_flash_pack_without_its_sounds_still_draws);
   RUN_TEST(test_flash_pack_rejects_an_index_past_its_end);
+  RUN_TEST(test_image_cache_trims_the_longest_unused_pictures_to_its_budget);
+  RUN_TEST(test_image_cache_drops_nothing_mid_frame);
+  RUN_TEST(test_image_cache_without_a_budget_keeps_everything);
   return UNITY_END();
 }

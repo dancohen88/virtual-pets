@@ -154,3 +154,4 @@ session, as a running session keeps the version it first loaded.
 - Blind fault tests in throwaway worktrees: all three checks caught their planted faults (run
   log above). `pr-guard` revised: hits are reported with fixed labels only, after a hit
   named a private detail in its explanation. Keep all three.
+| 2026-12-14 | device-path-check (Sonnet) | (this commit) | FLASH OK: sausage dog 871 frames, 65 differ (0 new); husky 839, 82 (0 new). Pack read through a PackSource, picture cache budget | Flagged that the recorded tour drives views directly and never trimmed the cache, so the result didn't cover dropping pictures. The lead made the recorder trim between frames and added IMAGE_BUDGET to the sim: at 150 KB (under one background) both pets match their untrimmed runs pixel for pixel on both paths, 0 new against the accepted lists. ~32K tokens, 8 min |

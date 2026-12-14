@@ -2,6 +2,7 @@
 
 #include <M5Unified.h>
 #include <Preferences.h>
+#include <esp_heap_caps.h>
 #include <esp_sleep.h>
 #include <esp_timer.h>
 
@@ -200,6 +201,19 @@ NvsStorage storage;
 petcore::SaveStore saves(storage);
 selftest::SecretKnock selfTestKnock;
 
+// Memory report on the serial monitor: at boot, then every ~30 s. The decoded pictures live in
+// PSRAM, which the ESP32 reaches 4 MB of; the image cache keeps them under its budget. "lowest"
+// is the least PSRAM ever free since boot, "block" the largest single allocation still possible
+// (fragmentation shows as a block much smaller than free).
+void memoryReport() {
+  Serial.printf("memory: PSRAM free %u KB (lowest %u, block %u), internal free %u KB; pictures %u KB in %u\n",
+                static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
+                static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024),
+                static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024),
+                static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                static_cast<unsigned>(images.bytes() / 1024), static_cast<unsigned>(images.count()));
+}
+
 }  // namespace
 
 void setup() {
@@ -266,10 +280,12 @@ void loop() {
   static int frames = 0;
   sumUs += workUs;
   if (workUs > maxUs) maxUs = workUs;
+  static int reports = 0;
   if (++frames == 90) {
     Serial.printf("frame work: avg %.1f ms, max %.1f ms (budget 33 ms)\n", sumUs / 90 / 1000.0,
                   maxUs / 1000.0);
     sumUs = maxUs = frames = 0;
+    if (++reports % 10 == 1) memoryReport();  // the first report, then every ~30 s
   }
   // Sleep only what's left of the ~33 ms frame, so drawing time doesn't slow the frame rate.
   const int left = 33 - static_cast<int>(workUs / 1000);
