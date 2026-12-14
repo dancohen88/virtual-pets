@@ -87,10 +87,10 @@ constexpr float kBalancedLevel = 40.0f;     // a minute counts as balanced with 
 constexpr float kSpoiledPlumpness = 0.5f;   // ...and plumpness under this (at or over it counts as spoiled)
 
 // --- Growing up (Stage 8, Growth.h; docs/design.md, "Growth after hatching") ---
-// Baby -> teen between 2 and 4 days after the hatch: sooner with good care, never later than 4 days.
+// Baby -> teen between 3 and 4 days after the hatch: sooner with good care, never later than 4 days.
 // Points are worked out from the care stats above, so they cover the whole life since the hatch.
 // A well-looked-after day earns about 18-22; a bare-minimum one about 5.
-constexpr uint32_t kTeenEarliestHours = 48;
+constexpr uint32_t kTeenEarliestHours = 72;
 constexpr uint32_t kTeenLatestHours = 96;
 constexpr float kTeenPoints = 45.0f;
 constexpr float kGrowthPerMeal = 1.0f;          // a full bowl's worth (kMealAmount) of meals

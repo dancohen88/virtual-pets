@@ -114,7 +114,8 @@ void test_good_care_grows_it_sooner_than_neglect_and_both_in_the_window() {
   const Timeline cared = growUp(careForAnHour);
   const Timeline neglected = growUp(neglectForAnHour);
   TEST_ASSERT_TRUE(cared.readyAt >= static_cast<int>(tuning::kTeenEarliestHours));
-  TEST_ASSERT_TRUE(cared.readyAt < 72);  // a well-looked-after baby: about 2-3 days
+  TEST_ASSERT_TRUE(cared.readyAt >= 72);  // a puppy for at least 3 days, however good the care (decided 2026-12-14)
+  TEST_ASSERT_TRUE(cared.readyAt < 84);  // a well-looked-after puppy: about 3 days, a puppy at least that long
   TEST_ASSERT_EQUAL_INT(static_cast<int>(tuning::kTeenLatestHours), neglected.readyAt);  // late, never never
   TEST_ASSERT_TRUE(cared.readyAt < neglected.readyAt);
 }
