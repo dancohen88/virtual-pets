@@ -38,6 +38,7 @@ Project agents, their run log and review dates are in [`docs/agents.md`](docs/ag
 - Every gameplay number lives in `lib/petcore/src/petcore/Tuning.h`.
 - Views (`EggView`) are presentation only: they read state and run juice (`Fx.h`) on real frames, never changing the simulation.
 - Asset packs: `art/pack/build_pack.py` documents the format; `petcore/Sprites.*` decodes it, and `test_sprites` holds a golden pack from the Python encoder (a contract test: change both sides together). The M5 colour key needs byte-swapping on the plain-copy path (see `M5Platform.h`).
+- On the Core2 the pack lives in its own flash partition (`firmware/partitions.csv`; `scripts/pack_partition.py` adds it to every upload, ~90 s in all). Pictures are read from flash when first drawn and kept, decoded, under a PSRAM budget (`ImageCache`); only the sounds are memory-mapped. The ESP32 maps at most 4 MB of flash as data, so never compile the pack back into the firmware.
 - Saving (`petcore/Save.*`): each class saves its own fields in a fixed order. Add new fields only at the END of a `save()`/`load()` pair and new sections under new tags, so older saves still load; `test_save` checks a loaded pet continues bit-for-bit.
 - `Simulation` advances in fixed one-minute steps with carried remainders, so catch-up is deterministic however elapsed time is split; the catch-up tests compare bit-for-bit, so keep stepping deterministic. Elapsed time is monotonic (a clock going backwards counts as zero).
 

@@ -11,10 +11,10 @@ instead: a definition only pays off for a job that keeps coming back.
 
 | Agent | Job | Run when | Added | Next review |
 |---|---|---|---|---|
-| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 8 |
-| [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 8 |
-| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | End of Stage 8 |
-| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | End of Stage 8 |
+| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 9 |
+| [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 9 |
+| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | End of Stage 9 |
+| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | End of Stage 9 |
 
 ## Reviewing an agent
 
@@ -104,7 +104,8 @@ deleted after about a month, so this table is the lasting record a review relies
 | 2026-12-14 | device-path-check | 56c5711 | DO NOT FLASH (rounding only) | Final puppy art. Sausage dog 868 compared, 66 differ (8 new); husky 839, 69 (12 new). The same rounding as the last run recurs (shop cheese 320 px, spinning treat 99 px, 1 px treat and sleep specks, grow_moment_102), nothing else. Husky features placed from the smaller head box (boop, Zs, bath jug, bubble, ball, "!") all sit right. Awaiting the builder's call on the baseline |
 | 2026-12-14 | sound-picks (Sonnet) | (this commit) | Redo of the rejected patter_sausage, patter_husky and tummy_rumble from real recordings, A/B/C each; new review scenes fetch_run and grow_tummy | Freesound public previews (no API key), 9 clips: 7 CC0, 2 CC BY (credited; the device credits screen already points to CREDITS.md). 400-450 Hz high-pass for the small speaker; quiet sources pre-gained so the trim keeps them. Its doubts: the tummy may read as a mid-range grr, the 0.9x husky slowdowns are a guess. Judged by analysis only. ~130K tokens, 10 min. Awaiting the builder's ears |
 | 2026-12-14 | device-path-check (Sonnet) | 0ef86c1 | FLASH OK: sausage dog 871 frames, 65 differ (0 new); husky 839, 82 (0 new). Pack read through a PackSource, picture cache budget | Flagged that the recorded tour drives views directly and never trimmed the cache, so the result didn't cover dropping pictures. The lead made the recorder trim between frames and added IMAGE_BUDGET to the sim: at 150 KB (under one background) both pets match their untrimmed runs pixel for pixel on both paths, 0 new against the accepted lists. ~32K tokens, 8 min |
-| 2026-12-14 | pr-guard (Sonnet) | (this commit) | PASS WITH OPEN ITEMS | Stage 8 PR, 04bdae7..fecf2fa (22 commits): personal context, sound credits and device path all pass. Open items were reading checks only: the last device-path row is FLASH OK at 0ef86c1, and the field-guide link is the published one. ~29K tokens, under 1 min |
+| 2026-12-14 | pr-guard (Sonnet) | 417577c | PASS WITH OPEN ITEMS | Stage 8 PR, 04bdae7..fecf2fa (22 commits): personal context, sound credits and device path all pass. Open items were reading checks only: the last device-path row is FLASH OK at 0ef86c1, and the field-guide link is the published one. ~29K tokens, under 1 min |
+| 2026-12-14 | pr-guard (Sonnet) | (this commit) | PASS WITH OPEN ITEMS | After-Stage-8 wrap-up PR (d0d5b71..3a7995a, 3 commits, docs only): personal context PASS, sound credits and device path N/A. Open items: a glance at the build-plan timing lines by someone who knows the private details; the lead also reworded its own review line so it no longer quotes an old hint |
 | 2026-12-13 | sound-picks (Sonnet) | 55e8786 | Growing up (#34), A/B/C takes: pace_sausage, pace_husky, tummy_rumble, stretch_sausage, stretch_husky, grow_ready, grow_tap, grow_build, grow_pop; two review scenes (signs, moment) | All synthesized (no Freesound key), so no credits; the tummy and stretches are built from mid-range formants because the speaker drops below ~400 Hz, and the agent itself flags them as the likeliest re-rolls. Pace clips 8-9 dB under the rest. Judged by analysis only. ~87K tokens, 3 min. Awaiting the builder's ears |
 
 "Stand-in" means a general-purpose agent following the agent's file, because the session had
@@ -112,6 +113,31 @@ loaded an older copy of the definition: editing an agent's file takes effect in 
 session, as a running session keeps the version it first loaded.
 
 ## Review history
+
+**2026-12-14, end of Stage 8** (evidence: the run log above, 2026-12-05 to 2026-12-14; transcripts not re-read)
+- `pr-guard`: 7 runs, all PASS or PASS WITH OPEN ITEMS. One real catch: a phrase in the README
+  rewrite that hinted at the players' ages (reworded before the push). Still valid (its checks
+  covered the new sound credits and the device-path rule). Still required while the repo is
+  public; quick on Sonnet. **Keep.**
+- `device-path-check`: 8 runs: 4 FLASH OK, 4 DO NOT FLASH, each of those for new rounding on
+  scaled or rotated sprites (once also a renumbered frame), which the builder accepted into
+  the baseline. Its best find
+  was a coverage gap, not a pixel: the recorded tour drove the views directly and never
+  trimmed the new picture cache, so the lead made the recorder trim. Still valid and
+  required while the device draws through dirty regions. Gap for Stage 9: the teen appears
+  in the tour only at the end of the growing-up moment, and it now ships at launch, so the
+  recorder needs teen beats (care, feeding, fetch). **Keep** on Sonnet.
+- `sound-picks`: 6 runs, every clip credited and licence-checked. Three synthesized body
+  sounds (the fetch claws twice, the tummy rumble once) were rejected by ear; the redo from
+  real recordings was kept. **Revised:** body and surface sounds start from recordings;
+  Freesound's public previews stand in when there's no key. The listening backlog is clear:
+  the builder kept the last batch on 2026-12-14.
+- `pet-art`: 12 runs on Opus across Stages 7-8 (several resumed after usage limits, as the
+  progress-note revision intended). Strong art; the misses were found by eye afterwards (the
+  sausage dog's sunken ear, the husky puppy's oversized head box), each fixed by a
+  follow-up run that measured its fix in pixels. Still valid. **Keep**, on Opus: art
+  quality first.
+- Next review: end of Stage 9.
 
 **2026-12-05, end of Stage 6** (evidence: the run log above; transcripts not re-read)
 - `pr-guard`: 1 real run (Stage 5, PASS WITH OPEN ITEMS) plus the blind test. Still valid: its
