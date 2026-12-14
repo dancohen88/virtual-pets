@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Growing up: puppy to teen</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#2a2530; --mute:#6b6575; --card:#fff; --line:#e4ded6; --yes:#2e8b57; --no:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; padding:10px 20px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  header span { font-size:13px; opacity:.85; }
+  header button { font:inherit; font-size:13px; padding:3px 10px; border-radius:6px; border:1px solid #fff6; background:#fff1; color:#fff; cursor:pointer; }
+  main { max-width:1100px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:22px; }
+  section h2 { font-size:20px; margin:0 0 6px; }
+  h3 { font-size:16px; margin:20px 0 4px; padding-top:12px; border-top:2px solid var(--line); }
+  .note { color:var(--mute); font-size:13.5px; margin:0 0 10px; max-width:90ch; }
+  .note b { color:var(--ink); }
+  .row { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { font-size:12.5px; color:var(--mute); margin-top:3px; }
+  canvas { display:block; image-rendering:pixelated; }
+  .screen { background:#000; padding:5px; border-radius:8px; display:inline-block; }
+  .play { font:inherit; font-size:13px; padding:4px 12px; border-radius:6px; border:1px solid var(--line); background:#faf8f5; cursor:pointer; margin:6px 0 0; }
+  .review { border-top:1px dashed var(--line); margin-top:10px; padding-top:10px; display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+  .review .q { font-weight:600; font-size:13.5px; min-width:240px; max-width:380px; }
+  .review button { font:inherit; font-size:13px; padding:4px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .review button.yes.on { background:var(--yes); color:#fff; border-color:var(--yes); }
+  .review button.no.on { background:var(--no); color:#fff; border-color:var(--no); }
+  .review textarea { flex:1; min-width:260px; min-height:38px; font:inherit; font-size:13.5px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  .voices button { font:inherit; font-size:13px; padding:4px 10px; border-radius:6px; border:1px solid var(--line); background:#faf8f5; cursor:pointer; margin:2px; }
+  .voices td { padding:3px 8px 3px 0; font-size:13.5px; }
+  #exportText { width:100%; min-height:140px; font:12.5px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<header><h1>Growing up: puppy to teen</h1><span>issue #34 · 1x = the device's own pixels</span>
+  <button id="zoom">Show at 3x</button></header>
+<main>
+<section>
+  <h2>How to read this page</h2>
+  <p class="note">The puppy grows into today's art, the teen, once it's been looked after for 2 to 4 days. The design asks for <b>signs the day before</b>, the change happening <b>in front of you</b>, and it then staying a teen. Each choice below plays on a loop, silently; <b>Play with sound</b> starts it from the beginning with the device's own sounds. The pets are still pictures standing in for animation that doesn't exist yet: judge the idea and the timing, not the stiffness. Answer Yes / No to each, and say what you'd change.</p>
+</section>
+
+<section>
+  <h2>1. The day before: the signs</h2>
+  <p class="note">Shown now and then for the day before it grows (it's also a little hungrier). Any or all of them can go in.</p>
+  <div id="signs"></div>
+</section>
+
+<section>
+  <h2>2. How it starts</h2>
+  <p class="note">It waits until you're looking, it's awake and nothing else is going on.</p>
+  <div id="trigger"></div>
+</section>
+
+<section>
+  <h2>3. The moment</h2>
+  <p class="note">The room dims like a sticker moment, the puppy changes, and the teen is revealed with a fanfare.</p>
+  <div id="moment"></div>
+</section>
+
+<section>
+  <h2>4. Afterwards</h2>
+  <div id="after"></div>
+</section>
+
+<section>
+  <h2>5. The puppy's voice</h2>
+  <p class="note">Voices are pitched by playing them faster (no extra copies stored). Today every voice plays at 1.0 as recorded. Pick a pitch for the puppy, and for the teen if it should differ.</p>
+  <div id="voices"></div>
+</section>
+
+<section>
+  <h2>Your feedback</h2>
+  <div class="ctl"><button class="play" id="copy">Copy my feedback</button> <button class="play" id="clear">Clear all answers</button> <span id="copied" class="note"></span></div>
+  <textarea id="exportText" readonly placeholder="Your answers appear here after Copy."></textarea>
+</section>
+</main>
+
+<script>
+/*DATA*/
+/*BUILD*/
+const W = 320, H = 240;
+let ZOOM = 1;
+const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+function cut(img, white) {  // alpha cut at 50% like the pack's colour key; white: a silhouette for the glow
+  const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height);
+  for (let i = 0; i < im.data.length; i += 4) {
+    im.data[i + 3] = im.data[i + 3] >= 128 ? 255 : 0;
+    if (white) im.data[i] = im.data[i + 1] = im.data[i + 2] = 255;
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+function shade(im, cx, cy, rx, ry, factor) {  // as M5Platform::shadeEllipse
+  if (rx <= 0 || ry <= 0) return;
+  for (let dy = -ry; dy <= ry; dy++) {
+    const y = cy + dy; if (y < 0 || y >= im.height) continue;
+    const half = Math.trunc(rx * Math.sqrt(1 - dy * dy / (ry * ry)));
+    for (let x = Math.max(0, cx - half); x <= Math.min(im.width - 1, cx + half); x++) {
+      const i = (y * im.width + x) * 4; im.data[i] *= factor; im.data[i + 1] *= factor; im.data[i + 2] *= factor;
+    }
+  }
+}
+// --- sounds: the device's clips; pitch by playing faster, as the firmware does
+const SND = {};
+function play(name, rate = 1) {
+  const a = new Audio(DATA.snd[name]); a.preservesPitch = false; a.webkitPreservesPitch = false;
+  a.playbackRate = rate; a.play().catch(() => {});
+}
+// --- drawing helpers
+const A = {};  // A[pet] = {room, puppy, teen, puppyW, teenW (white silhouettes)}
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const seg = (t, a, b) => ease((t - a) / (b - a));
+function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function room(g, pet, dim = 0) {
+  g.drawImage(A[pet].room, 0, 0);
+  if (dim > 0) { g.fillStyle = `rgba(18,14,40,${0.6 * dim})`; g.fillRect(0, 0, W, H); }
+}
+function petAt(pet, which) { const p = DATA.pets[pet]; return { p, m: p.stage[which].meta, ax: p.anchor[0], ay: p.anchor[1] }; }
+// The pet with its shadow: o = {dx, dy, sx, sy, flip, alpha, glow}
+function drawPet(g, pet, which, o = {}) {
+  const { m, ax, ay } = petAt(pet, which);
+  const dx = o.dx || 0, dy = o.dy || 0, sx = o.sx ?? 1, sy = o.sy ?? 1, alpha = o.alpha ?? 1;
+  if (alpha > 0.05 && !o.noShadow) {
+    const im = g.getImageData(0, 0, W, H), hw = m.size[0] * 0.42 * sx;
+    shade(im, Math.round(ax + dx), ay - 2, Math.trunc(hw * 1.05), 9, 1 - 0.2 * alpha);
+    shade(im, Math.round(ax + dx), ay - 3, Math.trunc(hw * 0.55), 4, 1 - 0.38 * alpha);
+    g.putImageData(im, 0, 0);
+  }
+  g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = false;
+  g.translate(Math.round(ax + dx), Math.round(ay + dy)); g.scale(o.flip ? -sx : sx, sy);
+  g.drawImage(A[pet][which], -m.anchor[0], -m.anchor[1]);
+  if (o.glow) { g.globalAlpha = alpha * o.glow; g.drawImage(A[pet][which + "W"], -m.anchor[0], -m.anchor[1]); }
+  g.restore();
+}
+function head(pet, which, o = {}) {  // the head's centre on screen
+  const { m, ax, ay } = petAt(pet, which);
+  return [ax + (o.dx || 0) + (m.headc[0] - m.anchor[0]) * (o.flip ? -1 : 1), ay + (o.dy || 0) + (m.headc[1] - m.anchor[1]) * (o.sy ?? 1)];
+}
+function star(g, x, y, r, col) {
+  g.fillStyle = col; g.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.35 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.fill();
+}
+function sparkles(g, pet, which, t, n = 10, seed = 7) {  // twinkling stars around the pet, t = 0..1 of their life
+  const { m, ax, ay } = petAt(pet, which), R = rng(seed), [x0, y0, x1, y1] = m.box_from_anchor;
+  for (let i = 0; i < n; i++) {
+    const x = ax + x0 - 10 + R() * (x1 - x0 + 20), y = ay + y0 - 12 + R() * (y1 - y0 + 8), ph = R();
+    const k = Math.sin(Math.PI * Math.min(1, Math.max(0, t * 1.4 - ph * 0.4)));
+    if (k > 0.05) star(g, x, y, 2 + 4 * k, i % 3 ? "#fff6c8" : "#ffd84a");
+  }
+}
+function banner(g, text, k) {  // the sticker moment's banner, sliding down
+  if (k <= 0) return;
+  g.save(); g.font = "bold 20px system-ui, sans-serif"; const w = g.measureText(text).width + 36;
+  const y = -40 + 52 * ease(k);
+  g.fillStyle = "#fff8e6"; g.strokeStyle = "#2a2530"; g.lineWidth = 3;
+  g.beginPath(); g.roundRect((W - w) / 2, y, w, 34, 10); g.fill(); g.stroke();
+  g.fillStyle = "#2a2530"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, W / 2, y + 18);
+  g.restore();
+}
+function bubble(g, x, y, draw) {  // a thought bubble above (x, y)
+  g.save(); g.fillStyle = "#fff"; g.strokeStyle = "#2a2530"; g.lineWidth = 2;
+  for (const [cx, cy, r] of [[x + 4, y - 6, 3], [x + 10, y - 14, 5]]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.stroke(); }
+  g.beginPath(); g.ellipse(x + 26, y - 36, 22, 16, 0, 0, 7); g.fill(); g.stroke(); draw(g, x + 26, y - 36); g.restore();
+}
+function bowlIcon(g, x, y) {
+  g.fillStyle = "#6f8fd6"; g.beginPath(); g.ellipse(x, y + 3, 12, 6, 0, 0, Math.PI); g.fill();
+  g.fillStyle = "#a9c0ef"; g.beginPath(); g.ellipse(x, y + 3, 12, 3, 0, 0, 7); g.fill();
+  g.fillStyle = "#b07a45"; for (const [dx, dy] of [[-5, 1], [0, 0], [5, 1], [-2, -1], [3, -1]]) { g.beginPath(); g.arc(x + dx, y + dy, 2, 0, 7); g.fill(); }
+}
+function cloud(g, pet, k, t) {  // a cartoon dust cloud over the pet, k = 0..1 how big
+  if (k <= 0) return;
+  const { m, ax, ay } = petAt(pet, "teen"), [x0, y0, x1] = m.box_from_anchor, cx = ax + (x0 + x1) / 2, cy = ay + y0 / 2;
+  const R = rng(3), rx = (x1 - x0) / 2 + 14, ry = -y0 / 2 + 10;
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, wob = 1 + 0.12 * Math.sin(t * 18 + i * 2.1);
+    const x = cx + Math.cos(a) * rx * 0.75, y = cy + Math.sin(a) * ry * 0.75, r = (16 + R() * 12) * k * wob;
+    g.fillStyle = i % 2 ? "#e9e4dc" : "#f8f5f0"; g.strokeStyle = "#8b8478"; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
+  }
+  g.fillStyle = "#f8f5f0"; g.beginPath(); g.ellipse(cx, cy, rx * 0.8 * k, ry * 0.8 * k, 0, 0, 7); g.fill();
+}
+function flash(g, k) { if (k > 0) { g.fillStyle = `rgba(255,255,255,${k})`; g.fillRect(0, 0, W, H); } }
+
+// --- the scenes: draw(g, pet, t) for t in seconds, loop period, and the sounds' cue times
+const SCENES = {
+  sig_pace: { title: "A. Restless: it paces", period: 7, cues: pet => [[1.4, "patter_" + (pet === "husky" ? "husky" : "sausage")], [3.4, "patter_" + (pet === "husky" ? "husky" : "sausage")]],
+    note: "Every so often it trots off a few steps and back, as if it can't settle.",
+    draw(g, pet, t) {
+      room(g, pet);
+      let dx = 0, flip = false, dy = 0;
+      if (t > 1.4 && t < 2.9) { dx = -48 * seg(t, 1.4, 2.9); flip = true; dy = -2 * Math.abs(Math.sin(t * 14)); }
+      else if (t >= 2.9 && t < 3.4) { dx = -48; flip = true; }
+      else if (t >= 3.4 && t < 4.9) { dx = -48 + 48 * seg(t, 3.4, 4.9); dy = -2 * Math.abs(Math.sin(t * 14)); }
+      drawPet(g, pet, "puppy", { dx, dy, flip, sy: 1 + 0.012 * Math.sin(t * 3) });
+    } },
+  sig_rumble: { title: "B. Hungry: a tummy rumble and a thought of its bowl", period: 6, cues: () => [[1.0, "grumble"]],
+    note: "Its tummy rumbles, it jolts, and it thinks about its bowl (it really is hungrier).",
+    draw(g, pet, t) {
+      room(g, pet);
+      const shake = t > 1.0 && t < 1.4 ? (Math.floor(t * 40) % 2 ? 1 : -1) : 0;
+      drawPet(g, pet, "puppy", { dx: shake, sy: 1 + 0.012 * Math.sin(t * 3) });
+      if (t > 1.3 && t < 4.2) { const [hx, hy] = head(pet, "puppy"); g.save(); g.globalAlpha = Math.min(1, (t - 1.3) * 4, (4.2 - t) * 4); bubble(g, hx, hy - 12, bowlIcon); g.restore(); }
+    } },
+  sig_stretch: { title: "C. Growing pains: big stretches", period: 6, cues: () => [[1.5, "strain"], [3.2, "yawn"]],
+    note: "Now and then it stretches up tall, wobbles and yawns, as if it's straining to grow.",
+    draw(g, pet, t) {
+      room(g, pet);
+      let sy = 1 + 0.012 * Math.sin(t * 3), sx = 1;
+      if (t > 1.5 && t < 3.0) { const k = t < 2.0 ? seg(t, 1.5, 2.0) : t < 2.5 ? 1 : 1 - seg(t, 2.5, 3.0); sy = 1 + 0.14 * k; sx = 1 - 0.05 * k;
+        if (t > 2.5) sy += 0.03 * Math.sin((t - 2.5) * 30) * (3.0 - t) * 2; }
+      drawPet(g, pet, "puppy", { sx, sy });
+      if (t > 1.9 && t < 2.8) sparkles(g, pet, "puppy", seg(t, 1.9, 2.8), 5, 11);
+    } },
+  trig_auto: { title: "A. By itself, the next time you look", period: 5, cues: () => [[1.0, "heartbeat"]],
+    note: "You open the screen and it starts on its own after a moment (the room dims: then the moment below).",
+    draw(g, pet, t) { room(g, pet, seg(t, 1.0, 1.8)); drawPet(g, pet, "puppy", { sy: 1 + 0.012 * Math.sin(t * 3), glow: 0.5 * seg(t, 1.8, 4.0) }); } },
+  trig_tap: { title: "B. A \"!\" over its head: tap it to start", period: 5, cues: () => [[2.4, "boop"], [2.6, "heartbeat"]],
+    note: "A bouncing \"!\" says something's about to happen; it starts when you tap the pet (you choose the moment).",
+    draw(g, pet, t) {
+      room(g, pet, seg(t, 2.6, 3.4)); drawPet(g, pet, "puppy", { sy: 1 + 0.012 * Math.sin(t * 3), glow: 0.5 * seg(t, 3.4, 4.8) });
+      const [hx, hy] = head(pet, "puppy");
+      if (t < 2.6) { const b = -4 * Math.abs(Math.sin(t * 5)); g.save(); g.fillStyle = "#ffd84a"; g.strokeStyle = "#2a2530"; g.lineWidth = 2;
+        g.beginPath(); g.arc(hx, hy - 34 + b, 11, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#2a2530"; g.font = "bold 16px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("!", hx, hy - 33 + b); g.restore(); }
+      if (t > 1.6 && t < 2.8) { const k = t < 2.4 ? seg(t, 1.6, 2.4) : 1; g.save(); g.globalAlpha = 0.5 * k; g.fillStyle = "#fff"; g.beginPath(); g.arc(hx + 30 - 30 * k, hy + 30 - 30 * k, 20, 0, 7); g.fill(); g.globalAlpha = k; g.strokeStyle = "#2b6fd6"; g.stroke(); g.restore(); }
+    } },
+  mom_glow: { title: "A. Glow, faster and faster, then pop", period: 9, cues: () => [[0.6, "heartbeat"], [2.2, "heartbeat"], [3.6, "hatch_pop"], [3.8, "fanfare"], [4.2, "sparkle"]],
+    note: "It glows and pulses, faster and faster, a white flash, and there's the teen.",
+    draw(g, pet, t) {
+      const dim = t < 7.5 ? seg(t, 0, 0.6) : 1 - seg(t, 7.5, 8.2);
+      room(g, pet, dim);
+      if (t < 3.6) { const f = 1 + 4 * seg(t, 0.6, 3.6), ph = (t - 0.6) * f * Math.PI * 2;
+        const s = t > 0.6 ? 1 + 0.06 * Math.sin(ph) * seg(t, 0.6, 1.2) : 1;
+        drawPet(g, pet, "puppy", { sx: s, sy: s, glow: 0.85 * seg(t, 0.6, 3.5) }); }
+      else drawPet(g, pet, "teen", { glow: 1 - seg(t, 3.6, 4.6) });
+      if (t > 3.8 && t < 6.2) sparkles(g, pet, "teen", seg(t, 3.8, 6.2), 14, 5);
+      flash(g, t >= 3.6 ? 1 - seg(t, 3.6, 4.1) : 0);
+      banner(g, "Growing up!", t > 4.0 ? (t < 7.4 ? seg(t, 4.0, 4.4) : 1 - seg(t, 7.4, 7.8)) : 0);
+    } },
+  mom_spurt: { title: "B. Three growth spurts", period: 8, cues: () => [[1.0, "pop", 1], [2.2, "pop", 1.15], [3.4, "hatch_pop"], [3.6, "fanfare"], [4.0, "sparkle"]],
+    note: "Boing, boing, boing: it squashes and springs up bigger each time, and the third makes it a teen.",
+    draw(g, pet, t) {
+      const dim = t < 6.8 ? 0.6 * seg(t, 0, 0.5) : 0.6 * (1 - seg(t, 6.8, 7.4));
+      room(g, pet, dim);
+      const jolt = (t0) => t > t0 && t < t0 + 0.35 ? (t < t0 + 0.12 ? seg(t, t0, t0 + 0.12) : 1 - seg(t, t0 + 0.12, t0 + 0.35)) : 0;
+      if (t < 3.4) {
+        const size = 1 + (t > 1.12 ? 0.12 : 0) + (t > 2.32 ? 0.12 : 0), q = jolt(1.0) + jolt(2.2);
+        drawPet(g, pet, "puppy", { sx: size * (1 + 0.1 * q), sy: size * (1 - 0.18 * q) });
+      } else {
+        const q = jolt(3.4), over = t < 3.9 ? 1 + 0.06 * Math.sin((t - 3.52) * 25) * (3.9 - t) * 2 : 1;
+        drawPet(g, pet, t < 3.52 ? "puppy" : "teen", { sx: (1 + 0.1 * q) * over, sy: (1 - 0.18 * q) * over });
+      }
+      if (t > 3.6 && t < 5.8) sparkles(g, pet, "teen", seg(t, 3.6, 5.8), 12, 9);
+      banner(g, "Growing up!", t > 3.8 ? (t < 6.7 ? seg(t, 3.8, 4.2) : 1 - seg(t, 6.7, 7.1)) : 0);
+    } },
+  mom_cloud: { title: "C. A dust cloud, and out comes the teen", period: 8, cues: () => [[0.5, "shiver"], [1.5, "rustle"], [2.4, "rustle"], [3.5, "hatch_pop"], [3.7, "fanfare"], [4.0, "sparkle"]],
+    note: "It shivers, a cartoon cloud of dust bursts over it and bustles about, and when it clears there's the teen.",
+    draw(g, pet, t) {
+      const dim = t < 6.8 ? 0.6 * seg(t, 0, 0.5) : 0.6 * (1 - seg(t, 6.8, 7.4));
+      room(g, pet, dim);
+      const shiver = t > 0.5 && t < 1.6 ? (Math.floor(t * 30) % 2 ? 1 : -1) : 0;
+      drawPet(g, pet, t < 3.0 ? "puppy" : "teen", { dx: shiver });
+      const k = t < 1.5 ? 0 : t < 1.8 ? seg(t, 1.5, 1.8) * 1.1 : t < 3.5 ? 1 : 1 - seg(t, 3.5, 4.1);
+      cloud(g, pet, k, t);
+      if (t > 3.8 && t < 6.0) sparkles(g, pet, "teen", seg(t, 3.8, 6.0), 12, 4);
+      banner(g, "Growing up!", t > 4.0 ? (t < 6.7 ? seg(t, 4.0, 4.4) : 1 - seg(t, 6.7, 7.1)) : 0);
+    } },
+};
+
+const live = [];  // {canvas, g, pet, scene, start}
+function sceneFig(pet, key) {
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  const item = { c, g, pet, scene: SCENES[key], start: performance.now() };
+  live.push(item);
+  const f = document.createElement("figure");
+  const s = document.createElement("div"); s.className = "screen"; s.append(c); f.append(s);
+  const cap = document.createElement("figcaption"); cap.textContent = DATA.pets[pet].label; f.append(cap);
+  return { f, item };
+}
+function sceneBlock(container, key, qid, q) {
+  const sc = SCENES[key];
+  const h = document.createElement("h3"); h.textContent = sc.title; container.append(h);
+  const n = document.createElement("p"); n.className = "note"; n.textContent = sc.note; container.append(n);
+  const row = document.createElement("div"); row.className = "row"; container.append(row);
+  const items = [];
+  for (const pet of Object.keys(DATA.pets)) { const { f, item } = sceneFig(pet, key); row.append(f); items.push(item); }
+  const b = document.createElement("button"); b.className = "play"; b.textContent = "▶ Play with sound";
+  b.onclick = () => {
+    const now = performance.now(); for (const it of items) it.start = now;
+    for (const [at, name, rate] of sc.cues(items[0].pet)) setTimeout(() => play(name, rate || 1), at * 1000);
+  };
+  container.append(b);
+  container.append(reviewEl(qid, q));
+}
+const FREEZE = new URLSearchParams(location.search).get("t");  // ?t=4.3: every scene held at that second (for checking frames)
+function frame(now) {
+  for (const it of live) {
+    const t = FREEZE !== null ? Number(FREEZE) % it.scene.period : ((now - it.start) / 1000) % it.scene.period;
+    it.g.save();
+    try { it.scene.draw(it.g, it.pet, t); }
+    catch (e) { it.g.fillStyle = "#c0392b"; it.g.font = "11px monospace"; it.g.fillText(String(e).slice(0, 60), 4, 14); }
+    it.g.restore();
+  }
+  if (FREEZE === null) requestAnimationFrame(frame);
+}
+
+// --- review boxes, kept per build
+const STORE = "growup-mockup-" + BUILD;
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+const saveAns = () => localStorage.setItem(STORE, JSON.stringify(answers));
+function reviewEl(id, q) {
+  const el = document.createElement("div"); el.className = "review";
+  const a = answers[id] || (answers[id] = { verdict: "", note: "", q });
+  el.innerHTML = `<div class="q"></div><button class="yes">Yes</button><button class="no">No</button><textarea placeholder="Feedback (optional)"></textarea>`;
+  el.querySelector(".q").textContent = q;
+  const yes = el.querySelector(".yes"), no = el.querySelector(".no"), ta = el.querySelector("textarea");
+  const paint = () => { yes.classList.toggle("on", a.verdict === "yes"); no.classList.toggle("on", a.verdict === "no"); };
+  yes.onclick = () => { a.verdict = a.verdict === "yes" ? "" : "yes"; paint(); saveAns(); };
+  no.onclick = () => { a.verdict = a.verdict === "no" ? "" : "no"; paint(); saveAns(); };
+  ta.value = a.note; ta.oninput = () => { a.note = ta.value; saveAns(); };
+  paint(); return el;
+}
+
+function voices() {
+  const box = document.getElementById("voices");
+  const t = document.createElement("table"); t.className = "voices";
+  for (const [pet, p] of Object.entries(DATA.pets)) for (const v of p.voice) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><b>${p.label}</b> · ${v}</td>`;
+    const td = document.createElement("td");
+    for (const r of [1.0, 1.15, 1.3]) { const b = document.createElement("button"); b.textContent = `× ${r.toFixed(2)}`; b.onclick = () => play(v, r); td.append(b); }
+    tr.append(td); t.append(tr);
+  }
+  box.append(t);
+  box.append(reviewEl("voice_puppy", "Puppy voice: higher than today? (say which: 1.0, 1.15 or 1.3)"));
+  box.append(reviewEl("voice_teen", "Teen voice: keep today's 1.0? (or say what)"));
+}
+
+async function build() {
+  for (const [pet, p] of Object.entries(DATA.pets)) {
+    const [r, pu, te] = await Promise.all([loadImg(p.room), loadImg(p.stage.puppy.img), loadImg(p.stage.teen.img)]);
+    A[pet] = { room: r, puppy: cut(pu), teen: cut(te), puppyW: cut(pu, true), teenW: cut(te, true) };
+  }
+  const S = id => document.getElementById(id);
+  sceneBlock(S("signs"), "sig_pace", "signs_pace", "Use the restless pacing?");
+  sceneBlock(S("signs"), "sig_rumble", "signs_rumble", "Use the tummy rumble and the bowl thought?");
+  sceneBlock(S("signs"), "sig_stretch", "signs_stretch", "Use the growing-pains stretches?");
+  sceneBlock(S("trigger"), "trig_auto", "start_auto", "Starts by itself when you look?");
+  sceneBlock(S("trigger"), "trig_tap", "start_tap", "Or a \"!\" you tap to start it?");
+  sceneBlock(S("moment"), "mom_glow", "moment_glow", "Is this the moment? (glow and pop)");
+  sceneBlock(S("moment"), "mom_spurt", "moment_spurt", "Is this the moment? (three spurts)");
+  sceneBlock(S("moment"), "mom_cloud", "moment_cloud", "Is this the moment? (dust cloud)");
+  const after = S("after");
+  after.append(reviewEl("banner", "The banner says \"Growing up!\"? (or write the words you'd like)"));
+  after.append(reviewEl("sticker", "Growing up earns a sticker in the book (\"All grown up\")?"));
+  after.append(reviewEl("then", "Straight after, the teen does its happy wiggle / hop?"));
+  voices();
+  requestAnimationFrame(frame);
+}
+document.getElementById("zoom").onclick = e => {
+  ZOOM = ZOOM === 1 ? 3 : 1; e.target.textContent = ZOOM === 1 ? "Show at 3x" : "Show at 1x";
+  for (const it of live) { it.c.style.width = W * ZOOM + "px"; it.c.style.height = H * ZOOM + "px"; }
+};
+document.getElementById("copy").onclick = () => {
+  const lines = Object.entries(answers).filter(([, a]) => a.verdict || a.note.trim())
+    .map(([id, a]) => `${id}: ${a.verdict || "-"}${a.note.trim() ? " | " + a.note.trim().replace(/\s+/g, " ") : ""}`);
+  const txt = "Growing-up mockup feedback\n" + (lines.join("\n") || "(no answers yet)");
+  document.getElementById("exportText").value = txt;
+  navigator.clipboard?.writeText(txt).then(() => document.getElementById("copied").textContent = "Copied.", () => {});
+};
+document.getElementById("clear").onclick = () => { if (confirm("Clear every answer on this page?")) { localStorage.removeItem(STORE); location.reload(); } };
+build();
+</script>
+</body>
+</html>

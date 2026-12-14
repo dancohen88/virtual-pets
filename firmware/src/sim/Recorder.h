@@ -28,6 +28,7 @@
 #include "petcore/NeedsView.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
+#include "petcore/GrowUp.h"
 #include "petcore/StickerMoment.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/HomeView.h"
@@ -46,6 +47,13 @@ class Recorder {
   Recorder(M5CanvasDisplay& display, petcore::ImageCache& images, std::string dir,
            const petcore::PetTraits& traits)
       : display_(display), images_(images), dir_(std::move(dir)), traits_(traits) {}
+
+  // Each frame ends as the App's do: the image cache trims between frames, so a run with a small
+  // IMAGE_BUDGET drops and re-decodes pictures all through the tour.
+  void endFrame() {
+    display_.endFrame();
+    images_.trim();
+  }
 
   void run() {
     std::string cmd = "mkdir -p '" + dir_ + "'";
@@ -135,7 +143,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           baby.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();  // a new scene
@@ -168,7 +176,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render([&] { feed.renderBehind(); });
           feed.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -243,7 +251,7 @@ class Recorder {
             display_.beginFrame(kBg);
             baby.render([] {});
             tin.render();
-            display_.endFrame();
+            endFrame();
           } else {
             dirty_.clear();
             if (f == 0 || tin.takeRedraw()) dirty_.addFull();
@@ -280,7 +288,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render();
           strokes.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -352,7 +360,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render();
           sleep.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -412,7 +420,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render([&] { bath.renderBehind(); });
           bath.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -467,7 +475,7 @@ class Recorder {
           display_.beginFrame(kBg);
           baby.render();
           needs.render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -501,7 +509,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -569,7 +577,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0 || credits.takeRedraw() || credits.isOpen() != creditsShown) dirty_.addFull();  // opened, turned or closed: whole
@@ -620,7 +628,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0 || menu.takeRedraw() || menu.isOpen() != menuShown) dirty_.addFull();
@@ -680,7 +688,7 @@ class Recorder {
           if (!regions_) {
             display_.beginFrame(kBg);
             render();
-            display_.endFrame();
+            endFrame();
           } else {
             dirty_.clear();
             if (f == 0 || more.takeRedraw() || more.isOpen() != moreShown) dirty_.addFull();
@@ -724,7 +732,7 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           render();
-          display_.endFrame();
+          endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();
@@ -790,7 +798,7 @@ class Recorder {
           if (!regions_) {
             display_.beginFrame(kBg);
             render();
-            display_.endFrame();
+            endFrame();
           } else {
             dirty_.clear();
             if (f == 0) dirty_.addFull();
@@ -828,6 +836,52 @@ class Recorder {
                     static_cast<unsigned>(player.state().stats.fetches), fetch.fetch().inARow());
       }
     }
+    // Growing up (GrowUp.h, #34), last of all because it turns the pet into the teen: the three
+    // signs (pacing, the tummy rumble and bowl thought, the stretch), then the "!" over its head,
+    // a tap, and the moment (glow, flash, the teen, "I feel weird!", back to the room).
+    {
+      baby.setMood(petcore::BabyMood::Normal);
+      baby.setPose(petcore::BabyPose::Idle);
+      baby.setTravel(0.0f, 1);
+      petcore::GrowUp grow(display_, home, baby, sfx, traits_.growing);
+      bool grown = false;
+      auto growBeat = [&](const char* name, int frames, bool ready, int every) {
+        for (int f = 0; f < frames; ++f) {
+          if (grow.update(kDt, !grown, ready && !grown, true)) {
+            baby.setGrowth(petcore::Growth::Teen);
+            grown = true;
+          }
+          home.update(now, kDt);
+          baby.update(kDt, false);
+          auto render = [&] {
+            baby.render();
+            grow.render();
+          };
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            render();
+            endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0) dirty_.addFull();
+            home.addDirty(dirty_);
+            baby.addDirty(dirty_);
+            grow.addDirty(dirty_);
+            petcore::drawDirty(display_, dirty_, kBg, render);
+          }
+          if (all_ || f % every == 0 || f == frames - 1) save(name, f);
+        }
+      };
+      grow.update(petcore::tuning::kGrowFirstSignS, true, false, true);  // the wait for the first sign
+      growBeat("grow_pace", 84, false, 6);
+      grow.update(petcore::tuning::kGrowSignEveryS, true, false, true);
+      growBeat("grow_rumble", 100, false, 10);
+      grow.update(petcore::tuning::kGrowSignEveryS, true, false, true);
+      growBeat("grow_stretch", 62, false, 4);
+      growBeat("grow_prompt", 30, true, 5);
+      grow.begin();  // tapped
+      growBeat("grow_moment", static_cast<int>(petcore::GrowUp::kEndS / kDt) + 30, true, 6);
+    }
     std::printf("Recorded %d frames to %s\n", saved_, dir_.c_str());
   }
 
@@ -858,7 +912,7 @@ class Recorder {
     if (!regions_) {
       display_.beginFrame(kBg);
       render();
-      display_.endFrame();
+      endFrame();
       return;
     }
     dirty_.clear();

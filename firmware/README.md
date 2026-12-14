@@ -90,9 +90,10 @@ RECORD=/tmp/egg PET=husky pio run -e sim -t exec        # save a scripted tour a
 python3 ../art/pack/contact_sheet.py sheet.png /tmp/egg/*.png   # tile the frames to review
 ```
 
-Without a pack the egg is drawn as a plain placeholder. The Core2 build compiles the pet's pack
-into the firmware (`scripts/embed_pack.py`; `PET=husky` picks the husky's), so rebuild the packs
-before flashing whenever art or sounds changed.
+Without a pack the egg is drawn as a plain placeholder. The Core2 upload writes the pet's pack
+into its own flash partition beside the firmware (`scripts/pack_partition.py`; `PET=husky` picks
+the husky's), so rebuild the packs before flashing whenever art or sounds changed. The device
+reads each picture from flash when first drawn and maps only the sounds in (`src/core2/PackPartition.h`).
 
 **Judge sizes at true size.** The window shows each pixel 2×, so on a laptop the game looks
 ~3.5× bigger than the 2" screen in your hand. Press `1` for 1× zoom; the recorder's PNGs are
@@ -106,6 +107,9 @@ Set at build time by `scripts/dev_flags.py` (sim and core2), compiled out of nor
 START=baby PET=husky pio run -e core2 -t upload   # boot straight into the hatch, then the baby
 START=baby pio run -e sim -t exec                 # the same in the simulator
 START=egg pio run -e sim -t exec                  # a new egg, ignoring the saved pet
+START=teen pio run -e sim -t exec                 # the hatch, then a teen at once
+START=signs pio run -e sim -t exec                # the hatch, then a puppy showing the signs of growing up
+START=ready pio run -e sim -t exec                # the hatch, then a puppy ready to grow up ("!" and the moment)
 HUD=1 pio run -e sim -t exec                      # the developer's status line and needs bars on screen
 TEST=kit pio run -e core2 -t upload               # keep the saved pet, but at every boot cure it, end a sulk, fill its needs, add 30 coins
 ```
@@ -169,6 +173,15 @@ state.
   new sections under new tag numbers (never reuse one). Older saves then load with defaults for
   the new fields, and older firmware skips what it doesn't know. Bump `kSaveFormat` only for a
   change that can't work that way (it makes older firmware refuse the save).
+- **Where it lives on the device:** the NVS partition, 0x9000, 0x5000 bytes long. `partitions.csv`
+  (one large app, no over-the-air slots) keeps it exactly where the board's default table put it,
+  so a reflash keeps the pet; `scripts/check_partitions.py` fails the build if it ever moves.
+  Before a risky flash, back the save up and, if needed, put it back (`<port>` from
+  `ls /dev/cu.usbserial-*`; backups go in the gitignored `nvs_backups/`):
+  ```
+  ~/.platformio/packages/tool-esptool/esptool --port <port> read-flash 0x9000 0x5000 nvs_backups/<pet>-<date>.bin
+  ~/.platformio/packages/tool-esptool/esptool --port <port> write-flash 0x9000 nvs_backups/<pet>-<date>.bin
+  ```
 - **Care stats** (`CareStats.h`, section 5) count how the pet is raised from the hatch:
   minutes by mode, need-level sums, minutes critical, balanced and plump, food, affection and
   scrubbing given, treats, sleeps and nights slept. Facts only, no scores: growth and the adult

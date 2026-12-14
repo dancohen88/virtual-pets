@@ -2,24 +2,28 @@
 
 #include <M5Unified.h>
 #include <Preferences.h>
+#include <esp_heap_caps.h>
 #include <esp_sleep.h>
 #include <esp_timer.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <memory>
 
 #include "../m5/M5Platform.h"
 #include "HardwareTuning.h"
 #include "NvsStorage.h"
+#include "PackPartition.h"
 #include "SelfTest.h"
 #include "petcore/App.h"
 #include "petcore/Life.h"
 #include "petcore/Save.h"
 #include "petcore/TimeUtil.h"
 
-// The pet's art pack, generated into PackData.cpp by scripts/embed_pack.py. Declared at file
-// scope: inside the anonymous namespace below they'd get internal linkage and never link.
-extern const uint8_t kPackData[];
+// The pet's name and pack length, generated into PackData.cpp by scripts/pack_partition.py.
+// Declared at file scope: inside the anonymous namespace below they'd get internal linkage and
+// never link.
 extern const size_t kPackSize;
 extern const char kPetName[];
 
@@ -52,7 +56,10 @@ BuildTime buildTime() {
 
 constexpr const char* kBuildStamp = __DATE__ " " __TIME__;
 // Compile -> upload -> boot takes about this long, so the stamp is that far behind real time.
-constexpr int64_t kFlashLagMs = 25 * 1000;
+// A full upload writes the ~4 MB pack partition as well as the app: measured at 85 s (main.cpp
+// compiled 22:22:17, booted about 22:23:42). A flash of the app alone boots ~1 min sooner, so
+// its clock runs that much ahead until the next full upload.
+constexpr int64_t kFlashLagMs = 85 * 1000;
 
 void setRtc(int64_t localMs) {
   int year, month, day, hour, minute, second;
@@ -189,14 +196,32 @@ M5Sound sound;
 ImuMotion motion;
 std::unique_ptr<petcore::AcceleratedClock> gameClock;
 std::unique_ptr<petcore::Life> life;
-// The pet's art, compiled in by scripts/embed_pack.py (empty if no pack was built: then the
-// egg is drawn with the plain fallback shape).
+// The pet's art, in its own flash partition (empty if no pack was built: then the egg is
+// drawn with the plain fallback shape).
+PartitionPackSource packFlash;
 petcore::SpritePack pack;
 petcore::ImageCache images(&pack);
 std::unique_ptr<petcore::App> app;
 NvsStorage storage;
 petcore::SaveStore saves(storage);
 selftest::SecretKnock selfTestKnock;
+
+// Memory report on the serial monitor: at boot, then every ~30 s. The decoded pictures live in
+// PSRAM, which the ESP32 reaches 4 MB of; the image cache keeps them under its budget. "lowest"
+// is the least PSRAM free after any frame since boot (sampled here, as the framework's own
+// minimum, heap_caps_get_minimum_free_size, reads 0 for PSRAM from the first line of setup()),
+// "block" the largest single allocation still possible (fragmentation shows as a block much
+// smaller than free).
+size_t psramLowest = SIZE_MAX;
+void notePsram() { psramLowest = std::min(psramLowest, heap_caps_get_free_size(MALLOC_CAP_SPIRAM)); }
+void memoryReport() {
+  Serial.printf("memory: PSRAM free %u KB (lowest %u, block %u), internal free %u KB; pictures %u KB in %u\n",
+                static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
+                static_cast<unsigned>(psramLowest / 1024),
+                static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024),
+                static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                static_cast<unsigned>(images.bytes() / 1024), static_cast<unsigned>(images.count()));
+}
 
 }  // namespace
 
@@ -211,16 +236,27 @@ void setup() {
     Serial.printf("Clock: %04d-%02d-%02d %02d:%02d:%02d (%s)\n", dt.date.year, dt.date.month, dt.date.date,
                   dt.time.hours, dt.time.minutes, dt.time.seconds, rtcClock.source());
   }
-  if (pack.open(kPackData, kPackSize)) {
-    Serial.printf("Asset pack: %d sprites, %u bytes\n", pack.count(), static_cast<unsigned>(kPackSize));
+  if (packFlash.begin(kPackSize) && pack.open(packFlash)) {
+    Serial.printf("Asset pack: %d sprites, %u bytes%s\n", pack.count(), static_cast<unsigned>(kPackSize),
+                  pack.soundsMapped() ? "" : " (sounds could not be mapped: silent)");
   } else {
-    Serial.println("No asset pack compiled in: placeholder art");
+    Serial.printf("No asset pack in the pack partition (%u bytes expected): placeholder art\n",
+                  static_cast<unsigned>(kPackSize));
   }
   gameClock = std::make_unique<petcore::AcceleratedClock>(rtcClock);  // runs at x1 on the device
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
 #if defined(DEV_START_BABY)
   life->devHatchNow();  // development build (START=baby): straight to the hatch
   Serial.println("Save: START=baby, a new pet (the saved one is replaced)");
+#elif defined(DEV_START_TEEN)
+  life->devHatchNow(petcore::Life::DevStart::Teen);  // development build (START=teen): the hatch, then a teen at once
+  Serial.println("Save: START=teen, a new pet, a teen once hatched (the saved one is replaced)");
+#elif defined(DEV_START_SIGNS)
+  life->devHatchNow(petcore::Life::DevStart::Signs);  // development build: the signs of growing up at once
+  Serial.println("Save: START=signs, a new pet showing the signs of growing up (the saved one is replaced)");
+#elif defined(DEV_START_READY)
+  life->devHatchNow(petcore::Life::DevStart::Ready);  // development build: ready to grow up at once
+  Serial.println("Save: START=ready, a new pet ready to grow up (the saved one is replaced)");
 #elif defined(DEV_START_EGG)
   Serial.println("Save: START=egg, a new egg (the saved one is replaced)");
 #else
@@ -245,6 +281,7 @@ void setup() {
 void loop() {
   const int64_t start = esp_timer_get_time();
   app->tick();                                   // polls input, which calls M5.update()
+  notePsram();
   if (selfTestKnock.update()) selftest::run();  // tap A, C, A, C within 3 s; never returns
   const int64_t workUs = esp_timer_get_time() - start;
 
@@ -253,10 +290,12 @@ void loop() {
   static int frames = 0;
   sumUs += workUs;
   if (workUs > maxUs) maxUs = workUs;
+  static int reports = 0;
   if (++frames == 90) {
     Serial.printf("frame work: avg %.1f ms, max %.1f ms (budget 33 ms)\n", sumUs / 90 / 1000.0,
                   maxUs / 1000.0);
     sumUs = maxUs = frames = 0;
+    if (++reports % 10 == 1) memoryReport();  // the first report, then every ~30 s
   }
   // Sleep only what's left of the ~33 ms frame, so drawing time doesn't slow the frame rate.
   const int left = 33 - static_cast<int>(workUs / 1000);

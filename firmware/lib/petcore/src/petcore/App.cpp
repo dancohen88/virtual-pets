@@ -55,7 +55,8 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
       fetch_(display, images, home_, babyView_, sfx_, traits),
-      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_), moment_(display, home_, sfx_), more_(display, home_, sfx_), tin_(display, home_, sfx_),
+      needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_), moment_(display, home_, sfx_),
+      grow_(display, home_, babyView_, sfx_, traits.growing), more_(display, home_, sfx_), tin_(display, home_, sfx_),
       clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
@@ -127,6 +128,7 @@ void App::applyScreenLevel() {
 }
 
 void App::tick() {
+  home_.trimImages();  // first, while no picture from the last frame is held
   if (frame_ == 0) {
     // Woken by its own timer to see whether the pet wants to call: stay dark, sleep again soon.
     if (powerCtl_ && powerCtl_->wokeByTimer()) power_.startDark(tuning::kTimerWakeAwakeFrames);
@@ -236,6 +238,7 @@ void App::tick() {
     eggView_.updateHatch(kFrameDt);
     renderHatch();
   } else {
+    syncGrowth();
     const Mode mode = life_.pet().mode();
     const bool asleep = mode == Mode::Asleep || mode == Mode::Napping;
     if (asleep && strokes_.active()) strokes_.reset();  // dropped off mid-cuddle: back in its bed
@@ -254,10 +257,18 @@ void App::tick() {
       life_.pet().stickerShown(static_cast<Sticker>(shown));
       unsaved_ = true;
     }
-    if (!moment_.active() && free && !panel_.isOpen() && life_.pet().nextStickerMoment() >= 0) {
+    if (!moment_.active() && free && !panel_.isOpen() && !grow_.busy() && life_.pet().nextStickerMoment() >= 0) {
       moment_.start(life_.pet().nextStickerMoment());
     }
-    needs_.update(kFrameDt, life_.pet(), free && !moment_.active());
+    // Growing up (GrowUp.h): a sign now and then the day before; once it's ready, the "!" and the
+    // moment, which makes it a teen at the flash.
+    const PetState& growing = life_.pet().state();
+    if (grow_.update(kFrameDt, growing.growthSigns, growing.readyToGrow, free && !panel_.isOpen() && !moment_.active())) {
+      life_.pet().grow();
+      syncGrowth();
+      unsaved_ = true;
+    }
+    needs_.update(kFrameDt, life_.pet(), free && !moment_.active() && !grow_.busy() && !grow_.prompting());
     panel_.setSick(life_.pet().state().sick, life_.pet().state().medicated);
     panel_.update(kFrameDt, life_.pet().state().needs);
     // How it is in itself (BabyView's mood): wet beats sick beats sulking beats plump.
@@ -442,6 +453,17 @@ void App::renderHeader() {
   display_.drawText(4, 4, line, kInk);
 }
 
+void App::syncGrowth() {
+  const Growth growth = life_.pet().state().growth;
+  if (static_cast<int>(growth) == shownGrowth_) return;
+  shownGrowth_ = static_cast<int>(growth);
+  babyView_.setGrowth(growth);
+  feed_.refit();
+  if (!fetch_.busy()) fetch_.restart();  // re-measured from the new art (the ball goes back to its corner)
+  sfx_.setVoicePitch(growth == Growth::Teen ? tuning::kTeenVoicePitch : tuning::kBabyVoicePitch);
+  lastScene_ = -1;  // the old art's box: redraw everything
+}
+
 bool App::sceneChanged(int scene) {
   const bool changed = scene != lastScene_;
   lastScene_ = scene;
@@ -505,7 +527,7 @@ void App::renderHatch() {
 
 // ---------------------------------------------------------------- baby
 void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
-  if (moment_.active()) {  // a sticker's moment takes the hands; a press hurries it along
+  if (moment_.active() || grow_.active()) {  // a moment takes the hands; a press hurries a sticker's along
     if (in.a || in.b || in.c || in.tapped) moment_.hurry();
     const InputFrame hands;  // whole-device motion still reaches the scenes, as with the panel
     sleep_.input(hands, motion, life_.pet(), false);
@@ -518,6 +540,11 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
   }
   if (fetch_.busy()) {  // the ball's in play: the pet may be across the room, or out of it
     fetch_.input(in, kFrameDt, life_.pet());
+    return;
+  }
+  // Ready to grow up, with the "!" over its head: a tap on the pet starts the moment.
+  if (grow_.prompting() && !panel_.isOpen() && in.tapped && hitPet(in.tapX, in.tapY)) {
+    grow_.begin();
     return;
   }
   const Mode mode = life_.pet().mode();
@@ -692,6 +719,7 @@ void App::renderBaby() {
   needs_.addDirty(dirty_);
   panel_.addDirty(dirty_);
   moment_.addDirty(dirty_);
+  grow_.addDirty(dirty_);
   if (batteryLow(battery_) != shownLow_) {  // the cue comes or goes
     shownLow_ = !shownLow_;
     dirty_.add({kBatteryCueX - 2, kBatteryCueY - 2, 32, 18});
@@ -723,6 +751,7 @@ void App::renderBaby() {
     if (shownLow_) renderBatteryCue();
     needs_.render();
     panel_.render(life_.pet().state().needs, life_.pet().state().treats);  // over the HUD
+    grow_.render();    // the "!", the bowl thought, or the moment over everything
     moment_.render();  // over everything
   });
 }
@@ -814,6 +843,7 @@ void App::renderBabyPlaceholder() {
   }
   shownLow_ = batteryLow(battery_);
   if (shownLow_) renderBatteryCue();
+  grow_.render();
   moment_.render();
 
   display_.endFrame();

@@ -369,5 +369,160 @@
   "updated": "2026-12-08T12:46:05.611Z",
   "take": "page_turn_b",
   "take_desc": "slower, softer, lower: a page sliding over"
+ },
+ {
+  "key": "ball_throw",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:48:25.291Z"
+ },
+ {
+  "key": "ball_bounce",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:48:40.266Z",
+  "take": "ball_bounce_b",
+  "take_desc": "another bounce from the same tennis-ball recording: a touch brighter (bsb-0584, 10.49-10.65 s)"
+ },
+ {
+  "key": "ball_wall",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:51:14.642Z",
+  "take": "ball_wall_c",
+  "take_desc": "the tennis-ball bounce slowed to 0.85x and softened: the roundest 'bop' (bsb-0584, 3.37-3.52 s)"
+ },
+ {
+  "key": "ball_grab",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:48:57.258Z"
+ },
+ {
+  "key": "ball_bounce_far",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:51:27.975Z",
+  "take": "ball_bounce_far_b",
+  "take_desc": "take B's bounce from out of the room (bsb-0584, 10.49-10.65 s)"
+ },
+ {
+  "key": "ball_grab_far",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:53:11.397Z",
+  "take": "ball_grab_far_b",
+  "take_desc": "take B's treat grab from out of the room (fs-398730, 0.15-0.46 s)"
+ },
+ {
+  "key": "patter_sausage",
+  "verdict": null,
+  "volume": null,
+  "notes": "this sounds nothing like a dog skuttling around",
+  "updated": "2026-12-14T14:50:01.719Z"
+ },
+ {
+  "key": "patter_husky",
+  "verdict": null,
+  "volume": null,
+  "notes": "same as above sounds nothing like a dog or even a characature  of a dog scuttling around",
+  "updated": "2026-12-14T14:50:56.697Z"
+ },
+ {
+  "key": "skid_husky",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:51:06.576Z",
+  "take": "skid_husky_c",
+  "take_desc": "longer, lower slide with a bigger thump at the end"
+ },
+ {
+  "key": "puff_sausage",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:53:20.509Z",
+  "take": "puff_sausage_b",
+  "take_desc": "an earlier stretch of the out-of-breath dogs, 1.3x faster: a slower, steadier pant (bsb-1547, 3.00-4.10 s)"
+ },
+ {
+  "key": "pace_sausage",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:53:37.377Z"
+ },
+ {
+  "key": "pace_husky",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:53:45.068Z",
+  "take": "pace_husky_c",
+  "take_desc": "brisker: seven lighter steps, a touch more wood"
+ },
+ {
+  "key": "tummy_rumble",
+  "verdict": null,
+  "volume": null,
+  "notes": "nothing like a grumbling tummy",
+  "updated": "2026-12-14T14:54:08.543Z"
+ },
+ {
+  "key": "stretch_sausage",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:54:18.143Z"
+ },
+ {
+  "key": "stretch_husky",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:54:23.580Z",
+  "take": "stretch_husky_c",
+  "take_desc": "a longer, deeper groan that ends in a big airy sigh"
+ },
+ {
+  "key": "grow_ready",
+  "verdict": "b",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:54:33.543Z",
+  "take": "grow_ready_b",
+  "take_desc": "three quick dings climbing, a chime-like 'ding-ding-ding!'"
+ },
+ {
+  "key": "grow_tap",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:54:41.194Z",
+  "take": "grow_tap_c",
+  "take_desc": "softer and slower, a lower magical swell"
+ },
+ {
+  "key": "grow_build",
+  "verdict": "c",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:54:55.939Z",
+  "take": "grow_build_c",
+  "take_desc": "lower and warmer, a steadier build with less air"
+ },
+ {
+  "key": "grow_pop",
+  "verdict": "keep",
+  "volume": null,
+  "notes": "",
+  "updated": "2026-12-14T14:55:17.335Z"
  }
 ]

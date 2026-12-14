@@ -3,6 +3,7 @@
 
 #include "petcore/Awards.h"
 #include "petcore/CareStats.h"
+#include "petcore/Growth.h"
 #include "petcore/Clock.h"
 #include "petcore/Needs.h"
 #include "petcore/Save.h"
@@ -38,6 +39,10 @@ struct PetState {
   Inventory inventory;                 // what's been bought (saved in its own section)
   AwardsBook awards;                   // stickers earned and their counters (its own section)
   CareStats stats;                     // how it's been raised since the hatch (saved in its own section)
+  Growth growth = Growth::Baby;        // Stage 8 (Growth.h): baby, then teen
+  bool readyToGrow = false;            // due to become a teen: waits for the owner to see it (grow())
+  bool growthSigns = false;            // the day before (and until it grows): restless, hungrier
+  uint32_t teenAtMinute = 0;           // its age (stats.totalMinutes()) when it became a teen
 };
 
 class Simulation {
@@ -113,6 +118,17 @@ class Simulation {
     checkAwards();  // anything already true (an older save) is earned straight away
   }
   void setFaceDown(bool faceDown);
+  // Growing up (Growth.h): the baby becomes a teen, in front of the owner. Call it at the moment
+  // the screen shows the change; false (and nothing happens) unless readyToGrow.
+  bool grow();
+  // Development builds only (START=teen), never gameplay: a teen now, whatever its age.
+  void devGrowUp() {
+    pet_.readyToGrow = true;
+    grow();
+  }
+  // Development and tests only (START=signs, START=ready): the day before, or due to grow now.
+  void devGrowthSigns() { pet_.growthSigns = true; }
+  void devReadyToGrow() { pet_.readyToGrow = pet_.growthSigns = true; }
 
   // Parent menu: the clock was corrected by deltaMs (no time passes for the pet; its next bedtime
   // and treat top-up follow the corrected clock), or the routine changed.

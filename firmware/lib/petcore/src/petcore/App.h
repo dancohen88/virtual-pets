@@ -28,6 +28,7 @@
 #include "petcore/NeedsView.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
+#include "petcore/GrowUp.h"
 #include "petcore/StickerMoment.h"
 #include "petcore/StrokeScene.h"
 #include "petcore/ScreenPower.h"
@@ -53,6 +54,9 @@ class App {
 
   bool panelOpen() const { return panel_.isOpen(); }
   bool stickerMoment() const { return moment_.active(); }  // for tests
+  bool growPrompting() const { return grow_.prompting(); }  // for tests: the "!" is up
+  bool growingUp() const { return grow_.active(); }          // for tests: the moment is playing
+  GrowSign growSign() const { return grow_.sign(); }         // for tests
   bool batteryCueShown() const { return shownLow_; }       // for tests
   bool petWet() const { return bath_.wet(); }  // for tests
   bool creditsOpen() const { return credits_.isOpen(); }
@@ -82,6 +86,9 @@ class App {
   void renderHatch();
   void renderStatus();
   bool sceneChanged(int scene);
+  // The pet's growth stage as drawn: a new stage (grown, or a teen loaded) switches the art, the
+  // bowl and ball placement and the voice, and redraws everything.
+  void syncGrowth();
   void renderBaby();
   void renderBabyPlaceholder();  // no baby art in the pack
   void renderBabyHud();
@@ -109,6 +116,7 @@ class App {
   NeedsView needs_;      // thought bubbles over the pet
   CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
   StickerMoment moment_;  // a sticker earned: its moment over the room
+  GrowUp grow_;           // growing up: the signs, the "!" and the moment
   CreditsScreen credits_;  // takes the whole screen and all input while open
   MoreScreens more_;       // the More slot: shop, sticker book, options (whole screen too)
   void handleMore(const InputFrame& in);
@@ -142,6 +150,7 @@ class App {
   const char* shownHint_ = nullptr;
   bool shownActivity_ = false;
   DirtyRects dirty_;
+  int shownGrowth_ = -1;  // the Growth the views were last set to (-1: not yet)
   int lastScene_ = -1;  // 0 egg, 1 hatch, 2 baby, 3 dark: a change redraws everything
   unsigned frame_ = 0;
   int lastTouchX_ = -1, lastTouchY_ = -1;

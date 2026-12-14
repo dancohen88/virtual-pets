@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stage 8 Field Guide</title>
+<meta name="claude:search" content="An interactive field guide to stage 8 of a handheld virtual pet project: a sausage dog and a husky now hatch as small puppies and grow into teens after three to four days, with signs the day before and a growing-up moment. Readers try a growth timeline for different kinds of care, compare flash memory layouts, mark ideas as spotted, tick off experiments, answer a quiz on GitHub rulesets and earn stickers. Styled like a naturalist's notebook on grid paper.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field notebook on grid paper; specimen cards are drawn like the pets,
+   with a thick ink outline and a flat offset shadow (the cel-shaded look). */
+:root {
+  --paper: #eaf1f5;      /* husky-ice grid paper */
+  --grid: #d3e0e8;
+  --card: #fbfdfe;
+  --ink: #3b2518;        /* cocoa outline, same family as the pets' ink */
+  --muted: #5f5249;
+  --caramel: #c9732f;    /* sausage dog */
+  --slate: #4f6688;      /* husky */
+  --leaf: #3f7d4e;       /* spotted / done */
+  --shade: #cbd8e1;      /* flat cel shadow */
+  --f-display: "Fredoka", "Avenir Next Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+    --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+  --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font: 17px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.page { max-width: 980px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0; max-width: 65ch; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+code { background: var(--grid); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--slate); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible + label { outline: 3px solid var(--caramel); outline-offset: 3px; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.section { display: grid; gap: 20px; }
+.lede { color: var(--muted); font-size: 1.08rem; }
+
+/* Ink-outlined object: the one bold device on the page. */
+.inked { background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--shade); }
+
+/* Hero */
+.hero { display: grid; gap: 18px; }
+.specimens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.specimen { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.specimen img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; image-rendering: auto; }
+.tag { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.tag.saus { color: var(--caramel); } .tag.husk { color: var(--slate); }
+.specimen p { font-size: 0.95rem; color: var(--muted); }
+.strip { padding: 12px 14px 14px; display: grid; gap: 8px; margin: 0; }
+.strip img { width: 100%; height: auto; aspect-ratio: 8 / 3; object-fit: contain; border-radius: 10px; }
+.strip figcaption { font-size: 0.92rem; color: var(--muted); }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--f-mono); font-size: 0.88rem; color: var(--muted); }
+.tally b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.note { border-left: 4px solid var(--slate); background: var(--card); border-radius: 0 12px 12px 0; padding: 12px 16px; font-size: 0.97rem; max-width: none; }
+
+/* Habitat map */
+.map { padding: 18px; overflow-x: auto; }
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; list-style: none; padding: 0; margin: 0; }
+.parts li { display: grid; gap: 2px; min-width: 0; }
+.parts li strong { font-family: var(--f-display); font-weight: 500; font-size: 1.05rem; }
+.parts li span { color: var(--muted); font-size: 0.95rem; }
+
+/* Ideas */
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.idea { padding: 16px 18px; display: grid; gap: 10px; align-content: start; transition: transform 0.15s ease; }
+.idea.spotted { border-color: var(--leaf); }
+.idea dl { margin: 0; display: grid; gap: 6px; font-size: 0.95rem; }
+.idea dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.idea dd { margin: 0; min-width: 0; }
+.spot { justify-self: start; font: 600 0.9rem var(--f-display); color: var(--ink); background: transparent; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.spot[aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf); color: var(--card); }
+
+/* Experiments */
+.trials { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.trial { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border-left: 4px solid var(--caramel); background: var(--card); border-radius: 0 12px 12px 0; }
+.trial input { width: 22px; height: 22px; margin-top: 3px; accent-color: var(--leaf); }
+.trial label { display: grid; gap: 4px; cursor: pointer; }
+.trial label strong { font-family: var(--f-display); font-weight: 500; font-size: 1.08rem; }
+.trial pre { margin: 4px 0 0; padding: 8px 10px; background: var(--grid); border-radius: 8px; overflow-x: auto; font: 0.85rem/1.5 var(--f-mono); }
+
+/* GitHub corner */
+.corner { padding: 20px 22px; display: grid; gap: 16px; }
+.terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; margin: 0; }
+.terms div { min-width: 0; }
+.terms dt { font-family: var(--f-display); font-weight: 600; }
+.terms dd { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+.quiz { display: grid; gap: 18px; }
+.q { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.q legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { font: 0.95rem var(--f-body); color: var(--ink); background: var(--paper); border: 2px solid var(--grid); border-radius: 10px; padding: 6px 12px; cursor: pointer; text-align: left; }
+.opt.right { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 16%, var(--card)); }
+.opt.wrong { border-color: var(--caramel); }
+.why { font-size: 0.93rem; color: var(--muted); }
+
+/* Sticker book */
+.book { padding: 20px; display: grid; gap: 16px; }
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+.sticker { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.sticker svg { width: 104px; height: 104px; transition: transform 0.25s ease, filter 0.25s ease; }
+.sticker.locked svg { filter: grayscale(1) opacity(0.35); }
+.sticker.got svg { transform: rotate(-4deg); }
+.sticker b { font-family: var(--f-display); font-weight: 600; }
+.sticker span { font-size: 0.85rem; color: var(--muted); }
+.progress { font-family: var(--f-mono); font-size: 0.9rem; color: var(--muted); }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .specimens { grid-template-columns: 1fr; }
+  body { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Bring-up log: field notes down a timeline */
+.log { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: note; }
+.entry { position: relative; padding: 14px 16px 14px 56px; background: var(--card); border-radius: 12px; border: 2px solid var(--grid); display: grid; gap: 6px; }
+.entry::before { counter-increment: note; content: counter(note); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--ink); background: var(--caramel); color: var(--card); font: 600 0.9rem/22px var(--f-display); text-align: center; }
+.entry.ok::before { background: var(--leaf); }
+.entry h3 { font-size: 1.1rem; }
+.entry dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.95rem; }
+.entry dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.entry dd { margin: 0; min-width: 0; }
+.device svg { width: 100%; height: auto; max-height: 260px; }
+.facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 0.97rem; }
+.facts li { display: grid; gap: 1px; }
+.facts b { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+@media (max-width: 560px) { .entry dl { grid-template-columns: 1fr; } .entry dt { padding-top: 0; } }
+
+/* The slices: a gallery of specimen pairs */
+.slices { display: grid; gap: 20px; }
+.slice { padding: 16px 18px; display: grid; gap: 12px; }
+.slice .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.slice img { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 10px; border: 2px solid var(--grid); image-rendering: pixelated; }
+.slice h3 { display: flex; gap: 10px; align-items: baseline; }
+.slice h3 .num { font: 600 0.8rem var(--f-mono); color: var(--muted); letter-spacing: 0.1em; }
+.slice dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.95rem; }
+.slice dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.slice dd { margin: 0; min-width: 0; }
+.entry.open::before { background: var(--slate); }
+.flow { font-family: var(--f-mono); font-size: 0.85rem; background: var(--grid); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; margin: 0; }
+@media (max-width: 560px) { .slice dl { grid-template-columns: 1fr; } .slice dt { padding-top: 0; } }
+
+/* Stage 8: the growth timeline and the flash map, both plain rows with % widths */
+.explain { padding: 18px 20px; display: grid; gap: 16px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button { font: 600 0.95rem var(--f-display); color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 8px 16px; min-height: 44px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.track { position: relative; display: flex; height: 54px; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--card); }
+.track > div { display: grid; place-items: center; font: 600 0.9rem var(--f-display); color: var(--card); white-space: nowrap; overflow: hidden; transition: flex-basis 0.35s ease; }
+.track .puppy { background: var(--caramel); }
+.track .signs { background: color-mix(in srgb, var(--caramel) 55%, var(--slate)); }
+.track .teen { background: var(--slate); }
+.track .free { background: var(--grid); color: var(--muted); }
+.ticks { display: flex; justify-content: space-between; font: 0.8rem var(--f-mono); color: var(--muted); margin-top: -8px; }
+.ghost { position: relative; height: 26px; }
+.ghost span { position: absolute; top: 0; transform: translateX(-50%); font: 0.8rem var(--f-mono); color: var(--muted); white-space: nowrap; }
+.ghost span::before { content: ""; display: block; width: 2px; height: 10px; margin: 0 auto 2px; background: var(--muted); }
+.readout { font-size: 1rem; max-width: 65ch; }
+.readout b { font-family: var(--f-display); font-weight: 600; }
+.maprow { display: grid; gap: 6px; }
+.maprow h3 { font-size: 1.02rem; }
+.bar { display: flex; height: 46px; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--card); }
+.bar > div { display: grid; place-items: center; font: 600 0.82rem var(--f-display); color: var(--card); white-space: nowrap; overflow: hidden; min-width: 3px; transition: flex-basis 0.35s ease; }
+.bar .sys { background: var(--muted); }
+.bar .code { background: var(--ink); }
+.bar .pack { background: var(--caramel); }
+.bar .snd { background: var(--slate); }
+.bar .room { background: var(--grid); color: var(--muted); }
+.bar .over { background: #c2412d; }
+.verdict { font-family: var(--f-display); font-weight: 600; font-size: 1.05rem; }
+.verdict.bad { color: #c2412d; } .verdict.good { color: var(--leaf); }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px; list-style: none; padding: 0; margin: 0; }
+.figs li { display: grid; }
+.figs b { font: 600 1.6rem/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.figs span { font-size: 0.9rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .track > div, .bar > div { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <span class="eyebrow">Virtual Pets · Field guide · Stage 8 of 9</span>
+    <h1>A puppy, a teen, and the moment between</h1>
+    <p class="lede">Until now the pet hatched into one shape and stayed in it. Stage 8 gives it a life with chapters: a new, smaller puppy hatches, and three to four days later, after a day of telltale signs, it grows into the teen in front of you. Fitting both sets of art on the device then ran into a limit nobody had seen, and the pictures moved into a flash area of their own.</p>
+    <div class="specimens">
+      <figure class="specimen inked" style="margin:0">
+        <img src="img/stage-8/sd-puppy.png" alt="The sausage dog puppy standing in its room: short, round, with a big head" width="320" height="240">
+        <span class="tag saus">Specimen · the puppy</span>
+        <p>Field marks: a bigger head, shorter body and legs, softer ears. 131 px long, against the teen's 211. Its voice plays 1.15 times faster, so it sounds higher.</p>
+      </figure>
+      <figure class="specimen inked" style="margin:0">
+        <img src="img/stage-8/hu-weird.png" alt="The husky just grown into a teen in the dimmed room, sparkles around it and a banner saying I feel weird!" width="320" height="240">
+        <span class="tag husk">Specimen · the moment</span>
+        <p>Field marks: the room dims, the puppy glows and pulses, a white flash, and a teen stands there in sparkles: "I feel weird!"</p>
+      </figure>
+    </div>
+    <div class="tally" aria-label="Stage 8 in numbers">
+      <span><b>8</b> pieces</span>
+      <span><b>365</b> host tests (+37)</span>
+      <span><b>20+</b> commits on one branch</span>
+      <span><b>7</b> issues, #30 to #36</span>
+      <span><b>2</b> devices moved to a new flash layout, saves kept</span>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="grow-h">
+    <span class="eyebrow">How it works</span>
+    <h2 id="grow-h">Three to four days of puppy, then the teen</h2>
+    <p>Pick how the puppy is looked after. The bar is its first four days, from the simulator, a minute at a time. Good care brings the teen on its earliest day; the bare minimum only holds it back to day four.</p>
+    <div class="explain inked">
+      <div class="seg" role="group" aria-label="How it's cared for" id="care"></div>
+      <div class="track" id="track" aria-hidden="true"></div>
+      <div class="ticks" aria-hidden="true"><span>hatch</span><span>day 1</span><span>day 2</span><span>day 3</span><span>day 4</span></div>
+      <div class="ghost" id="ghost" aria-hidden="true"></div>
+      <p class="readout" id="readout" aria-live="polite"></p>
+      <p class="why">Growth is never a stored score. Every time, <code>growth::points()</code> works it out again from the care facts kept since the hatch: 1 point a bowl of meals, 2 a whole bath, 4 a night in bed, 0.25 a fetch, 0.5 a balanced hour, 1 a heart of affection. 45 points and at least 3 days old: ready. 4 days old: ready whatever the points.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="slices-h">
+    <span class="eyebrow">What we built</span>
+    <h2 id="slices-h">Eight pieces of growing up</h2>
+    <p>Each screen was settled first in a true-size mockup page, then built. Frames are from the simulator's preview recorder, drawn the way the device draws them.</p>
+    <div class="slices" id="slices"></div>
+  </section>
+
+  <section class="section" aria-labelledby="flash-h">
+    <span class="eyebrow">Under the hood</span>
+    <h2 id="flash-h">Why the pictures moved out of the program</h2>
+    <p>The Core2 has 16 MB of flash, and the program had room to spare. But the ESP32 can only show the program 4 MB of flash at once as readable data, through a window its memory unit maps in 64 KB pages. With two growth stages of art compiled in, the program's read-only data filled that window.</p>
+    <div class="explain inked">
+      <div class="seg" role="group" aria-label="Which layout" id="layout"></div>
+      <div class="maprow"><h3>The 16 MB flash chip</h3><div class="bar" id="flashbar" aria-hidden="true"></div></div>
+      <div class="maprow"><h3>The 4 MB window the program reads data through</h3><div class="bar" id="windowbar" aria-hidden="true"></div></div>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+      <p class="why" id="mapwhy"></p>
+    </div>
+    <ul class="figs" aria-label="Memory on the devices after the move">
+      <li><b>32%</b><span>of the new 12 MB pack area used: room for the first update's adults</span></li>
+      <li><b>2.5 MB</b><span>budget for decoded pictures in PSRAM; past it, the longest-unused go</span></li>
+      <li><b>3.0–3.1 MB</b><span>PSRAM free on the devices after 30 s in the room</span></li>
+      <li><b>~195 ms</b><span>the first frame, reading and decoding its pictures; then ~14 ms</span></li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="log-h">
+    <span class="eyebrow">Field notes</span>
+    <h2 id="log-h">What we found on the way</h2>
+    <p>Some came from the device, some from tests and agents, one from just looking. Each note: what we saw, why, what changed.</p>
+    <ol class="log" id="log"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="ideas-h">
+    <span class="eyebrow">Ideas spotted in the wild</span>
+    <h2 id="ideas-h">Nine ideas living in this code</h2>
+    <p>Each has a real name you can look up. Find it in its habitat, then mark it spotted.</p>
+    <div class="ideas" id="ideas"></div>
+  </section>
+
+  <section class="section" aria-labelledby="trials-h">
+    <span class="eyebrow">Things to try</span>
+    <h2 id="trials-h">Five experiments, five minutes each</h2>
+    <p>Run firmware commands from the <code>firmware/</code> folder. Undo any edits afterwards with <code>git restore .</code> from the repo root.</p>
+    <ol class="trials" id="trials"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="gh-h">
+    <span class="eyebrow">GitHub corner · skill 8 of 9</span>
+    <h2 id="gh-h">Rulesets: a lock on main that CI holds the key to</h2>
+    <div class="corner inked">
+      <p>Just as Stage 8 started, <code>main</code> got a <em>ruleset</em>: rules GitHub enforces on the server, so nobody (the owner included) can push straight to <code>main</code>, rewrite its history or delete it. Changes arrive only by pull request, and only once the CI job <code>firmware</code> has passed. Stage 8's pull request is the first whole stage to go through it. This is what it holds, read back with <code>gh api repos/dancohen88/virtual-pets/rulesets/29411346</code>:</p>
+      <pre class="flow">Ruleset "Protect main"     targets ~DEFAULT_BRANCH   enforcement: active   bypass: nobody
+
+  deletion                 main can't be deleted
+  non_fast_forward         no force push: main's history only grows
+  pull_request             changes arrive by pull request · 0 approvals · merge method: merge only
+  required_status_checks   "firmware" from GitHub Actions must pass (integration 15368)
+
+A direct push:  git push origin main
+  remote: error: GH013: Repository rule violations found for refs/heads/main.
+  - Changes must be made through a pull request.
+  - Required status check "firmware" is expected.</pre>
+      <dl class="terms">
+        <div><dt>Ruleset</dt><dd>A named set of rules for branches or tags, picked by pattern (here <code>~DEFAULT_BRANCH</code>, whatever the default branch is called). Rulesets stack, can be switched off without being deleted, and anyone who can read the repo can see them. Older "branch protection rules" do the same job one branch at a time.</dd></div>
+        <div><dt>Required status check</dt><dd>A check that must report success on the pull request's latest commit before Merge is allowed. It's named by the <em>job</em> (<code>jobs: firmware:</code> in <code>ci.yml</code>), not the workflow ("CI"). Rename the job and every PR waits forever for "firmware".</dd></div>
+        <div><dt>Integration id</dt><dd>15368 is GitHub Actions. Pinning the check to it means only Actions can turn "firmware" green, not some other app posting a status with the same name.</dd></div>
+        <div><dt>Strict, or not</dt><dd>Strict mode makes a branch catch up with <code>main</code> and pass again before merging. It's off here: one builder, one branch at a time, so <code>main</code> rarely moves under a PR.</dd></div>
+        <div><dt>Bypass list</dt><dd>Who may skip the rules. Empty here, so an urgent fix still goes through a PR and CI, which is the point.</dd></div>
+        <div><dt>From the terminal</dt><dd><code>gh ruleset list</code> shows the rulesets; <code>gh ruleset check main</code> shows every rule that applies to a branch, from any ruleset.</dd></div>
+      </dl>
+      <div class="quiz" id="quiz"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="book-h">
+    <span class="eyebrow">Sticker book</span>
+    <h2 id="book-h">Stage 8 stickers</h2>
+    <div class="book inked">
+      <p class="progress" id="progress"></p>
+      <div class="stickers" id="stickers"></div>
+      <p class="why">Progress here is saved in this browser only.</p>
+    </div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/design.md">Design decisions</a>
+    <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/agents.md">Project agents</a>
+    <a href="https://github.com/dancohen88/virtual-pets/issues">Issues</a>
+    <span>Next stage: finish, a long soak test and wrap-up (Stage 9).</span>
+  </footer>
+</div>
+
+<script>
+{
+const CARE = [
+  { id: "hourly", label: "Every hour", signs: 48, ready: 72, old: 50,
+    text: "Fed, stroked, bathed and put to bed every hour: it has its 45 points well before day 3, so it waits for the earliest age. Signs from day 2, a teen at <b>exactly 3 days</b>." },
+  { id: "four", label: "Every 4 hours", signs: 48, ready: 72, old: 60,
+    text: "Visited every four hours: still past 45 points by day 3. Signs from day 2, a teen at <b>3 days</b>." },
+  { id: "bare", label: "Bare minimum", signs: 72, ready: 96, old: 96,
+    text: "Only a meal when it's starving: it never reaches 45 points, so it grows at the latest age. Signs from day 3, a teen at <b>4 days</b>. Little care never holds it back for good." },
+];
+const LAYOUTS = [
+  { id: "before", label: "Pack inside the program",
+    flash: [["sys", 0.39, ""], ["code", 4.21, "program"], ["pack", 24.16, "pack"], ["room", 70.85, "one 16 MB program area"], ["sys", 0.39, ""]],
+    win: [["code", 3.31, ""], ["pack", 96.66, "the whole 4.05 MB pack"], ["room", 0.03, ""]],
+    verdict: "4,192,972 bytes of data: the window is full, and the boot stops", bad: true,
+    why: "Compiled in, the pack is read-only data of the program, and all of it is mapped at boot. The husky crashed in <code>esp_mmu_map_init</code> before any game code ran. The 16 MB program area had hidden the limit: it was only 22% full." },
+  { id: "after", label: "Pack in its own area",
+    flash: [["sys", 0.39, ""], ["code", 4.21, "program"], ["room", 20.4, "program area"], ["pack", 24.16, "pack"], ["room", 50.45, "pack area, 12 MB"], ["sys", 0.39, ""]],
+    win: [["code", 3.32, ""], ["snd", 27.65, "sounds, 1.16 MB"], ["room", 69.03, "free"]],
+    verdict: "1.3 MB of data mapped: the sounds only", bad: false,
+    why: "Now only the sounds are mapped in, as one span, because they play straight from flash. Each picture is read from the pack the first time it's drawn and kept, decoded, in PSRAM. Mapping the whole pack wouldn't fit either: 62 pages plus the program's own 3." },
+];
+const SLICES = [
+  { n: 1, title: "Room to grow", img: null,
+    you: "Nothing to see: this is about the device's storage, before any new art.",
+    pet: "Its save sits where it always did, so every flash since keeps it.",
+    learned: "Updates go by USB only (no over-the-air), so the program can have one big area instead of two halves for A/B updates. A build check makes sure the save area never moves." },
+  { n: 2, title: "A smaller puppy; today's art becomes the teen", img: "puppy",
+    you: "Hatch an egg and a puppy comes out: bigger head, shorter body, snout and legs, bigger eyes.",
+    pet: "Every loop it had before, at 62–75% of the size, so growing up reads as getting bigger.",
+    learned: "Three teen concepts were drawn (a growth spurt, just older, a lazy teen). The builder's own idea beat them: the art already filled 211 of the screen's 320 px, so make that the teen and draw a new puppy." },
+  { n: 3, title: "Growth, game side", img: null,
+    you: "Look after it, and it grows up on day 3. Look away, and it still grows by day 4.",
+    pet: "The day before, it gets restless and hungrier: its food drains 1.2× faster.",
+    learned: "Worked out from facts every time, never stored, so the rule could change today (2–4 days became 3–4) and every saved pet follows the new one." },
+  { n: 4, title: "Views and voices follow the stage", img: "teen",
+    you: "A teen draws the teen's art and points (mouth, head, bowl) and sounds like itself.",
+    pet: "The puppy's voice plays 1.15× faster, by raising the sample rate: no second set of sounds stored.",
+    learned: "Every sprite name is built from an art group, <code>baby/</code> or <code>teen/</code>. A pack without teen art keeps the baby's, so code and art could land in either order." },
+  { n: 5, title: "The day before: the signs", img: "rumble",
+    you: "Now and then: it trots off and back, its tummy rumbles and it thinks of its bowl, it stretches up tall and wobbles.",
+    pet: "The first sign comes 8 s after you look, then one every 40 s, in turn.",
+    learned: "The screen goes dark after a minute untouched, so a glance catches one or two signs. That's enough to make someone wonder." },
+  { n: 6, title: "The \"!\" and the moment", img: "weird",
+    you: "A bouncing \"!\" over its head. Tap the pet; or wait half a minute and it starts anyway.",
+    pet: "The room dims, it glows and pulses faster, a white flash, and a teen in sparkles: \"I feel weird!\" Then its happy wiggle.",
+    learned: "It becomes a teen at the flash, 3.6 s in, and is saved there, so even a screen going dark mid-moment can't lose the change." },
+  { n: 7, title: "Growing-up sounds", img: null,
+    you: "Paws pacing, a tummy rumble, a stretching groan, and the moment's ding, tap, build and pop.",
+    pet: "The claws on the floor in fetch and the tummy rumble are real recordings now.",
+    learned: "Synthesized claws were rejected twice. Recordings of real dogs on wooden floors won, with a 400 Hz high-pass so the small speaker keeps the tummy's bubble and squelch." },
+  { n: 8, title: "The pack moves out, with a picture budget", img: null,
+    you: "Nothing to see if it works, which is the point.",
+    pet: "Pictures are read from flash when first drawn; the decoded ones stay under 2.5 MB of PSRAM.",
+    learned: "Every picture decoded at once would be 7.6 MB for the husky and 9.9 MB for the sausage dog, more than the 4 MB of PSRAM the ESP32 can reach. So the cache drops the longest-unused down to about 1.9 MB, between frames only, and the serial log reports memory every 30 s." },
+];
+const LOG = [
+  { title: "The husky wouldn't boot",
+    saw: "The first flash with both sets of art restarted over and over, before the game drew anything.",
+    why: "An <code>assert</code> in <code>esp_mmu_map_init</code>, decoded from the crash address with <code>addr2line</code>: the program's read-only data (4,192,972 bytes) no longer fit the 4 MB window. The saved pet was safe in its own area.",
+    fix: "The pack moved into its own 12 MB flash area, written at upload alongside the program. Both pets have been flashed and kept their saves." },
+  { title: "Mapping the pack area didn't fit either",
+    saw: "The first plan was to map the new pack area into the same window.",
+    why: "4 MB of pack is 62 pages of 64 KB, and the program's own constants need 3. The window has 64.",
+    fix: "Map only the sounds (one span, about 18 pages), read each picture into memory when it's first drawn. A test pack that counts its reads checks each picture is read once." },
+  { ok: true, title: "Caught by an agent: the recorder never dropped a picture",
+    saw: "The device-path check passed, and noted that the recorded tour runs outside the game's frame loop.",
+    why: "So its \"0 new differences\" never exercised the new cache trimming.",
+    fix: "The recorder now trims between frames as the game does. With a budget of 150 KB (smaller than one room background), both pets' tours matched pixel for pixel." },
+  { title: "\"Lowest free: 0\"",
+    saw: "The new memory log said free PSRAM had once fallen to zero, while 3 MB sat free.",
+    why: "A test build printed the gauge at each start-up step: it read 0 on the very first line, before anything was allocated. The framework doesn't keep that minimum for PSRAM.",
+    fix: "The log keeps its own lowest, sampled after every frame. Lesson: check a gauge against something known before believing what it says." },
+  { title: "The puppy grew up within a minute",
+    saw: "After flashing, the sausage dog looked the size it had always been.",
+    why: "Its pet hatched weeks before growing up existed. Catch-up found it long past 4 days old, so it was ready at once; unanswered on screen for 30 s, the moment started by itself.",
+    fix: "Correct by the rules, but it meant never seeing the puppy. A fresh puppy went on the device, and the builder asked for at least 3 days of it: the earliest age went from 2 to 3 days." },
+  { title: "The clock came back a minute slow",
+    saw: "After a full flash, the device's clock was exactly 60 s behind.",
+    why: "A new build sets the clock to its compile time plus an allowance for uploading. Writing the 4 MB pack added a minute to every upload.",
+    fix: "The allowance went from 25 s to 85 s, measured: compiled 22:22:17, booted about 22:23:42." },
+  { title: "A forecast ran two days early",
+    saw: "The first idea for the signs forecast the growing-up day from the pace of care so far.",
+    why: "A newborn starts with every need full, so its first day looks perfectly balanced whatever the owner does.",
+    fix: "The signs come from fixed windows instead: within a day of the latest age, or of the earliest age and within a day's care of the points." },
+  { title: "Belly rubs landed on the husky puppy's head",
+    saw: "The husky puppy's head box, scaled down from the teen's, covered most of its body.",
+    why: "A box drawn round a big head doesn't shrink into a small one: the puppy's head is a bigger share of a smaller pet.",
+    fix: "The art agent cut the box to just the head, measured in pixels before and after." },
+  { open: true, title: "Still open",
+    saw: "A caught snack jumps into the puppy's mouth from a little way off (issue #37, minor). Not yet checked on a device: any stutter the first time a picture is drawn, and memory over a long session.",
+    why: "The catch radius was tuned on the bigger art; the device checks need time with the pets.",
+    fix: "#37 waits on the backlog. The memory log prints every 30 s on the serial port, ready for a long play." },
+];
+const IDEAS = [
+  { id: "derived", name: "Derived state", where: "Growth.cpp · growth::points(CareStats)",
+    marks: "Points are worked out from the care facts every time; nothing called \"points\" is ever saved.",
+    why: "Change the formula and every pet, saved or new, follows it. A stored score would need migrating." },
+  { id: "fsm", name: "Finite state machine", where: "GrowUp.h · Phase { Idle, Sign, Prompt, Moment }",
+    marks: "One phase at a time; each knows what it waits for (a sign's end, a tap, 30 s, the flash).",
+    why: "No half-states like \"prompting and mid-moment\": the screen can only be in one." },
+  { id: "adapter", name: "Interface and adapters", where: "Sprites.h · PackSource, MemoryPackSource; core2/PackPartition.h",
+    marks: "The pack reader asks a PackSource for bytes; memory, flash and a test double each answer.",
+    why: "The same decoding code runs in tests, the simulator and the device. Hardware stays behind the boundary." },
+  { id: "lazy", name: "Lazy loading", where: "SpritePack::fetch",
+    marks: "A picture's rows are read from flash only when it's first drawn.",
+    why: "Boot doesn't read 4 MB; most pictures are never needed in a session." },
+  { id: "lru", name: "LRU eviction with hysteresis", where: "ImageCache::trim",
+    marks: "Past 2.5 MB it drops the least recently used, down to 75% of the budget, not just under it.",
+    why: "Trimming to a lower mark means it doesn't trim again every frame (thrashing)." },
+  { id: "mmu", name: "Memory-mapped flash (MMU pages)", where: "PackPartition.h · esp_partition_mmap",
+    marks: "Sounds are mapped into the address space so they read like ordinary memory.",
+    why: "No copy into RAM, but mapped space is scarce: 64 pages of 64 KB, shared with the program." },
+  { id: "parts", name: "Partition table", where: "firmware/partitions.csv",
+    marks: "Four rows: save (nvs), program, pack (subtype 0x40), crash dump. Offsets and sizes.",
+    why: "Separate areas can be rewritten separately: a new program or pack never touches the save." },
+  { id: "enum", name: "Stable serialised enums", where: "Growth.h · Baby = 0, Teen = 1",
+    marks: "\"saved as its number: never renumber\".",
+    why: "A save from today must still load after adults are added: append new values, never reorder." },
+  { id: "varispeed", name: "Varispeed (pitch by sample rate)", where: "App.cpp · setVoicePitch; Tuning.h · kBabyVoicePitch",
+    marks: "The puppy plays the same clips 1.15× faster: higher and a little quicker.",
+    why: "One set of sounds serves both stages, so the pack doesn't grow." },
+];
+const TRIALS = [
+  { id: "ready", title: "Watch it grow up",
+    body: "Start a puppy that's ready to grow. Wait for the \"!\", then tap the pet (or wait 30 s). Count the seconds to the white flash.",
+    code: "START=ready pio run -e sim -t exec" },
+  { id: "signs", title: "Catch the signs",
+    body: "Start a puppy showing the signs. Time the first one (8 s) and the gap to the next (40 s). Which order do pacing, rumbling and stretching come in?",
+    code: "START=signs pio run -e sim -t exec" },
+  { id: "rule", title: "Break the 3-day rule",
+    body: "In lib/petcore/src/petcore/Tuning.h set kTeenEarliestHours back to 48 and run the growth tests. Which test fails, and why does it say 72 as a number instead of using the constant?",
+    code: "pio test -e native -f test_growth -v" },
+  { id: "budget", title: "Squeeze the picture cache",
+    body: "Run with a 150 KB budget, smaller than one room background. Does anything look different? What is it costing instead?",
+    code: "IMAGE_BUDGET=150000 pio run -e sim -t exec" },
+  { id: "serial", title: "Read a device's memory",
+    body: "With a Core2 plugged in, open the serial monitor and wait for a memory: line (every 30 s). How much PSRAM is free, and how much do the pictures use?",
+    code: "pio device monitor" },
+];
+const QUIZ = [
+  { id: "q1", text: "You push a one-line fix straight to main. What happens?",
+    opts: ["It lands, and CI runs afterwards", "GitHub refuses the push: main changes only through a pull request", "It lands, marked with a red cross"], right: 1,
+    why: "Rules are enforced on the server at push time (GH013), with no bypass. Make a branch, open a PR, let \"firmware\" pass." },
+  { id: "q2", text: "In ci.yml, the job firmware: is renamed to build:. What happens to the next pull request?",
+    opts: ["Nothing: the workflow is still called CI", "It waits forever for a check called \"firmware\" that never reports", "The ruleset follows the rename"], right: 1,
+    why: "A required check is matched by its job name. Rename both together, the job and the ruleset's check." },
+  { id: "q3", text: "Why does the ruleset ask for 0 approvals instead of 1?",
+    opts: ["GitHub won't let you approve your own pull request, so 1 would block every merge", "Approvals cost money on public repos", "Approvals don't work with merge commits"], right: 0,
+    why: "With one builder, 0 approvals still forces the pull request route and its CI; a second person would make 1 worthwhile." },
+];
+const STICKERS = [
+  { id: "carer", name: "Puppy", how: "Open the Stage 8 guide", color: "--caramel", glyph: "pup" },
+  { id: "naturalist", name: "Naturalist", how: "Spot all nine ideas", color: "--slate", glyph: "lens" },
+  { id: "lullaby", name: "Tinkerer", how: "Tick off all five experiments", color: "--leaf", glyph: "chip" },
+  { id: "merger", name: "Gatekeeper", how: "Answer the GitHub corner right", color: "--slate", glyph: "lock" },
+  { id: "complete", name: "All grown up", how: "Earn the other four", color: "--caramel", glyph: "paw" },
+];
+
+const KEY = "vp-field-guide-stage-8";
+let state = { spotted: {}, trials: {}, quiz: {}, care: "hourly", layout: "before" };
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} renderStickers(); };
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+const pct = h => (h / 96 * 100).toFixed(2) + "%";
+
+// Growth timeline
+const careEl = document.getElementById("care");
+function paintCare() {
+  const c = CARE.find(x => x.id === state.care) || CARE[0];
+  document.getElementById("track").innerHTML =
+    `<div class="puppy" style="flex:0 0 ${pct(c.signs)}">puppy</div>` +
+    `<div class="signs" style="flex:0 0 ${pct(c.ready - c.signs)}">signs</div>` +
+    `<div class="teen" style="flex:1 1 0">${c.ready < 96 ? "teen" : ""}</div>`;
+  document.getElementById("ghost").innerHTML = `<span style="left:${pct(c.old)}">old rule: ${(c.old / 24).toFixed(1)} days</span>`;
+  document.getElementById("readout").innerHTML = c.text;
+  [...careEl.children].forEach(b => b.setAttribute("aria-pressed", b.dataset.id === c.id));
+}
+for (const c of CARE) {
+  const b = el("button"); b.type = "button"; b.textContent = c.label; b.dataset.id = c.id;
+  b.addEventListener("click", () => { state.care = c.id; paintCare(); save(); });
+  careEl.appendChild(b);
+}
+paintCare();
+
+// Flash map
+const layoutEl = document.getElementById("layout");
+const bar = parts => parts.map(([k, w, t]) => `<div class="${k}" style="flex:0 0 ${w}%">${t}</div>`).join("");
+function paintLayout() {
+  const l = LAYOUTS.find(x => x.id === state.layout) || LAYOUTS[0];
+  document.getElementById("flashbar").innerHTML = bar(l.flash);
+  document.getElementById("windowbar").innerHTML = bar(l.win);
+  const v = document.getElementById("verdict");
+  v.textContent = l.verdict; v.className = "verdict " + (l.bad ? "bad" : "good");
+  document.getElementById("mapwhy").innerHTML = l.why;
+  [...layoutEl.children].forEach(b => b.setAttribute("aria-pressed", b.dataset.id === l.id));
+}
+for (const l of LAYOUTS) {
+  const b = el("button"); b.type = "button"; b.textContent = l.label; b.dataset.id = l.id;
+  b.addEventListener("click", () => { state.layout = l.id; paintLayout(); save(); });
+  layoutEl.appendChild(b);
+}
+paintLayout();
+
+// Slices
+const slicesEl = document.getElementById("slices");
+for (const s of SLICES) {
+  const card = el("article", "slice inked");
+  const pics = s.img ? `<div class="pair">
+      <img src="img/stage-8/sd-${s.img}.png" alt="The sausage dog: ${s.title.toLowerCase()}" width="320" height="240" loading="lazy">
+      <img src="img/stage-8/hu-${s.img}.png" alt="The husky: ${s.title.toLowerCase()}" width="320" height="240" loading="lazy"></div>` : "";
+  card.innerHTML = `<h3><span class="num">PIECE ${s.n}</span>${s.title}</h3>${pics}
+    <dl><dt>You</dt><dd>${s.you}</dd><dt>The pet</dt><dd>${s.pet}</dd><dt>Learned</dt><dd>${s.learned}</dd></dl>`;
+  slicesEl.appendChild(card);
+}
+
+// Field notes
+const logEl = document.getElementById("log");
+for (const e of LOG) {
+  const li = el("li", "entry" + (e.ok ? " ok" : "") + (e.open ? " open" : ""));
+  li.innerHTML = `<h3>${e.title}</h3><dl><dt>Saw</dt><dd>${e.saw}</dd><dt>Why</dt><dd>${e.why}</dd><dt>Fix</dt><dd>${e.fix}</dd></dl>`;
+  logEl.appendChild(li);
+}
+
+// Ideas
+const ideasEl = document.getElementById("ideas");
+for (const i of IDEAS) {
+  const card = el("article", "idea inked");
+  card.innerHTML = `<h3>${i.name}</h3>
+    <dl><div><dt>Habitat</dt><dd><code>${i.where}</code></dd></div>
+    <div><dt>Field marks</dt><dd>${i.marks}</dd></div>
+    <div><dt>Why it matters</dt><dd>${i.why}</dd></div></dl>`;
+  const btn = el("button", "spot"); btn.type = "button";
+  const paint = () => { const on = !!state.spotted[i.id]; btn.setAttribute("aria-pressed", on); btn.textContent = on ? "Spotted ✓" : "Mark spotted"; card.classList.toggle("spotted", on); };
+  btn.addEventListener("click", () => { state.spotted[i.id] = !state.spotted[i.id]; paint(); save(); });
+  paint(); card.appendChild(btn); ideasEl.appendChild(card);
+}
+
+// Experiments
+const trialsEl = document.getElementById("trials");
+for (const t of TRIALS) {
+  const li = el("li", "trial"); const id = "trial-" + t.id;
+  li.innerHTML = `<input type="checkbox" id="${id}"><label for="${id}"><strong>${t.title}</strong><span>${t.body}</span>${t.code ? `<pre>${t.code}</pre>` : ""}</label>`;
+  const box = li.querySelector("input");
+  box.checked = !!state.trials[t.id];
+  box.addEventListener("change", () => { state.trials[t.id] = box.checked; save(); });
+  trialsEl.appendChild(li);
+}
+
+// Quiz
+const quizEl = document.getElementById("quiz");
+for (const q of QUIZ) {
+  const fs = el("fieldset", "q"); fs.innerHTML = `<legend>${q.text}</legend>`;
+  const opts = el("div", "opts"); const why = el("p", "why");
+  const paint = () => {
+    const pick = state.quiz[q.id];
+    [...opts.children].forEach((b, n) => { b.classList.toggle("right", pick != null && n === q.right); b.classList.toggle("wrong", pick === n && n !== q.right); });
+    why.textContent = pick == null ? "" : (pick === q.right ? "Right. " : "Not quite. ") + q.why;
+  };
+  q.opts.forEach((o, n) => {
+    const b = el("button", "opt"); b.type = "button"; b.textContent = o;
+    b.addEventListener("click", () => { state.quiz[q.id] = n; paint(); save(); });
+    opts.appendChild(b);
+  });
+  fs.append(opts, why); quizEl.appendChild(fs); paint();
+}
+
+// Stickers
+function glyph(kind) {
+  const g = {
+    pup: '<ellipse cx="52" cy="56" rx="20" ry="18" /><ellipse cx="33" cy="50" rx="7" ry="13" /><ellipse cx="71" cy="50" rx="7" ry="13" /><circle cx="45" cy="52" r="3" fill="var(--ink)" /><circle cx="59" cy="52" r="3" fill="var(--ink)" /><ellipse cx="52" cy="62" rx="5" ry="4" fill="var(--ink)" />',
+    lens: '<circle cx="46" cy="46" r="15" /><path d="M57 57 L74 74" fill="none" stroke-linecap="round" stroke-width="7" />',
+    chip: '<rect x="32" y="32" width="40" height="40" rx="5" /><path d="M40 32 V24 M52 32 V24 M64 32 V24 M40 80 V72 M52 80 V72 M64 80 V72 M32 44 H24 M32 60 H24 M80 44 H72 M80 60 H72" fill="none" stroke-linecap="round" />',
+    lock: '<rect x="32" y="48" width="40" height="30" rx="5" /><path d="M40 48 V40 A12 12 0 0 1 64 40 V48" fill="none" stroke-width="6" /><circle cx="52" cy="62" r="4" fill="var(--ink)" />',
+    paw: '<ellipse cx="52" cy="62" rx="13" ry="11" /><circle cx="36" cy="46" r="6" /><circle cx="46" cy="38" r="6" /><circle cx="58" cy="38" r="6" /><circle cx="68" cy="46" r="6" />',
+  };
+  return g[kind];
+}
+function earned() {
+  const all = (obj, list) => list.every(x => obj[x.id]);
+  const carer = true, naturalist = all(state.spotted, IDEAS), lullaby = all(state.trials, TRIALS);
+  const merger = QUIZ.every(q => state.quiz[q.id] === q.right);
+  return { carer, naturalist, lullaby, merger, complete: carer && naturalist && lullaby && merger };
+}
+function renderStickers() {
+  const got = earned(); const box = document.getElementById("stickers"); box.innerHTML = "";
+  let n = 0;
+  for (const s of STICKERS) {
+    const has = got[s.id]; if (has) n++;
+    const d = el("div", "sticker " + (has ? "got" : "locked"));
+    d.innerHTML = `<svg viewBox="0 0 104 104" role="img" aria-label="${s.name} sticker${has ? "" : " (locked)"}">
+      <circle cx="52" cy="52" r="46" fill="var(${s.color})" stroke="var(--ink)" stroke-width="5" />
+      <circle cx="52" cy="52" r="38" fill="none" stroke="var(--card)" stroke-width="3" stroke-dasharray="4 6" />
+      <g fill="var(--card)" stroke="var(--ink)" stroke-width="4">${glyph(s.glyph)}</g></svg>
+      <b>${has ? s.name : "???"}</b><span>${s.how}</span>`;
+    box.appendChild(d);
+  }
+  document.getElementById("progress").textContent = `${n} of ${STICKERS.length} stickers earned · ${Object.values(state.spotted).filter(Boolean).length}/9 ideas spotted · ${Object.values(state.trials).filter(Boolean).length}/5 experiments done`;
+}
+renderStickers();
+}
+</script>
+</body>
+</html>

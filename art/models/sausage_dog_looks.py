@@ -5,6 +5,7 @@ Run from the project root, after art/models/sausage_dog.py (it opens the .blend 
 never saves it back, so no earlier output changes):
     blender --background --factory-startup --python art/models/sausage_dog_looks.py
     ONLY=sick,wet blender ...   # just those loops
+    STAGE=puppy blender ...     # the puppy's (lib/stage.py), after STAGE=puppy <pet>.py
 
 Outputs in art/models/renders/sausage_dog/looks/, one frames JSON per loop (all in the pack's
 "baby" group, so the firmware finds baby/<loop><i>):
@@ -47,7 +48,10 @@ HEAD_YAW = -0.58   # sausage_dog.py's head turn toward the camera
 arm = lc.open_pet(PET)
 ink = bpy.data.materials["Ink"]
 FUR = [bpy.data.materials[n] for n in ("SD_fur", "SD_dark", "SD_muzzle", "SD_paw")]
-REST = {"Breathe": 0.0, "Smug": 1.0, "BrowRaise": 1.0, "Blink": 0.0, "Plump": 0.0, "Tongue": 0.0,
+# STAGE=puppy (lib/stage.py) opens the puppy's .blend and writes renders/sausage_dog/puppy/looks/; the
+# puppy's own standing lids, head pitch and scale come saved on its rig (today's values otherwise).
+SMUG, PITCH, SC = lc.look(arm, "smug", 1.0), lc.look(arm, "head_pitch", -0.14), lc.look(arm, "scale", 1.0)
+REST = {"Breathe": 0.0, "Smug": SMUG, "BrowRaise": 1.0, "Blink": 0.0, "Plump": 0.0, "Tongue": 0.0,
         "Tummy": 0.0, "Legs": 0.0, "Snore": 0.0, "Yawn": 0.0}
 SMIRK = lc.objs("Mouth")
 OPEN = lc.objs("SnoreMouth")  # an open mouth only some frames show (hidden in the .blend)
@@ -63,7 +67,7 @@ LIDS = lc.objs("Lid.L", "Lid.R")
 lc.key_between(LIDS, "Droop", "Basis", "Blink", 0.62)
 lc.key_between(LIDS, "Sorry", "Basis", "Blink", 0.45)
 # Sad brows: each tipped about the head's forward axis so its inner end rises.
-HEAD_M = Euler((0, -0.14, HEAD_YAW)).to_matrix()
+HEAD_M = Euler((0, PITCH, HEAD_YAW)).to_matrix()
 FWD = HEAD_M @ Vector((1, 0, 0))
 for side, name in ((1, "Brow.L"), (-1, "Brow.R")):
     m = Matrix.Rotation(math.radians(24 * side), 3, FWD)
@@ -123,7 +127,7 @@ def build_ice(rot, keys, loc):
     rig.pose(arm, rot, keys, loc)
     head = bpy.data.objects["Head"]
     m = head.matrix_world @ Matrix.Translation((0.02, -0.02, 0.52)) @ Euler((-0.12, 0.18, 0)).to_matrix().to_4x4()
-    return lc.attach_to(arm, lc.ice_pack("", ink, 0.38, OW), "head", m)
+    return lc.attach_to(arm, lc.ice_pack("", ink, 0.38, OW / SC), "head", m)  # (m carries the pet's scale)
 
 
 SICK_N = 8
@@ -176,8 +180,10 @@ if lc.wanted("medicine"):
             rig.pose(arm, rot, keys, loc)
             nose = bpy.data.objects["Nose"].matrix_world.translation
             mouth = bpy.data.objects["Mouth"].matrix_world.translation
-            at = mouth.lerp(nose, 0.4) + Vector((0, 0, -0.02)) + HANDLE * tip
-            obs, _ = lc.spoon(str(i), ink, 1.2, 0.03)
+            # (the spoon and its reach scale with the pet: the puppy's is its size, not the teen's; the ink
+            # stays the teen's width)
+            at = mouth.lerp(nose, 0.4) + Vector((0, 0, -0.02 * SC)) + HANDLE * tip * SC
+            obs, _ = lc.spoon(str(i), ink, 1.2 * SC, 0.03)
             lc.place(obs, lc.frame_matrix(at, -HANDLE, TO_CAM * 0.8 + Vector((0, 0, 1))))
             for ob in obs:
                 ob.hide_render = True
@@ -220,8 +226,8 @@ def build_puff(rot, keys, loc, side_sign):
     rig.pose(arm, rot, keys, loc)
     head = bpy.data.objects["Head"].matrix_world.translation
     side = (SCREEN_R * side_sign + Vector((0, 0, 0.35))).normalized()
-    obs = lc.puff("", ink, 0.15, 0.03)
-    lc.place(obs, lc.frame_matrix(head + side * 0.85 + Vector((0, 0, -0.05)), side))
+    obs = lc.puff("", ink, 0.15 * SC, 0.03)
+    lc.place(obs, lc.frame_matrix(head + side * 0.85 * SC + Vector((0, 0, -0.05 * SC)), side))
     for ob in obs:
         ob.hide_render = True
     return obs
@@ -277,7 +283,10 @@ if lc.wanted("wet"):
         wet.append((f"wet{i}", rot, keys, rig.settle(arm, rot, keys, {}, bones=FLOOR_BONES)))
         wet_swap[f"wet{i}"] = ((), SMIRK)
     # (the sheen stays off the dark ears: on a hanging ear it read as a pale stripe)
-    with lc.Grade([m for m in FUR if m.name != "SD_dark"], lc.soaked(dark=0.74, gloss_t=0.45), positions=(0.0, 0.30, 0.94)), \
+    # (the puppy's round head took the sheen as a pale disc round its eye, like a mask: a narrower,
+    # fainter band)
+    SHEEN, GLOSS = (0.94, 0.45) if SC == 1.0 else (0.96, 0.22)
+    with lc.Grade([m for m in FUR if m.name != "SD_dark"], lc.soaked(dark=0.74, gloss_t=GLOSS), positions=(0.0, 0.30, SHEEN)), \
             lc.Grade([bpy.data.materials["SD_dark"]], lc.soaked(dark=0.74, gloss_t=0.0)):
         rig.pose(arm, keys=REST)
         lc.render_loop(arm, PET, "wet", wet, {"blink": {"Sorry": 0.0, "Blink": 1.0}}, HEIGHT, ANCHOR, swap=wet_swap,

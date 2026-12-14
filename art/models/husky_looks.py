@@ -5,6 +5,7 @@ Run from the project root, after art/models/husky.py (it opens the .blend that w
 saves it back, so no earlier output changes):
     blender --background --factory-startup --python art/models/husky_looks.py
     ONLY=sick,wet blender ...   # just those loops
+    STAGE=puppy blender ...     # the puppy's (lib/stage.py), after STAGE=puppy <pet>.py
 
 Outputs in art/models/renders/husky/looks/, one frames JSON per loop (all in the pack's "baby"
 group, so the firmware finds baby/<loop><i>):
@@ -42,7 +43,8 @@ ANCHOR = (TARGET[0], 0, 0)
 HEIGHT = 108
 OW = 0.035
 
-arm = lc.open_pet(PET)
+arm = lc.open_pet(PET)  # (STAGE=puppy: the puppy's, lib/stage.py, writing renders/husky/puppy/looks/)
+SC = lc.look(arm, "scale", 1.0)  # the puppy's scale (props placed off his parts in world units follow it)
 ink = bpy.data.materials["Ink"]
 GREY, WHITE = bpy.data.materials["HU_grey"], bpy.data.materials["HU_white"]
 FUR = [GREY, WHITE, bpy.data.materials["HU_inner_ear"]]
@@ -57,6 +59,16 @@ LIDS = lc.objs("Lid.L", "Lid.R")
 lc.key_between(LIDS, "Droop", "Basis", "Blink", 0.55)
 REST["Droop"] = 0.0
 rig.pose(arm, keys=REST)
+
+
+# An eye turned onto the head's silhouette (fixed 2026-12-13): eyes, lids and catchlights carry no ink of
+# their own (the line round them is the head's), so seen side-on an eye's dome stuck out past the head's
+# outline, a blue speck (sulk4) or a grey lid tip with a catchlight on it (the yuck). In those frames
+# that eye is out of sight round the head, so its parts are hidden (the frame's swap) and the head's ink
+# line stays whole. (Sinking them into the head instead left the catchlight poking out.)
+def eye_parts(side, brow=False):
+    """brow: and the white brow dot above it, when that is on the silhouette too."""
+    return lc.objs(*(f"{n}.{side}" for n in ("Eye", "Pupil", "Glint", "Lid", "Lash") + (("BrowDot",) if brow else ())))
 
 
 def idle_rot(t):
@@ -105,7 +117,7 @@ def build_ice(rot, keys, loc):
     rig.pose(arm, rot, keys, loc)
     head = bpy.data.objects["Head"]
     m = head.matrix_world @ Matrix.Translation((0.14, -0.20, 0.62)) @ Euler((-0.32, 0.22, 0)).to_matrix().to_4x4()
-    obs = lc.ice_pack("", ink, 0.46, OW)
+    obs = lc.ice_pack("", ink, 0.46, OW / SC)  # (m carries the pet's scale)
     return lc.attach_to(arm, obs, "head", m)
 
 
@@ -155,17 +167,20 @@ MED = [((0, 0, 0), (0, 0, 0), None, dict(Droop=1.0), 0.80),
        ((-3, -4, 0), (0, 0, 0.02), ((-60, 15, 0), (50, 15, 0)), dict(Blink=1.0), None),   # settling, a shudder
        ((0, 2, 0), (0, 0, 0), None, dict(Droop=1.0), None)]
 medicine, med_swap, spoon_tip0 = [], {}, None
+MED_FAR_EYE_OUT = (3, 4, 6)  # the yuck and the shake: his left eye on the silhouette (eye_parts)
 if lc.wanted("medicine"):
     for i, (dh, dl, ears, k, tip) in enumerate(MED):
         rot, loc = sick_pose(0.3 if i == len(MED) - 1 else 0.0, head=dh, head_at=dl, ears=ears)
         loc["root"] = l0["root"]
         keys = {**SICK_KEYS, "Droop": 0.0, "Breathe": 0.3, **k}
         shown, gone = list(ICE), ([] if k.get("Yawn") else MOUTH)
+        if i in MED_FAR_EYE_OUT:
+            gone = gone + eye_parts("L", brow=True)
         if tip is not None:
             rig.pose(arm, rot, keys, loc)
-            mouth = bpy.data.objects["Mouth"].matrix_world.translation + FWD * 0.12 + Vector((0, 0, 0.04))
-            at = mouth + HANDLE * tip
-            obs, _ = lc.spoon(str(i), ink, 1.35, 0.03)
+            mouth = bpy.data.objects["Mouth"].matrix_world.translation + (FWD * 0.12 + Vector((0, 0, 0.04))) * SC
+            at = mouth + HANDLE * tip * SC  # (the spoon and its reach scale with the pet; the ink doesn't)
+            obs, _ = lc.spoon(str(i), ink, 1.35 * SC, 0.03)
             lc.place(obs, lc.frame_matrix(at, -HANDLE, TO_CAM * 0.8 + Vector((0, 0, 1))))  # bowl tipped to you
             for ob in obs:
                 ob.hide_render = True
@@ -212,8 +227,8 @@ def build_puff(rot, keys, loc):
     # Out past his far cheek on screen (the side he peeked from): the nose itself points away from us.
     head = bpy.data.objects["Head"].matrix_world.translation
     side = (SCREEN_R + Vector((0, 0, 0.35))).normalized()
-    obs = lc.puff("", ink, 0.19, 0.03)
-    lc.place(obs, lc.frame_matrix(head + side * 1.05 + Vector((0, 0, -0.15)), side))
+    obs = lc.puff("", ink, 0.19 * SC, 0.03)
+    lc.place(obs, lc.frame_matrix(head + (side * 1.05 + Vector((0, 0, -0.15))) * SC, side))
     for ob in obs:
         ob.hide_render = True
     return obs
@@ -221,6 +236,7 @@ def build_puff(rot, keys, loc):
 
 SULK = [(0.0, 0, -12, 0), (0.5, 0, -12, 0), (1.0, 0, -12, 0), (0.5, 0, -12, 0),
         (0.2, 70, -4, 0), (0.3, 120, 0, 0), (1.0, -8, -24, 1.0), (0.4, 0, -14, 0.3)]
+SULK_PEAK_OUT = (4, 5, 6)
 if lc.wanted("sulk"):
     sulk, sulk_swap = [], {}
     keys0 = dict(REST)
@@ -233,7 +249,11 @@ if lc.wanted("sulk"):
         keys = dict(REST, Breathe=b, Droop=1.0 if peek else 0.0, Blink=1.0 if i == 6 else 0.0)
         shown = build_puff(rot, keys, loc) if i == 6 else []
         sulk.append((f"sulk{i}", rot, keys, loc))
-        sulk_swap[f"sulk{i}"] = (shown, MOUTH)
+        # turning to peek (4), his right eye is on the head's silhouette (eye_parts); and in the peek and
+        # the huff (4-6) the widow's peak (no ink either) stood out past the crown's outline, a grey tip: on
+        # his grey cap, away from the white mask, it can't be seen anyway (the puppy's is trimmed at the
+        # source, husky.py)
+        sulk_swap[f"sulk{i}"] = (shown, MOUTH + (eye_parts("R") if i == 4 else []) + (lc.objs("Peak") if i in SULK_PEAK_OUT else []))
     rig.pose(arm, keys=REST)
     lc.render_loop(arm, PET, "sulk", sulk, {}, HEIGHT, ANCHOR, swap=sulk_swap, fps=6,
                    loops={"sulk": {"frames": len(SULK), "fps": 6}, "sulkbreathe": {"frames": [0, 1, 2, 3], "fps": 6}})

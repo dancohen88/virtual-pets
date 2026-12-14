@@ -135,7 +135,11 @@ void loadPack() {
     std::printf("No asset pack at %s (run: python3 art/pack/build_pack.py); drawing placeholders\n",
                 path.c_str());
   }
-  images = std::make_unique<petcore::ImageCache>(&pack);
+  // IMAGE_BUDGET=<bytes> shrinks the picture cache's budget, e.g. to check that pictures dropped
+  // and decoded again draw the same (the device keeps ImageCache::kDefaultBudgetBytes).
+  const char* budget = std::getenv("IMAGE_BUDGET");
+  images = std::make_unique<petcore::ImageCache>(
+      &pack, budget && *budget ? std::strtoul(budget, nullptr, 10) : petcore::ImageCache::kDefaultBudgetBytes);
 }
 KeyEdge faster(kPinFaster), slower(kPinSlower), jump(kPinJump), faceDown(kPinFaceDown);
 KeyEdge tiltLeft(kPinTiltLeft), tiltRight(kPinTiltRight), level(kPinLevel), shake(kPinShake);
@@ -170,6 +174,15 @@ void setup() {
 #if defined(DEV_START_BABY)
   life->devHatchNow();  // development build (START=baby): straight to the hatch
   std::printf("START=baby: a new pet (the saved one is replaced)\n");
+#elif defined(DEV_START_TEEN)
+  life->devHatchNow(petcore::Life::DevStart::Teen);  // development build (START=teen): the hatch, then a teen at once
+  std::printf("START=teen: a new pet, a teen once hatched (the saved one is replaced)\n");
+#elif defined(DEV_START_SIGNS)
+  life->devHatchNow(petcore::Life::DevStart::Signs);  // development build: the signs of growing up at once
+  std::printf("START=signs: a new pet, showing the signs of growing up (the saved one is replaced)\n");
+#elif defined(DEV_START_READY)
+  life->devHatchNow(petcore::Life::DevStart::Ready);  // development build: ready to grow up at once
+  std::printf("START=ready: a new pet, ready to grow up (the saved one is replaced)\n");
 #elif defined(DEV_START_EGG)
   std::printf("START=egg: a new egg (the saved one is replaced)\n");
 #else

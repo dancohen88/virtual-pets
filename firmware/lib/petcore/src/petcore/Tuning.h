@@ -86,6 +86,40 @@ constexpr int kTugChampionWins = 10;
 constexpr float kBalancedLevel = 40.0f;     // a minute counts as balanced with every need at least this...
 constexpr float kSpoiledPlumpness = 0.5f;   // ...and plumpness under this (at or over it counts as spoiled)
 
+// --- Growing up (Stage 8, Growth.h; docs/design.md, "Growth after hatching") ---
+// Baby -> teen between 3 and 4 days after the hatch: sooner with good care, never later than 4 days.
+// Points are worked out from the care stats above, so they cover the whole life since the hatch.
+// A well-looked-after day earns about 18-22; a bare-minimum one about 5.
+constexpr uint32_t kTeenEarliestHours = 72;
+constexpr uint32_t kTeenLatestHours = 96;
+constexpr float kTeenPoints = 45.0f;
+constexpr float kGrowthPerMeal = 1.0f;          // a full bowl's worth (kMealAmount) of meals
+constexpr float kGrowthPerBath = 2.0f;          // a whole bath's scrubbing (kLevelMax of hygiene)
+constexpr float kGrowthPerNight = 4.0f;         // a night slept in bed
+constexpr float kGrowthPerFetch = 0.25f;        // a ball brought back
+constexpr float kGrowthPerBalancedHour = 0.5f;  // an hour with every need at kBalancedLevel+, not plump
+constexpr float kGrowthPerAffection = 1.0f;     // a whole heart (kLevelMax) of stroking and treats
+// The day before: restless, and hungrier (its hunger drains this much faster until it grows).
+constexpr uint32_t kGrowthSignsHours = 24;
+constexpr float kGrowthSignsPoints = 16.0f;  // about a day of ordinary care: signs 18-24 h ahead (measured)
+constexpr float kGrowthAppetite = 1.2f;
+// The voice by stage, played faster or slower (no pitched copies stored).
+constexpr float kBabyVoicePitch = 1.15f;  // the puppy: higher (chosen 2026-12-13, middle of the three offered)
+constexpr float kTeenVoicePitch = 1.0f;   // the teen: as recorded
+// On screen (#34, GrowUp.h): now and then a sign while the signs show; once it's ready, a "!" over
+// its head until the owner taps it, or it starts by itself; then the moment.
+constexpr float kGrowFirstSignS = 8.0f;   // on-screen seconds to the first sign after you look
+constexpr float kGrowSignEveryS = 40.0f;  // then one every so often: pacing, a tummy rumble, a stretch in turn
+constexpr float kGrowAutoStartS = 30.0f;  // the "!" unanswered this long on screen: the moment starts anyway
+// Each pet's own sounds for the signs (the rest are shared).
+struct GrowStyle {
+  float pacePx;              // how far it trots off before coming back (its run art must stay on screen)
+  const char* paceSound;     // "snd/<name>": trotting off and back
+  const char* stretchSound;  // a big stretch with a groan
+};
+constexpr GrowStyle kSausageDogGrowing{28.0f, "pace_sausage", "stretch_sausage"};  // long: a short trot
+constexpr GrowStyle kHuskyGrowing{56.0f, "pace_husky", "stretch_husky"};
+
 // --- Actions ---
 // Food beyond "full" turns into plumpness (0..1), which slowly wears off.
 constexpr float kPlumpnessPerOverflowPoint = 0.001f;  // a whole meal over full = +0.035, under a treat

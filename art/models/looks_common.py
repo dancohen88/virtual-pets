@@ -27,6 +27,7 @@ from mathutils import Euler, Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from lib import rig  # noqa: E402
+from lib import stage  # noqa: E402
 from lib import toon as tk  # noqa: E402
 
 ONLY = set(filter(None, os.environ.get("ONLY", "").split(",")))  # e.g. ONLY=sick,wet to iterate on a loop
@@ -37,8 +38,15 @@ def wanted(loop):
 
 
 def open_pet(pet):
-    bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "renders", pet, f"{pet}.blend"))
+    """The pet's saved scene: today's (the teen), or with STAGE=puppy the puppy's (lib/stage.py)."""
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(stage.out_root(HERE, pet), f"{pet}.blend"))
     return bpy.data.objects["Rig"]
+
+
+def look(arm, key, default):
+    """A number the pet script saved on its rig for these passes (the puppy's own look: its standing
+    lids, its head's pitch, its scale), or today's value."""
+    return arm.get(key, default)
 
 
 def objs(*names):
@@ -196,9 +204,9 @@ def render_loop(arm, pet, loop, frames, overlays, height_px, anchor_world, swap=
                 points=None):
     """Render one loop with the idle's camera, check its anchor against the idle's and add loops and
     points (absolute render pixels) to its frames JSON. Writes art/models/renders/<pet>/looks/."""
-    out = os.path.join(HERE, "renders", pet, "looks")
+    out = os.path.join(stage.out_root(HERE, pet), "looks")
     name = f"{pet}_baby_{loop}"
-    with open(os.path.join(HERE, "renders", pet, "baby", f"{pet}_baby_frames.json")) as f:
+    with open(os.path.join(stage.out_root(HERE, pet), "baby", f"{pet}_baby_frames.json")) as f:
         idle_anchor = json.load(f)["anchor"]
     anchor = rig.render_frames(arm, out, name, frames, overlays, anchor_world=anchor_world, height_px=height_px,
                                fps=fps, swap=swap)

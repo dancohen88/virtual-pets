@@ -1,0 +1,11 @@
+# Core2 flash layout (16 MB): one app, no over-the-air slots (updates are by USB; docs/design.md),
+# and the pet's asset pack in its own partition, written by the same upload (scripts/pack_partition.py).
+# The pack can't live inside the app: the ESP32 maps at most 4 MB of flash as data, and a pack
+# with two growth stages is over that on its own (docs/design.md, Flash budget).
+# nvs MUST keep the offset and size of the board's default table (default_16MB.csv): the pet's save
+# lives there, and a reflash keeps it only if it stays put. scripts/check_partitions.py enforces this.
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x5000,
+factory,  app,  factory,  0x10000,  0x3F0000,
+pack,     data, 0x40,     0x400000, 0xBF0000,
+coredump, data, coredump, 0xFF0000, 0x10000,

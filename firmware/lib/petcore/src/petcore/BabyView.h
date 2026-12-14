@@ -12,6 +12,7 @@
 #include <functional>
 
 #include "petcore/Dirty.h"
+#include "petcore/Growth.h"
 #include "petcore/Fx.h"
 #include "petcore/HomeView.h"
 #include "petcore/Platform.h"
@@ -51,6 +52,13 @@ class BabyView {
   BabyView(Display& display, ImageCache& images, HomeView& home);
 
   bool available() const { return frames_ > 0; }  // the pack has baby art
+  // Growing up (Growth.h): draw the teen's art ("teen/..." sprites) once it's a teen, if the pack
+  // has it, else carry on with the baby's. Measures the new art again (bounds, head, points).
+  void setGrowth(Growth growth);
+  // Which art it draws: "baby" or "teen", the prefix of every sprite and point it uses.
+  const char* artGroup() const { return group_; }
+  // A sprite or point of the art it draws, by its name without the group ("@mouth", "grab0").
+  bool artInfo(const char* name, Sprite& out) const;
   // Once per frame: steps the idle loop and the blink timer. Asleep: eyes shut, slow breaths.
   void update(float dt, bool asleep);
   // Being settled in bed (Settling), before update: in its bed, eyes drooping (0 open .. 1 shut),
@@ -94,9 +102,19 @@ class BabyView {
   void setRoll(float progress);
   // Squash and stretch: a kick of `amount` (0.15 = 15% shorter), springing back with a wobble.
   void squash(float amount) { squash_.impulse(-amount * 18.0f); }
+  // Growing up (GrowUp.h), set each frame while they play: a white glow over its art (0 none ..
+  // 1 a white silhouette), and a stretch about its feet (1, 1: as drawn).
+  void setGlow(float glow) { glow_ = glow; }
+  void setScale(float sx, float sy) {
+    scaleX_ = sx;
+    scaleY_ = sy;
+  }
   // Draw the scene (home, shadow, baby, and the bed's rim when asleep). The caller begins/ends
   // the frame. `behind` draws whatever stands behind the baby (the bowl), over the floor.
   void render(const std::function<void()>& behind = nullptr);
+  // Just the pet, as render() draws it (no room, shadow or bed): GrowUp draws it again, glowing,
+  // over the dimmed room.
+  void drawPet();
   // The screen areas this frame changes: the baby's box, only when its picture changed.
   void addDirty(DirtyRects& d);
   bool hit(int x, int y) const;  // generous: a fingertip is ~80 px across
@@ -112,7 +130,8 @@ class BabyView {
  private:
   bool frameName(char* out, size_t n, int frame, bool blink) const;
   bool poseFrameName(char* out, size_t n) const;  // the current pose's picture
-  int countFrames(const char* pattern) const;
+  int countFrames(const char* pattern) const;  // pattern: "%s/idle%d" (group, frame)
+  void load();  // measure the art of group_
   int loopFrames() const;  // the current pose's loop length (0: not a loop)
   int rollFrame() const;
   void addBounds(const char* name, float y);
@@ -121,6 +140,7 @@ class BabyView {
   ImageCache& images_;
   HomeView& home_;
 
+  const char* group_ = "baby";  // the art drawn: "baby" or "teen" (setGrowth)
   int frames_ = 0;          // idle frames in the pack
   int eatFrames_ = 0;       // eat loop frames (0: eats in its idle pose for now)
   int patFrames_ = 0, rollFrames_ = 0, bellyFrames_ = 0;
@@ -186,6 +206,11 @@ class BabyView {
   bool inBed_ = false;      // asleep or settling
   bool inTub_ = false;
   float shake_ = -1.0f;
+  float glow_ = 0.0f, scaleX_ = 1.0f, scaleY_ = 1.0f;
+  int shownGlow_ = 0;
+  Rect shownStretch_{};  // the stretched box last drawn (empty: drawn as is)
+  int glowLevel() const;
+  const Image* art(const char* name);  // lit, or glowing while it glows
   float hopTarget_ = 0.0f;  // where its feet are heading (in bed, in the tub, on the floor)
   bool blink_ = false;
   float blinkIn_ = 1.5f;    // seconds until the next blink
