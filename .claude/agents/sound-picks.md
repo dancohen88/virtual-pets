@@ -17,7 +17,11 @@ Recipe:
    spaced requests, no personal details in any request. Check the licence at its origin, not
    only where it's hosted: a clip re-uploaded from a site with its own licence (Pexels, Pixabay,
    YouTube) is only as free as that site's terms. Prefer clips with a clean origin; flag any doubt.
-   No Freesound key (~/.config/freesound/api_key)? Say so in the report and use the others.
+   No Freesound key (~/.config/freesound/api_key)? Say so in the report; Freesound's public
+   previews still work (the 2026-12-14 run used them) alongside the other sites.
+   Anything a real body or surface makes (claws, paws, tummies, splashes) starts from a
+   recording: synthesized versions of these were rejected three times in Stages 7-8.
+   Synthesis suits UI and abstract cues (dings, pops, can't-afford).
 2. Recorded picks: rows in sfx_clips.json (verdict "pick", notes "picked by Claude: ...").
    Synthesized: synth_sfx.py, appended at the end of generate() so older sounds keep
    their noise. Every sound gets B and C takes (ALT_CUTS / VARIANTS).

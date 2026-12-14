@@ -11,10 +11,10 @@ instead: a definition only pays off for a job that keeps coming back.
 
 | Agent | Job | Run when | Added | Next review |
 |---|---|---|---|---|
-| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 8 |
-| [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 8 |
-| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | End of Stage 8 |
-| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | End of Stage 8 |
+| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 9 |
+| [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 9 |
+| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | End of Stage 9 |
+| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | End of Stage 9 |
 
 ## Reviewing an agent
 
@@ -112,6 +112,31 @@ loaded an older copy of the definition: editing an agent's file takes effect in 
 session, as a running session keeps the version it first loaded.
 
 ## Review history
+
+**2026-12-14, end of Stage 8** (evidence: the run log above, 2026-12-05 to 2026-12-14; transcripts not re-read)
+- `pr-guard`: 7 runs, all PASS or PASS WITH OPEN ITEMS. One real catch: "at school" in the
+  README rewrite hinted at an age group (reworded before the push). Still valid (its checks
+  covered the new sound credits and the device-path rule). Still required while the repo is
+  public; quick on Sonnet. **Keep.**
+- `device-path-check`: 8 runs: 4 FLASH OK, 4 DO NOT FLASH, each of those for new rounding on
+  scaled or rotated sprites (once also a renumbered frame), which the builder accepted into
+  the baseline. Its best find
+  was a coverage gap, not a pixel: the recorded tour drove the views directly and never
+  trimmed the new picture cache, so the lead made the recorder trim. Still valid and
+  required while the device draws through dirty regions. Gap for Stage 9: the teen appears
+  in the tour only at the end of the growing-up moment, and it now ships at launch, so the
+  recorder needs teen beats (care, feeding, fetch). **Keep** on Sonnet.
+- `sound-picks`: 6 runs, every clip credited and licence-checked. Three synthesized body
+  sounds (the fetch claws twice, the tummy rumble once) were rejected by ear; the redo from
+  real recordings was kept. **Revised:** body and surface sounds start from recordings;
+  Freesound's public previews stand in when there's no key. The listening backlog is clear:
+  the builder kept the last batch on 2026-12-14.
+- `pet-art`: 12 runs on Opus across Stages 7-8 (several resumed after usage limits, as the
+  progress-note revision intended). Strong art; the misses were found by eye afterwards (the
+  sausage dog's sunken ear, the husky puppy's oversized head box), each fixed by a
+  follow-up run that measured its fix in pixels. Still valid. **Keep**, on Opus: art
+  quality first.
+- Next review: end of Stage 9.
 
 **2026-12-05, end of Stage 6** (evidence: the run log above; transcripts not re-read)
 - `pr-guard`: 1 real run (Stage 5, PASS WITH OPEN ITEMS) plus the blind test. Still valid: its
