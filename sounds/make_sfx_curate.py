@@ -120,11 +120,10 @@ TARGETS = [
      "soft downward notes, a muted wood tap pair or a friendly 'mm-mm'. Not a buzzer, not an error ping, not sad."),
     ("page_turn", "book_pages", "About 0.1 to 0.3 s: one paper page flicked over, a soft dry swish with a tiny "
      "tick as it lands; quiet, nothing crinkly or rustling on."),
-    # Growing up (Stage 8, issue #34): all nine sounds are synthesized (no Freesound key was available, and the
-    # magical ones are better made than found), so there are no recorded candidates and no TARGETS here; add a
-    # target and sfx_manifest.json candidates if a recording is wanted for the tummy or the stretch.
-    # Fetch and the free ball (Stage 7, issue #22). The claws (patter_*, skid_husky) and ball_throw are
-    # synthesized; these are the recorded ones.
+    # Growing up (Stage 8, issue #34): the pace, stretch and the moment's sounds are synthesized (no recorded
+    # candidates, no TARGETS); the tummy was redone from stomach recordings after its synthesis was rejected.
+    # Fetch and the free ball (Stage 7, issue #22). The skid and ball_throw are synthesized; the claws
+    # (patter_*, redone from recordings after two rejected syntheses) and these are the recorded ones.
     ("ball_bounce", "ball_room", "About 0.1 to 0.2 s: ONE tennis-ball bounce on a wooden floor, a round dry 'tok'. "
      "It plays on every bounce (a few in a row) at pitches 0.9 to 1.1, so nothing ringing, squeaky or cartoon."),
     ("ball_wall", "ball_wall", "About 0.1 to 0.3 s: a ball hitting a wall, a soft, pleasant, round thud or 'bop'. "
@@ -136,6 +135,13 @@ TARGETS = [
      "export muffles it (low-pass 1.4 kHz, echoes), so any clean single bounce works."),
     ("ball_grab_far", "ball_out", "The same mouthing heard from out of the room: mark the same cut as ball_grab; "
      "export muffles it."),
+    ("patter_sausage", "ball_sausage", "About 0.3 s (one FetchScene loop period): a small dog's claws scampering on "
+     "boards, three or four quick light ticks, played again every 0.27 s; the pick is high-passed at 450 Hz."),
+    ("patter_husky", "ball_husky", "About 0.3 s: a bigger dog bounding on boards, pad thuds under the claw ticks, "
+     "two or three uneven strides, played again every 0.3 s; high-passed at 450 Hz."),
+    ("tummy_rumble", "grow_tummy", "About 0.8 to 1.5 s: a real stomach growl or gurgle. The speaker drops off below "
+     "~400 Hz, so pick one whose harmonics, bubbles and squelch run through the mids (400-1600 Hz); the pick is "
+     "high-passed at 400 Hz."),
     ("puff_sausage", "ball_tired", "About 0.8 to 1.2 s of tired-out panting from a small dog, quick breaths cut "
      "between pants; a touch heavier than the stroking pant (the pick is played 1.3x faster)."),
     # Alert calls (Stage 6): the pet calls you when the screen is dark; heard across a room, at most every

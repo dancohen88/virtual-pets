@@ -268,13 +268,16 @@ EFFECTS = [
      "in carrying it.",
      "effect", [("1.0", 1.0), ("0.9", 0.9), ("1.1", 1.1)], "recorded: Freesound 575332, muffled"),
     ("patter_sausage", "ball_sausage",
-     "While the sausage dog runs after the ball and back with it: one stride of tiny quick claws on the "
-     "boards, repeated every 0.26 to 0.3 s for as long as it runs; 10 dB under the rest. Its own pack only.",
-     "effect", [("1.0", 1.0), ("0.95", 0.95), ("1.05", 1.05)], "synthesized"),
+     "While the sausage dog runs after the ball and back with it: a small dog's claws scampering on wooden "
+     "boards, one 0.3 s burst of about three quick ticks, repeated every 0.27 to 0.3 s for as long as it runs; "
+     "10 dB under the rest. Its own pack only. REDONE from recordings (the synthesized claws were rejected "
+     "twice: 'nothing like a dog skittering around'); the 'Fetch: the run' scene plays both dogs back to back.",
+     "effect", [("1.0", 1.0), ("0.95", 0.95), ("1.05", 1.05)], "recorded: Freesound 444819"),
     ("patter_husky", "ball_husky",
-     "While the husky runs after the ball and back with it: heavier strides, every 0.3 s for as long as it "
-     "runs; 8 dB under the rest. Its own pack only.",
-     "effect", [("1.0", 1.0), ("0.95", 0.95), ("1.05", 1.05)], "synthesized"),
+     "While the husky runs after the ball and back with it: heavier bounding, pads thudding under the claw "
+     "ticks, a 0.3 s burst of two uneven strides repeated every 0.3 s for as long as it runs; 8 dB under the "
+     "rest. Its own pack only. REDONE from recordings (the synthesized claws were rejected twice).",
+     "effect", [("1.0", 1.0), ("0.95", 0.95), ("1.05", 1.05)], "recorded: Freesound 689178"),
     ("skid_husky", "ball_husky",
      "The husky runs back so fast it skids past you on the boards, braking: a scrape of claws, then a soft pad "
      "thump. Its own pack only.",
@@ -297,10 +300,11 @@ EFFECTS = [
      "8 dB under the rest.",
      "effect", [("1.0", 1.0), ("0.95", 0.95), ("1.05", 1.05)], "synthesized"),
     ("tummy_rumble", "grow_signs",
-     "Its tummy rumbles and it jolts: a real stomach growl, gurgly and squelchy (the grumble 'isn't a tummy "
-     "rumble'). Made of a fluttering growl ringing at 600-1200 Hz plus wet hiss and rising bubbles, so it "
-     "reads through the speaker without any bass. Shared.",
-     "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "synthesized"),
+     "Its tummy rumbles and it jolts: a real stomach growl, gurgly and squelchy (the synthesized grumble was "
+     "rejected twice: 'nothing like a grumbling tummy'). REDONE from recordings of real stomachs, cut and "
+     "filtered so the growl's harmonics, bubbles and squelch sit in the mids (nothing under 400 Hz). The "
+     "'Growing up: the tummy' scene plays it twice, with the jolt's pace after it. Shared.",
+     "voice", [("1.0", 1.0), ("1.2 baby pitch", 1.2)], "recorded: Freesound 419790"),
     ("stretch_sausage", "grow_signs",
      "A big stretch up tall, then a wobble: a groan that rises ('nnnngh') and a contented release, no "
      "cracks, pops or creaks (the strain 'sounded like cracking'). The sausage dog's: smaller, higher. Its "
@@ -569,6 +573,12 @@ GROUPS = [
      + [[1.35, "skid_husky", 1.0, "effect", True], [2.1, "ball_bounce", 1.0, "effect", True],
         [2.4, "ball_bounce", 0.9, "effect", False], [2.9, "alert_husky", 1.0, "voice", True]]
      + [[3.8 + 0.3 * k, "patter_husky", 1.0, "effect", False] for k in range(3)]),
+    ("fetch_run", "Fetch: the run, both dogs",
+     "Just the claws, to judge them as dogs: the sausage dog's quick scamper (eight bursts, every 0.28 s), a "
+     "pause, then the husky's heavier bounding (eight bursts, every 0.3 s), as FetchScene loops them while a "
+     "pet runs. Does each read instantly as a dog running on boards?",
+     [[0.28 * k, "patter_sausage", 1.0, "effect", k == 0] for k in range(8)]
+     + [[3.6 + 0.3 * k, "patter_husky", 1.0, "effect", k == 0] for k in range(8)]),
     ("ball_wall", "Ball: a hard flick up (the back wall)",
      "A hard flick up the screen: the whoosh, a beat later the ball hits the back wall (the soft bop), falls "
      "and bounces twice on the floor. Three flicks in a row, to hear whether the wall bop stays pleasant.",
@@ -601,6 +611,11 @@ GROUPS = [
       [4.0, "tummy_rumble", 1.0, "voice", True], [6.0, "stretch_sausage", 1.0, "voice", True],
       [9.5, "pace_husky", 1.0, "effect", True], [11.4, "pace_husky", 1.0, "effect", True],
       [13.5, "tummy_rumble", 1.0, "voice", True], [15.5, "stretch_husky", 1.0, "voice", True]]),
+    ("grow_tummy", "Growing up: the tummy",
+     "The tummy rumble on its own, twice (the second at the baby pitch, 1.2), then in context: it rumbles, "
+     "the pet jolts and paces a trip. Does it say 'stomach' at once, with no motor buzz or bass?",
+     [[0.0, "tummy_rumble", 1.0, "voice", True], [2.2, "tummy_rumble", 1.2, "voice", True],
+      [4.6, "tummy_rumble", 1.0, "voice", True], [5.6, "pace_sausage", 1.0, "effect", True]]),
     ("grow_moment", "Growing up: the moment",
      "In order: the '!' appears (ready), the player taps (tap), the glow builds for 3 s (build), the white "
      "flash (pop), then the existing fanfare with its 1.2 sparkle. Is the build exciting but clearly below "

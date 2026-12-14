@@ -2067,5 +2067,167 @@
    "ball_wall"
   ],
   "why": "a second ball against a wall, a touch shorter"
+ },
+ {
+  "key": "fs-444819",
+  "file": "sfx/freesound/444819.mp3",
+  "source": "Freesound",
+  "title": "Dog running on hardwood floor",
+  "desc": "A dog running on a hardwood floor.",
+  "length": "00:06",
+  "author": "CUeckermann",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://freesound.org/people/CUeckermann/sounds/444819/",
+  "url": "https://cdn.freesound.org/previews/444/444819_8292600-hq.mp3",
+  "effects": [
+   "patter_sausage"
+  ],
+  "why": "a small dog's claws skittering on boards at about ten steps a second: a clean, light, unmistakable 'tik-tik-tik'",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-427155",
+  "file": "sfx/freesound/427155.mp3",
+  "source": "Freesound",
+  "title": "66-PerritoCorre.wav",
+  "desc": "A little dog running.",
+  "length": "00:08",
+  "author": "Caap",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Caap/sounds/427155/",
+  "url": "https://cdn.freesound.org/previews/427/427155_8343580-hq.mp3",
+  "effects": [
+   "patter_sausage"
+  ],
+  "why": "a puppy running: regular quick pads and claw ticks, played faster for a smaller dog",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-461524",
+  "file": "sfx/freesound/461524.mp3",
+  "source": "Freesound",
+  "title": "dog_running on wood floor 2.wav",
+  "desc": "A dog running on a wooden floor.",
+  "length": "00:02",
+  "author": "15GPanskaBokstefflova_Nicola",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/15GPanskaBokstefflova_Nicola/sounds/461524/",
+  "url": "https://cdn.freesound.org/previews/461/461524_9678908-hq.mp3",
+  "effects": [
+   "patter_sausage"
+  ],
+  "why": "a dog running on a wooden floor: dry claw ticks",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-689178",
+  "file": "sfx/freesound/689178.mp3",
+  "source": "Freesound",
+  "title": "Dog_Paws.wav",
+  "desc": "A dog's paws on a floor.",
+  "length": "00:17",
+  "author": "Nitromonkey101",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Nitromonkey101/sounds/689178/",
+  "url": "https://cdn.freesound.org/previews/689/689178_14915520-hq.mp3",
+  "effects": [
+   "patter_husky"
+  ],
+  "why": "a steady run of a dog's paws: a pad thud under each claw tick, about six strides a second",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-655128",
+  "file": "sfx/freesound/655128.mp3",
+  "source": "Freesound",
+  "title": "Dog running on wood floor.wav",
+  "desc": "A dog running on a wood floor.",
+  "length": "00:06",
+  "author": "221339",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://freesound.org/people/221339/sounds/655128/",
+  "url": "https://cdn.freesound.org/previews/655/655128_13789330-hq.mp3",
+  "effects": [
+   "patter_husky"
+  ],
+  "why": "a dog running on a wood floor: a firmer, denser patter, played slower for a bigger dog",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-384403",
+  "file": "sfx/freesound/384403.mp3",
+  "source": "Freesound",
+  "title": "Dog paws on a kitchen floor.mp3",
+  "desc": "Dog paws on a kitchen floor.",
+  "length": "00:07",
+  "author": "Caitlin_100",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/Caitlin_100/sounds/384403/",
+  "url": "https://cdn.freesound.org/previews/384/384403_5407590-hq.mp3",
+  "effects": [
+   "patter_husky"
+  ],
+  "why": "a dog's paws on a kitchen floor: heavy pads with a dry tick, played slower",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-52293",
+  "file": "sfx/freesound/52293.mp3",
+  "source": "Freesound",
+  "title": "stomach growl-PiSh_01.wav",
+  "desc": "A stomach growl.",
+  "length": "00:04",
+  "author": "XxBirdoxX",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/XxBirdoxX/sounds/52293/",
+  "url": "https://cdn.freesound.org/previews/52/52293_627019-hq.mp3",
+  "effects": [
+   "tummy_rumble"
+  ],
+  "why": "a stomach growl that swells and bubbles: a fluttering growl with plenty of mid harmonics",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-419790",
+  "file": "sfx/freesound/419790.mp3",
+  "source": "Freesound",
+  "title": "16 - Rumble growl stomach.wav",
+  "desc": "A stomach rumbling and growling.",
+  "length": "00:11",
+  "author": "14GPanskaMuzatko_Matej",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/14GPanskaMuzatko_Matej/sounds/419790/",
+  "url": "https://cdn.freesound.org/previews/419/419790_8371140-hq.mp3",
+  "effects": [
+   "tummy_rumble"
+  ],
+  "why": "a stomach growl in short bursts whose harmonics run through 400-1600 Hz, so the growl survives the speaker's high-pass",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
+ },
+ {
+  "key": "fs-218094",
+  "file": "sfx/freesound/218094.mp3",
+  "source": "Freesound",
+  "title": "Stomach squelch",
+  "desc": "A stomach squelching.",
+  "length": "00:19",
+  "author": "danieldouch",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/people/danieldouch/sounds/218094/",
+  "url": "https://cdn.freesound.org/previews/218/218094_1622836-hq.mp3",
+  "effects": [
+   "tummy_rumble"
+  ],
+  "why": "a wet stomach squelch and gurgle: 90% of it is above 400 Hz",
+  "copy": "Freesound's high-quality preview (128 kbps MP3); the original file needs a login"
  }
 ]

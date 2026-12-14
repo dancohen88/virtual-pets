@@ -538,5 +538,35 @@
   "end": 7.3,
   "notes": "picked by Claude: quick, heavy panting of an out-of-breath dog from the louder part of the recording, played 1.3x faster so it reads as a small dog's; a tired-out pant, a touch louder than the husky's polite stroking pant",
   "updated": "2026-12-12T12:00:00.000Z"
+ },
+ {
+  "effect": "patter_sausage",
+  "key": "fs-444819",
+  "title": "Dog running on hardwood floor",
+  "verdict": "pick",
+  "start": 0.05,
+  "end": 0.33,
+  "notes": "picked by Claude: a small dog's claws skittering on boards, about ten steps a second: three clean ticks per 0.3 s loop, high-passed at 450 Hz",
+  "updated": "2026-12-14T16:00:00.000Z"
+ },
+ {
+  "effect": "patter_husky",
+  "key": "fs-689178",
+  "title": "Dog_Paws.wav",
+  "verdict": "pick",
+  "start": 12.89,
+  "end": 13.19,
+  "notes": "picked by Claude: a dog's paws with a pad thud under each claw tick, about six strides a second: two uneven bounding steps per 0.3 s loop",
+  "updated": "2026-12-14T16:00:00.000Z"
+ },
+ {
+  "effect": "tummy_rumble",
+  "key": "fs-419790",
+  "title": "16 - Rumble growl stomach.wav",
+  "verdict": "pick",
+  "start": 9.05,
+  "end": 10.0,
+  "notes": "picked by Claude: a real stomach growl in a rising burst, from the recording's loudest and most harmonic burst; unlike the low steady growls its harmonics run through 400-1600 Hz, so it survives the speaker's high-pass (see export_device.py TUMMY); stretched to 0.75x speed (pitch kept) for a growl of about 0.8 s",
+  "updated": "2026-12-14T16:00:00.000Z"
  }
 ]

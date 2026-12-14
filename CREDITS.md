@@ -124,7 +124,7 @@ Excerpts of these recordings ship inside the firmware's asset packs (each pet's 
 
 ## Recorded ball and fetch sounds in the device build
 
-Excerpts of these recordings ship inside the firmware's asset packs (the free ball and fetch: the bounce, the wall, the pet's mouth on the ball, the same two heard from out of the room, and the tired-out pant), trimmed, band-limited, muffled for the "far" versions, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`. The claws, the skid and the throw whoosh are synthesized by `sounds/synth_sfx.py` (original). The BigSoundBank clips are fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)); "Dogs Breathing" is committed. Alternative takes are credited too, since the review can ship any of them.
+Excerpts of these recordings ship inside the firmware's asset packs (the free ball and fetch: the bounce, the wall, the pet's mouth on the ball, the same two heard from out of the room, and the tired-out pant), trimmed, band-limited, muffled for the "far" versions, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`. The skid and the throw whoosh are synthesized by `sounds/synth_sfx.py` (original); the claws are cut from the dog recordings credited below. The BigSoundBank clips are fetched like the egg recordings above (listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json)); "Dogs Breathing" is committed. Alternative takes are credited too, since the review can ship any of them.
 
 | Used for | Recording | Author | Licence |
 |---|---|---|---|
@@ -136,10 +136,22 @@ Excerpts of these recordings ship inside the firmware's asset packs (the free ba
 | Ball grab, alternative take | ["Mouth pop"](https://freesound.org/people/thisusernameis/sounds/768890/) (Freesound; another pop) | thisusernameis | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Puff (the sausage dog played out) | ["Dogs Breathing"](https://bigsoundbank.com/dogs-breathing-s1547.html) (BigSoundBank; two cuts are takes A and B) | Joseph Sardin | [BigSoundBank licence](https://bigsoundbank.com/licenses.html) |
 | Puff, alternative take | ["A dog groaning, moaning, sniffing, panting and grunting."](https://freesound.org/people/felix.blume/sounds/137981/) (Freesound) | felix.blume | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Claws, the sausage dog's run | ["Dog running on hardwood floor"](https://freesound.org/people/CUeckermann/sounds/444819/) (Freesound; a 0.3 s cut, trimmed and filtered) | CUeckermann | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/); excerpt trimmed and processed |
+| Claws, the sausage dog, alternative take | ["66-PerritoCorre.wav"](https://freesound.org/people/Caap/sounds/427155/) (Freesound; a puppy running, played 1.15x faster) | Caap | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Claws, the sausage dog, alternative take | ["dog_running on wood floor 2.wav"](https://freesound.org/people/15GPanskaBokstefflova_Nicola/sounds/461524/) (Freesound; played 1.15x faster) | 15GPanskaBokstefflova_Nicola | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Claws, the husky's run | ["Dog_Paws.wav"](https://freesound.org/people/Nitromonkey101/sounds/689178/) (Freesound; a 0.3 s cut, trimmed and filtered) | Nitromonkey101 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Claws, the husky, alternative take | ["Dog running on wood floor.wav"](https://freesound.org/people/221339/sounds/655128/) (Freesound; played 0.9x slower) | 221339 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); excerpt trimmed and processed |
+| Claws, the husky, alternative take | ["Dog paws on a kitchen floor.mp3"](https://freesound.org/people/Caitlin_100/sounds/384403/) (Freesound; played 0.9x slower) | Caitlin_100 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 ## Growing-up sounds in the device build
 
-The growing-up sounds (the puppy's pacing and stretching, the tummy rumble, and the "!", tap, build and pop of the moment) are all synthesized by `sounds/synth_sfx.py` (original, the project's own); no third-party audio is used, so there is nothing to credit for them.
+The puppy's pacing and stretching and the "!", tap, build and pop of the moment are synthesized by `sounds/synth_sfx.py` (original, the project's own). The tummy rumble (a growing-up sign) is cut from real stomach recordings (Freesound, listed in [`sounds/raw/sfx_manifest.json`](sounds/raw/sfx_manifest.json), fetched by `sounds/fetch_sounds.py`); excerpts ship in the firmware's asset packs, trimmed, filtered to the speaker's range, loudness-matched and converted to 16 kHz mono by `sounds/export_device.py`. Alternative takes are credited too.
+
+| Used for | Recording | Author | Licence |
+|---|---|---|---|
+| Tummy rumble (a rising growl burst, stretched to 0.75x speed) | ["16 - Rumble growl stomach.wav"](https://freesound.org/people/14GPanskaMuzatko_Matej/sounds/419790/) (Freesound) | 14GPanskaMuzatko_Matej | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Tummy rumble, alternative take (a swelling growl, played 1.25x faster) | ["stomach growl-PiSh_01.wav"](https://freesound.org/people/XxBirdoxX/sounds/52293/) (Freesound) | XxBirdoxX | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Tummy rumble, alternative take (a squelch and gurgle) | ["Stomach squelch"](https://freesound.org/people/danieldouch/sounds/218094/) (Freesound) | danieldouch | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 ## Tools
 

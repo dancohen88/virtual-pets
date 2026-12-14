@@ -58,7 +58,8 @@ fade-in and sits well under the rest; no synthesized fallback: they exist once p
 Fetch and the free ball (Stage 7, issue #22): ball_bounce, ball_wall, ball_grab, ball_bounce_far, ball_grab_far
 and puff_sausage are recorded picks (BigSoundBank tennis-ball and wall recordings, a squeezed sponge for the felt
 mouthing, the out-of-breath dogs for the panting) with B/C takes in ALT_CUTS; the _far twins are the same cuts
-muffled and roomy (FAR). patter_sausage, patter_husky, skid_husky and ball_throw are synthesized (synth_sfx.py).
+muffled and roomy (FAR). skid_husky and ball_throw are synthesized (synth_sfx.py); patter_sausage and patter_husky
+are recorded picks (dogs' claws on wooden floors, Freesound) after two rounds of synthesized claws were rejected.
 The patters and the skid and puff belong to one pet's pack each: see PET_ONLY.
 
 Processing for every clip: trim silence, match loudness (gated RMS to TARGET_RMS_DB, with
@@ -97,7 +98,7 @@ OFFSET_DB = {"heartbeat": -12.0, "stroke": -4.0, "shiver": -6.0, "dizzy": -6.0, 
              # Stage 7, fetch: a whole stride of claw ticks repeats every ~0.3 s while the pet runs, so both
              # patters sit well under the rest; the skid is a one-off; the throw whoosh is a light extra.
              "patter_sausage": -10.0, "patter_husky": -8.0, "skid_husky": -3.0, "ball_throw": -8.0,
-             # Stage 8, growing up: the soft pads repeat while it paces, so they sit under the rest; the tummy is
+             # Stage 8, growing up (the tummy is a recorded pick now, see PICK_OFFSET_DB): the soft pads repeat while it paces, so they sit under the rest; the tummy is
              # a small, gentle noise; the build is 3 s long and must not drown the moment's other sounds.
              "pace_sausage": -9.0, "pace_husky": -8.0, "tummy_rumble": -3.0, "grow_build": -4.0}
 
@@ -267,7 +268,7 @@ def build():
         "patter_husky": synth["patter_husky"],
         "skid_husky": synth["skid_husky"],
         "ball_throw": synth["ball_throw"],
-        # growing up (Stage 8, issue #34): all synthesized
+        # growing up (Stage 8, issue #34): synthesized, except the tummy (a recorded pick)
         "pace_sausage": synth["pace_sausage"],
         "pace_husky": synth["pace_husky"],
         "tummy_rumble": synth["tummy_rumble"],
@@ -351,7 +352,10 @@ PICK_OFFSET_DB = {"pop": -9.0, "crunch": -3.0, "awoo": -2.0, "grunt": -1.0, "pan
                   # sit a little under the rest; the wall is a one-off. The _far twins are heard from out of
                   # the room, so well under their near versions. The sausage dog's puff is one tired-out pant.
                   "ball_bounce": -3.0, "ball_wall": -2.0, "ball_grab": -4.0,
-                  "ball_bounce_far": -10.0, "ball_grab_far": -10.0, "puff_sausage": -4.0}
+                  "ball_bounce_far": -10.0, "ball_grab_far": -10.0, "puff_sausage": -4.0,
+                  # the claws repeat about every 0.3 s while the pet runs (as the synthesized ones did); the tummy
+                  # is a one-off, a small gentle noise.
+                  "patter_sausage": -10.0, "patter_husky": -8.0, "tummy_rumble": -3.0}
 
 # ffmpeg filters for a pick before finish(). The cat purr lives below 200 Hz, which the Core2's
 # tiny speaker can't play (above 400 Hz it is 34 dB down). "Virtual bass": saturating it adds
@@ -417,7 +421,24 @@ BALL_WALL_SOFT = ("aresample=16000,asetrate=13600,aresample=16000,highpass=f=380
 BALL_GRAB = ("highpass=f=380:poles=2,lowpass=f=2400:poles=2,afade=t=in:d=0.008,areverse,afade=t=in:d=0.03,areverse")
 FAR = ("highpass=f=400:poles=2,lowpass=f=1400:poles=2,afade=t=in:d=0.004,apad=pad_dur=0.25,"
        "aecho=0.8:0.6:55|110:0.4|0.2,areverse,afade=t=in:d=0.05,areverse")
+# (The volume= gains lift very quiet recordings: trim() works on an absolute -48 dB, so a recording whose
+# clicks peak near -43 dB would be trimmed to a single click. finish() levels everything afterwards.)
+# Fetch claws (redone from recordings after the synthesized patters were rejected twice): a dog's claws and
+# pads on boards, nothing under ~450 Hz (the speaker's floor; the tick of a claw is far above it), the top
+# rounded at 6 kHz, a 3 ms fade-in and a 25 ms fade-out so the loop's seam never clicks. The cuts are about
+# 0.3 s, one loop period of FetchScene, so the looped steps run on without a gap or a double beat. The small
+# dog's are played 1.15x faster (smaller, quicker), the husky's takes B and C 0.9x slower (bigger, heavier).
+PATTER = ("highpass=f=450:poles=2,lowpass=f=6000:poles=2,afade=t=in:d=0.003,"
+          "areverse,afade=t=in:d=0.025,areverse")
+# The tummy: a stomach growl's fundamental is far under the speaker's range, but a growl is a pulse train, so
+# its harmonics, bubbles and squelches run through the mids. A 400 Hz double high-pass drops the rest. Take A's
+# burst is stretched to 0.75x speed with atempo (a time-stretch: the pitch stays) so it lasts about 0.85 s.
+TUMMY = ("highpass=f=400:poles=2,highpass=f=400:poles=2,lowpass=f=5000:poles=2,"
+         "afade=t=in:d=0.02,areverse,afade=t=in:d=0.12,areverse")
 PICK_FILTERS = {
+    "patter_sausage": "volume=33dB," + PATTER,
+    "patter_husky": PATTER,
+    "tummy_rumble": "atempo=0.75," + TUMMY,
     "ball_bounce": BALL_BAND,
     "ball_wall": BALL_WALL_SOFT,
     "ball_grab": BALL_GRAB,
@@ -468,7 +489,22 @@ BALL_B = ("bsb-0584", 10.495, 10.65)
 BALL_C = ("bsb-1045", 0.165, 0.33)
 GRAB_B = ("fs-398730", 0.15, 0.46)
 GRAB_C = ("fs-768890", 1.80, 2.02)
+P_UP = "aresample=16000,asetrate=18400,aresample=16000,"  # 1.15x: a smaller, quicker dog
+P_DOWN = "aresample=16000,asetrate=14400,aresample=16000,"  # 0.9x: a bigger, heavier dog
 ALT_CUTS = {
+    "patter_sausage": {
+        "b": ("fs-427155", 3.70, 4.00, "volume=20dB," + P_UP + PATTER, "a puppy running (Caap), played 1.15x faster: a rounder, quicker pitter-patter"),
+        "c": ("fs-461524", 0.31, 0.62, "volume=11dB," + P_UP + PATTER, "another dog running on a wooden floor, 1.15x faster: a drier, sparser scamper"),
+    },
+    "patter_husky": {
+        "b": ("fs-655128", 2.19, 2.49, "volume=33dB," + P_DOWN + PATTER, "a dog running on a wood floor, 0.9x slower: a denser, firmer patter"),
+        "c": ("fs-384403", 5.58, 5.84, P_DOWN + PATTER, "a dog's paws on a kitchen floor, 0.9x slower: heavy pads with a dry tick"),
+    },
+    "tummy_rumble": {
+        "b": ("fs-52293", 1.60, 2.90, "volume=8dB,aresample=16000,asetrate=20000,aresample=16000," + TUMMY,
+              "a growl that swells and bubbles (another stomach), played 1.25x faster so its harmonics sit in the mids: a puppy's"),
+        "c": ("fs-218094", 0.85, 1.90, TUMMY, "a wet stomach squelch and gurgle: mostly squelch, hardly any growl"),
+    },
     "ball_bounce": {
         "b": (*BALL_B, BALL_BAND, "another bounce from the same tennis-ball recording: a touch brighter"),
         "c": (*BALL_C, BALL_BAND, "a firmer, lower rebound from 'Ball Rebounds'"),
