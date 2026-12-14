@@ -20,6 +20,8 @@ drawn in the bed (the room with the bed, kInBedPx 3 px down, the rim over it).
 The stills: the puppy at today's bowl (the pack's one "bowl" group, drawn at the puppy's @bowl:
 bowl layer, pet, the bowl's front rim) and in today's tub (BathScene: tub/back with its contact
 shadow, the pet kTubSinkPx 4 px down, tub/front; the water line at the tub's @water).
+And the head box (@headbox0/1 on idle0, with the 10 px slop BabyView::hitHead adds), with how much of
+the pet lies outside it: puppy_sheets/<pet>_headbox_x3.png.
 """
 import base64
 import json
@@ -201,6 +203,34 @@ def tub_still(room, st, tub, water, pet_frame, x, y):
     return img, y + water
 
 
+HIT_SLOP = 10  # BabyView::hitHead's kSlop
+
+
+def head_still(room, st, x, y):
+    """idle0 on the floor with its head box (red: the art's @headbox0/1) and the box the firmware
+    tests a touch against (orange: 10 px slop each side), and how much of the pet is outside each:
+    the body a finger can rub without it counting as a head pat. None if it has no head box."""
+    if "headbox0" not in st.points or "idle0" not in st.frames:
+        return None
+    img = room.compose(st, st.frames["idle0"])
+    (hx0, hy0), (hx1, hy1) = st.points["headbox0"], st.points["headbox1"]
+    spr = st.frames["idle0"]
+    ys, xs = np.where(spr.px[..., 3] > 0)
+    xs, ys = xs + spr.ox, ys + spr.oy
+    stats = []
+    for s, col in ((0, (0.85, 0.1, 0.1)), (HIT_SLOP, (1.0, 0.55, 0.0))):
+        x0, y0, x1, y1 = hx0 - s, hy0 - s, hx1 + s, hy1 + s
+        for X in (x + x0, x + x1 - 1):
+            img[max(0, y + y0):y + y1, X, :3] = col
+        for Y in (y + y0, y + y1 - 1):
+            img[Y, max(0, x + x0):x + x1, :3] = col
+        dx = np.maximum(np.maximum(x0 - xs, xs - (x1 - 1)), 0)
+        dy = np.maximum(np.maximum(y0 - ys, ys - (y1 - 1)), 0)
+        d = np.hypot(dx, dy)
+        stats.append(f"{100 * (d > 0).mean():.0f}% outside, {d.max():.0f} px reach")
+    return img, f"box ({hx0}, {hy0})-({hx1}, {hy1}): {stats[0]}; with the slop {stats[1]}"
+
+
 def main():
     os.makedirs(SHEETS, exist_ok=True)
     page = []
@@ -290,6 +320,16 @@ def main():
             g = np.ones((150, 2, 4), np.float32)
             save(np.concatenate(sum([[im[80:230, x - 115:x + 115], g] for im in hatch], [])[:-1], axis=1),
                  os.path.join(SHEETS, f"{pet}_hatch_x3.png"), 3)
+        heads = []  # the head box a pat must land in, the puppy's then today's (red; orange with the firmware's slop)
+        for label, st in (("puppy", pup), ("today's", teen)):
+            hs = head_still(room, st, x, y)
+            if hs:
+                heads.append(hs[0])
+                stills.append((f"{label} head box: {hs[1]}", hs[0]))
+        if heads:
+            g = np.ones((150, 2, 4), np.float32)
+            save(np.concatenate(sum([[im[80:230, x - 100:x + 100], g] for im in heads], [])[:-1], axis=1),
+                 os.path.join(SHEETS, f"{pet}_headbox_x3.png"), 3)
         entry["stills"] = [{"label": lb, "src": uri(im[60:240])} for lb, im in stills]
         page.append(entry)
     write_html(page)
@@ -328,7 +368,7 @@ for (const pet of PAGE) {
   root.append(pts);
   if (pet.stills.length) {
     const card = document.createElement("div"); card.className = "card";
-    card.innerHTML = "<h3>Stills (1x, then 3x): the puppy at today's bowl and in today's tub (the pack's shared groups), and the hatch: the egg's own pup head beside the puppy</h3>";
+    card.innerHTML = "<h3>Stills (1x, then 3x): the puppy at today's bowl and in today's tub (the pack's shared groups), the hatch: the egg's own pup head beside the puppy, and the head box (red; orange: as the firmware tests a touch, 10 px slop each side): a stroke inside is a head pat, outside a body rub</h3>";
     for (const k of [1, 3]) {
       const row = document.createElement("div"); row.className = "row";
       for (const s of pet.stills) {

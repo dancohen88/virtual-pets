@@ -184,6 +184,24 @@ H = tk.HeadFrame((0.95 * BL + X["head_dx"], 0.0, 1.40 + RISE + X["head_dz"]), (0
 tk.blob("Head", H.c, H.r, grey, rot=H.rot(), **O)
 tk.blob("Mask", H.at(0.24 * HS, 0, -0.16 * HS), (0.62 * HS, 0.68 * HS, 0.52 * HS), white, rot=H.rot(), **O)
 tk.blob("Peak", H.at(0.46 * HS, 0, 0.30 * HS), (0.34 * HS, 0.13 * HS, 0.34 * HS), grey, rot=H.rot(y=0.35))
+if not TEEN:  # (the concept stills keep their peak as rendered)
+    # The peak has no ink of its own, and its crown end stood out of the skull: whenever the head turned or
+    # tipped (pat, wake, sulk) it was a grey tip past the head's outline (fixed 2026-12-13, teen and puppy).
+    # Only where it lies on the white mask does it show (grey on the grey cap it can't be seen), so its
+    # vertices out of the skull anywhere the mask is not are pulled back just inside the skull. (Measured
+    # by each part's closest surface point.)
+    bpy.context.view_layer.update()
+    _peak, _head, _mask = (bpy.data.objects[n] for n in ("Peak", "Head", "Mask"))
+
+    def _out(ob, p):  # how far p (world) is outside ob's surface, and that surface's closest point
+        ok, loc, nrm, _ = ob.closest_point_on_mesh(ob.matrix_world.inverted() @ p)
+        return (ob.matrix_world.inverted() @ p - loc).dot(nrm), ob.matrix_world @ loc, nrm
+
+    for v in _peak.data.vertices:
+        p = _peak.matrix_world @ v.co
+        s, at, n = _out(_head, p)
+        if s > 0 and _out(_head, _out(_mask, p)[1])[0] <= 0:  # out of the skull, and no mask out there
+            v.co = _peak.matrix_world.inverted() @ (at - n * 0.01)
 EK = X["ear"] * HS  # the ears' scale (they grow up from their base)
 for side in (1, -1):
     s = "L" if side > 0 else "R"
@@ -452,6 +470,13 @@ LEGS = {  # leg: (hip shift, shin direction, paw direction)
     "HL": ((0.0, 0.0, 0.0), (-0.70, 0.10, 0.80), (-0.50, 0.10, 1.0)),
     "HR": ((0.0, 0.0, 0.0), (-0.10, -0.20, 1.0), (-0.05, 0.0, 1.0)),
 }
+if PUPPY:
+    # The puppy (2026-12-13 fix): on its shorter body behind its bigger head, the far front paw (FR)
+    # folded back to sit right under the near hind paw (HR), a stack of white balls that read as one
+    # leg at 1x. Its far front leg now comes up from further back and toward us, the paw curled
+    # over the top of the chest by its ear; the hind leg leans back further, so four paws read apart.
+    LEGS.update(FR=((-0.36, 0.0, 0.0), (-0.15, 0.55, 0.75), (-0.9, 0.3, -0.5)),
+                HR=((0.0, 0.0, 0.0), (-0.45, -0.20, 0.9), (-0.40, 0.0, 1.0)))
 HIP_OUT = 0.18  # and every hip out through the tummy, so more of each shin shows
 PEDAL = {"FL": 0.0, "FR": 0.5, "HL": 0.25, "HR": 0.75}  # phases: paddling, pairs alternate
 PEDAL_R = 0.18                                          # how far a shin sways round its circle
@@ -536,6 +561,17 @@ rig.pose(arm, keys={"Breathe": 0.0, "Blink": 0.0, "Tummy": 0.0, "Legs": 0.0})
 (hx0, hy0, hx1, hy1), _ = rig.measure_box(arm, {"head", "ear.L", "ear.R"}, frames[0][1], frames[0][2],
                                           (TARGET[0], 0, 0), 108, os.path.join(OUT, "baby"),
                                           expect_anchor=stroke_anchor)
+if PUPPY:
+    # The puppy's head is most of the puppy: this box (its whole head, face down to the chin, which is
+    # a few px off the floor) plus the firmware's slop (BabyView::hitHead, 10 px each side) covered all
+    # but a 6 px rim, so a rub on its chest or rump counted as a head pat (builder's review, 2026-12-13).
+    # So its two sides facing the body (left: the rump; bottom: chest and front paws) come in by the
+    # slop, and with the slop the touch area ends on the head's own edge there; the bottom by JOWL px
+    # more, which gives a rub along the chest and paws the teen's clear reach (19 px past the slop) and
+    # leaves the chin's last few px to the body. The top and the face's side are open air: untouched.
+    HIT_SLOP, JOWL = 10, 3  # BabyView::hitHead's kSlop
+    print("PUPPY HEADBOX whole head", (hx0, hy0, hx1, hy1))
+    hx0, hy1 = hx0 + HIT_SLOP, hy1 - HIT_SLOP - JOWL
 rig.pose(arm, keys={"Breathe": 0.0})
 stroke_json = os.path.join(OUT, "baby", "husky_baby_stroke_frames.json")
 with open(stroke_json) as f:

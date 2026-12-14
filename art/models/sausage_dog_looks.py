@@ -180,8 +180,10 @@ if lc.wanted("medicine"):
             rig.pose(arm, rot, keys, loc)
             nose = bpy.data.objects["Nose"].matrix_world.translation
             mouth = bpy.data.objects["Mouth"].matrix_world.translation
-            at = mouth.lerp(nose, 0.4) + Vector((0, 0, -0.02)) + HANDLE * tip
-            obs, _ = lc.spoon(str(i), ink, 1.2, 0.03)
+            # (the spoon and its reach scale with the pet: the puppy's is its size, not the teen's; the ink
+            # stays the teen's width)
+            at = mouth.lerp(nose, 0.4) + Vector((0, 0, -0.02 * SC)) + HANDLE * tip * SC
+            obs, _ = lc.spoon(str(i), ink, 1.2 * SC, 0.03)
             lc.place(obs, lc.frame_matrix(at, -HANDLE, TO_CAM * 0.8 + Vector((0, 0, 1))))
             for ob in obs:
                 ob.hide_render = True
