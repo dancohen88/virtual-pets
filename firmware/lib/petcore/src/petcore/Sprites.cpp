@@ -1,5 +1,6 @@
 #include "petcore/Sprites.h"
 
+#include <algorithm>
 #include <cstring>
 #include <iterator>
 
@@ -24,42 +25,79 @@ enum Op { kSkip = 0, kRun = 1, kLiteral = 2, kEnd = 3 };
 
 }  // namespace
 
+bool MemoryPackSource::read(size_t offset, void* dst, size_t n) const {
+  if (bytes_ == nullptr || offset > length_ || n > length_ - offset) return false;
+  std::memcpy(dst, bytes_ + offset, n);
+  return true;
+}
+
+const uint8_t* MemoryPackSource::map(size_t offset, size_t n) {
+  if (bytes_ == nullptr || offset > length_ || n > length_ - offset) return nullptr;
+  return bytes_ + offset;
+}
+
 bool SpritePack::open(const uint8_t* bytes, size_t length) {
-  bytes_ = nullptr;
-  length_ = 0;
+  memory_ = MemoryPackSource(bytes, length);
+  return open(memory_);
+}
+
+bool SpritePack::open(PackSource& source) {
+  source_ = nullptr;
+  index_.clear();
   count_ = 0;
-  if (bytes == nullptr || length < kHeaderSize || std::memcmp(bytes, "PETP", 4) != 0) return false;
-  if (u16(bytes + 4) != kVersion) return false;
-  const int count = u16(bytes + 6);
-  if (kHeaderSize + kEntrySize * static_cast<size_t>(count) > length) return false;
+  sounds_ = nullptr;
+  soundsAt_ = soundsLength_ = 0;
+  const size_t length = source.size();
+  uint8_t header[kHeaderSize];
+  if (length < kHeaderSize || !source.read(0, header, kHeaderSize)) return false;
+  if (std::memcmp(header, "PETP", 4) != 0 || u16(header + 4) != kVersion) return false;
+  const int count = u16(header + 6);
+  const size_t indexLength = kHeaderSize + kEntrySize * static_cast<size_t>(count);
+  if (indexLength > length) return false;
+  std::vector<uint8_t> index(indexLength);
+  if (!source.read(0, index.data(), indexLength)) return false;
+  size_t soundsFrom = length, soundsTo = 0;
   for (int i = 0; i < count; ++i) {
-    const uint8_t* e = bytes + kHeaderSize + kEntrySize * i;
+    const uint8_t* e = index.data() + kHeaderSize + kEntrySize * i;
     const uint32_t offset = u32(e + 32), size = u32(e + 36);
     if (offset > length || size > length - offset) return false;
     if (e[kNameLen - 1] != 0) return false;  // names must be NUL-terminated
+    if (u16(e + 26) == 0 && size > 0) {  // a sound: h = 0
+      soundsFrom = std::min<size_t>(soundsFrom, offset);
+      soundsTo = std::max<size_t>(soundsTo, offset + size);
+    }
   }
-  bytes_ = bytes;
-  length_ = length;
+  if (soundsTo > soundsFrom) {
+    sounds_ = source.map(soundsFrom, soundsTo - soundsFrom);
+    if (sounds_) {
+      soundsAt_ = soundsFrom;
+      soundsLength_ = soundsTo - soundsFrom;
+    }
+  }
+  index_ = std::move(index);
+  source_ = &source;
   count_ = count;
   return true;
 }
 
 bool SpritePack::at(int index, Sprite& out, std::string* name) const {
   if (index < 0 || index >= count_) return false;
-  const uint8_t* e = bytes_ + kHeaderSize + kEntrySize * index;
+  const uint8_t* e = index_.data() + kHeaderSize + kEntrySize * index;
   out.w = u16(e + 24);
   out.h = u16(e + 26);
   out.ox = i16(e + 28);
   out.oy = i16(e + 30);
-  out.data = bytes_ + u32(e + 32);
+  out.offset = u32(e + 32);
   out.size = u32(e + 36);
+  const uint8_t* whole = source_->bytes();
+  out.data = whole ? whole + out.offset : nullptr;
   if (name) *name = reinterpret_cast<const char*>(e);
   return true;
 }
 
 bool SpritePack::find(const char* name, Sprite& out) const {
-  for (int i = 0; i < count_; ++i) {  // a few dozen entries: a linear scan is plenty
-    const char* entry = reinterpret_cast<const char*>(bytes_ + kHeaderSize + kEntrySize * i);
+  for (int i = 0; i < count_; ++i) {  // a few hundred entries: a linear scan is still plenty
+    const char* entry = reinterpret_cast<const char*>(index_.data() + kHeaderSize + kEntrySize * i);
     if (std::strncmp(entry, name, kNameLen) == 0) return at(i, out);
   }
   return false;
@@ -67,15 +105,27 @@ bool SpritePack::find(const char* name, Sprite& out) const {
 
 bool SpritePack::findSound(const char* name, SoundClip& out) const {
   Sprite s;
-  if (!find(name, s) || s.h != 0 || s.w <= 0) return false;
-  if (reinterpret_cast<uintptr_t>(s.data) % 2 != 0) return false;  // the packer aligns PCM
-  out.pcm = reinterpret_cast<const int16_t*>(s.data);
+  if (!find(name, s) || s.h != 0 || s.w <= 0 || sounds_ == nullptr) return false;
+  if (s.offset < soundsAt_ || s.offset + s.size > soundsAt_ + soundsLength_) return false;
+  const uint8_t* pcm = sounds_ + (s.offset - soundsAt_);
+  if (reinterpret_cast<uintptr_t>(pcm) % 2 != 0) return false;  // the packer aligns PCM
+  out.pcm = reinterpret_cast<const int16_t*>(pcm);
   out.samples = s.size / 2;
   out.sampleRate = s.w;
   return true;
 }
 
+bool SpritePack::fetch(Sprite& s, std::vector<uint8_t>& scratch) const {
+  if (s.data != nullptr) return true;  // in memory already
+  if (source_ == nullptr) return false;
+  scratch.resize(s.size);
+  if (!source_->read(s.offset, scratch.data(), s.size)) return false;
+  s.data = scratch.data();
+  return true;
+}
+
 bool decodeSprite(const Sprite& s, uint16_t* dst) {
+  if (s.data == nullptr) return false;
   const uint8_t* p = s.data;
   const uint8_t* end = s.data + s.size;
   for (int y = 0; y < s.h; ++y) {
@@ -112,7 +162,7 @@ const Image* ImageCache::get(const char* name) {
   auto it = images_.find(name);
   if (it != images_.end()) return it->second.get();
   Sprite s;
-  if (!pack_->find(name, s)) return nullptr;
+  if (!pack_->find(name, s) || !pack_->fetch(s, scratch_)) return nullptr;
   auto img = std::make_unique<Image>();
   img->w = s.w;
   img->h = s.h;

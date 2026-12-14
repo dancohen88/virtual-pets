@@ -11,15 +11,16 @@
 #include "../m5/M5Platform.h"
 #include "HardwareTuning.h"
 #include "NvsStorage.h"
+#include "PackPartition.h"
 #include "SelfTest.h"
 #include "petcore/App.h"
 #include "petcore/Life.h"
 #include "petcore/Save.h"
 #include "petcore/TimeUtil.h"
 
-// The pet's art pack, generated into PackData.cpp by scripts/embed_pack.py. Declared at file
-// scope: inside the anonymous namespace below they'd get internal linkage and never link.
-extern const uint8_t kPackData[];
+// The pet's name and pack length, generated into PackData.cpp by scripts/pack_partition.py.
+// Declared at file scope: inside the anonymous namespace below they'd get internal linkage and
+// never link.
 extern const size_t kPackSize;
 extern const char kPetName[];
 
@@ -189,8 +190,9 @@ M5Sound sound;
 ImuMotion motion;
 std::unique_ptr<petcore::AcceleratedClock> gameClock;
 std::unique_ptr<petcore::Life> life;
-// The pet's art, compiled in by scripts/embed_pack.py (empty if no pack was built: then the
-// egg is drawn with the plain fallback shape).
+// The pet's art, in its own flash partition (empty if no pack was built: then the egg is
+// drawn with the plain fallback shape).
+PartitionPackSource packFlash;
 petcore::SpritePack pack;
 petcore::ImageCache images(&pack);
 std::unique_ptr<petcore::App> app;
@@ -211,10 +213,12 @@ void setup() {
     Serial.printf("Clock: %04d-%02d-%02d %02d:%02d:%02d (%s)\n", dt.date.year, dt.date.month, dt.date.date,
                   dt.time.hours, dt.time.minutes, dt.time.seconds, rtcClock.source());
   }
-  if (pack.open(kPackData, kPackSize)) {
-    Serial.printf("Asset pack: %d sprites, %u bytes\n", pack.count(), static_cast<unsigned>(kPackSize));
+  if (packFlash.begin(kPackSize) && pack.open(packFlash)) {
+    Serial.printf("Asset pack: %d sprites, %u bytes%s\n", pack.count(), static_cast<unsigned>(kPackSize),
+                  pack.soundsMapped() ? "" : " (sounds could not be mapped: silent)");
   } else {
-    Serial.println("No asset pack compiled in: placeholder art");
+    Serial.printf("No asset pack in the pack partition (%u bytes expected): placeholder art\n",
+                  static_cast<unsigned>(kPackSize));
   }
   gameClock = std::make_unique<petcore::AcceleratedClock>(rtcClock);  // runs at x1 on the device
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());

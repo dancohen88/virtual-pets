@@ -2,6 +2,7 @@
 #include <unity.h>
 
 #include <cstring>
+#include <utility>
 #include <vector>
 
 #include "petcore/Sprites.h"
@@ -26,6 +27,67 @@ const uint8_t kGolden[] = {
     0x1F, 0x00, 0xE0, 0x07, 0x1F, 0x00, 0xC0, 0xC0};
 
 std::vector<uint8_t> golden() { return std::vector<uint8_t>(kGolden, kGolden + sizeof kGolden); }
+
+// A pack laid out as art/pack/build_pack.py writes it: entries sorted by name, each blob 2-byte
+// aligned. Pictures on both sides of the sounds, as in a real pack.
+struct Entry {
+  const char* name;
+  int w, h;
+  std::vector<uint8_t> blob;
+};
+std::vector<uint8_t> writePack(const std::vector<Entry>& entries) {
+  std::vector<uint8_t> out = {'P', 'E', 'T', 'P', 1, 0, static_cast<uint8_t>(entries.size()), 0, 0, 0, 0, 0};
+  size_t offset = 12 + 40 * entries.size();
+  std::vector<uint8_t> data;
+  for (const Entry& e : entries) {
+    if (offset % 2) { ++offset; data.push_back(0); }
+    uint8_t row[40] = {};
+    std::strncpy(reinterpret_cast<char*>(row), e.name, 23);
+    const uint32_t fields[] = {static_cast<uint32_t>(e.w), static_cast<uint32_t>(e.h)};
+    row[24] = fields[0] & 0xFF; row[25] = fields[0] >> 8;
+    row[26] = fields[1] & 0xFF; row[27] = fields[1] >> 8;
+    for (int i = 0; i < 4; ++i) row[32 + i] = (offset >> (8 * i)) & 0xFF;
+    for (int i = 0; i < 4; ++i) row[36 + i] = (e.blob.size() >> (8 * i)) & 0xFF;
+    out.insert(out.end(), row, row + 40);
+    data.insert(data.end(), e.blob.begin(), e.blob.end());
+    offset += e.blob.size();
+  }
+  out.insert(out.end(), data.begin(), data.end());
+  return out;
+}
+const std::vector<uint8_t> kGoldenRows(kGolden + 52, kGolden + 68);  // "test/a"'s run-length rows
+std::vector<uint8_t> flashPack() {
+  return writePack({{"a/pic", 5, 3, std::vector<uint8_t>{0xC0, 0xC0, 0xC0}},  // three empty rows, odd length
+                    {"snd/x", 8000, 0, {1, 0, 2, 0, 3, 0}},
+                    {"snd/y", 8000, 0, {4, 0}},
+                    {"z/pic", 5, 3, kGoldenRows}});
+}
+
+// Like the Core2's pack partition: nothing to point at, bytes come by reading, and only a region
+// asked for is mapped in. The map hands out a copy, so a pointer into anything else would show.
+class FlashLike : public PackSource {
+ public:
+  explicit FlashLike(std::vector<uint8_t> bytes, bool canMap = true) : bytes_(std::move(bytes)), canMap_(canMap) {}
+  size_t size() const override { return bytes_.size(); }
+  bool read(size_t offset, void* dst, size_t n) const override {
+    ++reads;
+    if (offset > bytes_.size() || n > bytes_.size() - offset) return false;
+    std::memcpy(dst, bytes_.data() + offset, n);
+    return true;
+  }
+  const uint8_t* map(size_t offset, size_t n) override {
+    maps.push_back({offset, n});
+    if (!canMap_) return nullptr;
+    mapped_.assign(bytes_.begin() + offset, bytes_.begin() + offset + n);
+    return mapped_.data();
+  }
+  mutable int reads = 0;
+  std::vector<std::pair<size_t, size_t>> maps;
+
+ private:
+  std::vector<uint8_t> bytes_, mapped_;
+  bool canMap_;
+};
 
 }  // namespace
 
@@ -103,6 +165,64 @@ void test_image_cache_decodes_once() {
   TEST_ASSERT_NULL(none.get("test/a"));
 }
 
+void test_flash_pack_reads_each_picture_once_when_first_drawn() {
+  FlashLike flash(flashPack());
+  SpritePack pack;
+  TEST_ASSERT_TRUE(pack.open(flash));
+  TEST_ASSERT_EQUAL_INT(4, pack.count());
+  ImageCache cache(&pack);
+  const int readsAfterOpen = flash.reads;
+  const Image* img = cache.get("z/pic");
+  TEST_ASSERT_NOT_NULL(img);
+  const uint16_t expected[15] = {T, R, R, R, G, B, G, B, T, T, T, T, T, T, T};
+  TEST_ASSERT_EQUAL_UINT16_ARRAY(expected, img->pixels.data(), 15);
+  TEST_ASSERT_EQUAL_INT(readsAfterOpen + 1, flash.reads);
+  cache.get("z/pic");  // cached: no second read
+  TEST_ASSERT_EQUAL_INT(readsAfterOpen + 1, flash.reads);
+  TEST_ASSERT_NOT_NULL(cache.get("a/pic"));
+}
+
+void test_flash_pack_maps_only_the_sounds() {
+  const auto bytes = flashPack();
+  FlashLike flash(bytes);
+  SpritePack pack;
+  TEST_ASSERT_TRUE(pack.open(flash));
+  TEST_ASSERT_EQUAL_INT(1, static_cast<int>(flash.maps.size()));
+  // The span from the first sound's data to the end of the last: 6 + 2 bytes, after the 3-byte
+  // picture and its alignment pad.
+  const size_t firstSound = 12 + 40 * 4 + 3 + 1;
+  TEST_ASSERT_EQUAL_UINT32(firstSound, flash.maps[0].first);
+  TEST_ASSERT_EQUAL_UINT32(8, flash.maps[0].second);
+  SoundClip x, y;
+  TEST_ASSERT_TRUE(pack.findSound("snd/x", x));
+  TEST_ASSERT_EQUAL_UINT32(3, x.samples);
+  TEST_ASSERT_EQUAL_INT(8000, x.sampleRate);
+  TEST_ASSERT_EQUAL_INT16(1, x.pcm[0]);
+  TEST_ASSERT_EQUAL_INT16(3, x.pcm[2]);
+  TEST_ASSERT_TRUE(pack.findSound("snd/y", y));
+  TEST_ASSERT_EQUAL_INT16(4, y.pcm[0]);
+  TEST_ASSERT_FALSE(pack.findSound("z/pic", y));  // a picture is not a sound
+}
+
+void test_flash_pack_without_its_sounds_still_draws() {
+  FlashLike flash(flashPack(), /*canMap=*/false);
+  SpritePack pack;
+  TEST_ASSERT_TRUE(pack.open(flash));
+  SoundClip clip;
+  TEST_ASSERT_FALSE(pack.findSound("snd/x", clip));  // silent, not a crash
+  ImageCache cache(&pack);
+  TEST_ASSERT_NOT_NULL(cache.get("z/pic"));
+}
+
+void test_flash_pack_rejects_an_index_past_its_end() {
+  auto bytes = flashPack();
+  bytes.resize(bytes.size() - 1);  // the last picture runs past the end
+  FlashLike flash(bytes);
+  SpritePack pack;
+  TEST_ASSERT_FALSE(pack.open(flash));
+  TEST_ASSERT_EQUAL_INT(0, pack.count());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_opens_and_finds_the_golden_sprite);
@@ -110,5 +230,9 @@ int main() {
   RUN_TEST(test_rejects_bad_headers);
   RUN_TEST(test_corrupt_rows_fail_instead_of_overrunning);
   RUN_TEST(test_image_cache_decodes_once);
+  RUN_TEST(test_flash_pack_reads_each_picture_once_when_first_drawn);
+  RUN_TEST(test_flash_pack_maps_only_the_sounds);
+  RUN_TEST(test_flash_pack_without_its_sounds_still_draws);
+  RUN_TEST(test_flash_pack_rejects_an_index_past_its_end);
   return UNITY_END();
 }

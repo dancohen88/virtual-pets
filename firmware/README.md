@@ -90,9 +90,10 @@ RECORD=/tmp/egg PET=husky pio run -e sim -t exec        # save a scripted tour a
 python3 ../art/pack/contact_sheet.py sheet.png /tmp/egg/*.png   # tile the frames to review
 ```
 
-Without a pack the egg is drawn as a plain placeholder. The Core2 build compiles the pet's pack
-into the firmware (`scripts/embed_pack.py`; `PET=husky` picks the husky's), so rebuild the packs
-before flashing whenever art or sounds changed.
+Without a pack the egg is drawn as a plain placeholder. The Core2 upload writes the pet's pack
+into its own flash partition beside the firmware (`scripts/pack_partition.py`; `PET=husky` picks
+the husky's), so rebuild the packs before flashing whenever art or sounds changed. The device
+reads each picture from flash when first drawn and maps only the sounds in (`src/core2/PackPartition.h`).
 
 **Judge sizes at true size.** The window shows each pixel 2×, so on a laptop the game looks
 ~3.5× bigger than the 2" screen in your hand. Press `1` for 1× zoom; the recorder's PNGs are
