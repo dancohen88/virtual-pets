@@ -1,8 +1,9 @@
 #pragma once
 // The egg's guide for new players (docs/design.md, "The first switch-on"; #41): the welcome card,
-// the hand that shows how to stroke, the egg's hints when something needs doing, and the banners
-// at the crack and on hatch day. Presentation only, like EggView: it reads the egg's state and
-// never changes it. Runs on real frames, so it keeps its pace whatever the game-clock speed.
+// the hand that shows how to stroke, and the egg's hints when something needs doing. Nothing
+// announces the crack or hatch day: when it hatches stays a surprise. Presentation only, like
+// EggView: it reads the egg's state and never changes it. Runs on real frames, so it keeps its
+// pace whatever the game-clock speed.
 
 #include "petcore/Dirty.h"
 #include "petcore/Egg.h"
@@ -21,7 +22,7 @@ class EggGuide {
   EggGuide(Display& display, HomeView& home) : display_(display), home_(home) {}
 
   // The screen came on (or the device booted) showing this egg: the card while the egg is still
-  // within its first kWelcomeScreenOnMs of screen-on time, else a banner if one is due.
+  // within its first kWelcomeScreenOnMs of screen-on time.
   void woke(const EggState& s, EggPhase phase);
   void reset();  // a new egg: nothing showing, nothing seen
 
@@ -36,15 +37,12 @@ class EggGuide {
 
   // What's showing, for tests and the recorder.
   const char* saying() const { return say_; }   // the bubble's words, or nullptr
-  const char* banner() const { return bannerText_; }
   bool handShown() const { return handShown_; }
 
  private:
   enum class Problem { None, Toppled, Cold, Quiet };
-  void startBanner(const char* text);
   Rect bubbleRect() const;
   Rect handRect() const;
-  Rect bannerRect() const;
   void drawCard();
 
   Display& display_;
@@ -56,19 +54,14 @@ class EggGuide {
   float demoT_ = -1.0f;    // seconds since the card was tapped; < 0: no demonstration
   Problem problem_ = Problem::None;
   float problemT_ = 0.0f;  // how long the current problem has lasted
-  const char* bannerText_ = nullptr;
-  float bannerT_ = 0.0f;
-  EggPhase seenPhase_ = EggPhase::Incubating;
-  bool seen_ = false;
 
   // This frame's picture.
   const char* say_ = nullptr;
-  float sayT_ = 0.0f;      // how long this bubble has been up (it pops in)
   bool handShown_ = false;
   bool handPress_ = false;  // a tap rather than a rub
   float handT_ = 0.0f;
   EggSpot spot_;
-  Rect prev_[3];  // last frame's bubble, hand and banner, to erase what moved or went
+  Rect prev_[2];  // last frame's bubble and hand, to erase what moved or went
   int prevN_ = 0;
 };
 

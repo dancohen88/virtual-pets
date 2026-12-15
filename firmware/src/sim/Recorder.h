@@ -136,7 +136,7 @@ class Recorder {
     }
     // The egg's guide (EggGuide.h, #41) over a fresh egg of its own, so the egg beats above keep
     // their frames: the welcome card, the demonstration after its tap, the cold and toppled
-    // hints, and the banners at the crack and on hatch day.
+    // hints, and on hatch day "Stay with me!" when it's left alone (nothing announces the crack).
     {
       constexpr float dt = 1.0f / 30.0f;
       petcore::EggView egg(display_, sfx, images_, home);
@@ -182,10 +182,10 @@ class Recorder {
       es.toppleSide = 0;
       guideBeat("hint_righted", 40, EggPhase::Incubating, true, [](int f) { return f == 39; });
       es.cracks = 1;
-      guideBeat("banner_crack", 140, EggPhase::Cracked, true, [](int f) { return f % 10 == 0; });
+      guideBeat("cracked_quiet", 60, EggPhase::Cracked, true, [](int f) { return f == 59; });
       es.screenOnMs = petcore::tuning::kWelcomeScreenOnMs;  // long past the welcome by hatch day
       guide.woke(es, EggPhase::HatchDay);
-      guideBeat("hatch_day", 260, EggPhase::HatchDay, false, [](int f) { return f % 10 == 0; });
+      guideBeat("hatch_day", 200, EggPhase::HatchDay, false, [](int f) { return f >= 80 && f % 10 == 0; });
     }
     // The baby's idle loop in its nest (breathing, ears, tail), blinking now and then; by day,
     // then asleep at night (eyes shut, slower breaths).

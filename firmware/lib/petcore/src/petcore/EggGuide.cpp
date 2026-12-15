@@ -37,8 +37,6 @@ constexpr const char* kLevelText = "Don't tip me over!";
 constexpr const char* kColdText = "Brrr! Stroke me";
 constexpr const char* kToppledText = "Oops! Tap me up";
 constexpr const char* kQuietText = "Stay with me!";
-constexpr const char* kCrackBanner = "Hatching tomorrow!";
-constexpr const char* kHatchDayBanner = "Hatch day!";
 
 int textWidth(const char* s) { return static_cast<int>(std::strlen(s)) * 6 * kText; }
 
@@ -62,8 +60,6 @@ void EggGuide::reset() {
   demoT_ = -1.0f;
   problem_ = Problem::None;
   problemT_ = 0.0f;
-  bannerText_ = nullptr;
-  seen_ = false;
   say_ = nullptr;
   handShown_ = false;
   redraw_ = true;
@@ -76,10 +72,8 @@ void EggGuide::woke(const EggState& s, EggPhase phase) {
     card_ = true;
     cardT_ = 0.0f;
     demoT_ = -1.0f;
-    return;
   }
-  if (phase == EggPhase::Cracked) startBanner(kCrackBanner);
-  if (phase == EggPhase::HatchDay) startBanner(kHatchDayBanner);
+  // No banner at the crack or on hatch day: when it hatches stays a surprise.
 }
 
 void EggGuide::dismiss() {
@@ -90,20 +84,8 @@ void EggGuide::dismiss() {
   problemT_ = 0.0f;
 }
 
-void EggGuide::startBanner(const char* text) {
-  bannerText_ = text;
-  bannerT_ = 0.0f;
-}
-
 void EggGuide::update(float dt, const EggState& s, EggPhase phase, bool handled, const EggSpot& spot) {
   spot_ = spot;
-  // A new phase while watching: its banner.
-  if (seen_ && phase != seenPhase_) {
-    if (phase == EggPhase::Cracked) startBanner(kCrackBanner);
-    if (phase == EggPhase::HatchDay) startBanner(kHatchDayBanner);
-  }
-  seen_ = true;
-  seenPhase_ = phase;
 
   say_ = nullptr;
   handShown_ = false;
@@ -111,10 +93,6 @@ void EggGuide::update(float dt, const EggState& s, EggPhase phase, bool handled,
   if (card_) {
     cardT_ += dt;
     return;  // the card covers everything; the problems wait behind it
-  }
-  if (bannerText_) {
-    bannerT_ += dt;
-    if (bannerT_ >= kGuideBannerS) bannerText_ = nullptr;
   }
 
   // The demonstration straight after the card.
@@ -150,7 +128,7 @@ void EggGuide::update(float dt, const EggState& s, EggPhase phase, bool handled,
   } else {
     problemT_ += dt;
   }
-  if (problem_ == Problem::None || bannerText_) return;  // a banner has the moment
+  if (problem_ == Problem::None) return;
   const float c = problemT_ - kEggHintDelayS;
   if (c < 0.0f) return;
   const float m = std::fmod(c, kEggHintEveryS);
@@ -192,14 +170,6 @@ Rect EggGuide::handRect() const {
   return {x - r, y - r, 2 * r + 1, 2 * r + 1};
 }
 
-Rect EggGuide::bannerRect() const {
-  if (!bannerText_) return {};
-  const float k = bannerT_ < kGuideBannerS - 0.4f ? fx::easeOutQuad(bannerT_ / 0.4f)
-                                                   : 1.0f - fx::easeOutQuad((bannerT_ - (kGuideBannerS - 0.4f)) / 0.4f);
-  const int w = textWidth(bannerText_) + 36, h = 34;
-  return {(320 - w) / 2, -40 + static_cast<int>(52.0f * k), w, h};
-}
-
 void EggGuide::addDirty(DirtyRects& d) {
   for (int i = 0; i < prevN_; ++i) d.add(prev_[i]);
   prevN_ = 0;
@@ -210,7 +180,7 @@ void EggGuide::addDirty(DirtyRects& d) {
     if (on != was) d.add({kCardX + 3, kTapY - 2, kCardW - 6, 8 * kText + 4});
     return;
   }
-  for (const Rect& r : {bubbleRect(), handRect(), bannerRect()}) {
+  for (const Rect& r : {bubbleRect(), handRect()}) {
     if (r.empty()) continue;
     d.add(r);
     prev_[prevN_++] = r;
@@ -249,11 +219,6 @@ void EggGuide::render() {
   }
   const Rect hand = handRect();
   if (!hand.empty()) drawIcon(display_, home_, Icon::Hand, hand.x + hand.w / 2, hand.y + hand.h / 2, kHandSize, false, kWhite);
-  const Rect ban = bannerRect();
-  if (!ban.empty()) {
-    box(display_, ban.x, ban.y, ban.w, ban.h, 3, kCream);
-    display_.drawText(160 - textWidth(bannerText_) / 2, ban.y + 9, bannerText_, kInk, kText);
-  }
 }
 
 }  // namespace petcore

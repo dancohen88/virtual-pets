@@ -25,6 +25,7 @@
  "hatch_144.png": 1,
  "hatch_162.png": 3,
  "hatch_168.png": 2,
+ "hatch_day_110.png": 43,
  "lean_040.png": 1,
  "lean_046.png": 2,
  "lean_049.png": 3,
@@ -81,5 +82,6 @@
  "treat_floor_042.png": 1,
  "treat_floor_048.png": 1,
  "treat_floor_051.png": 1,
- "treat_floor_054.png": 1
+ "treat_floor_054.png": 1,
+ "welcome_demo_100.png": 42
 }

@@ -156,7 +156,7 @@ void App::tick() {
   if (power_.level() != before) {
     applyScreenLevel();
     if (power_.level() == ScreenLevel::Off) leanAtDark_ = lean;
-    if (before == ScreenLevel::Off) greet_ = true;  // woken: the welcome card or a banner, if due
+    if (before == ScreenLevel::Off) greet_ = true;  // woken: the welcome card, if it's still due
   }
   const bool screenDark = power_.level() == ScreenLevel::Off;
 

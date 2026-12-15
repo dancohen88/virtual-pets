@@ -1,6 +1,6 @@
 // The egg's guide for new players (EggGuide.h; docs/design.md, "The first switch-on"; #41): the
 // welcome card on each wake during the egg's first 2 h of screen-on time, the hand that shows
-// how, the egg's hints when something needs doing, and the banners at the crack and hatch day.
+// how, and the egg's hints when something needs doing; nothing gives away when it will hatch.
 #include <unity.h>
 
 #include <cstring>
@@ -163,37 +163,29 @@ void test_righting_it_stops_the_hint() {
   TEST_ASSERT_NULL(g.guide.saying());
 }
 
-void test_cracking_while_watched_slides_down_its_banner_and_hints_wait_for_it() {
+void test_nothing_announces_the_crack_or_hatch_day() {
+  // The players' surprise (#41): no banner or words give away when it will hatch.
   Guide g;
-  g.run(1.0f);
-  g.phase = EggPhase::Cracked;
-  g.s.warmth = tuning::kEggWarmThreshold - 10.0f;
-  g.run(1.0f);
-  TEST_ASSERT_EQUAL_STRING("Hatching tomorrow!", g.guide.banner());
-  g.run(tuning::kEggHintDelayS);
-  TEST_ASSERT_NULL(g.guide.saying());  // the banner has the moment
-  g.run(tuning::kGuideBannerS);
-  TEST_ASSERT_NULL(g.guide.banner());
-}
-
-void test_waking_a_cracked_egg_shows_the_banner_again() {
-  Guide g;
-  g.phase = EggPhase::Cracked;
-  g.run(tuning::kGuideBannerS + 1.0f);
-  TEST_ASSERT_NULL(g.guide.banner());
-  g.guide.woke(g.s, g.phase);
-  g.run(0.5f);
-  TEST_ASSERT_EQUAL_STRING("Hatching tomorrow!", g.guide.banner());
+  for (EggPhase p : {EggPhase::Cracked, EggPhase::HatchDay}) {
+    g.phase = p;
+    g.handled = true;
+    g.guide.woke(g.s, p);
+    for (int i = framesFor(30.0f); i > 0; --i) {
+      g.guide.update(kDt, g.s, g.phase, g.handled, EggSpot{});
+      TEST_ASSERT_NULL(g.guide.saying());
+    }
+    g.guide.render();
+    for (const std::string& t : g.display.text) {
+      TEST_ASSERT_TRUE(t.find("atch") == std::string::npos);  // "Hatch day!", "Hatching tomorrow!"
+    }
+  }
 }
 
 void test_on_hatch_day_it_asks_to_be_held_only_when_left_alone() {
   Guide g;
   g.phase = EggPhase::HatchDay;
-  g.guide.woke(g.s, g.phase);
-  g.run(0.5f);
-  TEST_ASSERT_EQUAL_STRING("Hatch day!", g.guide.banner());
   g.handled = true;
-  g.run(tuning::kGuideBannerS + tuning::kEggHintDelayS + 1.0f);
+  g.run(tuning::kEggHintDelayS + 1.0f);
   TEST_ASSERT_NULL(g.guide.saying());
   g.handled = false;
   g.run(tuning::kEggHintDelayS + 0.5f);
@@ -225,8 +217,7 @@ int main() {
   RUN_TEST(test_toppled_is_asked_about_before_cold);
   RUN_TEST(test_a_warm_level_egg_says_nothing);
   RUN_TEST(test_righting_it_stops_the_hint);
-  RUN_TEST(test_cracking_while_watched_slides_down_its_banner_and_hints_wait_for_it);
-  RUN_TEST(test_waking_a_cracked_egg_shows_the_banner_again);
+  RUN_TEST(test_nothing_announces_the_crack_or_hatch_day);
   RUN_TEST(test_on_hatch_day_it_asks_to_be_held_only_when_left_alone);
   RUN_TEST(test_the_card_waits_for_its_tap_and_covers_the_hints);
   return UNITY_END();
