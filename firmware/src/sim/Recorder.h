@@ -18,6 +18,7 @@
 #include "../m5/M5Platform.h"
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
+#include "petcore/EggGuide.h"
 #include "petcore/EggView.h"
 #include "petcore/TreatTin.h"
 #include "petcore/BathScene.h"
@@ -132,6 +133,59 @@ class Recorder {
       view.updateHatch(1.0f / 30.0f);
       draw(home, view, nullptr, [&] { view.renderHatch(); });
       if (all_ || f % 6 == 0 || f == 53 || f == 57) save("hatch", f);
+    }
+    // The egg's guide (EggGuide.h, #41) over a fresh egg of its own, so the egg beats above keep
+    // their frames: the welcome card, the demonstration after its tap, the cold and toppled
+    // hints, and the banners at the crack and on hatch day.
+    {
+      constexpr float dt = 1.0f / 30.0f;
+      petcore::EggView egg(display_, sfx, images_, home);
+      petcore::EggGuide guide(display_, home);
+      petcore::EggState es;
+      auto guideBeat = [&](const char* name, int frames, petcore::EggPhase phase, bool handled, auto keep) {
+        for (int f = 0; f < frames; ++f) {
+          home.update(now, dt);
+          egg.update(es, dt);
+          guide.update(dt, es, phase, handled, {egg.eggX(), egg.eggCentreY(), egg.eggTopY()});
+          const bool redraw = guide.takeRedraw();
+          auto render = [&] {
+            egg.render(es);
+            guide.render();
+          };
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            render();
+            endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0 || redraw) dirty_.addFull();
+            home.addDirty(dirty_);
+            egg.addDirty(&es, dirty_);
+            guide.addDirty(dirty_);
+            petcore::drawDirty(display_, dirty_, kBg, render);
+          }
+          if (all_ || keep(f)) save(name, f);
+        }
+      };
+      using petcore::EggPhase;
+      guide.woke(es, EggPhase::Incubating);  // a new egg: no screen-on time yet
+      guideBeat("welcome_card", 45, EggPhase::Incubating, true, [](int f) { return f == 2 || f == 14 || f == 44; });
+      guide.dismiss();
+      guideBeat("welcome_demo", 246, EggPhase::Incubating, true, [](int f) { return f % 10 == 0; });
+      es.warmth = 30.0f;  // cold: frost, and the egg asks
+      guideBeat("hint_cold", 200, EggPhase::Incubating, true, [](int f) { return f >= 80 && f % 10 == 0; });
+      es.warmth = 85.0f;
+      es.toppled = true;
+      es.toppleSide = 1;
+      guideBeat("hint_topple", 200, EggPhase::Incubating, true, [](int f) { return f >= 80 && f % 10 == 0; });
+      es.toppled = false;
+      es.toppleSide = 0;
+      guideBeat("hint_righted", 40, EggPhase::Incubating, true, [](int f) { return f == 39; });
+      es.cracks = 1;
+      guideBeat("banner_crack", 140, EggPhase::Cracked, true, [](int f) { return f % 10 == 0; });
+      es.screenOnMs = petcore::tuning::kWelcomeScreenOnMs;  // long past the welcome by hatch day
+      guide.woke(es, EggPhase::HatchDay);
+      guideBeat("hatch_day", 260, EggPhase::HatchDay, false, [](int f) { return f % 10 == 0; });
     }
     // The baby's idle loop in its nest (breathing, ears, tail), blinking now and then; by day,
     // then asleep at night (eyes shut, slower breaths).

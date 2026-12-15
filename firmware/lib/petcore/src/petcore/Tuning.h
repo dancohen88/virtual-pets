@@ -339,6 +339,14 @@ constexpr int64_t kAttentionThirdCrackMs = 10LL * 60 * 1000;
 constexpr int64_t kAttentionHatchMs = 15LL * 60 * 1000;
 constexpr int64_t kHatchingMs = 5000;  // the hatching moment, before the baby's needs start
 
+// --- The egg's guide: the welcome card, hints and banners (EggGuide.h; #41). Real time. ---
+constexpr int64_t kWelcomeScreenOnMs = 2LL * 60 * 60 * 1000;  // the card greets each wake for this much screen-on time
+constexpr float kEggHintDelayS = 3.0f;     // a problem this long before the egg says so
+constexpr float kEggHintShowS = 3.0f;   // a hint stays up this long
+constexpr float kEggHintEveryS = 20.0f; // and comes back this often until it's fixed
+constexpr float kHatchQuietS = 5.0f;    // on hatch day, untouched this long: "Stay with me!"
+constexpr float kGuideBannerS = 4.4f;   // the crack and hatch-day banners stay down this long
+
 // --- Screen power-saving (frames at ~30 fps, so independent of game speed) ---
 constexpr int kScreenDimAfterFrames = 20 * 30;  // 20 s idle -> dim
 constexpr int kScreenOffAfterFrames = 60 * 30;  // 60 s idle -> off

@@ -8,6 +8,7 @@
 #include "petcore/Clock.h"
 #include "petcore/Credits.h"
 #include "petcore/Dirty.h"
+#include "petcore/EggGuide.h"
 #include "petcore/EggView.h"
 #include "petcore/FeedScene.h"
 #include "petcore/FetchScene.h"
@@ -67,6 +68,7 @@ class App {
   const FetchScene& fetchScene() const { return fetch_; }  // for tests
   bool stroking() const { return strokes_.active(); }      // for tests
   const ParentMenu& menu() const { return menu_; }  // for tests
+  const EggGuide& guide() const { return guide_; }  // for tests
 
   // The hidden credits knock: taps C, C, C, A within 3 s (the hardware self-test's is A, C, A, C).
   static constexpr int kCreditsKnock[4] = {2, 2, 2, 0};
@@ -107,6 +109,7 @@ class App {
   HomeView home_;
   SoundBank sfx_;
   EggView eggView_;
+  EggGuide guide_;  // the welcome card, the egg's hints and its banners
   BabyView babyView_;
   FeedScene feed_;  // a meal or a treat; after babyView_, which it's placed from
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
@@ -155,6 +158,8 @@ class App {
   unsigned frame_ = 0;
   int lastTouchX_ = -1, lastTouchY_ = -1;
   unsigned lastStrokeFrame_ = 0;
+  unsigned lastEggTouchFrame_ = 0;  // the egg was last stroked, tapped or touched (hatch-day hints)
+  bool greet_ = true;  // the screen came on (or booted): the guide greets the egg when it's next shown
   ScreenPower power_;
   float lastLean_ = 0.0f;  // previous frame's lean, to notice being handled
   float smoothLean_ = 0.0f;  // low-passed lean for the egg (raw lean still drives screen wake)

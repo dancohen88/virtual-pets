@@ -50,7 +50,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
          ClockSetter* clockSetter, Power* power)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
-      eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
+      eggView_(display, sfx_, images, home_), guide_(display, home_), babyView_(display, images, home_),
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
@@ -156,6 +156,7 @@ void App::tick() {
   if (power_.level() != before) {
     applyScreenLevel();
     if (power_.level() == ScreenLevel::Off) leanAtDark_ = lean;
+    if (before == ScreenLevel::Off) greet_ = true;  // woken: the welcome card or a banner, if due
   }
   const bool screenDark = power_.level() == ScreenLevel::Off;
 
@@ -230,14 +231,23 @@ void App::tick() {
   }
 
   if (life_.stage() == LifeStage::Egg) {
-    eggView_.update(life_.egg().state(), kFrameDt);
+    const EggState& es = life_.egg().state();
+    if (greet_) guide_.woke(es, life_.egg().phase());
+    greet_ = false;
+    life_.eggScreenTime(frame_ % 3 == 2 ? 34 : 33);  // real time on screen: 100 ms every 3 frames
+    eggView_.update(es, kFrameDt);
+    const bool handled = frame_ - lastEggTouchFrame_ < static_cast<unsigned>(tuning::kHatchQuietS * 30.0f);
+    guide_.update(kFrameDt, es, life_.egg().phase(), handled,
+                  {eggView_.eggX(), eggView_.eggCentreY(), eggView_.eggTopY()});
     renderEgg();
   } else if (!eggView_.hatchDone() || life_.stage() != LifeStage::Baby) {
     // The hatch just happened: play the moment (holding its last frame if the game clock is
     // paused before the baby exists, as pet() is only valid once it does).
+    greet_ = false;
     eggView_.updateHatch(kFrameDt);
     renderHatch();
   } else {
+    greet_ = false;
     syncGrowth();
     const Mode mode = life_.pet().mode();
     const bool asleep = mode == Mode::Asleep || mode == Mode::Napping;
@@ -406,6 +416,8 @@ void App::startOver() {
   feed_.cancel();
   fetch_.restart();
   eggView_.restartHatch();  // the new egg's hatch hasn't been seen yet
+  guide_.reset();
+  greet_ = true;  // a new egg: welcome it
   lastScene_ = -1;
 }
 
@@ -416,6 +428,15 @@ void App::handleEggInput(const InputFrame& in, const MotionFrame& motion) {
   smoothLean_ += (leanDegrees(motion) - smoothLean_) * tuning::kTiltSmoothing;
   life_.tiltEgg(smoothLean_);
   if (motion.shake) life_.shakeEgg();
+  // The welcome card covers the egg: a tap anywhere puts it away (and is spent on that).
+  if (guide_.cardOpen()) {
+    if (in.tapped) guide_.dismiss();
+    lastTouchX_ = lastTouchY_ = -1;
+    return;
+  }
+  if ((in.touching && eggView_.hit(in.touchX, in.touchY)) || (in.tapped && eggView_.hit(in.tapX, in.tapY))) {
+    lastEggTouchFrame_ = frame_;
+  }
 
   // Rubbing the egg (moving a finger across it) warms it: at most one stroke every 5 frames.
   if (in.touching && eggView_.hit(in.touchX, in.touchY)) {
@@ -471,10 +492,11 @@ bool App::sceneChanged(int scene) {
 }
 
 void App::renderStatus() {
+  renderHeader();
+#ifdef DEV_HUD
   const Egg& egg = life_.egg();
   const EggState& s = egg.state();
-  renderHeader();
-  // Status line: what the egg is waiting for.
+  // Status line: what the egg is waiting for (developers only: the players get EggGuide's hints).
   char status[80];
   switch (egg.phase()) {
     case EggPhase::Incubating: {
@@ -498,18 +520,21 @@ void App::renderStatus() {
     }
   }
   display_.drawText(4, 16, status, kInk);
+#endif
 }
 
 void App::renderEgg() {
   const EggState& s = life_.egg().state();
   dirty_.clear();
-  if (sceneChanged(0)) dirty_.addFull();
+  if (sceneChanged(0) | guide_.takeRedraw()) dirty_.addFull();  // both: takeRedraw clears its flag
   home_.addDirty(dirty_);
   eggView_.addDirty(&s, dirty_);
-  if (frame_ % 30 == 0) dirty_.add({0, 0, display_.width(), 28});  // the dev header text
+  guide_.addDirty(dirty_);
+  if (frame_ % 30 == 0) dirty_.add({0, 0, display_.width(), 28});  // the clock (and the dev status line)
   drawDirty(display_, dirty_, kBg, [&] {
     eggView_.render(s);
-    renderStatus();
+    if (!guide_.cardOpen()) renderStatus();
+    guide_.render();
   });
 }
 

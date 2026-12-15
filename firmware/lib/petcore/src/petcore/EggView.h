@@ -38,6 +38,11 @@ class EggView {
   void skipHatch();  // a pet loaded from a save as a baby: its hatch was seen long ago
 
   int floorY() const { return floorY_; }
+  // Where the egg was last drawn (EggGuide hangs its bubbles and hand on it): its centre, and its
+  // top (the side, when it lies toppled).
+  int eggX() const { return static_cast<int>(lastCx_); }
+  int eggCentreY() const { return static_cast<int>(lastCy_); }
+  int eggTopY() const { return static_cast<int>(lastCy_ - (lastLying_ ? rx_ : ry_)); }
 
  private:
   struct Pose {
