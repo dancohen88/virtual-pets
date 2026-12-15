@@ -86,6 +86,15 @@ bool TreatToss::touch(bool touching, float x, float y, float dt) {
 }
 
 void TreatToss::update(float dt) {
+  if (phase_ == Phase::Caught && swallowT_ < kTreatSwallowS) {
+    // Ease-out slide into the mouth: no physics, so it is the same at any frame rate.
+    swallowT_ += dt;
+    const float t = swallowT_ >= kTreatSwallowS ? 1.0f : swallowT_ / kTreatSwallowS;
+    const float e = 1.0f - (1.0f - t) * (1.0f - t);
+    x_ = catchX_ + (target_.mouthX - catchX_) * e;
+    y_ = catchY_ + (target_.mouthY - catchY_) * e;
+    return;
+  }
   if (phase_ != Phase::Flying && phase_ != Phase::Bonked) return;
   carry_ += dt;
   while (carry_ >= kSubStep && (phase_ == Phase::Flying || phase_ == Phase::Bonked)) {
@@ -114,6 +123,8 @@ void TreatToss::subStep(float h) {
     // right by the mouth isn't an instant catch, and a toss has to arc.
     if (vy_ > 0.0f && dist(x_, y_, target_.mouthX, target_.mouthY) <= kTreatCatchRadius) {
       phase_ = Phase::Caught;  // snap!
+      catchX_ = x_;
+      catchY_ = y_;
       return;
     }
     if (dist(x_, y_, target_.headX, target_.headY) <= kTreatBonkRadius) {

@@ -36,8 +36,11 @@ class TreatToss {
   void update(float dt);
 
   Phase phase() const { return phase_; }
+  // Where to draw it. Once Caught it slides from the spot where the catch fired into the mouth over
+  // kTreatSwallowS, so the snack visibly arrives however far off the generous catch radius let it go.
   float x() const { return x_; }
   float y() const { return y_; }
+  bool inMouth() const { return phase_ == Phase::Caught && swallowT_ >= tuning::kTreatSwallowS; }  // stop drawing it
   float spin() const { return spin_; }  // radians, for drawing the biscuit tumbling
   bool thrown() const { return phase_ != Phase::Waiting && phase_ != Phase::Held; }
   bool done() const { return phase_ == Phase::Caught || phase_ == Phase::Landed; }
@@ -53,6 +56,8 @@ class TreatToss {
   float x_, y_;          // the biscuit
   float vx_ = 0.0f, vy_ = 0.0f;
   float spin_ = 0.0f, spinRate_ = 0.0f;
+  float swallowT_ = 0.0f;  // seconds since the catch
+  float catchX_ = 0.0f, catchY_ = 0.0f;  // where the catch fired
   float carry_ = 0.0f;   // flight time not yet sub-stepped
   float restX_, restY_;  // where the biscuit waits
   bool wasTouching_ = false;  // only a fresh touch picks it up, not a finger slid onto it

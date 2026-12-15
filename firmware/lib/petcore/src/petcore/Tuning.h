@@ -156,6 +156,7 @@ constexpr float kTreatMinFlickSpeed = 120.0f;  // slower than this on release: i
 constexpr float kTreatMaxSpeed = 1400.0f;    // a wild flick is capped, so it stays on screen-ish
 constexpr float kTreatGravity = 1100.0f;     // px/s^2
 constexpr float kTreatCatchRadius = 26.0f;   // through the mouth this close: caught
+constexpr float kTreatSwallowS = 0.1f;       // a caught biscuit slides this long into the mouth, then is gone
 constexpr float kTreatBonkRadius = 34.0f;    // into the head this close: bonk
 constexpr float kTreatBounce = 0.35f;        // speed kept bouncing off the floor or the walls
 

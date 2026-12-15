@@ -89,6 +89,29 @@ void test_a_biscuit_never_leaves_the_screen_sideways() {
   TEST_ASSERT_TRUE(toss.landedX() >= 0.0f && toss.landedX() <= 320.0f);
 }
 
+// Issue #37: the catch radius is generous (26 px), so a small pet's snack could be caught well
+// short of its mouth and then vanish. It must slide the rest of the way in before it is gone.
+void test_a_caught_biscuit_slides_into_the_mouth_before_it_is_gone() {
+  const TossTarget t = mouthAbove();
+  TreatToss toss(t, kRestX, kRestY);
+  flick(toss, 0.0f, -500.0f);
+  fly(toss);
+  TEST_ASSERT_TRUE(toss.phase() == TreatToss::Phase::Caught);
+  const float d0 = std::hypot(toss.x() - t.mouthX, toss.y() - t.mouthY);
+  TEST_ASSERT_TRUE(d0 > 2.0f);          // the catch fired short of the mouth...
+  TEST_ASSERT_FALSE(toss.inMouth());    // ...and it is still drawn there
+  float last = d0;
+  for (int i = 0; i < 3; ++i) {
+    toss.update(kDt);
+    const float d = std::hypot(toss.x() - t.mouthX, toss.y() - t.mouthY);
+    TEST_ASSERT_TRUE(d <= last);        // closing in, never away
+    last = d;
+  }
+  TEST_ASSERT_TRUE(toss.inMouth());     // only then is it gone
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, t.mouthX, toss.x());
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, t.mouthY, toss.y());
+}
+
 void test_it_is_only_caught_on_the_way_down() {
   // Let go right at the mouth, rising and drifting right: it shoots past the jaws going up and
   // comes down well wide of them, so it lands. (Catching it rising would make a nudge enough.)
@@ -140,6 +163,7 @@ int main() {
   RUN_TEST(test_a_wide_flick_lands_on_the_floor);
   RUN_TEST(test_a_flick_into_the_head_bonks_then_lands);
   RUN_TEST(test_a_biscuit_never_leaves_the_screen_sideways);
+  RUN_TEST(test_a_caught_biscuit_slides_into_the_mouth_before_it_is_gone);
   RUN_TEST(test_it_is_only_caught_on_the_way_down);
   RUN_TEST(test_a_tap_without_a_flick_puts_the_biscuit_back);
   RUN_TEST(test_touching_elsewhere_does_not_pick_it_up);
