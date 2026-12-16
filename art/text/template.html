@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>In-game text: production polish</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#2a2530; --mute:#6b6575; --card:#fff; --line:#e4ded6; --yes:#2e8b57; --no:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; padding:10px 20px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  header span { font-size:13px; opacity:.85; }
+  header button { font:inherit; font-size:13px; padding:3px 10px; border-radius:6px; border:1px solid #fff6; background:#fff1; color:#fff; cursor:pointer; }
+  header button.on { background:#fff; color:var(--ink); }
+  header label { font-size:13px; display:none; align-items:center; gap:6px; }
+  header.true label { display:flex; }
+  main { max-width:1100px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:22px; }
+  section h2 { font-size:20px; margin:0 0 6px; }
+  h3 { font-size:16px; margin:20px 0 4px; padding-top:12px; border-top:2px solid var(--line); }
+  .note { color:var(--mute); font-size:13.5px; margin:0 0 10px; max-width:90ch; }
+  .note b { color:var(--ink); }
+  .row { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { font-size:12.5px; color:var(--mute); margin-top:3px; }
+  canvas { display:block; image-rendering:pixelated; }
+  .screen { background:#000; padding:5px; border-radius:8px; display:inline-block; }
+  .play { font:inherit; font-size:13px; padding:4px 12px; border-radius:6px; border:1px solid var(--line); background:#faf8f5; cursor:pointer; margin:6px 0 0; }
+  .review { border-top:1px dashed var(--line); margin-top:10px; padding-top:10px; display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+  .review .q { font-weight:600; font-size:13.5px; min-width:240px; max-width:380px; }
+  .review button { font:inherit; font-size:13px; padding:4px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .review button.yes.on { background:var(--yes); color:#fff; border-color:var(--yes); }
+  .review button.no.on { background:var(--no); color:#fff; border-color:var(--no); }
+  .review textarea { flex:1; min-width:260px; min-height:38px; font:inherit; font-size:13.5px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  #exportText { width:100%; min-height:140px; font:12.5px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<header id="bar"><h1>In-game text: production polish</h1><span>Stage 9</span>
+  <button data-z="1" class="on">1×</button><button data-z="3">3×</button><button data-z="true">True size</button>
+  <label>scale <input id="trueSlider" type="range" min="0.3" max="1.4" step="0.01" value="0.64"> <span id="trueVal"></span> · measure the black screen: 41 mm wide</label></header>
+<main>
+<section>
+  <h2>How to read this page</h2>
+  <p class="note">Every line of text the players see in the room is still in the <b>size-1 font (6×8 px a letter)</b>: the action hints ("tap the jug to rinse"), the clock, the puppy's reminder and the care panel's label. Everything else (bubbles, the shop, the treat tin, stickers) is size 2 (12×16 px). Here each size-1 line gets a <b>size-2 treatment in one consistent style</b>. The rooms and pets are <b>real frames from the simulator</b>; the text is drawn on top in the device's own font. Judge at <b>True size</b> (drag until the black screen measures 41 mm wide) from hand-held distance, then Yes / No and <b>Copy my feedback</b> at the bottom.</p>
+</section>
+<section><h2>1. Today</h2><p class="note">For comparison: the hint at the top in size 1, the clock top left. Nothing to answer.</p><div id="today"></div></section>
+<section><h2>2. What to do next (the action hints)</h2><p class="note">Two ways, the same for every hint. Say Yes to one. Words: sentence case, short; a button appears as a keycap chip ("A Back") rather than "A: back".</p><div id="hints"></div></section>
+<section><h2>3. The pet's own lines</h2><p class="note">"not sleepy yet" and "stroke me!" are the pet talking, so they become its speech bubbles, like the sick hints and fetch.</p><div id="pet"></div></section>
+<section><h2>4. The puppy's reminder</h2><p class="note">Today "A or B: look after me" in size 1 along the bottom, always.</p><div id="bottom"></div></section>
+<section><h2>5. The clock</h2><div id="clock"></div></section>
+<section><h2>6. The care panel's label</h2><p class="note">Today the chosen slot's name is size 1 under it ("Feed", "Medicine"); size 2 doesn't fit under a 53 px slot, so it moves above the panel.</p><div id="panel"></div></section>
+<section><h2>7. Small labels</h2><div id="labels"></div></section>
+<section>
+  <h2>Your feedback</h2>
+  <div><button class="play" id="copy">Copy my feedback</button> <button class="play" id="clear">Clear all answers</button> <span id="copied" class="note"></span></div>
+  <textarea id="exportText" readonly placeholder="Your answers appear here after Copy."></textarea>
+</section>
+</main>
+
+<script>
+/*DATA*/
+/*BUILD*/
+const W = 320, H = 240;
+const INK = "#3c2314", CREAM = "#fff8e6", ACCENT = "#c0563a";
+const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const seg = (t, a, b) => ease((t - a) / (b - a));
+const F = {};
+
+// --- Font0 (6x8 cells, 5 columns, bit 0 = top), scaled by whole numbers as M5GFX does
+function text(g, x, y, s, col = INK, size = 2) {
+  g.fillStyle = col;
+  for (let k = 0; k < s.length; k++) {
+    const c = s.charCodeAt(k) & 255;
+    for (let cx = 0; cx < 5; cx++) {
+      const bits = DATA.font[c * 5 + cx];
+      for (let cy = 0; cy < 8; cy++) if (bits >> cy & 1) g.fillRect(x + (k * 6 + cx) * size, y + cy * size, size, size);
+    }
+  }
+}
+const textW = (s, size = 2) => s.length * 6 * size;
+const centre = (g, cx, y, s, col, size = 2) => text(g, Math.round(cx - textW(s, size) / 2), y, s, col, size);
+
+// --- overlays
+function frame(g, pet, name) { g.drawImage(F[pet][name], 0, 0); }
+function cycle(g, pet, t, names, fps = 2) { frame(g, pet, names[Math.floor(t * fps) % names.length]); }
+const IDLE = ["warm_idle_000", "warm_idle_003", "warm_idle_007", "warm_idle_030"];
+const STROKE = ["stroke_006", "stroke_012", "stroke_020", "stroke_036"];
+function dim(g, k) { if (k > 0) { g.fillStyle = `rgba(18,14,40,${0.55 * k})`; g.fillRect(0, 0, W, H); } }
+function rrect(g, x, y, w, h, r, fill, stroke, lw = 2) {
+  g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill();
+  if (stroke) { g.lineWidth = lw; g.strokeStyle = stroke; g.stroke(); }
+}
+// A speech bubble whose tail points at (tx, ty); k = 0..1 pops it in.
+function bubble(g, tx, ty, s, k = 1) {
+  if (k <= 0) return;
+  const w = textW(s) + 16, h = 28, x = Math.max(4, Math.min(292 - w, Math.round(tx - w / 2 + 20))), y = ty - h - 14;
+  g.save(); g.translate(tx, ty); g.scale(k, k); g.translate(-tx, -ty);
+  g.beginPath(); g.moveTo(tx - 6, y + h - 1); g.lineTo(tx, ty); g.lineTo(tx + 6, y + h - 1); g.closePath();
+  g.fillStyle = "#fff"; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+  rrect(g, x, y, w, h, 9, "#fff", INK);
+  g.fillStyle = "#fff"; g.fillRect(tx - 5, y + h - 3, 10, 4);  // join the tail
+  text(g, x + 8, y + 6, s);
+  g.restore();
+}
+const pop = (t, a, b) => t < a || t > b ? 0 : t < a + 0.15 ? 0.6 + 0.4 * seg(t, a, a + 0.15) + 0.15 * Math.sin(seg(t, a, a + 0.15) * Math.PI) : t > b - 0.15 ? 1 - seg(t, b - 0.15, b) : 1;
+// A pointing hand (finger tip at x, y), drawn like a cartoon glove.
+function hand(g, x, y, press = 0) {
+  g.save(); g.translate(x, y + press * 2); g.lineWidth = 2; g.strokeStyle = INK; g.fillStyle = "#fff";
+  g.beginPath(); g.roundRect(-4, 0, 8, 18, 4); g.fill(); g.stroke();            // the finger
+  g.beginPath(); g.roundRect(-6, 12, 22, 18, 7); g.fill(); g.stroke();          // the hand
+  g.beginPath(); g.roundRect(-3, 2, 6, 14, 3); g.fill();                         // clear the joint
+  for (const dx of [5, 10]) { g.beginPath(); g.moveTo(dx, 14); g.lineTo(dx, 19); g.stroke(); }
+  g.restore();
+}
+function tap(g, x, y, k) {  // a ring growing from a tap
+  if (k <= 0 || k >= 1) return;
+  g.save(); g.globalAlpha = 1 - k; g.lineWidth = 3; g.strokeStyle = "#fff";
+  g.beginPath(); g.arc(x, y, 6 + 22 * k, 0, 7); g.stroke(); g.restore();
+}
+function level(g, x, y) {  // a spirit level: keep it steady
+  rrect(g, x, y + 4, 28, 12, 5, "#9fd36a", INK);
+  g.fillStyle = "#e8ffd0"; g.beginPath(); g.ellipse(x + 14, y + 10, 5, 3, 0, 0, 7); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 7, y + 6); g.lineTo(x + 7, y + 14); g.moveTo(x + 21, y + 6); g.lineTo(x + 21, y + 14); g.stroke();
+}
+function banner(g, s, k) {  // slides down from the top, as the growing-up banner does
+  if (k <= 0) return;
+  const w = textW(s) + 20, y = Math.round(-36 + 44 * ease(k));
+  rrect(g, Math.round((W - w) / 2), y, w, 30, 10, CREAM, INK, 3);
+  centre(g, W / 2, y + 7, s);
+}
+const HEAD = { x: 196, y: 128 };
+const BTN = { A: 55, B: 160, C: 265 };  // the Core2's three touch buttons under the screen
+function oldHud(g, hint) { text(g, 4, 4, "Fri 09:41", INK, 1); if (hint) text(g, 130, 16, hint, INK, 1); }
+// A cream pill with an ink rim, size-2 words, centred at cx.
+function pill(g, cx, y, s) { const w = textW(s) + 20; rrect(g, Math.round(cx - w / 2), y, w, 26, 13, CREAM, INK, 2); centre(g, cx, y + 5, s); return w; }
+function chip(g, x, y, k) { rrect(g, x, y, 22, 22, 6, "#fff", INK, 2); text(g, x + 5, y + 3, k); }
+// The top pill: what to do; a button chip and its word after it if there is one.
+function coach(g, s, btn, word) {
+  const extra = btn ? textW(word) + 34 : 0, w = textW(s) + 20 + extra, x = Math.round(160 - w / 2);
+  rrect(g, x, 6, w, 28, 14, CREAM, INK, 2); text(g, x + 10, 12, s);
+  if (btn) { chip(g, x + textW(s) + 20, 9, btn); text(g, x + textW(s) + 46, 12, word); }
+}
+// The bottom bar: the action centred, chips right over the physical buttons.
+function bar(g, s, chips = []) {
+  g.fillStyle = "rgba(255,248,230,0.94)"; g.fillRect(0, 210, W, 30); g.fillStyle = INK; g.fillRect(0, 209, W, 2);
+  if (s) centre(g, 160, 217, s);
+  for (const [k, word] of chips) { const x = BTN[k] - 11; chip(g, x - (word ? textW(word) / 2 + 4 : 0), 214, k); if (word) text(g, x + 26 - textW(word) / 2 - 4, 217, word); }
+}
+
+const SCENES = {
+  today_rinse: { title: "Bath: \"tap the jug to rinse\" today", period: 2, draw(g, pet) { frame(g, pet, "bath_rinse_030"); oldHud(g, "tap the jug to rinse"); } },
+  today_flick: { title: "Treat: \"flick it up!  A: back\" today", period: 2, draw(g, pet) { frame(g, pet, "treat_catch_000"); oldHud(g, "flick it up!  A: back"); text(g, 4, 226, "A or B: look after me", INK, 1); } },
+
+  a_rinse: { title: "A. Coach pill: \"Tap the jug to rinse\"", period: 2, draw(g, pet) { frame(g, pet, "bath_rinse_030"); coach(g, "Tap the jug to rinse"); } },
+  a_flick: { title: "A. Coach pill with a button: \"Flick it up!\" A Back", period: 2, draw(g, pet) { frame(g, pet, "treat_catch_000"); coach(g, "Flick it up!", "A", "Back"); } },
+  b_rinse: { title: "B. Prompt bar: \"Tap the jug to rinse\"", period: 2, draw(g, pet) { frame(g, pet, "bath_rinse_030"); text(g, 4, 4, "Fri 09:41", INK, 1); bar(g, "Tap the jug to rinse"); } },
+  b_flick: { title: "B. Prompt bar: \"Flick it up!\", A Back over the A button", period: 2, draw(g, pet) { frame(g, pet, "treat_catch_000"); bar(g, "Flick it up!", [["A", ""]]); text(g, 72, 217, "Back"); } },
+  b_bowl: { title: "B. Prompt bar: \"Tap the bowl\"", period: 2, draw(g, pet) { frame(g, pet, "meal_030"); bar(g, "Tap the bowl", [["A", ""]]); text(g, 72, 217, "Back"); } },
+  b_shake: { title: "B. Prompt bar: \"Shake to dry off\"", period: 2, draw(g, pet) { frame(g, pet, "bath_wet_015"); bar(g, "Shake to dry off"); } },
+
+  p_sleepy: { title: "\"Not sleepy yet!\" (wriggled out of bed)", period: 4, draw(g, pet, t) { frame(g, pet, "baby_idle_000"); bubble(g, HEAD.x, HEAD.y, "Not sleepy yet!", pop(t, 0.3, 3.6)); } },
+  p_stroke: { title: "\"Stroke me!\" (chose Pet in the panel)", period: 4, draw(g, pet, t) { frame(g, pet, "baby_idle_004"); bubble(g, HEAD.x, HEAD.y, "Stroke me!", pop(t, 0.3, 3.6)); } },
+
+  r_bar: { title: "Chips over A and B: \"Look after me\"", period: 2, draw(g, pet) { frame(g, pet, "baby_idle_000");
+    g.fillStyle = "rgba(255,248,230,0.94)"; g.fillRect(0, 210, W, 30); g.fillStyle = INK; g.fillRect(0, 209, W, 2);
+    chip(g, BTN.A - 11, 214, "A"); chip(g, BTN.B - 11, 214, "B"); text(g, 82, 217, "or"); text(g, 186, 217, "Look after me"); } },
+
+  k_pill: { title: "A. Clock in a pill, size 2", period: 2, draw(g, pet) { frame(g, pet, "baby_idle_000"); rrect(g, 4, 4, textW("9:41") + 16, 26, 13, CREAM, INK, 2); text(g, 12, 9, "9:41"); } },
+  k_none: { title: "B. No clock", period: 2, draw(g, pet) { frame(g, pet, "baby_idle_000"); } },
+
+  l_pill: { title: "The slot's name above the panel", period: 2, draw(g, pet) { frame(g, pet, "care_open_016");
+    g.fillStyle = "#fff"; g.fillRect(4, 225, 52, 12); pill(g, 40, 168, "Feed"); } },
+
+  t_tin: { title: "\"Treat tin\" on the lid, size 2", period: 2, draw(g, pet) { frame(g, pet, "treat_tin_001");
+    g.fillStyle = "#d8423a"; g.fillRect(95, 6, 130, 12); centre(g, 160, 4, "Treat tin", "#fff5e0"); } },
+};
+
+// --- page building
+const live = [];
+let SCALE = 1;
+function fig(pet, key) {
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  live.push({ c, g, pet, scene: SCENES[key], start: performance.now() });
+  const f = document.createElement("figure"), s = document.createElement("div");
+  s.className = "screen"; s.append(c); f.append(s);
+  const cap = document.createElement("figcaption"); cap.textContent = DATA.pets[pet].label; f.append(cap);
+  return f;
+}
+function block(box, key, qid, q) {
+  const sc = SCENES[key];
+  const h = document.createElement("h3"); h.textContent = sc.title; box.append(h);
+  if (sc.note) { const n = document.createElement("p"); n.className = "note"; n.textContent = sc.note; box.append(n); }
+  const row = document.createElement("div"); row.className = "row";
+  for (const pet of Object.keys(DATA.pets)) row.append(fig(pet, key));
+  box.append(row);
+  if (qid) box.append(review(qid, q));
+}
+const FREEZE = new URLSearchParams(location.search).get("t");  // ?t=2.5 holds every scene at that second
+function tick(now) {
+  for (const it of live) {
+    const t = FREEZE !== null ? Number(FREEZE) % it.scene.period : ((now - it.start) / 1000) % it.scene.period;
+    it.g.save();
+    try { it.scene.draw(it.g, it.pet, t); }
+    catch (e) { it.g.fillStyle = "#c0392b"; it.g.font = "11px monospace"; it.g.fillText(String(e).slice(0, 60), 4, 14); }
+    it.g.restore();
+  }
+  if (FREEZE === null) requestAnimationFrame(tick);
+}
+const STORE = "text-mockup-" + BUILD;
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+const saveAns = () => localStorage.setItem(STORE, JSON.stringify(answers));
+function review(id, q) {
+  const el = document.createElement("div"); el.className = "review";
+  const a = answers[id] || (answers[id] = { verdict: "", note: "", q });
+  el.innerHTML = `<div class="q"></div><button class="yes">Yes</button><button class="no">No</button><textarea placeholder="Feedback (optional)"></textarea>`;
+  el.querySelector(".q").textContent = q;
+  const yes = el.querySelector(".yes"), no = el.querySelector(".no"), ta = el.querySelector("textarea");
+  const paint = () => { yes.classList.toggle("on", a.verdict === "yes"); no.classList.toggle("on", a.verdict === "no"); };
+  yes.onclick = () => { a.verdict = a.verdict === "yes" ? "" : "yes"; paint(); saveAns(); };
+  no.onclick = () => { a.verdict = a.verdict === "no" ? "" : "no"; paint(); saveAns(); };
+  ta.value = a.note; ta.oninput = () => { a.note = ta.value; saveAns(); };
+  paint(); return el;
+}
+function applyScale() {
+  const s = SCALE === "true" ? Number(document.getElementById("trueSlider").value) : SCALE;
+  document.getElementById("trueVal").textContent = SCALE === "true" ? s.toFixed(2) : "";
+  for (const it of live) { it.c.style.width = W * s + "px"; it.c.style.height = H * s + "px"; }
+}
+document.querySelectorAll("header button[data-z]").forEach(b => b.onclick = () => {
+  SCALE = b.dataset.z === "true" ? "true" : Number(b.dataset.z);
+  document.querySelectorAll("header button[data-z]").forEach(x => x.classList.toggle("on", x === b));
+  document.getElementById("bar").classList.toggle("true", SCALE === "true");
+  applyScale();
+});
+document.getElementById("trueSlider").oninput = applyScale;
+
+async function build() {
+  for (const [pet, p] of Object.entries(DATA.pets)) {
+    F[pet] = {};
+    await Promise.all(Object.entries(p.frames).map(async ([k, src]) => { F[pet][k] = await loadImg(src); }));
+  }
+  const S = id => document.getElementById(id);
+  block(S("today"), "today_rinse"); block(S("today"), "today_flick");
+  block(S("hints"), "a_rinse", "pill", "A: the coach pill at the top, for every action hint?");
+  block(S("hints"), "a_flick");
+  block(S("hints"), "b_rinse", "bar", "B: the prompt bar along the bottom, chips over the real buttons?");
+  block(S("hints"), "b_flick"); block(S("hints"), "b_bowl"); block(S("hints"), "b_shake");
+  S("hints").append(review("words", "The new words (sentence case, \"Back\" on a chip): change any?"));
+  block(S("pet"), "p_sleepy", "pet_says", "The pet's own lines as its speech bubbles (\"Not sleepy yet!\", \"Stroke me!\")?");
+  block(S("pet"), "p_stroke");
+  block(S("bottom"), "r_bar", "reminder_bar", "The puppy's reminder as chips over A and B: \"Look after me\"?");
+  S("bottom").append(review("reminder_fade", "...and only until the panel has been opened a few times, then gone?"));
+  block(S("clock"), "k_pill", "clock_pill", "A. The clock bigger, in a pill?");
+  block(S("clock"), "k_none", "clock_none", "B. No clock on the room (it's in the parent menu)?");
+  block(S("panel"), "l_pill", "panel_label", "The chosen slot's name bigger, in a pill above the panel?");
+  block(S("labels"), "t_tin", "tin_label", "\"Treat tin\" on the lid at size 2? (the shop's \"Soon\" tag the same way)");
+  S("labels").append(review("other", "Anything else that still looks unfinished?"));
+  applyScale();
+  requestAnimationFrame(tick);
+}
+document.getElementById("copy").onclick = () => {
+  const lines = Object.entries(answers).filter(([, a]) => a.verdict || a.note.trim())
+    .map(([id, a]) => `${id}: ${a.verdict || "-"}${a.note.trim() ? " | " + a.note.trim().replace(/\s+/g, " ") : ""}`);
+  const txt = "Text polish mockup feedback\n" + (lines.join("\n") || "(no answers yet)");
+  document.getElementById("exportText").value = txt;
+  navigator.clipboard?.writeText(txt).then(() => document.getElementById("copied").textContent = "Copied.", () => {});
+};
+document.getElementById("clear").onclick = () => { if (confirm("Clear every answer on this page?")) { localStorage.removeItem(STORE); location.reload(); } };
+build();
+</script>
+</body>
+</html>
