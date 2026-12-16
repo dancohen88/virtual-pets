@@ -20,6 +20,8 @@ uint16_t iconColor(Icon icon);
 // are never dimmed at night, as the card and strip behind them aren't.
 constexpr int kSmallIcon = 10;
 void drawIcon(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, bool grey, uint16_t paper);
+// The same icon upside down (the hand pointing down at the buttons); upright without the art.
+void drawIconTurned(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, uint16_t paper);
 // A meter: grey, filled with colour from the bottom up to `level` (0..1).
 void drawMeter(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, float level, uint16_t paper);
 

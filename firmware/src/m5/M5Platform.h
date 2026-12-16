@@ -138,6 +138,14 @@ class M5CanvasDisplay : public petcore::Display {
         for (int c = 0; c < w; ++c) mirrorRow_[w - 1 - c] = src[c];
         target_->pushImage(left, top + r, w, 1, reinterpret_cast<const lgfx::rgb565_t*>(mirrorRow_.data()), key);
       }
+    } else if (angleDeg == 0.0f && scaleX == 1.0f && scaleY == -1.0f) {
+      // Upside down (the hint's hand pointing at the buttons): the rows in reverse order, pixel-
+      // exact like the mirror. Source row r lands on row (y + pivotY) - 1 - r.
+      const int left = static_cast<int>(std::lround(tx - pivotX));
+      const int bottom = static_cast<int>(std::lround(ty + pivotY)) - 1;
+      for (int r = 0; r < h; ++r) {
+        target_->pushImage(left, bottom - r, w, 1, px + static_cast<size_t>(r) * w, key);
+      }
     } else {
       // Nearest-neighbour rotation (~2 ms for the egg). The anti-aliased version reads four
       // source pixels per output pixel and cost ~25 ms on the ESP32, most of the frame budget.

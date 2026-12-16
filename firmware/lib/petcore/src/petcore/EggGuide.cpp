@@ -5,6 +5,7 @@
 
 #include "petcore/Fx.h"
 #include "petcore/Icons.h"
+#include "petcore/Speech.h"
 #include "petcore/Tuning.h"
 
 namespace petcore {
@@ -148,14 +149,7 @@ bool EggGuide::takeRedraw() {
 }
 
 Rect EggGuide::bubbleRect() const {
-  if (!say_) return {};
-  const int w = textWidth(say_) + 16, h = 8 * kText + 10;
-  int x = spot_.x - w / 2 + 20;
-  if (x > 292 - w) x = 292 - w;  // clear of the thermometer
-  if (x < 2) x = 2;
-  int y = spot_.topY - h - 14;
-  if (y < 30) y = 30;  // under the clock
-  return {x, y, w, h + 11};  // with its tail
+  return say_ ? speechRect(say_, spot_.x, spot_.topY, 292) : Rect{};  // clear of the thermometer
 }
 
 Rect EggGuide::handRect() const {
@@ -208,15 +202,7 @@ void EggGuide::render() {
     return;
   }
   const Rect b = bubbleRect();
-  if (!b.empty()) {
-    const int h = b.h - 11;
-    const int tx = spot_.x < b.x + 12 ? b.x + 12 : spot_.x > b.right() - 12 ? b.right() - 12 : spot_.x;
-    display_.fillTriangle(tx - 7, b.y + h - 2, tx + 7, b.y + h - 2, tx, b.y + h + 10, kInk);
-    display_.fillTriangle(tx - 4, b.y + h - 3, tx + 4, b.y + h - 3, tx, b.y + h + 6, kWhite);
-    box(display_, b.x, b.y, b.w, h, 2, kWhite);
-    display_.fillRect(tx - 4, b.y + h - 2, 9, 2, kWhite);  // join the tail
-    display_.drawText(b.x + 8, b.y + 5, say_, kInk, kText);
-  }
+  if (!b.empty()) drawSpeech(display_, b, spot_.x, say_);
   const Rect hand = handRect();
   if (!hand.empty()) drawIcon(display_, home_, Icon::Hand, hand.x + hand.w / 2, hand.y + hand.h / 2, kHandSize, false, kWhite);
 }

@@ -50,7 +50,8 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
          ClockSetter* clockSetter, Power* power)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
-      eggView_(display, sfx_, images, home_), guide_(display, home_), babyView_(display, images, home_),
+      eggView_(display, sfx_, images, home_), guide_(display, home_), sickGuide_(display, home_),
+      babyView_(display, images, home_),
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
@@ -247,6 +248,7 @@ void App::tick() {
     eggView_.updateHatch(kFrameDt);
     renderHatch();
   } else {
+    if (greet_) sickGuide_.woke();
     greet_ = false;
     syncGrowth();
     const Mode mode = life_.pet().mode();
@@ -278,7 +280,11 @@ void App::tick() {
       syncGrowth();
       unsaved_ = true;
     }
-    needs_.update(kFrameDt, life_.pet(), free && !moment_.active() && !grow_.busy() && !grow_.prompting());
+    // A sick pet says what would make it better, and the need bubbles keep quiet meanwhile.
+    const bool canHint = free && !moment_.active() && !grow_.busy() && !grow_.prompting();
+    sickGuide_.update(kFrameDt, life_.pet().state(), canHint && !panel_.isOpen(), babyView_.headBox());
+    if (sickGuide_.takeCheer()) babyView_.excite();  // better: a hop
+    needs_.update(kFrameDt, life_.pet(), canHint && !sickGuide_.active());
     panel_.setSick(life_.pet().state().sick, life_.pet().state().medicated);
     panel_.update(kFrameDt, life_.pet().state().needs);
     // How it is in itself (BabyView's mood): wet beats sick beats sulking beats plump.
@@ -743,6 +749,7 @@ void App::renderBaby() {
   bath_.addDirty(dirty_);
   fetch_.addDirty(dirty_);
   needs_.addDirty(dirty_);
+  sickGuide_.addDirty(dirty_);
   panel_.addDirty(dirty_);
   moment_.addDirty(dirty_);
   grow_.addDirty(dirty_);
@@ -776,6 +783,7 @@ void App::renderBaby() {
     renderBabyHud();
     if (shownLow_) renderBatteryCue();
     needs_.render();
+    sickGuide_.render();
     panel_.render(life_.pet().state().needs, life_.pet().state().treats);  // over the HUD
     grow_.render();    // the "!", the bowl thought, or the moment over everything
     moment_.render();  // over everything

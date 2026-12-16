@@ -44,6 +44,9 @@ constexpr float kCuredHealth = 60.0f;           // a cure lifts health at least 
 // Dosed, it's always ready for bed (a well-tended sick pet wasn't tired enough in the day, so it
 // couldn't take its cure until night), and it must sleep this long, so the cure is never one tap.
 constexpr uint32_t kCureSleepMinutes = 120;
+// Its hints (SickGuide.h), real seconds, the egg's rhythm: after a wait, then again every so often.
+constexpr float kSickHintDelayS = 3.0f;
+constexpr float kSickHintEveryS = 20.0f;
 constexpr float kSickEnergyMultiplier = 1.5f;   // a sick pet tires faster (sleepy, under the weather)
 
 // --- Sulking (Stage 6): docs/design.md, "Stakes" and "Recovery takes effort" ---

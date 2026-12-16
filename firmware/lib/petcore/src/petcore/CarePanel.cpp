@@ -50,9 +50,9 @@ int CareMenu::urgent(const Needs& needs) {
   return best;
 }
 
-void CareMenu::open(const Needs& needs, bool medicineDue) {
+void CareMenu::open(const Needs& needs, bool medicineDue, bool bedDue) {
   open_ = true;
-  selected_ = medicineDue ? kTreatSlot : urgent(needs);
+  selected_ = medicineDue ? kTreatSlot : bedDue ? kSleepSlot : urgent(needs);
   idleS_ = 0.0f;
 }
 
@@ -74,7 +74,7 @@ CarePanel::CarePanel(Display& display, HomeView& home, SoundBank& sfx)
 
 void CarePanel::open(const Needs& needs) {
   if (!menu_.isOpen()) sfx_.play("card_down", kChChime, 1.0f, true);  // (silent until it's picked)
-  menu_.open(needs, medicineDue_);
+  menu_.open(needs, medicineDue_, bedDue_);
   pressed_ = -1;
 }
 
@@ -116,7 +116,7 @@ void CarePanel::update(float dt, const Needs& needs) {
   const float target = menu_.isOpen() ? 1.0f : 0.0f;
   if (slide_ < target) slide_ = slide_ + dt / kSlideS > 1.0f ? 1.0f : slide_ + dt / kSlideS;
   if (slide_ > target) slide_ = slide_ - dt / kSlideS < 0.0f ? 0.0f : slide_ - dt / kSlideS;
-  bool anyLow = medicineDue_;
+  bool anyLow = medicineDue_ || bedDue_;
   for (float level : needs.level) anyLow = anyLow || level < tuning::kMeterLowLevel;
   flashOn_ = anyLow && static_cast<int>(t_ * 2.0f) % 2 == 0;
 }
@@ -154,7 +154,8 @@ void CarePanel::render(const Needs& needs, int treats) {
     const int cy = y + (sel ? 14 : 17) - bounce;
     const int need = kNeedOf[i];
     const bool medicine = i == kTreatSlot && sick_;
-    const bool low = (need >= 0 && needs.level[need] < tuning::kMeterLowLevel) || (medicine && medicineDue_);
+    const bool low = (need >= 0 && needs.level[need] < tuning::kMeterLowLevel) || (medicine && medicineDue_) ||
+                     (i == kSleepSlot && bedDue_);
     uint16_t paper = kWhite;
     if (sel) {
       display_.fillEllipse(cx, y + 15, sw / 2 - 3, 14, kInk);

@@ -9,6 +9,7 @@
 #include "petcore/Credits.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggGuide.h"
+#include "petcore/SickGuide.h"
 #include "petcore/EggView.h"
 #include "petcore/FeedScene.h"
 #include "petcore/FetchScene.h"
@@ -109,7 +110,8 @@ class App {
   HomeView home_;
   SoundBank sfx_;
   EggView eggView_;
-  EggGuide guide_;  // the welcome card, the egg's hints and its banners
+  EggGuide guide_;  // the welcome card and the egg's hints
+  SickGuide sickGuide_;  // what to do for a sick pet (after the needs view, which it quiets)
   BabyView babyView_;
   FeedScene feed_;  // a meal or a treat; after babyView_, which it's placed from
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops

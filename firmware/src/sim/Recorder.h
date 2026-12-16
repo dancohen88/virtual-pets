@@ -27,6 +27,7 @@
 #include "petcore/FeedScene.h"
 #include "petcore/FetchScene.h"
 #include "petcore/NeedsView.h"
+#include "petcore/SickGuide.h"
 #include "petcore/ParentMenu.h"
 #include "petcore/SleepScene.h"
 #include "petcore/GrowUp.h"
@@ -614,6 +615,62 @@ class Recorder {
       moodBeat("mood_sulk", 300, petcore::BabyMood::Sulk, 20);
       moodBeat("mood_plump", 60, petcore::BabyMood::Plump, 12);
       moodBeat("mood_wet", 60, petcore::BabyMood::Wet, 12);
+
+      // A sick pet (SickGuide; art/sick/ mockup): pale in every pose, saying what would make it
+      // better, the hand pointing at the buttons; the panel opens on Sleep once it's dosed.
+      careBeat("care_bed", 20, [&](int f) {
+        panel.setSick(true, true);
+        if (f == 0) panel.open(grubby.state().needs);
+      }, [](int f) { return f == 10 || f == 19; });
+      panel.setSick(false, false);
+      panel.close();
+      baby.setMood(petcore::BabyMood::Sick);
+      baby.setSick(true);
+      petcore::SickGuide sickGuide(display_, home);
+      petcore::PetState ill;
+      ill.sick = true;
+      auto sickBeat = [&](const char* name, int frames, auto&& each, auto keep) {
+        for (int f = 0; f < frames; ++f) {
+          each(f);
+          sickGuide.update(kDt, ill, true, baby.headBox());
+          if (sickGuide.takeCheer()) baby.excite();
+          home.update(now, kDt);
+          baby.update(kDt, ill.sleeping);
+          if (!regions_) {
+            display_.beginFrame(kBg);
+            baby.render();
+            sickGuide.render();
+            endFrame();
+          } else {
+            dirty_.clear();
+            if (f == 0) dirty_.addFull();
+            home.addDirty(dirty_);
+            baby.addDirty(dirty_);
+            sickGuide.addDirty(dirty_);
+            petcore::drawDirty(display_, dirty_, kBg, [&] {
+              baby.render();
+              sickGuide.render();
+            });
+          }
+          if (all_ || keep(f)) save(name, f);
+        }
+      };
+      sickBeat("sick_poorly", 270, [](int) {}, [](int f) { return f >= 90 && f % 10 == 0; });
+      ill.medicated = true;
+      sickBeat("sick_bed", 200, [](int) {}, [](int f) { return f >= 90 && f % 10 == 0; });
+      sickBeat("sick_woken", 200, [&](int f) { ill.sleeping = f == 0; }, [](int f) { return f % 10 == 0; });
+      baby.setPose(petcore::BabyPose::Eat);
+      sickBeat("sick_eat", 30, [](int) {}, [](int f) { return f == 0 || f == 29; });
+      baby.setPose(petcore::BabyPose::Idle);
+      sickBeat("sick_better", 150, [&](int f) {
+        ill.sleeping = f == 0;
+        if (f == 1) {
+          ill.sick = ill.medicated = false;
+          baby.setMood(petcore::BabyMood::Normal);
+          baby.setSick(false);
+        }
+      }, [](int f) { return f % 6 == 0; });
+      baby.setSick(false);
       baby.setMood(petcore::BabyMood::Normal);
     };
     careTour();

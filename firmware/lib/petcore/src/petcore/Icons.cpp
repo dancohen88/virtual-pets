@@ -128,6 +128,15 @@ void drawIcon(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, b
   shapes(Pen{d, grey ? kGrey : iconColor(icon), 0}, icon, cx, cy, size, paper);
 }
 
+void drawIconTurned(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, uint16_t paper) {
+  if (const Image* img = sprite(home, icon, size, false)) {
+    d.drawImage(img->pixels.data(), img->w, img->h, static_cast<float>(cx), static_cast<float>(cy),
+                static_cast<float>(-img->ox), static_cast<float>(-img->oy), 0.0f, 1.0f, -1.0f);
+    return;
+  }
+  drawIcon(d, home, icon, cx, cy, size, false, paper);
+}
+
 void drawMeter(Display& d, HomeView& home, Icon icon, int cx, int cy, int size, float level, uint16_t paper) {
   if (level < 0.0f) level = 0.0f;
   if (level > 1.0f) level = 1.0f;
