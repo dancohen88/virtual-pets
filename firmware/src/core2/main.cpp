@@ -223,6 +223,29 @@ void memoryReport() {
                 static_cast<unsigned>(images.bytes() / 1024), static_cast<unsigned>(images.count()));
 }
 
+#if defined(DEV_SPEED)
+// Development build (SPEED=N, for a soak test): game time runs N times faster. The pace is
+// anchored in flash (Preferences "devspeed") at the first boot, so a deep-sleep wake, which is a
+// reboot, carries on where the fast clock had got to, and time asleep counts N times too. Saves
+// made at speed are ahead of the real clock: restore an NVS backup afterwards (which also drops
+// the anchor), or a normal build would see the pet's clock in the future and hold it still.
+void devSpeedBegin() {
+  Preferences prefs;
+  prefs.begin("devspeed", false);
+  const int64_t real = rtcClock.nowMs();
+  if (!prefs.isKey("real0")) {
+    prefs.putLong64("real0", real);
+    prefs.putLong64("virt0", real);
+  }
+  const int64_t real0 = prefs.getLong64("real0", real), virt0 = prefs.getLong64("virt0", real);
+  prefs.end();
+  gameClock->setNowMs(virt0 + (real - real0) * static_cast<int64_t>(DEV_SPEED));
+  gameClock->setSpeed(DEV_SPEED);
+  Serial.printf("Clock: SPEED=%d, game time %lld min ahead of the real clock\n", DEV_SPEED,
+                static_cast<long long>((gameClock->nowMs() - real) / 60000));
+}
+#endif
+
 }  // namespace
 
 void setup() {
@@ -244,6 +267,9 @@ void setup() {
                   static_cast<unsigned>(kPackSize));
   }
   gameClock = std::make_unique<petcore::AcceleratedClock>(rtcClock);  // runs at x1 on the device
+#if defined(DEV_SPEED)
+  devSpeedBegin();  // development build (SPEED=N): before the pet loads, so it catches up at speed
+#endif
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
 #if defined(DEV_START_BABY)
   life->devHatchNow();  // development build (START=baby): straight to the hatch
