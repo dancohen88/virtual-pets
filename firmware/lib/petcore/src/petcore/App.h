@@ -158,6 +158,8 @@ class App {
   const char* refusal_ = nullptr;  // why the last action can't happen now, while refusalS_ runs
   float refusalS_ = 0.0f;
   void refuse(const char* why);
+  const char* lastLine_ = nullptr;  // the speech bubble line last popped in
+  void popIfNew(const char* line);
   DirtyRects dirty_;
   int shownGrowth_ = -1;  // the Growth the views were last set to (-1: not yet)
   int lastScene_ = -1;  // 0 egg, 1 hatch, 2 baby, 3 dark: a change redraws everything

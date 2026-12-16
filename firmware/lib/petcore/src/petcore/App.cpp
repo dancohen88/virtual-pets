@@ -240,6 +240,7 @@ void App::tick() {
     const bool handled = frame_ - lastEggTouchFrame_ < static_cast<unsigned>(tuning::kHatchQuietS * 30.0f);
     guide_.update(kFrameDt, es, life_.egg().phase(), handled,
                   {eggView_.eggX(), eggView_.eggCentreY(), eggView_.eggTopY()});
+    popIfNew(guide_.saying());
     renderEgg();
   } else if (!eggView_.hatchDone() || life_.stage() != LifeStage::Baby) {
     // The hatch just happened: play the moment (holding its last frame if the game clock is
@@ -283,7 +284,14 @@ void App::tick() {
     // A sick pet says what would make it better, and the need bubbles keep quiet meanwhile.
     const bool canHint = free && !moment_.active() && !grow_.busy() && !grow_.prompting();
     sickGuide_.update(kFrameDt, life_.pet().state(), canHint && !panel_.isOpen(), babyView_.headBox());
-    if (sickGuide_.takeCheer()) babyView_.excite();  // better: a hop
+    popIfNew(sickGuide_.saying());
+    if (sickGuide_.takeCheer()) {  // well again: a hop, its happy bark, the chime and hearts
+      babyView_.excite();
+      sfx_.play("alert", kChVoice, 1.0f, true, 880, 120);
+      sfx_.play("sparkle", kChChime);
+      const Rect head = babyView_.headBox();
+      strokes_.cheer(head.x + head.w * 0.5f, static_cast<float>(head.y));
+    }
     needs_.update(kFrameDt, life_.pet(), canHint && !sickGuide_.active());
     panel_.setSick(life_.pet().state().sick, life_.pet().state().medicated);
     panel_.update(kFrameDt, life_.pet().state().needs);
@@ -662,6 +670,14 @@ void App::giveMedicine() {
   babyView_.squash(-0.08f);
   babyView_.takeMedicine();  // the spoonful and its "yuck", when the pack has the frames
   unsaved_ = true;
+}
+
+// A speech bubble with a new line pops in with the needs bubble's sound; the same line coming
+// back every 20 s stays quiet, so a waiting hint doesn't nag.
+void App::popIfNew(const char* line) {
+  if (!line || line == lastLine_) return;
+  sfx_.play("bubble", kChChime, 0.7f);
+  lastLine_ = line;
 }
 
 // "Not now": a soft "bu-bup" (the shop's nope) and the reason in the hint pill for a moment,
