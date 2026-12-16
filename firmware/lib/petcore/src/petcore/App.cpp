@@ -288,6 +288,7 @@ void App::tick() {
                       : ps.sulking ? BabyMood::Sulk
                       : ps.plumpness >= tuning::kSpoiledPlumpness ? BabyMood::Plump
                                                                   : BabyMood::Normal);
+    babyView_.setSick(ps.sick);
     babyView_.update(kFrameDt, asleep);
     renderBaby();
   }

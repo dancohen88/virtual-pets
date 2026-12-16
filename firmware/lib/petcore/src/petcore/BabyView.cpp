@@ -546,7 +546,9 @@ int BabyView::glowLevel() const {
 
 const Image* BabyView::art(const char* name) {
   const int level = glowLevel();
-  return level > 0 ? home_.glowing(name, level) : home_.lit(name);
+  if (level > 0) return home_.glowing(name, level);
+  const bool drawnSick = std::strstr(name, "/sick") || std::strstr(name, "/medicine");
+  return sick_ && !drawnSick ? home_.litSick(name) : home_.lit(name);
 }
 
 void BabyView::addDirty(DirtyRects& d) {

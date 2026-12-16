@@ -1,4 +1,5 @@
 #include "petcore/Sprites.h"
+#include "petcore/Tuning.h"
 
 #include <algorithm>
 #include <cstring>
@@ -180,6 +181,37 @@ const Image* ImageCache::get(const char* name) {
   return keep(name, std::move(img));
 }
 
+namespace {
+// Night in a lamp-lit room: a little dimmer and cooler, but the pet sits in the
+// night-light's warm pool, so not moonlight-blue (multipliers out of 256).
+void darkenForNight(Image& img) {
+  constexpr int kR = 222, kG = 214, kB = 234;
+  for (uint16_t& c : img.pixels) {
+    if (c == kTransparent) continue;
+    const int r = (((c >> 11) & 31) * kR) >> 8, g = (((c >> 5) & 63) * kG) >> 8, b = ((c & 31) * kB) >> 8;
+    c = static_cast<uint16_t>((r << 11) | (g << 5) | b);
+    if (c == kTransparent) c ^= 0x0020;  // never turn into the colour key
+  }
+}
+}  // namespace
+
+uint16_t sickColour(uint16_t c) {
+  if (c == kTransparent) return c;
+  // 8-bit channels, then lightness (max+min)/2: the ink (dark outlines, eyes) is kept as it is,
+  // the rest moves kSickMix of the way to the unwell tint, ramping in over the darkest tones.
+  const int r = ((c >> 11) & 31) * 255 / 31, g = ((c >> 5) & 63) * 255 / 63, b = (c & 31) * 255 / 31;
+  const int light = (std::max({r, g, b}) + std::min({r, g, b})) / 2;
+  int mix = tuning::kSickMix;                                       // out of 256
+  if (light <= tuning::kSickInkLight) return c;
+  if (light < tuning::kSickFullLight)
+    mix = mix * (light - tuning::kSickInkLight) / (tuning::kSickFullLight - tuning::kSickInkLight);
+  const auto to = [mix](int v, int target) { return v + (target - v) * mix / 256; };
+  const int r2 = to(r, tuning::kSickTint[0]), g2 = to(g, tuning::kSickTint[1]), b2 = to(b, tuning::kSickTint[2]);
+  uint16_t out = static_cast<uint16_t>(((r2 * 31 + 127) / 255) << 11 | ((g2 * 63 + 127) / 255) << 5 | ((b2 * 31 + 127) / 255));
+  if (out == kTransparent) out ^= 0x0020;  // never turn into the colour key
+  return out;
+}
+
 const Image* ImageCache::getNight(const char* name) {
   const std::string key = std::string(name) + "#night";
   auto it = images_.find(key);
@@ -187,15 +219,19 @@ const Image* ImageCache::getNight(const char* name) {
   const Image* day = get(name);
   if (!day) return nullptr;
   auto img = std::make_unique<Image>(*day);
-  // Night in a lamp-lit room: a little dimmer and cooler, but the pet sits in the
-  // night-light's warm pool, so not moonlight-blue (multipliers out of 256).
-  constexpr int kR = 222, kG = 214, kB = 234;
-  for (uint16_t& c : img->pixels) {
-    if (c == kTransparent) continue;
-    const int r = (((c >> 11) & 31) * kR) >> 8, g = (((c >> 5) & 63) * kG) >> 8, b = ((c & 31) * kB) >> 8;
-    c = static_cast<uint16_t>((r << 11) | (g << 5) | b);
-    if (c == kTransparent) c ^= 0x0020;  // never turn into the colour key
-  }
+  darkenForNight(*img);
+  return keep(key, std::move(img));
+}
+
+const Image* ImageCache::getSick(const char* name, bool night) {
+  const std::string key = std::string(name) + (night ? "#sicknight" : "#sick");
+  auto it = images_.find(key);
+  if (it != images_.end()) return hit(it->second);
+  const Image* well = get(name);
+  if (!well) return nullptr;
+  auto img = std::make_unique<Image>(*well);
+  for (uint16_t& c : img->pixels) c = sickColour(c);
+  if (night) darkenForNight(*img);
   return keep(key, std::move(img));
 }
 

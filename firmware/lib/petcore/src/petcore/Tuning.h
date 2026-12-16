@@ -33,6 +33,12 @@ constexpr float kHealthRecoveryPerHour = 2.0f;
 // Health under kSickHealth makes it sick, and it stays sick until it's had medicine AND then
 // slept until rested: never one tap. Medicine speeds health's recovery meanwhile.
 constexpr float kSickHealth = 40.0f;            // at one critical need (-4/h) that's ~15 h of neglect
+// The sick look on every pose (ImageCache::getSick), measured from the art's own sick loop: on
+// both pets it keeps the ink and moves the rest ~42% of the way to one pale blue-grey.
+constexpr int kSickTint[3] = {166, 186, 196};  // the unwell colour, 8-bit RGB
+constexpr int kSickMix = 108;                  // out of 256: how far towards it
+constexpr int kSickInkLight = 50;              // lightness (0-255) at or under this: ink, kept
+constexpr int kSickFullLight = 77;             // ...ramping to the full mix by this
 constexpr float kMedicineRecoveryMultiplier = 3.0f;
 constexpr float kCuredHealth = 60.0f;           // a cure lifts health at least this far
 constexpr float kSickEnergyMultiplier = 1.5f;   // a sick pet tires faster (sleepy, under the weather)

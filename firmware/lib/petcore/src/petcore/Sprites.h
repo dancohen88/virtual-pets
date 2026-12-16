@@ -105,6 +105,9 @@ struct Image {
 // pet decoded would be 8-10 MB. So the cache has a budget: past it, trim() drops the pictures
 // drawn longest ago (least recently used, LRU) until it is a quarter under, and they decode
 // again from the pack if they come back.
+// One pixel as a sick pet shows it: the ink kept, the rest moved towards kSickTint.
+uint16_t sickColour(uint16_t rgb565);
+
 class ImageCache {
  public:
   static constexpr size_t kDefaultBudgetBytes = 2500 * 1000;  // decoded pixels; leaves ~1.5 MB of PSRAM
@@ -116,6 +119,9 @@ class ImageCache {
   const Image* get(const char* name);
   // The same sprite darker and bluer, for night scenes (made once, cached alongside).
   const Image* getNight(const char* name);
+  // The same sprite looking unwell (tuning::kSickTint), and darker too at night: a sick pet keeps
+  // its pale look through every pose, not only the sick loop the art draws (made once, cached).
+  const Image* getSick(const char* name, bool night);
   // The same sprite mixed towards white, `level` steps of kGlowSteps (kGlowSteps: a white
   // silhouette), for the growing-up glow. Made on demand; dropGlows() frees them all afterwards.
   static constexpr int kGlowSteps = 6;

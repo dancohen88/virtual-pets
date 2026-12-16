@@ -22,6 +22,7 @@ class FakeDisplay : public Display {
   int height() const override { return 240; }
   void beginFrame(uint16_t) override {
     text.clear();
+    images.clear();
     minTextSize = 99;
   }
   void fillRect(int, int, int, int, uint16_t) override {}
@@ -33,7 +34,9 @@ class FakeDisplay : public Display {
     text.push_back(t);
     if (size < minTextSize) minTextSize = size;
   }
-  void drawImage(const uint16_t*, int, int, float, float, float, float, float, float, float) override {}
+  void drawImage(const uint16_t* pixels, int, int, float, float, float, float, float, float, float) override {
+    images.push_back(pixels);
+  }
   void shadeEllipse(int, int, int, int, float) override {}
   void setClip(int, int, int, int) override {}
   void clearClip() override {}
@@ -47,6 +50,7 @@ class FakeDisplay : public Display {
     return false;
   }
   std::vector<std::string> text;  // what the latest whole frame drew
+  std::vector<const uint16_t*> images;  // the pictures it drew since beginFrame, by their pixels
   int minTextSize = 99;
   int frames = 0;
   int brightness = 255;  // the backlight level last set
