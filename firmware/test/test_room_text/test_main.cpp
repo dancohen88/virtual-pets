@@ -11,6 +11,7 @@
 
 #include "../support/AppHarness.h"
 #include "petcore/Sprites.h"
+#include "petcore/Tuning.h"
 
 using namespace petcore;
 
@@ -92,8 +93,22 @@ void test_the_bowl_asks_to_be_tapped_as_soon_as_it_slides_in() {
   TEST_ASSERT_FALSE(r.display.drew("Walk away"));
 }
 
+// "Not now" says why in the hint pill for a moment, rather than a bare beep (#44).
+void test_feeding_a_sleeping_pet_says_why_not_then_clears() {
+  Room room;
+  harness::Rig& r = room.r;
+  r.life.pet().putToBed();
+  r.tick(3);
+  r.chooseSlot(0);  // Feed
+  TEST_ASSERT_TRUE(r.display.drew("Shh... it's asleep"));
+  TEST_ASSERT_TRUE(r.display.small.empty());
+  r.tick(static_cast<int>(tuning::kRefusalS * 30) + 2);
+  TEST_ASSERT_FALSE(r.display.drew("Shh... it's asleep"));
+}
+
 void test_hint_pills_fit_the_screen() {
-  for (const char* s : {"Tap the bowl", "Flick it up!", "Scrub the pet", "Tap the jug to rinse", "Shake to dry off",
+  for (const char* s : {"Shh... it's asleep", "Had its medicine", "Still eating!", "No treats till morning",
+                        "Already in the bath", "Tap the bowl", "Flick it up!", "Scrub the pet", "Tap the jug to rinse", "Shake to dry off",
                         "Not sleepy yet!", "Stroke me!"}) {
     TEST_ASSERT_TRUE(pillW(s) <= 316);
   }
@@ -105,6 +120,7 @@ int main() {
   RUN_TEST(test_the_chosen_slot_is_named_in_large_text);
   RUN_TEST(test_a_meal_says_what_to_do_and_what_a_does_on_separate_lines);
   RUN_TEST(test_the_bowl_asks_to_be_tapped_as_soon_as_it_slides_in);
+  RUN_TEST(test_feeding_a_sleeping_pet_says_why_not_then_clears);
   RUN_TEST(test_hint_pills_fit_the_screen);
   return UNITY_END();
 }

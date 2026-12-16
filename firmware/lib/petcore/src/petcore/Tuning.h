@@ -47,6 +47,8 @@ constexpr uint32_t kCureSleepMinutes = 120;
 // Its hints (SickGuide.h), real seconds, the egg's rhythm: after a wait, then again every so often.
 constexpr float kSickHintDelayS = 3.0f;
 constexpr float kSickHintEveryS = 20.0f;
+// "Not now" (an action it can't do yet): its reason shows in the hint pill this long.
+constexpr float kRefusalS = 2.5f;
 constexpr float kSickEnergyMultiplier = 1.5f;   // a sick pet tires faster (sleepy, under the weather)
 
 // --- Sulking (Stage 6): docs/design.md, "Stakes" and "Recovery takes effort" ---

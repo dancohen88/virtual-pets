@@ -287,6 +287,7 @@ void App::tick() {
     needs_.update(kFrameDt, life_.pet(), canHint && !sickGuide_.active());
     panel_.setSick(life_.pet().state().sick, life_.pet().state().medicated);
     panel_.update(kFrameDt, life_.pet().state().needs);
+    if (refusalS_ > 0.0f) refusalS_ -= kFrameDt;
     // How it is in itself (BabyView's mood): wet beats sick beats sulking beats plump.
     const PetState& ps = life_.pet().state();
     babyView_.setMood(bath_.wet() ? BabyMood::Wet
@@ -654,15 +655,21 @@ void App::giveMedicine() {
   sleep_.cancel();
   bath_.cancel();
   strokes_.reset();
-  if (asleep || !sim.giveMedicine()) {
-    sound_.tone(220, 120);  // asleep, or it's already had its medicine
-    return;
-  }
+  if (asleep) return refuse("Shh... it's asleep");
+  if (!sim.giveMedicine()) return refuse("Had its medicine");
   sfx_.play("snap", kChEffect, 0.8f, true, 700, 60);
   sfx_.play("sparkle", kChChime);
   babyView_.squash(-0.08f);
   babyView_.takeMedicine();  // the spoonful and its "yuck", when the pack has the frames
   unsaved_ = true;
+}
+
+// "Not now": a soft "bu-bup" (the shop's nope) and the reason in the hint pill for a moment,
+// rather than a bare beep that explains nothing (#44).
+void App::refuse(const char* why) {
+  sfx_.play("cant_afford", kChEffect, 1.0f, true, 330, 120);
+  refusal_ = why;
+  refusalS_ = tuning::kRefusalS;
 }
 
 void App::perform(Action action) {
@@ -674,7 +681,7 @@ void App::perform(Action action) {
     case Action::Feed:
       strokes_.reset();
       if (asleep) {
-        sound_.tone(220, 120);  // not now: it's asleep
+        refuse("Shh... it's asleep");
         break;
       }
       feed_.startMeal();
@@ -682,7 +689,7 @@ void App::perform(Action action) {
     case Action::Treat:
       strokes_.reset();
       if (asleep || feed_.active()) {
-        sound_.tone(220, 120);  // not now: it's asleep
+        refuse(asleep ? "Shh... it's asleep" : "Still eating!");
         break;
       }
       if (TreatTin::worthOpening(sim.state().inventory.treats)) {  // bought treats: choose from the tin
@@ -690,7 +697,7 @@ void App::perform(Action action) {
         break;
       }
       if (sim.state().treats <= 0) {
-        sound_.tone(220, 120);  // the stash is empty until the morning
+        refuse("No treats till morning");
         break;
       }
       feed_.startTreat();
@@ -706,7 +713,7 @@ void App::perform(Action action) {
     case Action::Bath:  // the tub slides in (BathScene)
       strokes_.reset();
       if (asleep || bath_.inTub()) {
-        sound_.tone(220, 120);  // asleep, or already in it
+        refuse(asleep ? "Shh... it's asleep" : "Already in the bath");
         break;
       }
       bath_.start();

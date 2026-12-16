@@ -148,12 +148,16 @@ class App {
   void choose(int slot);  // a care panel slot chosen
   void giveMedicine();    // the Treat slot while it's sick
   Hint hint() const {
+    if (refusalS_ > 0.0f) return {refusal_};
     if (Hint h = feed_.hint(); h.any()) return h;
     if (Hint h = bath_.hint(); h.any()) return h;
     if (Hint h = panel_.hint(); h.any()) return h;
     return sleep_.hint();
   }
   Hint shownHint_;
+  const char* refusal_ = nullptr;  // why the last action can't happen now, while refusalS_ runs
+  float refusalS_ = 0.0f;
+  void refuse(const char* why);
   DirtyRects dirty_;
   int shownGrowth_ = -1;  // the Growth the views were last set to (-1: not yet)
   int lastScene_ = -1;  // 0 egg, 1 hatch, 2 baby, 3 dark: a change redraws everything
