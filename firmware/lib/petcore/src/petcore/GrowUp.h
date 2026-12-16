@@ -41,6 +41,8 @@ class GrowUp {
   bool update(float dt, bool signs, bool ready, bool free);
   void begin();  // the "!" was tapped: the moment
   bool prompting() const { return phase_ == Phase::Prompt; }
+  // A tap on the pet may start the moment: prompting, and the pet free (not in the tub, at a meal...).
+  bool tapStarts() const { return phase_ == Phase::Prompt && free_; }
   bool active() const { return phase_ == Phase::Moment; }
   bool busy() const { return phase_ == Phase::Sign || active(); }  // no thought bubbles meanwhile
   GrowSign sign() const { return phase_ == Phase::Sign ? sign_ : GrowSign::None; }

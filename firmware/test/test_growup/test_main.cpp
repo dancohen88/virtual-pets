@@ -67,6 +67,24 @@ void test_left_untapped_it_starts_by_itself() {
   TEST_ASSERT_TRUE(r.app->growingUp());
 }
 
+// Found on a device: it grew up in the middle of a bath. With the "!" up, scrubbing the pet in
+// the tub is a tap on the pet, which started the moment; only the moment's own start waited for
+// a free pet. Now a tap starts it only when the pet is free too.
+void test_a_tap_mid_bath_doesnt_start_growing_up() {
+  harness::Rig r;
+  r.life.pet().devReadyToGrow();
+  r.tick(2);
+  TEST_ASSERT_TRUE(r.app->growPrompting());
+  r.chooseSlot(4);  // Bath: into the tub
+  r.tick(30);
+  r.tapAt(kOnPetX, kOnPetY);  // scrubbing
+  r.tick(2);
+  TEST_ASSERT_FALSE(r.app->growingUp());
+  r.tick(framesFor(tuning::kGrowAutoStartS + 2.0f));  // nor by itself, while it's in the tub
+  TEST_ASSERT_FALSE(r.app->growingUp());
+  TEST_ASSERT_FALSE(teen(r));
+}
+
 void test_the_signs_come_now_and_then_each_in_turn() {
   harness::Rig r;
   r.life.pet().devGrowthSigns();
@@ -91,6 +109,7 @@ int main(int, char**) {
   RUN_TEST(test_a_ready_pet_shows_the_prompt_and_a_tap_on_it_starts_the_moment);
   RUN_TEST(test_the_moment_makes_it_a_teen_at_the_flash_under_its_banner);
   RUN_TEST(test_left_untapped_it_starts_by_itself);
+  RUN_TEST(test_a_tap_mid_bath_doesnt_start_growing_up);
   RUN_TEST(test_the_signs_come_now_and_then_each_in_turn);
   return UNITY_END();
 }

@@ -582,7 +582,7 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     return;
   }
   // Ready to grow up, with the "!" over its head: a tap on the pet starts the moment.
-  if (grow_.prompting() && !panel_.isOpen() && in.tapped && hitPet(in.tapX, in.tapY)) {
+  if (grow_.tapStarts() && !panel_.isOpen() && in.tapped && hitPet(in.tapX, in.tapY)) {
     grow_.begin();
     return;
   }
