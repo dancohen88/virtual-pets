@@ -4,6 +4,7 @@
 // action strip) until its art lands. Pure C++ on top of the Platform interfaces, so the same
 // code runs in the simulator and on the Core2.
 
+#include "petcore/HatchPoof.h"
 #include "petcore/Pill.h"
 #include "petcore/BabyView.h"
 #include "petcore/Clock.h"
@@ -58,6 +59,7 @@ class App {
   bool panelOpen() const { return panel_.isOpen(); }
   bool stickerMoment() const { return moment_.active(); }  // for tests
   bool growPrompting() const { return grow_.prompting(); }  // for tests: the "!" is up
+  bool poofing() const { return poof_.active(); }            // for tests: the hatch's poof is playing
   bool growingUp() const { return grow_.active(); }          // for tests: the moment is playing
   GrowSign growSign() const { return grow_.sign(); }         // for tests
   bool batteryCueShown() const { return shownLow_; }       // for tests
@@ -123,6 +125,9 @@ class App {
   CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
   StickerMoment moment_;  // a sticker earned: its moment over the room
   GrowUp grow_;           // growing up: the signs, the "!" and the moment
+  HatchPoof poof_;        // the hatch's ending: the shell bursts in a puff and the puppy drops out
+  bool poofDue_ = false;  // a hatch was seen: poof on the puppy's first frame
+  bool barkOnLanding_ = false;
   CreditsScreen credits_;  // takes the whole screen and all input while open
   MoreScreens more_;       // the More slot: shop, sticker book, options (whole screen too)
   void handleMore(const InputFrame& in);

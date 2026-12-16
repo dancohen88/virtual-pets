@@ -445,6 +445,10 @@ void BabyView::update(float dt, bool asleep) {
     hopT_ = hopT_ + dt / kHopS > 1.0f ? 1.0f : hopT_ + dt / kHopS;
     if (hopT_ >= 1.0f) squash(0.1f);  // landing: a little squash
   }
+  if (dropT_ < kDropS) {
+    dropT_ += dt;
+    if (dropT_ >= kDropS) squash(0.16f);  // landing from the hatch: a bigger squash
+  }
   t_ += dt * kIdleFps * (asleep ? kSleepSpeed : 1.0f + (kSleepSpeed - 1.0f) * droop_);
   if (t_ >= static_cast<float>(frames_)) t_ -= static_cast<float>(frames_);
   frame_ = static_cast<int>(t_) % frames_;
@@ -481,7 +485,13 @@ float BabyView::groundY() const {
   return hopFrom_ + (hopTo_ - hopFrom_) * e;
 }
 
-float BabyView::hopLift() const { return hopT_ < 1.0f ? std::sin(3.14159265f * hopT_) * kHopPx : 0.0f; }
+float BabyView::hopLift() const {
+  if (dropT_ < kDropS) {  // falling from the top of the hop's height, faster and faster
+    const float k = dropT_ / kDropS;
+    return (1.0f - k * k) * kHopPx;
+  }
+  return hopT_ < 1.0f ? std::sin(3.14159265f * hopT_) * kHopPx : 0.0f;
+}
 
 void BabyView::render(const std::function<void()>& behind) {
   home_.render(0, 0);
@@ -579,7 +589,7 @@ void BabyView::addDirty(DirtyRects& d) {
     shown = static_cast<uint32_t>(frame_) + 1u;
   }
   const bool squashing = !squash_.settled(0.002f);
-  const bool hopping = hopT_ < 1.0f || shake_ >= 0.0f;  // (a shake moves it too)
+  const bool hopping = hopT_ < 1.0f || dropT_ < kDropS || shake_ >= 0.0f;  // (a shake or a drop moves it too)
   Sprite lidsInfo;
   const bool lids = (moodLoop(name, sizeof name, true) || blinkLayer(name, sizeof name)) && images_.info(name, lidsInfo);
   const Rect where = placed();

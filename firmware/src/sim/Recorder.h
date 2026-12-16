@@ -19,6 +19,7 @@
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/EggGuide.h"
+#include "petcore/HatchPoof.h"
 #include "petcore/EggView.h"
 #include "petcore/TreatTin.h"
 #include "petcore/BathScene.h"
@@ -227,6 +228,35 @@ class Recorder {
         if (all_ || keep(f)) save(name, f);
       }
     };
+    {  // The hatch's ending (HatchPoof, #44): the puff over the swap, the puppy dropping out of it.
+      petcore::HatchPoof poof(display_, sfx);
+      poof.start(home.homeX(), static_cast<float>(home.floorY()), view.shellColour());
+      baby.dropIn();
+      for (int f = 0; f < 30; ++f) {
+        home.update(now, 1.0f / 30.0f);
+        baby.update(1.0f / 30.0f, false);
+        poof.update(1.0f / 30.0f);
+        auto draw = [&] {
+          baby.render();
+          poof.render();
+          drawHud({});
+        };
+        if (!regions_) {
+          display_.beginFrame(kBg);
+          draw();
+          endFrame();
+        } else {
+          dirty_.clear();
+          if (f == 0) dirty_.addFull();  // a new scene: from the egg to the puppy's room
+          home.addDirty(dirty_);
+          baby.addDirty(dirty_);
+          poof.addDirty(dirty_);
+          petcore::drawDirty(display_, dirty_, kBg, draw);
+        }
+        if (all_ || f % 2 == 0) save("hatch_poof", f);
+      }
+      baby.place();  // the idle beat starts afresh
+    }
     babyBeat("baby_idle", 96, false, [](int f) { return f % 4 == 0 || (f >= 44 && f <= 50); });
     now = clearDay + night;
     baby.place();  // a new scene: already in bed, no hop

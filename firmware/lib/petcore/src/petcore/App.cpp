@@ -57,7 +57,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
       fetch_(display, images, home_, babyView_, sfx_, traits),
       needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_), moment_(display, home_, sfx_),
-      grow_(display, home_, babyView_, sfx_, traits.growing), more_(display, home_, sfx_), tin_(display, home_, sfx_),
+      grow_(display, home_, babyView_, sfx_, traits.growing), poof_(display, sfx_), more_(display, home_, sfx_), tin_(display, home_, sfx_),
       clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
@@ -247,11 +247,23 @@ void App::tick() {
     // paused before the baby exists, as pet() is only valid once it does).
     greet_ = false;
     eggView_.updateHatch(kFrameDt);
+    poofDue_ = true;  // seen live: it ends in the poof
     renderHatch();
   } else {
     if (greet_) sickGuide_.woke();
     greet_ = false;
     syncGrowth();
+    if (poofDue_) {  // the hatch just ended: the shell bursts, and the puppy drops out of the puff
+      poofDue_ = false;
+      poof_.start(home_.homeX(), static_cast<float>(home_.floorY()), eggView_.shellColour());
+      babyView_.dropIn();
+      barkOnLanding_ = true;
+    }
+    poof_.update(kFrameDt);
+    if (barkOnLanding_ && !babyView_.dropping()) {
+      barkOnLanding_ = false;
+      sfx_.play("alert", kChVoice, 1.0f, true, 880, 120);  // its happy bark: hello!
+    }
     const Mode mode = life_.pet().mode();
     const bool asleep = mode == Mode::Asleep || mode == Mode::Napping;
     if (asleep && strokes_.active()) strokes_.reset();  // dropped off mid-cuddle: back in its bed
@@ -263,7 +275,7 @@ void App::tick() {
     fetch_.setShown(!asleep && !feed_.active() && !bath_.inTub() && !sleep_.settling() && !tin_.isOpen());
     fetch_.update(kFrameDt, life_.pet());
     const bool free = (mode == Mode::Around || mode == Mode::Away) && !feed_.active() && !bath_.inTub() &&
-                      !bath_.wet() && !sleep_.settling() && !strokes_.active() && !fetch_.busy();
+                      !bath_.wet() && !sleep_.settling() && !strokes_.active() && !fetch_.busy() && !poof_.active();
     // A sticker waiting (earned just now, or while nobody watched): its moment, once the pet is free.
     const int shown = moment_.update(kFrameDt);
     if (shown >= 0) {
@@ -774,6 +786,7 @@ void App::renderBaby() {
   panel_.addDirty(dirty_);
   moment_.addDirty(dirty_);
   grow_.addDirty(dirty_);
+  poof_.addDirty(dirty_);
   if (batteryLow(battery_) != shownLow_) {  // the cue comes or goes
     shownLow_ = !shownLow_;
     dirty_.add({kBatteryCueX - 2, kBatteryCueY - 2, 32, 18});
@@ -801,6 +814,7 @@ void App::renderBaby() {
     strokes_.render();
     sleep_.render();
     bath_.render();
+    poof_.render();  // over the puppy as it drops out
     renderBabyHud();
     if (shownLow_) renderBatteryCue();
     needs_.render();

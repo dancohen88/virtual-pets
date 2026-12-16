@@ -34,6 +34,7 @@ class EggView {
   void updateHatch(float dt);
   void renderHatch();
   bool hatchDone() const;
+  uint16_t shellColour() const { return shell_; }  // for the hatch's poof (HatchPoof)
   void restartHatch() { hatchFrame_ = -1; }  // a new egg: its hatch hasn't been seen yet
   void skipHatch();  // a pet loaded from a save as a baby: its hatch was seen long ago
 
