@@ -178,7 +178,7 @@ void CarePanel::render(const Needs& needs, int treats) {
     } else {
       drawIcon(display_, home_, kIcons[i], cx, cy, kIcon - 1, false, paper);
     }
-    if (i == kTreat && !medicine) drawCount(cx + 15, y + 11, treats);  // today's stash
+    if (i == kTreat && !medicine) drawCountBadge(display_, cx + 15, y + 11, treats);  // today's stash
     if (sel) {  // its name in a pill above the panel, kept on screen
       const char* label = medicine ? "Medicine" : kLabels[i];
       int lx = cx - pillW(label) / 2;
@@ -187,16 +187,6 @@ void CarePanel::render(const Needs& needs, int treats) {
       drawPill(display_, lx, y - kLabelUp, label);
     }
   }
-}
-
-// A round badge with the number in it, like an app's: today's treats left.
-void CarePanel::drawCount(int cx, int cy, int n) {
-  char s[8];
-  std::snprintf(s, sizeof s, "%d", n);
-  const int size = n < 10 ? 2 : 1;
-  display_.fillEllipse(cx, cy, 10, 10, kInk);
-  display_.fillEllipse(cx, cy, 8, 8, n > 0 ? rgb565(214, 72, 60) : rgb565(170, 160, 150));
-  display_.drawText(cx - static_cast<int>(std::strlen(s)) * 3 * size + 1, cy - 4 * size + 1, s, kWhite, size);
 }
 
 }  // namespace petcore

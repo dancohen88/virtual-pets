@@ -14,8 +14,11 @@ constexpr int kChipSize = 22; // a button's keycap
 
 int pillTextW(const char* text);                 // the words' width at size 2
 int pillW(const char* text, int pad = 10);       // the pill's width: words plus `pad` each side
-// A pill of height h with `text` in it, its left edge at x.
-void drawPill(Display& d, int x, int y, const char* text, int pad = 10, int h = kPillH);
+// A pill of height h with `text` in it, its left edge at x (cream with ink words unless told).
+void drawPill(Display& d, int x, int y, const char* text, int pad = 10, int h = kPillH, uint16_t fill = rgb565(255, 248, 230),
+              uint16_t words = rgb565(60, 35, 20));
+// A count in a small red pill centred on (cx, cy), like an app's badge: today's treats.
+void drawCountBadge(Display& d, int cx, int cy, int n);
 // A keycap with the button's letter, top left at (x, y).
 void drawKeyChip(Display& d, int x, int y, char key);
 

@@ -73,7 +73,6 @@ class CarePanel {
   void render(const Needs& needs, int treats);
 
  private:
-  void drawCount(int cx, int cy, int n);
   int panelY() const;
 
   Display& display_;

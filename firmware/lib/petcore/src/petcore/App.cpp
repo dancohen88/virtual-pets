@@ -485,7 +485,7 @@ void App::renderHeader() {
   } else {
     std::snprintf(dev, sizeof dev, "x%.0f", speed);
   }
-  display_.drawText(2 + clockW + 4, 8, dev, kInk);
+  display_.drawText(2 + clockW + 4, 10, dev, kInk);
 }
 
 void App::syncGrowth() {
