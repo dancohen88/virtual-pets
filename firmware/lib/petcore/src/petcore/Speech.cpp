@@ -22,7 +22,7 @@ Rect speechRect(const char* text, int x, int topY, int right) {
   const int w = static_cast<int>(std::strlen(text)) * 6 * kText + 16, h = 8 * kText + 10;
   int bx = x - w / 2 + 20;
   if (bx > right - w) bx = right - w;
-  if (bx < 2) bx = 2;
+  if (bx < 8) bx = 8;
   int by = topY - h - 14;
   if (by < 30) by = 30;  // under the clock
   return {bx, by, w, h + kTail};

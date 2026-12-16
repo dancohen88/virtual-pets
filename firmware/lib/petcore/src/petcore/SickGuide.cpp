@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "petcore/Icons.h"
+#include "petcore/Pill.h"
 #include "petcore/Speech.h"
 #include "petcore/Tuning.h"
 
@@ -95,7 +96,7 @@ Rect SickGuide::bubbleRect() const {
 Rect SickGuide::handRect() const {
   if (!handShown_) return {};
   const int bob = static_cast<int>(std::lround(3.0f * std::sin(handT_ * 7.0f)));
-  return {kHandX - 30, kHandY - kHandSize - 6 + bob, 61, 2 * kHandSize + 8};
+  return {kHandX - 44, kHandY - kHandSize - 6 + bob, 89, 2 * kHandSize + 8};
 }
 
 void SickGuide::addDirty(DirtyRects& d) {
@@ -113,11 +114,12 @@ void SickGuide::render() {
   if (!b.empty()) drawSpeech(display_, b, head_.x + head_.w / 2, say_);
   const Rect h = handRect();
   if (h.empty()) return;
-  // The hand upside down, its finger at the buttons, with A and B either side of it.
+  // The hand upside down, its finger at the buttons, with A and B as keycaps either side of it
+  // (the same chips as the hint bar, Pill.h).
   const int cy = h.y + h.h / 2;
   drawIconTurned(display_, home_, Icon::Hand, kHandX, cy, kHandSize, kWhite);
-  display_.drawText(kHandX - 30, cy - 8, "A", kInk, 2);
-  display_.drawText(kHandX + 18, cy - 8, "B", kInk, 2);
+  drawKeyChip(display_, kHandX - 42, cy - kChipSize / 2, 'A');
+  drawKeyChip(display_, kHandX + 20, cy - kChipSize / 2, 'B');
 }
 
 }  // namespace petcore
