@@ -476,8 +476,8 @@ void MoreScreens::renderShop(const Simulation& sim) {
     if (kCatalogue[n].kind != ItemKind::Treat && pet.inventory.owns(static_cast<ShopItem>(n))) {
       tick(d, cx + kCellW - 13, cy + 10, 9);
     } else if (!onSale(static_cast<ShopItem>(n))) {  // a little "Soon" tag along the cell's foot
-      d.fillRect(cx + 6, cy + kCellH - 18, kCellW - 16, 11, kGold);
-      centred(d, cx + (kCellW - 4) / 2, cy + kCellH - 16, "SOON", kDark, 1);
+      d.fillRect(cx + 1, cy + kCellH - 24, kCellW - 6, 18, kGold);
+      centred(d, cx + (kCellW - 4) / 2, cy + kCellH - 23, "Soon", kDark, 2);
     }
   }
 
