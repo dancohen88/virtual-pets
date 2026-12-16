@@ -116,7 +116,10 @@ void test_the_knock_opens_the_credits_and_a_tap_closes_them() {
   r.tapAt(100, 100);
   TEST_ASSERT_FALSE(r.app->creditsOpen());
   r.tick(2);
-  TEST_ASSERT_TRUE(r.display.drew("A or B: look after me"));  // back to the pet, redrawn whole
+  TEST_ASSERT_FALSE(r.display.drew("Virtual Pets"));  // back to the pet, redrawn whole: the clock's pill
+  bool clock = false;
+  for (const std::string& t : r.display.text) clock = clock || t.find(':') != std::string::npos;
+  TEST_ASSERT_TRUE(clock);
 }
 
 void test_c_turns_to_the_next_page_and_b_closes() {

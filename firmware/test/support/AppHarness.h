@@ -24,6 +24,7 @@ class FakeDisplay : public Display {
     text.clear();
     images.clear();
     minTextSize = 99;
+    small.clear();
   }
   void fillRect(int, int, int, int, uint16_t) override {}
   void drawRect(int, int, int, int, uint16_t) override {}
@@ -33,6 +34,7 @@ class FakeDisplay : public Display {
   void drawText(int, int, const char* t, uint16_t, int size) override {
     text.push_back(t);
     if (size < minTextSize) minTextSize = size;
+    if (size < 2) small.push_back(t);
   }
   void drawImage(const uint16_t* pixels, int, int, float, float, float, float, float, float, float) override {
     images.push_back(pixels);
@@ -52,6 +54,7 @@ class FakeDisplay : public Display {
   std::vector<std::string> text;  // what the latest whole frame drew
   std::vector<const uint16_t*> images;  // the pictures it drew since beginFrame, by their pixels
   int minTextSize = 99;
+  std::vector<std::string> small;  // lines drawn in the size-1 font since beginFrame
   int frames = 0;
   int brightness = 255;  // the backlight level last set
 };
@@ -126,11 +129,12 @@ class FakePower : public Power {
 struct Rig {
   static constexpr float kDt = 1.0f / 30.0f;
 
-  // `egg`: a new egg instead (as a fresh device first switched on).
-  explicit Rig(bool tired = false, bool timerWake = false, bool egg = false)
+  // `egg`: a new egg instead (as a fresh device first switched on). `pack`: art to draw the real
+  // room with (without one the App draws its placeholder screen).
+  explicit Rig(bool tired = false, bool timerWake = false, bool egg = false, const SpritePack* pack = nullptr)
       : start(timeutil::localMsFromCivil(2026, 12, 5) + 12 * timeutil::kMsPerHour),
         life(holidays(), start),
-        images(nullptr) {
+        images(pack) {
     base.now = start;
     clock = std::make_unique<AcceleratedClock>(base);
     if (egg) {

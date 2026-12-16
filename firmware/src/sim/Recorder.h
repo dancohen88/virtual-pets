@@ -191,6 +191,20 @@ class Recorder {
     // The baby's idle loop in its nest (breathing, ears, tail), blinking now and then; by day,
     // then asleep at night (eyes shut, slower breaths).
     petcore::BabyView baby(display_, images_, home);
+    // The room's text as the App draws it (App::renderBabyHud): the clock pill, or a scene's hint
+    // pill in its place, and the button bar. `shown` is what the last frame drew, to redraw on change.
+    auto drawHud = [&](const petcore::Hint& h) {
+      if (!h.text) petcore::drawClockPill(display_, 12 * 60);
+      petcore::drawHint(display_, h);
+    };
+    auto hudDirty = [&](const petcore::Hint& h, petcore::Hint& shown) {
+      if (h.text != shown.text) dirty_.add({0, 0, display_.width(), 32});
+      if (h.key != shown.key || h.keyWord != shown.keyWord) {
+        dirty_.add(petcore::hintBarRect(shown, display_.width()));
+        dirty_.add(petcore::hintBarRect(h, display_.width()));
+      }
+      shown = h;
+    };
     auto babyBeat = [&](const char* name, int frames, bool asleep, auto keep) {
       for (int f = 0; f < frames; ++f) {
         home.update(now, 1.0f / 30.0f);
@@ -198,13 +212,17 @@ class Recorder {
         if (!regions_) {
           display_.beginFrame(kBg);
           baby.render();
+          drawHud({});
           endFrame();
         } else {
           dirty_.clear();
           if (f == 0) dirty_.addFull();  // a new scene
           home.addDirty(dirty_);
           baby.addDirty(dirty_);
-          petcore::drawDirty(display_, dirty_, kBg, [&] { baby.render(); });
+          petcore::drawDirty(display_, dirty_, kBg, [&] {
+            baby.render();
+            drawHud({});
+          });
         }
         if (all_ || keep(f)) save(name, f);
       }
@@ -229,6 +247,7 @@ class Recorder {
       petcore::Simulation sim(petcore::Schedule{}, now);
       baby.place();  // up and standing on the floor, no hop
       auto feedBeat = [&](const char* name, int maxFrames, auto&& touchAt, auto keep) {
+        petcore::Hint shown;
         for (int f = 0; f < maxFrames && (f == 0 || feed.active()); ++f) {
           if (f > 0) feed.input(touchAt(f), kDt, sim);
           feed.update(kDt, sim);
@@ -238,6 +257,7 @@ class Recorder {
             display_.beginFrame(kBg);
             baby.render([&] { feed.renderBehind(); });
             feed.render();
+            drawHud(feed.hint());
             endFrame();
           } else {
             dirty_.clear();
@@ -245,9 +265,11 @@ class Recorder {
             home.addDirty(dirty_);
             baby.addDirty(dirty_);
             feed.addDirty(dirty_);
+            hudDirty(feed.hint(), shown);
             petcore::drawDirty(display_, dirty_, kBg, [&] {
               baby.render([&] { feed.renderBehind(); });
               feed.render();
+              drawHud(feed.hint());
             });
           }
           if (all_ || keep(f)) save(name, f);
@@ -472,6 +494,7 @@ class Recorder {
       }
       petcore::BathScene bath(display_, home, baby, sfx, traits_);
       auto bathBeat = [&](const char* name, int frames, auto&& at, auto keep) {
+        petcore::Hint shown;
         for (int f = 0; f < frames; ++f) {
           const Touch t = at(f);
           bath.input(t.in, t.motion, grubby, baby.hit(t.in.touchX, t.in.touchY));
@@ -482,6 +505,7 @@ class Recorder {
             display_.beginFrame(kBg);
             baby.render([&] { bath.renderBehind(); });
             bath.render();
+            drawHud(bath.hint());
             endFrame();
           } else {
             dirty_.clear();
@@ -489,9 +513,11 @@ class Recorder {
             home.addDirty(dirty_);
             baby.addDirty(dirty_);
             bath.addDirty(dirty_);
+            hudDirty(bath.hint(), shown);
             petcore::drawDirty(display_, dirty_, kBg, [&] {
               baby.render([&] { bath.renderBehind(); });
               bath.render();
+              drawHud(bath.hint());
             });
           }
           if (all_ || keep(f)) save(name, f);

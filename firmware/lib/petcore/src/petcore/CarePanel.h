@@ -7,6 +7,7 @@
 // or move with A/C and choose with B; it opens on the most urgent need, so B straight away does
 // the right thing. A tap elsewhere closes it, and it tucks itself away when left alone.
 
+#include "petcore/Pill.h"
 #include "petcore/Dirty.h"
 #include "petcore/HomeView.h"
 #include "petcore/Needs.h"
@@ -66,12 +67,13 @@ class CarePanel {
   // A slot chosen: it bounces as the panel tucks away; the caller starts that care. Choosing Pet
   // shows "stroke me!" for a few seconds (stroking itself is by touch).
   void choose(int slot);
-  const char* hint() const { return strokeHintS_ > 0.0f ? "stroke me!" : nullptr; }
+  Hint hint() const { return strokeHintS_ > 0.0f ? Hint{"Stroke me!"} : Hint{}; }
   void update(float dt, const Needs& needs);
   void addDirty(DirtyRects& d);
   void render(const Needs& needs, int treats);
 
  private:
+  void drawCount(int cx, int cy, int n);
   int panelY() const;
 
   Display& display_;

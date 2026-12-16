@@ -9,6 +9,7 @@
 // without a pack.
 // Shared by the App and the preview recorder, so the recorded tour plays what the device does.
 
+#include "petcore/Pill.h"
 #include "petcore/BabyView.h"
 #include "petcore/Bathing.h"
 #include "petcore/Dirty.h"
@@ -39,7 +40,7 @@ class BathScene {
   void addDirty(DirtyRects& d);
   void renderBehind();  // the tub's back and its water, behind the pet
   void render();        // the tub's front, foam, jug, droplets, splashes on the glass, smell lines
-  const char* hint() const;  // what to do next, for the HUD (nullptr: nothing to say)
+  Hint hint() const;  // what to do next, for the hint pill (empty: nothing to say)
   void jugCentre(int& x, int& y) const;  // where to tap the standing jug (the recorder taps it)
 
  private:

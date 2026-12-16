@@ -4,6 +4,7 @@
 // action strip) until its art lands. Pure C++ on top of the Platform interfaces, so the same
 // code runs in the simulator and on the Core2.
 
+#include "petcore/Pill.h"
 #include "petcore/BabyView.h"
 #include "petcore/Clock.h"
 #include "petcore/Credits.h"
@@ -146,14 +147,13 @@ class App {
   void saveAtOnce();
   void choose(int slot);  // a care panel slot chosen
   void giveMedicine();    // the Treat slot while it's sick
-  const char* hint() const {
-    if (const char* h = feed_.hint()) return h;
-    if (const char* h = bath_.hint()) return h;
-    if (const char* h = panel_.hint()) return h;
+  Hint hint() const {
+    if (Hint h = feed_.hint(); h.any()) return h;
+    if (Hint h = bath_.hint(); h.any()) return h;
+    if (Hint h = panel_.hint(); h.any()) return h;
     return sleep_.hint();
   }
-  const char* shownHint_ = nullptr;
-  bool shownActivity_ = false;
+  Hint shownHint_;
   DirtyRects dirty_;
   int shownGrowth_ = -1;  // the Growth the views were last set to (-1: not yet)
   int lastScene_ = -1;  // 0 egg, 1 hatch, 2 baby, 3 dark: a change redraws everything

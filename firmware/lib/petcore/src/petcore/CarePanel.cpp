@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "petcore/Icons.h"
+#include "petcore/Pill.h"
 #include "petcore/Tuning.h"
 
 namespace petcore {
@@ -23,6 +24,8 @@ constexpr int kIcon = 13;         // half-size of an icon (the art's full-size s
 constexpr float kSlideS = 0.25f;
 constexpr float kPressS = 0.3f;   // a chosen slot's bounce
 constexpr int kRaisePx = 6;       // room above the panel for the raised, bouncing icon
+constexpr int kLabelUp = kPillH + 6;  // the chosen slot's name: a pill this far above the panel
+constexpr int kIconY = 23;        // icons sit this far down the panel (the selected one 3 px higher)
 // More: the art's icon when the pack has one, else three dots on a gold coin-like disc.
 void drawMore(Display& d, HomeView& home, int cx, int cy, uint16_t paper) {
   if (const Image* img = home.plain("ui/more")) {
@@ -133,7 +136,8 @@ void CarePanel::addDirty(DirtyRects& d) {
       changed = changed || static_cast<int>(needs_.level[i]) != static_cast<int>(shownLevels_[i]);
     }
   }
-  if (changed) d.add({0, kPanelY - kRaisePx, display_.width(), display_.height() - kPanelY + kRaisePx});
+  // The band reaches up over the chosen slot's name pill.
+  if (changed) d.add({0, kPanelY - kLabelUp, display_.width(), display_.height() - kPanelY + kLabelUp});
   shownY_ = y;
   shownSelected_ = menu_.selected();
   shownFlash_ = flashOn_;
@@ -151,15 +155,15 @@ void CarePanel::render(const Needs& needs, int treats) {
     const bool sel = menu_.isOpen() && i == menu_.selected();
     const int cx = i * sw + sw / 2;
     const int bounce = i == pressed_ ? static_cast<int>(4.0f * std::sin(3.14159f * pressS_ / kPressS)) : 0;
-    const int cy = y + (sel ? 14 : 17) - bounce;
+    const int cy = y + (sel ? kIconY - 3 : kIconY) - bounce;
     const int need = kNeedOf[i];
     const bool medicine = i == kTreatSlot && sick_;
     const bool low = (need >= 0 && needs.level[need] < tuning::kMeterLowLevel) || (medicine && medicineDue_) ||
                      (i == kSleepSlot && bedDue_);
     uint16_t paper = kWhite;
     if (sel) {
-      display_.fillEllipse(cx, y + 15, sw / 2 - 3, 14, kInk);
-      display_.fillEllipse(cx, y + 15, sw / 2 - 4, 13, kHighlight);
+      display_.fillEllipse(cx, y + kIconY - 2, sw / 2 - 3, 15, kInk);
+      display_.fillEllipse(cx, y + kIconY - 2, sw / 2 - 4, 14, kHighlight);
       paper = kHighlight;
     } else if (low && flashOn_) {  // flashing: needs you
       display_.fillEllipse(cx, cy, kIcon + 4, kIcon + 3, kLow);
@@ -174,18 +178,25 @@ void CarePanel::render(const Needs& needs, int treats) {
     } else {
       drawIcon(display_, home_, kIcons[i], cx, cy, kIcon - 1, false, paper);
     }
-    char label[16];
-    std::snprintf(label, sizeof label, i == kTreat ? "%s x%d" : "%s", kLabels[i], treats);  // today's stash
-    if (medicine) {
-      if (sel) display_.drawText(cx - 24, y + 30, "Medicine", kInk);
-      continue;
-    }
-    if (sel) {
-      display_.drawText(cx - static_cast<int>(std::strlen(label)) * 3, y + 30, label, kInk);
-    } else if (i == kTreat) {
-      display_.drawText(cx + 10, y + 4, label + std::strlen(kLabels[i]) + 1, kInk);  // just "x3"
+    if (i == kTreat && !medicine) drawCount(cx + 15, y + 11, treats);  // today's stash
+    if (sel) {  // its name in a pill above the panel, kept on screen
+      const char* label = medicine ? "Medicine" : kLabels[i];
+      int lx = cx - pillW(label) / 2;
+      if (lx < 2) lx = 2;
+      if (lx > w - 2 - pillW(label)) lx = w - 2 - pillW(label);
+      drawPill(display_, lx, y - kLabelUp, label);
     }
   }
+}
+
+// A round badge with the number in it, like an app's: today's treats left.
+void CarePanel::drawCount(int cx, int cy, int n) {
+  char s[8];
+  std::snprintf(s, sizeof s, "%d", n);
+  const int size = n < 10 ? 2 : 1;
+  display_.fillEllipse(cx, cy, 10, 10, kInk);
+  display_.fillEllipse(cx, cy, 8, 8, n > 0 ? rgb565(214, 72, 60) : rgb565(170, 160, 150));
+  display_.drawText(cx - static_cast<int>(std::strlen(s)) * 3 * size + 1, cy - 4 * size + 1, s, kWhite, size);
 }
 
 }  // namespace petcore

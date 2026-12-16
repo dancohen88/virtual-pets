@@ -8,6 +8,7 @@
 
 #include <optional>
 
+#include "petcore/Pill.h"
 #include "petcore/BabyView.h"
 #include "petcore/FeedView.h"
 #include "petcore/Meal.h"
@@ -43,7 +44,7 @@ class FeedScene {
   void renderBehind() { view_.renderBehind(meal_ ? &*meal_ : nullptr); }  // pass to BabyView::render
   void render() { view_.render(meal_ ? &*meal_ : nullptr, shownToss()); }
 
-  const char* hint() const;  // what to do now (dev HUD), or nullptr
+  Hint hint() const;  // what to do now, for the hint pill and bar (empty: nothing to say)
   const FeedView& view() const { return view_; }
   // The pet grew (BabyView::setGrowth): place the bowl and biscuit for its new art.
   void refit() { view_.place(baby_.anchorX(), baby_.anchorY(), baby_.bounds(), baby_.artGroup()); }

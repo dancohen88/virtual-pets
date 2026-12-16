@@ -476,12 +476,12 @@ void BathScene::jugCentre(int& x, int& y) const {
   y = static_cast<int>(baby_.anchorY()) - 16;
 }
 
-const char* BathScene::hint() const {
+Hint BathScene::hint() const {
   switch (bathing_.phase()) {
     case Bathing::Phase::InTub:
-      return bathing_.foam() < tuning::kRinseMinFoam ? "scrub the pet" : "tap the jug to rinse";
-    case Bathing::Phase::Wet: return "shake to dry off";
-    default: return nullptr;
+      return {bathing_.foam() < tuning::kRinseMinFoam ? "Scrub the pet" : "Tap the jug to rinse"};
+    case Bathing::Phase::Wet: return {"Shake to dry off"};
+    default: return {};
   }
 }
 

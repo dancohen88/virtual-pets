@@ -464,21 +464,19 @@ void App::handleEggInput(const InputFrame& in, const MotionFrame& motion) {
   if (in.tapped && eggView_.hit(in.tapX, in.tapY)) life_.tapEgg();
 }
 
+// The clock in a small pill, top left (the time only: the day is in the parent menu). A
+// developer's sped-up or paused clock says so beside it, small.
 void App::renderHeader() {
-  char line[64];
-  const int64_t t = life_.localTimeMs();
-  const int minute = timeutil::minuteOfDay(t);
+  const int clockW = drawClockPill(display_, timeutil::minuteOfDay(life_.localTimeMs()));
   const double speed = clock_.speed();
+  if (speed == 1.0) return;
+  char dev[16];
   if (speed == 0.0) {
-    std::snprintf(line, sizeof line, "%s %02d:%02d  PAUSED", kDays[timeutil::weekday(t)],
-                  minute / 60, minute % 60);
-  } else if (speed == 1.0) {  // real time: just the clock
-    std::snprintf(line, sizeof line, "%s %02d:%02d", kDays[timeutil::weekday(t)], minute / 60, minute % 60);
+    std::snprintf(dev, sizeof dev, "PAUSED");
   } else {
-    std::snprintf(line, sizeof line, "%s %02d:%02d  x%.0f", kDays[timeutil::weekday(t)],
-                  minute / 60, minute % 60, speed);
+    std::snprintf(dev, sizeof dev, "x%.0f", speed);
   }
-  display_.drawText(4, 4, line, kInk);
+  display_.drawText(2 + clockW + 4, 8, dev, kInk);
 }
 
 void App::syncGrowth() {
@@ -757,18 +755,18 @@ void App::renderBaby() {
     shownLow_ = !shownLow_;
     dirty_.add({kBatteryCueX - 2, kBatteryCueY - 2, 32, 18});
   }
-  const char* hint = this->hint();
+  const Hint hint = this->hint();
 #ifdef DEV_HUD
   constexpr int kHudH = 50;  // clock, status line, needs bars
 #else
-  constexpr int kHudH = 28;  // clock and the hint
+  constexpr int kHudH = 32;  // the clock pill and the hint pill
 #endif
-  if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, kHudH});
-  shownHint_ = hint;
-  if (feed_.active() != shownActivity_) {  // the bottom line's hint comes or goes
-    shownActivity_ = feed_.active();
-    dirty_.add({0, kPanelY, w, display_.height() - kPanelY});
+  if (frame_ % 30 == 0 || hint.text != shownHint_.text) dirty_.add({0, 0, w, kHudH});
+  if (hint.key != shownHint_.key || hint.keyWord != shownHint_.keyWord) {  // the bottom bar comes, goes or changes
+    dirty_.add(hintBarRect(shownHint_, w));
+    dirty_.add(hintBarRect(hint, w));
   }
+  shownHint_ = hint;
   drawDirty(display_, dirty_, kBg, [&] {
     babyView_.render([&] {
       feed_.renderBehind();
@@ -808,7 +806,7 @@ void App::renderBatteryCue() {
 // The clock, the hint, and the B strip of action icons; the needs meters are NeedsView. Build with
 // HUD=1 for the developer's status line and needs bars as well.
 void App::renderBabyHud() {
-  renderHeader();
+  if (!hint().text) renderHeader();  // the hint pill takes the top while it's up
 #ifdef DEV_HUD
   const Simulation& sim = life_.pet();
   const PetState& pet = sim.state();
@@ -822,8 +820,7 @@ void App::renderBabyHud() {
                       level < tuning::kCriticalLevel ? kBarLow : kBarGood);
   }
 #endif
-  if (!feed_.active()) display_.drawText(4, 226, "A or B: look after me", kInk);  // the panel covers it
-  if (const char* hint = this->hint()) display_.drawText(130, 16, hint, kInk);
+  drawHint(display_, hint());
 }
 
 void App::renderBabyPlaceholder() {
@@ -872,8 +869,6 @@ void App::renderBabyPlaceholder() {
       display_.drawRect(i * w + 2, kPanelY, w - 4, kPanelH, kInk);
       display_.drawText(i * w + 12, kPanelY + 14, careLabel(i), kInk);
     }
-  } else {
-    display_.drawText(4, 226, "A or B: look after me", kInk);
   }
   shownLow_ = batteryLow(battery_);
   if (shownLow_) renderBatteryCue();

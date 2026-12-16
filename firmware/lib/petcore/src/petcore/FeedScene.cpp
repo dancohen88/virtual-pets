@@ -145,10 +145,18 @@ void FeedScene::eaten(Simulation& sim) {
   if (linger_ < view_.momentLeft()) linger_ = view_.momentLeft();
 }
 
-const char* FeedScene::hint() const {
-  if (meal_) return meal_->phase() == Meal::Phase::Waiting ? "tap the bowl  A: back" : "A: walk away";
-  if (toss_ && !toss_->thrown()) return "flick it up!  A: back";
-  return nullptr;
+Hint FeedScene::hint() const {
+  if (meal_) {
+    switch (meal_->phase()) {
+      case Meal::Phase::BowlIn:
+      case Meal::Phase::Waiting: return {"Tap the bowl", 'A', "Back"};
+      case Meal::Phase::Pouring:
+      case Meal::Phase::Eating: return {nullptr, 'A', "Walk away"};
+      default: return {};  // the bowl is done and going: A does nothing now
+    }
+  }
+  if (toss_ && !toss_->thrown()) return {"Flick it up!", 'A', "Back"};
+  return {};
 }
 
 }  // namespace petcore
