@@ -91,25 +91,41 @@ void test_a_biscuit_never_leaves_the_screen_sideways() {
 
 // Issue #37: the catch radius is generous (26 px), so a small pet's snack could be caught well
 // short of its mouth and then vanish. It must slide the rest of the way in before it is gone.
-void test_a_caught_biscuit_slides_into_the_mouth_before_it_is_gone() {
+void test_a_caught_biscuit_flies_into_the_mouth_with_no_jump() {
+  // Its arc meets the catch radius 26 px off the jaws (any falling arc does: it reaches the rim
+  // first). It's steered in as it falls, so on the frame it's caught it is drawn in the mouth, and no
+  // frame jumps on the way.
   const TossTarget t = mouthAbove();
   TreatToss toss(t, kRestX, kRestY);
-  flick(toss, 0.0f, -500.0f);
-  fly(toss);
-  TEST_ASSERT_TRUE(toss.phase() == TreatToss::Phase::Caught);
-  const float d0 = std::hypot(toss.x() - t.mouthX, toss.y() - t.mouthY);
-  TEST_ASSERT_TRUE(d0 > 2.0f);          // the catch fired short of the mouth...
-  TEST_ASSERT_FALSE(toss.inMouth());    // ...and it is still drawn there
-  float last = d0;
-  for (int i = 0; i < 3; ++i) {
+  flick(toss, 30.0f, -420.0f);
+  float px = toss.x(), py = toss.y(), biggest = 0.0f;
+  for (int i = 0; i < 1000 && !toss.done(); ++i) {
     toss.update(kDt);
-    const float d = std::hypot(toss.x() - t.mouthX, toss.y() - t.mouthY);
-    TEST_ASSERT_TRUE(d <= last);        // closing in, never away
-    last = d;
+    if (toss.phase() == TreatToss::Phase::Caught) break;
+    biggest = std::fmax(biggest, std::hypot(toss.x() - px, toss.y() - py));
+    px = toss.x(), py = toss.y();
   }
-  TEST_ASSERT_TRUE(toss.inMouth());     // only then is it gone
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, t.mouthX, toss.x());
+  TEST_ASSERT_TRUE(toss.phase() == TreatToss::Phase::Caught);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, t.mouthX, toss.x());  // caught in the jaws...
   TEST_ASSERT_FLOAT_WITHIN(0.01f, t.mouthY, toss.y());
+  TEST_ASSERT_TRUE(toss.inMouth());                      // ...and gone at once
+  const float lastStep = std::hypot(toss.x() - px, toss.y() - py);
+  TEST_ASSERT_TRUE(lastStep <= biggest + 3.0f);          // the last move is no bigger than its flight's
+}
+
+void test_steering_never_changes_which_flicks_are_caught() {
+  // The steer only moves where it's drawn: the catch is decided by the arc it was flicked on, so a
+  // flick that misses still misses however near the jaws it passes.
+  for (float vx = -200.0f; vx <= 200.0f; vx += 10.0f) {
+    for (float vy = -700.0f; vy <= -350.0f; vy += 25.0f) {
+      TreatToss a(mouthAbove(), kRestX, kRestY), b(mouthAbove(), kRestX, kRestY);
+      flick(a, vx, vy);
+      flick(b, vx, vy);
+      fly(a);                    // 30 fps
+      fly(b, 1.0f / 7.0f);       // a slow frame rate: the same outcome
+      TEST_ASSERT_TRUE(a.phase() == b.phase());
+    }
+  }
 }
 
 void test_it_is_only_caught_on_the_way_down() {
@@ -163,7 +179,8 @@ int main() {
   RUN_TEST(test_a_wide_flick_lands_on_the_floor);
   RUN_TEST(test_a_flick_into_the_head_bonks_then_lands);
   RUN_TEST(test_a_biscuit_never_leaves_the_screen_sideways);
-  RUN_TEST(test_a_caught_biscuit_slides_into_the_mouth_before_it_is_gone);
+  RUN_TEST(test_a_caught_biscuit_flies_into_the_mouth_with_no_jump);
+  RUN_TEST(test_steering_never_changes_which_flicks_are_caught);
   RUN_TEST(test_it_is_only_caught_on_the_way_down);
   RUN_TEST(test_a_tap_without_a_flick_puts_the_biscuit_back);
   RUN_TEST(test_touching_elsewhere_does_not_pick_it_up);

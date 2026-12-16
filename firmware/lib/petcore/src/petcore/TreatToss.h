@@ -36,11 +36,12 @@ class TreatToss {
   void update(float dt);
 
   Phase phase() const { return phase_; }
-  // Where to draw it. Once Caught it slides from the spot where the catch fired into the mouth over
-  // kTreatSwallowS, so the snack visibly arrives however far off the generous catch radius let it go.
-  float x() const { return x_; }
-  float y() const { return y_; }
-  bool inMouth() const { return phase_ == Phase::Caught && swallowT_ >= tuning::kTreatSwallowS; }  // stop drawing it
+  // Where to draw it. A toss whose arc will be caught is steered into the jaws as it falls: the
+  // drawn spot leaves the arc by a growing offset, so it arrives in the mouth on the very step the
+  // arc meets the catch radius. Only the drawing bends; the flight, and so what's caught, doesn't.
+  float x() const { return x_ + steerX_ * steerAmount(); }
+  float y() const { return y_ + steerY_ * steerAmount(); }
+  bool inMouth() const { return phase_ == Phase::Caught; }  // in the jaws: stop drawing it
   float spin() const { return spin_; }  // radians, for drawing the biscuit tumbling
   bool thrown() const { return phase_ != Phase::Waiting && phase_ != Phase::Held; }
   bool done() const { return phase_ == Phase::Caught || phase_ == Phase::Landed; }
@@ -49,6 +50,8 @@ class TreatToss {
 
  private:
   void subStep(float h);
+  void planSteer();
+  float steerAmount() const;
   bool pickedUp(float x, float y) const;
 
   TossTarget target_;
@@ -56,8 +59,12 @@ class TreatToss {
   float x_, y_;          // the biscuit
   float vx_ = 0.0f, vy_ = 0.0f;
   float spin_ = 0.0f, spinRate_ = 0.0f;
-  float swallowT_ = 0.0f;  // seconds since the catch
-  float catchX_ = 0.0f, catchY_ = 0.0f;  // where the catch fired
+  // The steer into the jaws, planned once at the top of the arc: the gap between where the arc
+  // will be caught and the mouth, and how far through the fall to the catch it is.
+  bool planned_ = false;
+  float steerX_ = 0.0f, steerY_ = 0.0f;
+  float steerT_ = 0.0f, steerS_ = 0.0f;
+  float caughtAtX_ = 0.0f, caughtAtY_ = 0.0f;  // where the arc met the catch radius
   float carry_ = 0.0f;   // flight time not yet sub-stepped
   float restX_, restY_;  // where the biscuit waits
   bool wasTouching_ = false;  // only a fresh touch picks it up, not a finger slid onto it
