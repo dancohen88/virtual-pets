@@ -419,7 +419,7 @@ void MoreScreens::itemIcon(int item, int cx, int cy, int half) {
     default: {  // a home skin, until its art: a wrapped present with a "?", a surprise to save for
       const uint16_t paper = item == static_cast<int>(ShopItem::Skin1) ? rgb565(110, 190, 170) : rgb565(180, 140, 220);
       const uint16_t ribbon = rgb565(214, 72, 60);
-      const int bw = h * 3 / 2, top = cy - h / 2, lidH = h / 3, bot = cy + h * 3 / 4;
+      const int bw = h * 7 / 4, top = cy - h * 2 / 3, lidH = h / 3, bot = cy + h * 5 / 6;
       const int r = h / 4 > 3 ? h / 4 : 3;  // the bow's loops
       d.fillEllipse(cx - r, top - r + 1, r + 2, r + 1, kDark);  // the bow, inked
       d.fillEllipse(cx + r, top - r + 1, r + 2, r + 1, kDark);
@@ -489,8 +489,8 @@ void MoreScreens::renderShop(const Simulation& sim) {
     if (kCatalogue[n].kind != ItemKind::Treat && pet.inventory.owns(static_cast<ShopItem>(n))) {
       tick(d, cx + kCellW - 13, cy + 10, 9);
     } else if (!onSale(static_cast<ShopItem>(n))) {  // a little "Soon" tag along the cell's foot
-      d.fillRect(cx + 1, cy + kCellH - 24, kCellW - 6, 18, kGold);
-      centred(d, cx + (kCellW - 4) / 2, cy + kCellH - 23, "Soon", kDark, 2);
+      d.fillRect(cx + 1, cy + kCellH - 22, kCellW - 6, 18, kGold);  // along the cell's foot
+      centred(d, cx + (kCellW - 4) / 2, cy + kCellH - 21, "Soon", kDark, 2);
     }
   }
 
