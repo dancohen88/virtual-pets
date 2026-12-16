@@ -3,6 +3,10 @@
 #include <cmath>
 
 namespace petcore {
+
+namespace {
+const uint16_t kSparkleInk = rgb565(60, 35, 20);  // the game's ink
+}  // namespace
 namespace fx {
 
 namespace {
@@ -133,12 +137,19 @@ void Particles::render(Display& d, int offsetX, int offsetY) const {
         // Grows in fast, then shrinks: a twinkle. Lines doubled so they read at 200 ppi.
         const float grow = f < 0.2f ? f / 0.2f : 1.0f - (f - 0.2f) / 0.8f * 0.6f;
         int r = roundi(p.e.size * 2.0f * grow);
-        if (r < 2) r = 2;
-        d.drawLine(x - r, y, x + r, y, c);
-        d.drawLine(x - r, y + 1, x + r, y + 1, c);
-        d.drawLine(x, y - r, x, y + r, c);
-        d.drawLine(x + 1, y - r, x + 1, y + r, c);
-        d.fillRect(x - 1, y - 1, 3, 3, c);  // bright core
+        if (r < 3) r = 3;
+        // A filled four-point star with a pinched waist, inked round and with a white core: the
+        // look of the sticker moment's stars (thin lines read as "+" crosshairs, #44).
+        auto star = [&](int tip, int waist, uint16_t col) {
+          d.fillTriangle(x, y - tip, x - waist, y, x + waist, y, col);
+          d.fillTriangle(x, y + tip, x - waist, y, x + waist, y, col);
+          d.fillTriangle(x - tip, y, x, y - waist, x, y + waist, col);
+          d.fillTriangle(x + tip, y, x, y - waist, x, y + waist, col);
+        };
+        const int waist = r / 3 > 1 ? r / 3 : 1;
+        star(r + 2, waist + 2, kSparkleInk);
+        star(r, waist, c);
+        d.fillRect(x - waist / 2, y - waist / 2, waist / 2 * 2 + 1, waist / 2 * 2 + 1, 0xFFFF);
         break;
       }
       case ParticleKind::Shard: {
