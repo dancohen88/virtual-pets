@@ -200,18 +200,18 @@ void darkenForNight(Image& img) {
 }
 }  // namespace
 
-uint16_t sickColour(uint16_t c) {
+uint16_t sickColour(uint16_t c, const tuning::SickLook& look) {
   if (c == kTransparent) return c;
   // 8-bit channels, then lightness (max+min)/2: the ink (dark outlines, eyes) is kept as it is,
-  // the rest moves kSickMix of the way to the unwell tint, ramping in over the darkest tones.
+  // the rest moves look.mix/256 of the way to its tint, ramping in over the darkest tones.
   const int r = ((c >> 11) & 31) * 255 / 31, g = ((c >> 5) & 63) * 255 / 63, b = (c & 31) * 255 / 31;
   const int light = (std::max({r, g, b}) + std::min({r, g, b})) / 2;
-  int mix = tuning::kSickMix;                                       // out of 256
+  int mix = look.mix;                                               // out of 256
   if (light <= tuning::kSickInkLight) return c;
   if (light < tuning::kSickFullLight)
     mix = mix * (light - tuning::kSickInkLight) / (tuning::kSickFullLight - tuning::kSickInkLight);
   const auto to = [mix](int v, int target) { return v + (target - v) * mix / 256; };
-  const int r2 = to(r, tuning::kSickTint[0]), g2 = to(g, tuning::kSickTint[1]), b2 = to(b, tuning::kSickTint[2]);
+  const int r2 = to(r, look.tint[0]), g2 = to(g, look.tint[1]), b2 = to(b, look.tint[2]);
   uint16_t out = static_cast<uint16_t>(((r2 * 31 + 127) / 255) << 11 | ((g2 * 63 + 127) / 255) << 5 | ((b2 * 31 + 127) / 255));
   if (out == kTransparent) out ^= 0x0020;  // never turn into the colour key
   return out;
@@ -235,9 +235,25 @@ const Image* ImageCache::getSick(const char* name, bool night) {
   const Image* well = get(name);
   if (!well) return nullptr;
   auto img = std::make_unique<Image>(*well);
-  for (uint16_t& c : img->pixels) c = sickColour(c);
+  for (uint16_t& c : img->pixels) c = sickColour(c, sickLook_);
   if (night) darkenForNight(*img);
   return keep(key, std::move(img));
+}
+
+void ImageCache::setSickLook(const tuning::SickLook& look) {
+  sickLook_ = look;
+  const auto endsWith = [](const std::string& s, const char* tail) {
+    const size_t n = std::strlen(tail);
+    return s.size() >= n && s.compare(s.size() - n, n, tail) == 0;
+  };
+  for (auto it = images_.begin(); it != images_.end();) {
+    if (endsWith(it->first, "#sick") || endsWith(it->first, "#sicknight")) {
+      bytes_ -= sizeOf(*it->second.image);
+      it = images_.erase(it);
+    } else {
+      ++it;
+    }
+  }
 }
 
 const Image* ImageCache::getGlow(const char* name, int level) {

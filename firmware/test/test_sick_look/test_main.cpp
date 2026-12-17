@@ -10,6 +10,7 @@
 #include "../support/AppHarness.h"
 #include "petcore/BabyView.h"
 #include "petcore/HomeView.h"
+#include "petcore/PetTraits.h"
 #include "petcore/Sprites.h"
 #include "petcore/Tuning.h"
 
@@ -60,21 +61,43 @@ struct Rig {
 };
 }  // namespace
 
+// kFur moved `mix`/256 of the way to (tr, tg, tb), channel by channel.
+uint16_t furTowards(int tr, int tg, int tb, int mix) {
+  const auto to = [mix](int v, int t) { return v + (t - v) * mix / 256; };
+  const int r = 197, g = 133, b = 82;  // kFur in 8 bits, as sickColour reads it (33 * 255 / 63, rounded down)
+  return rgb(to(r, tr), to(g, tg), to(b, tb));
+}
+
 void test_the_sick_colour_keeps_the_ink_and_pales_the_fur() {
-  TEST_ASSERT_EQUAL_HEX16(kInk, sickColour(kInk));
-  TEST_ASSERT_EQUAL_HEX16(kTransparent, sickColour(kTransparent));
-  // Caramel (197, 132, 82) moves kSickMix/256 of the way to the tint, channel by channel.
-  const auto to = [](int v, int t) { return v + (t - v) * tuning::kSickMix / 256; };
-  const int r = 197, g = 134, b = 82;  // kFur in 8 bits, as sickColour reads it
-  TEST_ASSERT_EQUAL_HEX16(rgb(to(r, tuning::kSickTint[0]), to(g, tuning::kSickTint[1]), to(b, tuning::kSickTint[2])),
-                          sickColour(kFur));
+  const tuning::SickLook& look = tuning::kSausageDogSick;
+  TEST_ASSERT_EQUAL_HEX16(kInk, sickColour(kInk, look));
+  TEST_ASSERT_EQUAL_HEX16(kTransparent, sickColour(kTransparent, look));
+  TEST_ASSERT_EQUAL_HEX16(furTowards(look.tint[0], look.tint[1], look.tint[2], look.mix), sickColour(kFur, look));
 }
 
 void test_the_sick_colour_never_becomes_the_colour_key() {
-  for (int c = 0; c < 0x10000; ++c) {
-    if (c == kTransparent) continue;
-    TEST_ASSERT_TRUE(sickColour(static_cast<uint16_t>(c)) != kTransparent);
+  for (const tuning::SickLook* look : {&tuning::kSausageDogSick, &tuning::kHuskySick}) {
+    for (int c = 0; c < 0x10000; ++c) {
+      if (c == kTransparent) continue;
+      TEST_ASSERT_TRUE(sickColour(static_cast<uint16_t>(c), *look) != kTransparent);
+    }
   }
+}
+
+// #44: the pale blue-grey sat too close to the husky's own grey coat to read as poorly, so each
+// pet has its own sick look (decided 2026-12-17 from the true-size mockup): the sausage dog keeps
+// the pale blue-grey, the husky turns a sickly green. The App hands the cache its pet's look.
+void test_each_pet_has_its_own_sick_colour() {
+  std::vector<uint8_t> bytes = packOf({{"baby/idle0", kFur}});
+  SpritePack pack;
+  TEST_ASSERT_TRUE(pack.open(bytes.data(), bytes.size()));
+  {
+    harness::Rig husky(false, false, false, &pack);  // the harness builds the husky's App
+    TEST_ASSERT_EQUAL_HEX16(furTowards(178, 196, 110, 108), husky.images.getSick("baby/idle0", false)->pixels[0]);
+  }
+  ImageCache sausage(&pack);
+  sausage.setSickLook(petTraits("sausage_dog").sick);
+  TEST_ASSERT_EQUAL_HEX16(furTowards(166, 186, 196, 108), sausage.getSick("baby/idle0", false)->pixels[0]);
 }
 
 void test_a_sick_pet_eating_is_drawn_sick() {
@@ -111,6 +134,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_the_sick_colour_keeps_the_ink_and_pales_the_fur);
   RUN_TEST(test_the_sick_colour_never_becomes_the_colour_key);
+  RUN_TEST(test_each_pet_has_its_own_sick_colour);
   RUN_TEST(test_a_sick_pet_eating_is_drawn_sick);
   RUN_TEST(test_a_well_pet_eating_is_drawn_as_it_is);
   RUN_TEST(test_the_arts_own_sick_loop_is_not_paled_twice);

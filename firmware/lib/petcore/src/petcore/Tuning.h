@@ -33,10 +33,17 @@ constexpr float kHealthRecoveryPerHour = 2.0f;
 // Health under kSickHealth makes it sick, and it stays sick until it's had medicine AND then
 // slept until rested: never one tap. Medicine speeds health's recovery meanwhile.
 constexpr float kSickHealth = 40.0f;            // at one critical need (-4/h) that's ~15 h of neglect
-// The sick look on every pose (ImageCache::getSick), measured from the art's own sick loop: on
-// both pets it keeps the ink and moves the rest ~42% of the way to one pale blue-grey.
-constexpr int kSickTint[3] = {166, 186, 196};  // the unwell colour, 8-bit RGB
-constexpr int kSickMix = 108;                  // out of 256: how far towards it
+// The sick look on every pose (ImageCache::getSick, and the art's own sick and medicine loops,
+// graded in Blender with the same numbers: art/models/looks_common.py sickly): the ink kept, the
+// rest moved ~42% of the way to the pet's unwell colour. The sausage dog's pale blue-grey was
+// measured from its art; on the husky's own blue-grey coat it barely showed, so the husky turns a
+// sickly green instead (#44, decided 2026-12-17 from the true-size mockup). PetTraits picks one.
+struct SickLook {
+  int tint[3];  // the unwell colour, 8-bit RGB
+  int mix;      // out of 256: how far towards it
+};
+constexpr SickLook kSausageDogSick{{166, 186, 196}, 108};
+constexpr SickLook kHuskySick{{178, 196, 110}, 108};
 constexpr int kSickInkLight = 50;              // lightness (0-255) at or under this: ink, kept
 constexpr int kSickFullLight = 77;             // ...ramping to the full mix by this
 constexpr float kMedicineRecoveryMultiplier = 3.0f;

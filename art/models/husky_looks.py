@@ -10,7 +10,7 @@ saves it back, so no earlier output changes):
 Outputs in art/models/renders/husky/looks/, one frames JSON per loop (all in the pack's "baby"
 group, so the firmware finds baby/<loop><i>):
   sick      8 frames, 5 fps loop: lying low, chin on his paws, eyes half shut, ears down, an ice bag
-            on his head, washed-out colours; one slow heavy breath and a small shiver. Blinks:
+            on his head, a sickly green tint; one slow heavy breath and a small shiver. Blinks:
             baby/sick<i>_blink.
   medicine  9 frames, 8 fps, played once from sick0: the spoon comes in, he lifts his head and takes
             it, a big "yuck" (eyes squeezed, tongue out), shakes it off, and lies back down (the
@@ -38,6 +38,9 @@ from lib import toon as tk  # noqa: E402
 
 PET = "husky"
 CAM = (6.0, -5.4, 2.7)
+# Sick: a sickly green, the same as the firmware's tint on his other poses (Tuning.h kHuskySick).
+# A pale grade sat too close to his own blue-grey coat to read as poorly (decided 2026-12-17).
+SICK_GRADE = lc.sickly((178, 196, 110), 108)
 TARGET = (0.25, 0.0, 0.85)
 ANCHOR = (TARGET[0], 0, 0)
 HEIGHT = 108
@@ -141,7 +144,7 @@ if lc.wanted("sick") or lc.wanted("medicine"):
         sick_swap[f"sick{i}"] = (ICE, MOUTH)
 
 if lc.wanted("sick"):
-    with lc.Grade(FUR, lc.pale(0.6)):
+    with lc.Grade(FUR, SICK_GRADE):
         rig.pose(arm, keys=REST)
         lc.render_loop(arm, PET, "sick", sick, {"blink": {"Droop": 0.0, "Blink": 1.0}}, HEIGHT, ANCHOR, swap=sick_swap, fps=5,
                        loops={"sick": {"frames": SICK_N, "fps": 5}})
@@ -193,7 +196,7 @@ if lc.wanted("medicine"):
     every = [ob for sh, _ in med_swap.values() for ob in sh]
     with lc.fitted_camera(arm, HEIGHT, REST, hide=every):
         tip_px = lc.project(spoon_tip0)
-    with lc.Grade(FUR, lc.pale(0.6)):
+    with lc.Grade(FUR, SICK_GRADE):
         rig.pose(arm, keys=REST)
         lc.render_loop(arm, PET, "medicine", medicine, {}, HEIGHT, ANCHOR, swap=med_swap, fps=8,
                        loops={"medicine": {"frames": len(MED), "fps": 8}}, points={"spoon": tip_px})

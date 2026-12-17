@@ -60,6 +60,7 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
       grow_(display, home_, babyView_, sfx_, traits.growing), poof_(display, sfx_), more_(display, home_, sfx_), tin_(display, home_, sfx_),
       clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
+  images.setSickLook(traits.sick);  // this pet's unwell colour on every pose
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
 }
 

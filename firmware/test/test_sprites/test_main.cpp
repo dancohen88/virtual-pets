@@ -315,7 +315,7 @@ void test_picture_pixels_use_the_platforms_memory() {
     TEST_ASSERT_EQUAL_INT(2, hookAllocs);
     hookFull = true;                                  // that memory full: plain memory instead
     TEST_ASSERT_NOT_NULL(cache.getSick("test/a", false));
-    TEST_ASSERT_EQUAL_UINT16(sickColour(R), cache.getSick("test/a", false)->pixels[1]);
+    TEST_ASSERT_EQUAL_UINT16(sickColour(R, tuning::kSausageDogSick), cache.getSick("test/a", false)->pixels[1]);
     cache.clear();
     TEST_ASSERT_EQUAL_INT(3, hookFrees);              // all three released through the hook
   }

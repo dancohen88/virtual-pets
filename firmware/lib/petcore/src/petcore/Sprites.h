@@ -12,6 +12,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "petcore/Tuning.h"
 #include "petcore/Platform.h"  // kTransparent
 
 namespace petcore {
@@ -135,8 +136,8 @@ struct Image {
 // pet decoded would be 8-10 MB. So the cache has a budget: past it, trim() drops the pictures
 // drawn longest ago (least recently used, LRU) until it is a quarter under, and they decode
 // again from the pack if they come back.
-// One pixel as a sick pet shows it: the ink kept, the rest moved towards kSickTint.
-uint16_t sickColour(uint16_t rgb565);
+// One pixel as a sick pet shows it: the ink kept, the rest moved towards the look's tint.
+uint16_t sickColour(uint16_t rgb565, const tuning::SickLook& look);
 
 class ImageCache {
  public:
@@ -149,9 +150,12 @@ class ImageCache {
   const Image* get(const char* name);
   // The same sprite darker and bluer, for night scenes (made once, cached alongside).
   const Image* getNight(const char* name);
-  // The same sprite looking unwell (tuning::kSickTint), and darker too at night: a sick pet keeps
-  // its pale look through every pose, not only the sick loop the art draws (made once, cached).
+  // The same sprite looking unwell (the pet's SickLook), and darker too at night: a sick pet keeps
+  // its sick look through every pose, not only the sick loop the art draws (made once, cached).
   const Image* getSick(const char* name, bool night);
+  // Whose sick look getSick uses (App sets its pet's; the sausage dog's until then). Drops any
+  // sick pictures already made in the old look.
+  void setSickLook(const tuning::SickLook& look);
   // The same sprite mixed towards white, `level` steps of kGlowSteps (kGlowSteps: a white
   // silhouette), for the growing-up glow. Made on demand; dropGlows() frees them all afterwards.
   static constexpr int kGlowSteps = 6;
@@ -181,6 +185,7 @@ class ImageCache {
 
   const SpritePack* pack_;
   size_t budget_;
+  tuning::SickLook sickLook_ = tuning::kSausageDogSick;
   size_t bytes_ = 0;
   uint32_t uses_ = 0;
   std::unordered_map<std::string, Entry> images_;

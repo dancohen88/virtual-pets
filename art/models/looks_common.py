@@ -120,6 +120,24 @@ def pale(amount=0.45, toward=(0.86, 0.87, 0.90)):
     return fn
 
 
+def sickly(tint, mix_of_256=108, ink_light=50, full_light=77):
+    """Poorly, the way the firmware tints every other pose (Sprites.cpp sickColour, the pet's
+    SickLook in Tuning.h): each band moves mix_of_256/256 of the way to `tint` (8-bit sRGB), with
+    dark ink kept and the mix ramping in over the darkest tones. Same numbers, so the art's own
+    sick loop and the code-tinted poses read as one colour."""
+    target = tuple(c / 255.0 for c in tint)
+
+    def fn(rgb, band):
+        light = (max(rgb) + min(rgb)) / 2.0 * 255.0
+        if light <= ink_light:
+            return rgb
+        t = mix_of_256 / 256.0
+        if light < full_light:
+            t *= (light - ink_light) / (full_light - ink_light)
+        return mix(rgb, target, t)
+    return fn
+
+
 def soaked(dark=0.78, sat=1.12, gloss=(0.97, 0.98, 1.0), gloss_t=0.55):
     """Wet fur: darker and a little richer, with a bright, narrow highlight band (a sheen)."""
     def fn(rgb, band):
