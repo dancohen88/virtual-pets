@@ -172,6 +172,9 @@ constexpr float kTreatGravity = 1100.0f;     // px/s^2
 constexpr float kTreatCatchRadius = 26.0f;   // through the mouth this close: caught
 constexpr float kTreatBonkRadius = 34.0f;    // into the head this close: bonk
 constexpr float kTreatBounce = 0.35f;        // speed kept bouncing off the floor or the walls
+constexpr float kTreatReachPx = 22.0f;       // a missed treat this close to its jaws: eaten where it lies
+constexpr float kTreatBackUpRate = 0.3f;     // a treat under its body: it shuffles back this much slower
+constexpr float kTreatChewS = 0.6f;          // ...else it trots over (TreatTrot), bites it up, chews this long, trots home
 
 // --- Stroking (Stage 5): a moving finger on the head pats it; on the body it rolls over ---
 // Affection fills while the finger keeps moving; each pet has a favourite spot.

@@ -1,5 +1,7 @@
 #include "petcore/FeedScene.h"
 
+#include "petcore/FetchScene.h"
+
 namespace petcore {
 
 namespace {
@@ -10,7 +12,7 @@ constexpr float kPounceAtS = 1.0f;    // ...when this much of the hold is left
 
 FeedScene::FeedScene(Display& display, ImageCache& images, HomeView& home, BabyView& baby,
                      SoundBank& sfx, const PetTraits& traits)
-    : view_(display, images, home, baby.anchorX(), baby.anchorY(), baby.bounds()), baby_(baby), sfx_(sfx),
+    : view_(display, images, home, baby.anchorX(), baby.anchorY(), baby.bounds()), images_(images), baby_(baby), sfx_(sfx),
       traits_(traits) {}
 
 void FeedScene::startMeal() {
@@ -102,14 +104,20 @@ void FeedScene::updateToss(float dt, Simulation& sim) {
         break;
       case TreatToss::Phase::Landed:
         if (tossShown_ != TreatToss::Phase::Bonked) sim.note(PetEvent::TreatMissed);  // short or wide
-        // First pass: it pounces on the biscuit where it lies. A trot over to it needs walk art.
         baby_.setPose(BabyPose::Idle);
         linger_ = kLandedHoldS;
+        // Out of reach it goes and gets it, like the ball (it used to vanish off the floor while
+        // the pet ate on its spot). Within reach it pounces on it where it lies, below.
+        if (trot_.start(toss_->x(), FetchScene::bodyFrom(images_, baby_), traits_.fetching.runSpeed,
+                        traits_.fetching.backSpeed * 0.6f)) {
+          patterIn_ = 0.0f;
+        }
         break;
       default: break;
     }
   }
   tossShown_ = phase;
+  if (updateTrot(dt, sim)) return;
   if (!toss_->done()) return;
   const float before = linger_;
   linger_ -= dt;
@@ -129,6 +137,41 @@ void FeedScene::updateToss(float dt, Simulation& sim) {
     toss_.reset();
     baby_.setPose(BabyPose::Idle);
   }
+}
+
+bool FeedScene::updateTrot(float dt, Simulation& sim) {
+  if (!trot_.active()) return false;
+  if (trot_.update(dt)) {  // bitten up off the floor
+    sfx_.play("crunch", kChEffect, 1.0f, true, 300, 60);
+    tossEaten_ = true;
+    baby_.squash(0.08f);
+  }
+  baby_.setTravel(trot_.offsetX(), trot_.facing());
+  // The run there and back (a shuffle back stands); the bite and the chew are its eating pose (the
+  // fetch pick-up's art has the ball in its jaws).
+  baby_.setPose(trot_.running() ? BabyPose::Run
+                : trot_.backing() ? BabyPose::Idle
+                : trot_.active() ? BabyPose::Eat
+                                 : BabyPose::Idle);
+  if (trot_.running()) {
+    if ((patterIn_ -= dt) <= 0.0f) {
+      sfx_.play(traits_.fetching.patterSound, kChEffect, 1.0f, false);
+      patterIn_ = tuning::kFetchPatterEveryS;
+    }
+  }
+  if (trot_.active()) return true;
+  // Home: a bought treat's moment now, on its spot, then the scene winds down as for a catch.
+  baby_.setPose(BabyPose::Idle);
+  linger_ = kCaughtHoldS;
+  eaten(sim);
+  return false;
+}
+
+void FeedScene::stopTrot() {
+  if (!trot_.active()) return;
+  trot_.reset();
+  baby_.setTravel(0.0f, 1);
+  baby_.setPose(BabyPose::Idle);
 }
 
 void FeedScene::eaten(Simulation& sim) {

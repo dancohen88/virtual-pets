@@ -345,6 +345,10 @@ class Recorder {
       feedBeat("treat_bonk", 200, flickAt(t.headX, t.headY, 0.8f), every3);
       feed.startTreat();  // a feeble flick: short of the pet, onto the floor, then gobbled
       feedBeat("treat_floor", 200, flickAt(fv.treatRestX() + 40.0f, fv.treatRestY() - 30.0f, 0.5f), every3);
+      feed.startTreat();  // a wild miss ahead, across the room: it trots over, bites it up, trots home
+      feedBeat("treat_wide", 240, flickAt(300.0f, fv.treatRestY() - 40.0f, 0.5f), every3);
+      feed.startTreat();  // a low one behind it, under its head: it turns round to go for it
+      feedBeat("treat_behind", 240, flickAt(20.0f, fv.treatRestY() - 10.0f, 0.45f), every3);
 
       // Bought treats (TreatTin.h, #21): the tin opens over the dimmed room (biscuits and three
       // treats), the selection moves along; then a bought treat caught ("Mmm!"), and the pet's

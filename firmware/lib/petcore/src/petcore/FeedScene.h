@@ -10,6 +10,7 @@
 
 #include "petcore/Pill.h"
 #include "petcore/BabyView.h"
+#include "petcore/TreatTrot.h"
 #include "petcore/FeedView.h"
 #include "petcore/Meal.h"
 #include "petcore/PetTraits.h"
@@ -36,6 +37,7 @@ class FeedScene {
     meal_.reset();
     toss_.reset();
     tossEaten_ = false;
+    stopTrot();
   }
 
   void input(const InputFrame& in, float dt, Simulation& sim);
@@ -56,8 +58,11 @@ class FeedScene {
   void updateMeal(float dt, Simulation& sim);
   void updateToss(float dt, Simulation& sim);
   void eaten(Simulation& sim);  // a bought treat's moment, once it's in its mouth
+  bool updateTrot(float dt, Simulation& sim);  // a missed treat being fetched: true while it is
+  void stopTrot();              // back on its spot at once
 
   FeedView view_;
+  ImageCache& images_;
   BabyView& baby_;
   SoundBank& sfx_;
   PetTraits traits_;
@@ -69,6 +74,8 @@ class FeedScene {
   bool tossEaten_ = false;  // gobbled off the floor: the biscuit's gone
   int treatKind_ = kBiscuitChoice;
   float catchPoseS_ = 0.0f;  // how long the catch pose still holds
+  TreatTrot trot_;           // a missed treat out of reach: it trots over for it and back
+  float patterIn_ = 0.0f;    // paws pattering while it trots
   fx::Rng rng_{0xC0C0u};    // bite pitches (seeded: the preview recorder stays repeatable)
 };
 
