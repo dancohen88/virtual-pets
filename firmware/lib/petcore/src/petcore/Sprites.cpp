@@ -1,4 +1,6 @@
 #include "petcore/Sprites.h"
+
+#include <cstdlib>
 #include "petcore/Tuning.h"
 
 #include <algorithm>
@@ -6,6 +8,9 @@
 #include <iterator>
 
 namespace petcore {
+
+void* (*PixelMemory::allocate)(size_t) = [](size_t bytes) { return std::malloc(bytes); };
+void (*PixelMemory::release)(void*) = [](void* p) { std::free(p); };
 
 namespace {
 

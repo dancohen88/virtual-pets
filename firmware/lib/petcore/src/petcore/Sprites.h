@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -94,10 +95,39 @@ class SpritePack {
 bool decodeSprite(const Sprite& sprite, uint16_t* dst);
 
 // A decoded sprite ready to draw.
+// Where pictures' pixels live. The Core2 points these at PSRAM: left to plain malloc, the ESP32
+// puts any allocation of 4 KB or less in its small internal RAM, so every picture under ~45x45
+// (icons, treats, blink layers: ~190 a pet) would sit there, outside the cache's budget. On the
+// soak (#42) internal RAM fell to 55 KB of ~200 with 175 pictures cached. allocate() may return
+// null (that memory is full): the picture then takes plain malloc instead. release() frees either.
+struct PixelMemory {
+  static void* (*allocate)(size_t bytes);
+  static void (*release)(void* p);
+};
+
+template <class T>
+struct PixelAllocator {
+  using value_type = T;
+  PixelAllocator() = default;
+  template <class U>
+  PixelAllocator(const PixelAllocator<U>&) {}
+  T* allocate(size_t n) {
+    void* p = PixelMemory::allocate(n * sizeof(T));
+    if (!p) p = std::malloc(n * sizeof(T));
+    if (!p) std::abort();  // out of memory everywhere: as a plain vector would end
+    return static_cast<T*>(p);
+  }
+  void deallocate(T* p, size_t) { PixelMemory::release(p); }
+  template <class U>
+  bool operator==(const PixelAllocator<U>&) const { return true; }
+  template <class U>
+  bool operator!=(const PixelAllocator<U>&) const { return false; }
+};
+
 struct Image {
   int w = 0, h = 0;
   int ox = 0, oy = 0;
-  std::vector<uint16_t> pixels;
+  std::vector<uint16_t, PixelAllocator<uint16_t>> pixels;
 };
 
 // Decodes sprites on first use and keeps them: decoding is cheap, but not free every frame.

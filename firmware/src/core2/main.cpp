@@ -215,11 +215,12 @@ selftest::SecretKnock selfTestKnock;
 size_t psramLowest = SIZE_MAX;
 void notePsram() { psramLowest = std::min(psramLowest, heap_caps_get_free_size(MALLOC_CAP_SPIRAM)); }
 void memoryReport() {
-  Serial.printf("memory: PSRAM free %u KB (lowest %u, block %u), internal free %u KB; pictures %u KB in %u\n",
+  Serial.printf("memory: PSRAM free %u KB (lowest %u, block %u), internal free %u KB (lowest %u); pictures %u KB in %u\n",
                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
                 static_cast<unsigned>(psramLowest / 1024),
                 static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024),
                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
                 static_cast<unsigned>(images.bytes() / 1024), static_cast<unsigned>(images.count()));
 }
 
@@ -249,6 +250,9 @@ void devSpeedBegin() {
 }  // namespace
 
 void setup() {
+  // Pictures in PSRAM, however small (see PixelMemory): before anything is decoded.
+  petcore::PixelMemory::allocate = [](size_t bytes) { return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); };
+  petcore::PixelMemory::release = [](void* p) { heap_caps_free(p); };
   M5.begin();
   rtcClock.begin();
   display.begin();
