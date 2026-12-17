@@ -3,6 +3,15 @@
 // vanished off the floor across the room while the pet ate on its spot, which read as a teleport.
 #include <unity.h>
 
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "../support/AppHarness.h"
+#include "petcore/BabyView.h"
+#include "petcore/Dirty.h"
+#include "petcore/HomeView.h"
+#include "petcore/Sprites.h"
 #include "petcore/TreatTrot.h"
 
 using namespace petcore;
@@ -118,6 +127,48 @@ void test_reset_puts_it_straight_back_on_its_spot() {
   TEST_ASSERT_EQUAL_INT(1, t.facing());
 }
 
+// From the device-path check: eating turned to face a treat on its left, the same picture flipped,
+// and the device's dirty regions didn't redraw it (one frame showed it still facing right).
+namespace {
+std::vector<uint8_t> packOf(const std::vector<std::string>& names) {
+  std::vector<uint8_t> b = {'P', 'E', 'T', 'P', 1, 0, static_cast<uint8_t>(names.size()), 0, 0, 0, 0, 0};
+  auto u16 = [&](int v) { b.push_back(v & 0xFF), b.push_back((v >> 8) & 0xFF); };
+  auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) b.push_back((v >> (8 * i)) & 0xFF); };
+  const uint32_t data = static_cast<uint32_t>(12 + 40 * names.size());
+  for (size_t i = 0; i < names.size(); ++i) {
+    char name[24] = {};
+    std::strncpy(name, names[i].c_str(), sizeof name - 1);
+    b.insert(b.end(), name, name + sizeof name);
+    u16(2), u16(1), u16(-1), u16(-1);
+    u32(data + static_cast<uint32_t>(3 * i)), u32(3);
+  }
+  for (size_t i = 0; i < names.size(); ++i) b.push_back((1 << 6) | 1), u16(0xC42A);
+  return b;
+}
+}  // namespace
+
+void test_eating_turned_the_other_way_is_redrawn() {
+  std::vector<uint8_t> bytes = packOf({"baby/idle0", "baby/eat0"});
+  SpritePack pack;
+  TEST_ASSERT_TRUE(pack.open(bytes.data(), bytes.size()));
+  ImageCache images{&pack};
+  harness::FakeDisplay display;
+  HomeView home{display, images};
+  BabyView baby{display, images, home};
+  baby.setPose(BabyPose::Eat);
+  baby.setTravel(-40.0f, 1);  // off its spot: its box already covers either facing
+  for (int i = 0; i < 3; ++i) {
+    baby.update(kDt, false);
+    DirtyRects d;
+    baby.addDirty(d);
+  }
+  baby.setTravel(-40.0f, -1);  // turns to the treat on its left: the same picture, mirrored
+  baby.update(kDt, false);
+  DirtyRects d;
+  baby.addDirty(d);
+  TEST_ASSERT_TRUE(d.count() > 0);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_a_treat_within_reach_is_eaten_where_it_lies);
@@ -128,5 +179,6 @@ int main(int, char**) {
   RUN_TEST(test_it_bites_once_then_chews_and_trots_home_to_its_spot);
   RUN_TEST(test_it_never_moves_more_than_its_speed_in_a_frame);
   RUN_TEST(test_reset_puts_it_straight_back_on_its_spot);
+  RUN_TEST(test_eating_turned_the_other_way_is_redrawn);
   return UNITY_END();
 }

@@ -200,6 +200,10 @@ bool BabyView::sideOn(BabyPose pose) {
   return pose == BabyPose::Run || pose == BabyPose::Carry || pose == BabyPose::Grab || pose == BabyPose::Skid;
 }
 
+bool BabyView::mirroredNow() const {
+  return turning() ? turn_[static_cast<int>(turnT_)].mirrored : mirrors(pose_) && face_ < 0;
+}
+
 bool BabyView::mirrors(BabyPose pose) {
   return sideOn(pose) || pose == BabyPose::Eat;  // a 3/4 pose, mirrored, still reads as the pet facing left
 }
@@ -521,8 +525,7 @@ void BabyView::drawPet() {
   sc.sx *= scaleX_;
   sc.sy *= scaleY_;
   // Facing left: mirrored about its feet (the poses that mirror; a turn frame says for itself).
-  const bool mirrored = turning() ? turn_[static_cast<int>(turnT_)].mirrored : mirrors(pose_) && face_ < 0;
-  if (mirrored) sc.sx = -sc.sx;
+  if (mirroredNow()) sc.sx = -sc.sx;
   float x = x_ + dx_;
   if (shake_ >= 0.0f) {  // shaking itself dry: side to side, squashing on each swing
     const float w = std::sin(shake_ * kShakeHz * kShakeOffSeconds * 6.2832f) * (1.0f - shake_);
@@ -590,6 +593,8 @@ void BabyView::addDirty(DirtyRects& d) {
   } else {
     shown = static_cast<uint32_t>(frame_) + 1u;
   }
+  // The same picture flipped is a change too: eating turns to face a treat on its left (#44).
+  if (mirroredNow()) shown = (shown ^ 0x5Au) * 16777619u;
   const bool squashing = !squash_.settled(0.002f);
   const bool hopping = hopT_ < 1.0f || dropT_ < kDropS || shake_ >= 0.0f;  // (a shake or a drop moves it too)
   Sprite lidsInfo;
