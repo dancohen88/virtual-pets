@@ -11,10 +11,10 @@ instead: a definition only pays off for a job that keeps coming back.
 
 | Agent | Job | Run when | Added | Next review |
 |---|---|---|---|---|
-| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | End of Stage 9 |
-| [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | End of Stage 9 |
-| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | End of Stage 9 |
-| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | End of Stage 9 |
+| [`pr-guard`](../.claude/agents/pr-guard.md) | Checks what a push or pull request would publish: personal context (the judgement layer behind the pre-push hook), sound credits, a device-path-check report | Before every push and every pull request (with the drafted text) | 2026-11-29 | After the first update |
+| [`device-path-check`](../.claude/agents/device-path-check.md) | Records the preview tour through both render paths for both pets, diffs them, looks at the frames | Before flashing a build whose drawing changed | 2026-11-29 | After the first update |
+| [`sound-picks`](../.claude/agents/sound-picks.md) | Sources, builds and credits a slice's device sounds, with B/C takes and review scenes. Runs on Sonnet: a scripted pipeline whose output is reviewed by ear | Each slice that needs new sounds | 2026-12-01 | After the first update |
+| [`pet-art`](../.claude/agents/pet-art.md) | Blender pose and prop passes for both pets, wired into the packs, with a review page. Pinned to Opus: art quality comes first | Each slice that needs new art | 2026-12-01 | After the first update |
 
 ## Reviewing an agent
 
@@ -127,6 +127,29 @@ loaded an older copy of the definition: editing an agent's file takes effect in 
 session, as a running session keeps the version it first loaded.
 
 ## Review history
+
+**2026-12-17, end of Stage 9** (evidence: the run log above, 2026-12-15 to 2026-12-17; transcripts not re-read)
+- `device-path-check`: 14 runs: 8 FLASH OK, 6 DO NOT FLASH. One real catch: a pet turned to
+  eat a missed treat was drawn facing the old way on the device path (5,458 px), a flip
+  that wasn't redrawn; fixed with a test before any device saw it. The other DO NOT FLASH
+  runs were 1-5 px specks on rotated, moving treats, each accepted into the baseline: real
+  cost, since every one asks the builder to approve a baseline rewrite. Once it reported
+  FLASH OK while frames were labelled NEW (the lead overruled it). Still valid and required
+  while the device draws through dirty regions; Sonnet does the job. **Revised:** the
+  verdict now follows `diff_frames.py`'s exit code, so it can't be argued past. Open, for
+  the builder after launch: whether frames under about 5 px on beats already known for
+  rotate-zoom rounding should report as specks rather than block. Known tour gaps: smell
+  lines following a trotting pet; the growing-up auto-start (host-tested only).
+- `pr-guard`: no runs since the Stage 8 pull request; the Stage 9 pull request runs it next.
+  Still valid (its paths all exist) and required while the repo is public. **Keep.**
+- `pet-art`, `sound-picks`: no runs this stage. Stage 9 needed no new poses or sounds; its art
+  and UI work was mockups from improvised briefs (the polish review, the hatch ending, the
+  care tray). Both stay for the first update's toys and home skins (#23, #24), which need
+  both. Paths still valid. **Keep**, pet-art on Opus, sound-picks on Sonnet.
+- **Improvised agents this stage:** an Opus polish review of every tour frame (#44), Sonnet
+  field-guide drafting, Opus mockups. A `git worktree` let the lead write a change while a
+  device-path check built from the main folder, so the check stayed valid.
+- Next review: after the first update.
 
 **2026-12-14, end of Stage 8** (evidence: the run log above, 2026-12-05 to 2026-12-14; transcripts not re-read)
 - `pr-guard`: 7 runs, all PASS or PASS WITH OPEN ITEMS. One real catch: a phrase in the README
