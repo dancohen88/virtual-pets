@@ -301,7 +301,11 @@ Rect BathScene::sceneBox() const {
     const int off = static_cast<int>(tubOffset());
     add({cx - hw - 8 + off, floor - kTubDepth - 14, 2 * hw + static_cast<int>(kJugGap) + 34, kTubDepth + 30});  // tub and jug
   }
-  if (bubbleCount_ > 0 || smelly_ || bathing_.active()) add(baby_.bounds());
+  // The pet's whole box only while the tub and its foam are over it: the drips, the shake-off and
+  // the smell lines each mark their own small boxes (a smelly pet's box every frame ran a sick,
+  // unwashed husky at its frame budget on the soak).
+  if (bubbleCount_ > 0 || bathing_.inTub()) add(baby_.bounds());
+  if (smelly_) add(smellBox());
   if (!art_.jug && bathing_.phase() == Bathing::Phase::Rinsing) {  // the jug held up over its head
     const Rect& head = baby_.headBox();
     add({head.x + head.w / 2 - 26, head.y - 70, 64, 74});
@@ -370,9 +374,20 @@ void BathScene::drawJug(int x, int y, bool tipped) {
   }
 }
 
+// The smell lines rise from over its head, wherever it is (it may have trotted off: travel).
+float BathScene::smellX() const { return baby_.anchorX() + baby_.travel(); }
+
+Rect BathScene::smellBox() const {
+  const Rect& head = baby_.headBox();
+  const int spread = static_cast<int>(baby_.halfWidth() * 0.45f) + 4 + 1 + 3;  // the lines, their wave, width and a margin
+  const int baseY = head.y + 8;
+  const int cx = static_cast<int>(smellX());
+  return {cx - spread, baseY - 28 - 25 - 3, 2 * spread + 1, 28 + 25 + 7};
+}
+
 void BathScene::drawSmell() {
   const Rect& head = baby_.headBox();
-  const float cx = baby_.anchorX();
+  const float cx = smellX();
   const float baseY = static_cast<float>(head.y) + 8.0f;
   for (int i = 0; i < 3; ++i) {
     const float p = std::fmod(t_ / kSmellCycleS + static_cast<float>(i) / 3.0f, 1.0f);

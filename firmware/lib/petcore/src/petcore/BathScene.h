@@ -69,6 +69,8 @@ class BathScene {
   bool jugHit(int x, int y) const;
   float tubOffset() const;  // how far right of its place the tub is, sliding
   Rect sceneBox() const;    // everything this scene might draw
+  float smellX() const;     // the smell lines' middle
+  Rect smellBox() const;    // ...and everywhere they reach
   void addBubble(float x, float y);
   void drawTubBack(int cx);
   void drawTubFront(int cx);

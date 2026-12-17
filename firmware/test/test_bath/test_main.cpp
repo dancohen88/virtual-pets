@@ -6,6 +6,7 @@
 #include "../support/AppHarness.h"
 #include "petcore/BabyView.h"
 #include "petcore/BathScene.h"
+#include "petcore/Dirty.h"
 #include "petcore/HomeView.h"
 #include "petcore/PetTraits.h"
 #include "petcore/Sprites.h"
@@ -264,6 +265,63 @@ void test_a_wet_pet_drips_where_it_is_not_where_it_was() {
   for (int x : display.xs) TEST_ASSERT_INT_WITHIN(20, static_cast<int>(baby.anchorX() + kAway), x);  // ...under itself
 }
 
+// From the soak: a smelly, sick husky's frames sat at the 33 ms budget. The device's frame report
+// showed 71% of the screen redrawn every frame: the smell lines' animation marked the pet's whole
+// box, every frame, for three thin wavy lines over its head.
+namespace {
+// A pack with one big, see-through picture: 160x110 above its feet, as big as the real pets.
+std::vector<uint8_t> bigPetPack() {
+  const int w = 160, h = 110;
+  std::vector<uint8_t> b = {'P', 'E', 'T', 'P', 1, 0, 1, 0, 0, 0, 0, 0};
+  auto u16 = [&](int v) { b.push_back(v & 0xFF), b.push_back((v >> 8) & 0xFF); };
+  auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) b.push_back((v >> (8 * i)) & 0xFF); };
+  char name[24] = "baby/idle0";
+  b.insert(b.end(), name, name + sizeof name);
+  u16(w), u16(h), u16(-w / 2), u16(-h);
+  u32(12 + 40), u32(h);
+  for (int y = 0; y < h; ++y) b.push_back(3 << 6);  // END: each row see-through
+  return b;
+}
+long dirtyArea(const DirtyRects& d) {
+  Rect t[40];
+  const int n = d.tiles(320, 240, 1 << 30, t, 40);
+  long a = 0;
+  for (int i = 0; i < n; ++i) a += static_cast<long>(t[i].w) * t[i].h;
+  return a;
+}
+}  // namespace
+
+void test_a_smelly_pet_redraws_its_smell_not_its_whole_body() {
+  std::vector<uint8_t> bytes = bigPetPack();
+  SpritePack pack;
+  TEST_ASSERT_TRUE(pack.open(bytes.data(), bytes.size()));
+  ImageCache images{&pack};
+  harness::FakeDisplay display;
+  harness::QuietSound quiet;
+  SoundBank sfx{&pack, quiet};
+  HomeView home{display, images};
+  BabyView baby{display, images, home};
+  BathScene bath{display, home, baby, sfx, petTraits("husky")};
+  Schedule sched;
+  sched.holiday = true;
+  Simulation sim(sched, timeutil::localMsFromCivil(2026, 11, 23, 12, 0));
+  sim.advanceBy(5 * 24 * timeutil::kMsPerHour);  // days unwashed
+  TEST_ASSERT_TRUE(sim.state().needs[Need::Hygiene] < tuning::kSmellyLevel);
+
+  for (int i = 0; i < 10; ++i) {
+    bath.update(kDt, sim);
+    DirtyRects d;
+    bath.addDirty(d);
+  }
+  const Rect& pet = baby.bounds();
+  const long petArea = static_cast<long>(pet.w) * pet.h;
+  DirtyRects d;
+  bath.update(kDt, sim);
+  bath.addDirty(d);
+  TEST_ASSERT_TRUE(dirtyArea(d) > 0);               // the lines still animate...
+  TEST_ASSERT_TRUE(dirtyArea(d) * 3 < petArea);    // ...in a box well short of its whole body
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_scrubbing_for_about_ten_seconds_cleans_it_fully);
@@ -279,5 +337,6 @@ int main(int, char**) {
   RUN_TEST(test_app_wet_pet_dries_itself_even_while_the_panel_is_held_open);
   RUN_TEST(test_app_a_shake_dries_a_wet_pet_with_the_panel_open);
   RUN_TEST(test_a_wet_pet_drips_where_it_is_not_where_it_was);
+  RUN_TEST(test_a_smelly_pet_redraws_its_smell_not_its_whole_body);
   return UNITY_END();
 }
