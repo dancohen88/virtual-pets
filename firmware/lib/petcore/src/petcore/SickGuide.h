@@ -42,11 +42,12 @@ class SickGuide {
   HomeView& home_;
 
   bool sick_ = false;
-  bool wasSleeping_ = false, sickInBed_ = false;
+  bool wasSleeping_ = false, sickInBed_ = false, dosedInBed_ = false;
   float problemT_ = 0.0f;   // how long the current request has waited, while free
   int problem_ = 0;         // 0 none, 1 medicine, 2 bed
   float onceT_ = -1.0f;     // a one-off as it got up (< 0: none)
   bool onceCured_ = false;  // ...which one: cured, or woken too soon
+  bool onceDosed_ = false;  // woken too soon from the sleep that cures: "Let me sleep" (bed takes it)
   bool cheer_ = false;
 
   // This frame's picture.

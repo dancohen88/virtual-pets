@@ -134,6 +134,19 @@ void test_the_panel_opens_on_sleep_once_dosed() {
   TEST_ASSERT_EQUAL_INT(kSleepSlot, m.selected());  // then bed
 }
 
+// From the device: a sick husky, never given medicine, said "Let me sleep" as it got up, then
+// wouldn't settle in bed (a rested pet without medicine isn't ready for bed in the day, and sleep
+// without medicine doesn't cure it). Undosed, it only says it's still poorly, then asks for medicine.
+void test_up_without_medicine_it_never_asks_for_bed() {
+  Rig r;
+  r.s.sick = r.s.sleeping = true;  // a night's sleep, never dosed
+  r.says(nullptr, 1.0f);
+  r.s.sleeping = false;            // tapped awake in the morning, still sick
+  TEST_ASSERT_TRUE(r.says("Still poorly...", 3.0f));
+  TEST_ASSERT_FALSE(r.says("Let me sleep", 25.0f));
+  TEST_ASSERT_TRUE(r.says("Medicine please!", 25.0f));  // ...and back to what would help
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_a_well_pet_says_nothing);
@@ -142,6 +155,7 @@ int main() {
   RUN_TEST(test_dosed_it_asks_for_bed);
   RUN_TEST(test_asleep_it_says_nothing);
   RUN_TEST(test_woken_before_its_cure_it_says_why);
+  RUN_TEST(test_up_without_medicine_it_never_asks_for_bed);
   RUN_TEST(test_cured_it_says_so_and_hops_once);
   RUN_TEST(test_a_well_pet_waking_says_nothing);
   RUN_TEST(test_the_panel_opens_on_sleep_once_dosed);

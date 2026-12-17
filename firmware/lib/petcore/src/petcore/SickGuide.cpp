@@ -39,9 +39,10 @@ void SickGuide::update(float dt, const PetState& s, bool free, const Rect& head)
   handShown_ = false;
 
   // Getting up: cured in that sleep, or woken before it.
-  if (s.sleeping && !wasSleeping_) sickInBed_ = s.sick;
+  if (s.sleeping && !wasSleeping_) sickInBed_ = s.sick, dosedInBed_ = s.medicated;
   if (!s.sleeping && wasSleeping_ && sickInBed_) {
     onceCured_ = !s.sick;
+    onceDosed_ = dosedInBed_ && s.medicated;
     onceT_ = 0.0f;
     problemT_ = 0.0f;
   }
@@ -55,9 +56,12 @@ void SickGuide::update(float dt, const PetState& s, bool free, const Rect& head)
       if (onceT_ >= kBetterFrom && onceT_ < kBetterTo) say_ = kBetter;
       if (onceT_ >= kBetterTo) onceT_ = -1.0f;
     } else {
+      // "Let me sleep" only when the bed will take it: dosed, its cure cut short. Without medicine
+      // a rested pet won't settle in the day and sleep doesn't cure it, so it goes back to asking
+      // for medicine instead (from the device: it asked for bed, then wouldn't sleep).
       if (onceT_ >= kStillFrom && onceT_ < kStillTo) say_ = kStill;
-      if (onceT_ >= kLetFrom && onceT_ < kLetTo) say_ = kLetMe;
-      if (onceT_ >= kLetTo) onceT_ = -1.0f;
+      if (onceDosed_ && onceT_ >= kLetFrom && onceT_ < kLetTo) say_ = kLetMe;
+      if (onceT_ >= (onceDosed_ ? kLetTo : kStillTo)) onceT_ = -1.0f;
     }
     if (onceT_ >= 0.0f) return;
   }
