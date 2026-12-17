@@ -175,6 +175,7 @@ class App {
   bool greet_ = true;  // the screen came on (or booted): the guide greets the egg when it's next shown
   ScreenPower power_;
   float lastLean_ = 0.0f;  // previous frame's lean, to notice being handled
+  float sinceTouched_ = 1e6f;  // seconds since the last touch, button or handling (not since boot)
   float smoothLean_ = 0.0f;  // low-passed lean for the egg (raw lean still drives screen wake)
   float leanAtDark_ = 0.0f;  // lean when the screen went dark, to notice being picked up
   bool blanked_ = false;   // screen-off frame already drawn

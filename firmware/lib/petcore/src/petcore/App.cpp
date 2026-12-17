@@ -150,6 +150,7 @@ void App::tick() {
   // Rocking it to sleep is too gentle to read as a pick-up, so being settled keeps the screen on.
   const bool activity = in.a || in.b || in.c || in.tapped || in.touching || motion.shake || tiltWake ||
                         sleep_.settling();
+  sinceTouched_ = activity ? 0.0f : std::fmin(sinceTouched_ + kFrameDt, 1e6f);
   lastLean_ = lean;
   const ScreenLevel before = power_.level();
   // The parent menu keeps the screen lit however long it sits (its own 30 s timeout closes it).
@@ -288,7 +289,8 @@ void App::tick() {
     // Growing up (GrowUp.h): a sign now and then the day before; once it's ready, the "!" and the
     // moment, which makes it a teen at the flash.
     const PetState& growing = life_.pet().state();
-    if (grow_.update(kFrameDt, growing.growthSigns, growing.readyToGrow, free && !panel_.isOpen() && !moment_.active())) {
+    if (grow_.update(kFrameDt, growing.growthSigns, growing.readyToGrow, free && !panel_.isOpen() && !moment_.active(),
+                     sinceTouched_ < tuning::kGrowWatchedS)) {
       life_.pet().grow();
       syncGrowth();
       unsaved_ = true;

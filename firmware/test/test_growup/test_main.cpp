@@ -61,9 +61,28 @@ void test_the_moment_makes_it_a_teen_at_the_flash_under_its_banner() {
 void test_left_untapped_it_starts_by_itself() {
   harness::Rig r;
   r.life.pet().devReadyToGrow();
-  r.tick(framesFor(tuning::kGrowAutoStartS - 1.0f));
+  for (int i = 0; i < framesFor(tuning::kGrowAutoStartS - 1.0f); ++i) {  // held, but the pet not tapped
+    handled(r, i);
+    r.tick();
+  }
   TEST_ASSERT_FALSE(r.app->growingUp());
   r.tick(framesFor(2.0f));
+  TEST_ASSERT_TRUE(r.app->growingUp());
+}
+
+// Found on a device: the husky grew up overnight with nobody there. Something lit the screen (a
+// restart, a knock on the desk) and the "!" started the moment by itself half a minute later. Now
+// the "!" counts down only while someone has touched the device lately; it waits for them.
+void test_with_nobody_handling_it_the_moment_waits() {
+  harness::Rig r;
+  r.life.pet().devReadyToGrow();
+  r.tick(framesFor(tuning::kGrowAutoStartS + 5.0f));  // lit, but nobody has touched it
+  TEST_ASSERT_TRUE(r.app->growPrompting());
+  TEST_ASSERT_FALSE(r.app->growingUp());
+  r.motion.next.gx = 0.4f;  // picked up
+  r.tick();
+  r.motion.next.gx = 0.0f;
+  r.tick(framesFor(tuning::kGrowAutoStartS + 1.0f));
   TEST_ASSERT_TRUE(r.app->growingUp());
 }
 
@@ -109,6 +128,7 @@ int main(int, char**) {
   RUN_TEST(test_a_ready_pet_shows_the_prompt_and_a_tap_on_it_starts_the_moment);
   RUN_TEST(test_the_moment_makes_it_a_teen_at_the_flash_under_its_banner);
   RUN_TEST(test_left_untapped_it_starts_by_itself);
+  RUN_TEST(test_with_nobody_handling_it_the_moment_waits);
   RUN_TEST(test_a_tap_mid_bath_doesnt_start_growing_up);
   RUN_TEST(test_the_signs_come_now_and_then_each_in_turn);
   return UNITY_END();

@@ -1027,7 +1027,7 @@ class Recorder {
       bool grown = false;
       auto growBeat = [&](const char* name, int frames, bool ready, int every) {
         for (int f = 0; f < frames; ++f) {
-          if (grow.update(kDt, !grown, ready && !grown, true)) {
+          if (grow.update(kDt, !grown, ready && !grown, true, true)) {
             baby.setGrowth(petcore::Growth::Teen);
             grown = true;
           }
@@ -1052,11 +1052,11 @@ class Recorder {
           if (all_ || f % every == 0 || f == frames - 1) save(name, f);
         }
       };
-      grow.update(petcore::tuning::kGrowFirstSignS, true, false, true);  // the wait for the first sign
+      grow.update(petcore::tuning::kGrowFirstSignS, true, false, true, true);  // the wait for the first sign
       growBeat("grow_pace", 84, false, 6);
-      grow.update(petcore::tuning::kGrowSignEveryS, true, false, true);
+      grow.update(petcore::tuning::kGrowSignEveryS, true, false, true, true);
       growBeat("grow_rumble", 100, false, 10);
-      grow.update(petcore::tuning::kGrowSignEveryS, true, false, true);
+      grow.update(petcore::tuning::kGrowSignEveryS, true, false, true, true);
       growBeat("grow_stretch", 62, false, 4);
       growBeat("grow_prompt", 30, true, 5);
       grow.begin();  // tapped

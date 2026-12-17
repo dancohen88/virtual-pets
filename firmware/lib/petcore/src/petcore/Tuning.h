@@ -125,6 +125,8 @@ constexpr float kTeenVoicePitch = 1.0f;   // the teen: as recorded
 constexpr float kGrowFirstSignS = 8.0f;   // on-screen seconds to the first sign after you look
 constexpr float kGrowSignEveryS = 40.0f;  // then one every so often: pacing, a tummy rumble, a stretch in turn
 constexpr float kGrowAutoStartS = 30.0f;  // the "!" unanswered this long on screen: the moment starts anyway
+constexpr float kGrowWatchedS = 60.0f;    // ...counting only if touched within this: since the screen lit
+                                          // (it goes dark a minute untouched), not lit by a restart
 // Each pet's own sounds for the signs (the rest are shared).
 struct GrowStyle {
   float pacePx;              // how far it trots off before coming back (its run art must stay on screen)
