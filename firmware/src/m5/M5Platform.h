@@ -48,6 +48,7 @@ class M5CanvasDisplay : public petcore::Display {
 
   // --- whole frames
   void beginFrame(uint16_t background) override {
+    ++fullFrames;
     target_ = &canvas_;
     ox_ = oy_ = 0;
     canvas_.fillScreen(background);
@@ -60,6 +61,8 @@ class M5CanvasDisplay : public petcore::Display {
   // --- regions
   int regionCapacity() const override { return tileBuf_[0] && tileBuf_[1] ? kTilePixels : 0; }
   void beginRegion(int x, int y, int w, int h, uint16_t background) override {
+    regionPixels += static_cast<uint32_t>(w) * static_cast<uint32_t>(h);  // for the frame report
+    ++regionCount;
     if (!writing_) {
       M5.Display.startWrite();  // hold the bus for the whole frame so DMA pushes can overlap drawing
       writing_ = true;
@@ -84,6 +87,10 @@ class M5CanvasDisplay : public petcore::Display {
 #endif
     next_ ^= 1;
   }
+  // Redrawn since the frame report last read them: pixels and tiles (the report resets them).
+  uint32_t regionPixels = 0, regionCount = 0;
+  uint32_t fullFrames = 0;
+
   void finishRegions() override {
     if (writing_) M5.Display.endWrite();  // waits for the last transfer
     writing_ = false;

@@ -318,8 +318,12 @@ void loop() {
   if (workUs > maxUs) maxUs = workUs;
   static int reports = 0;
   if (++frames == 90) {
-    Serial.printf("frame work: avg %.1f ms, max %.1f ms (budget 33 ms)\n", sumUs / 90 / 1000.0,
-                  maxUs / 1000.0);
+    // And how much of the screen it redrew a frame (the share of 320x240, in dirty tiles), to
+    // tell a slow scene from one that redraws more than it changes.
+    Serial.printf("frame work: avg %.1f ms, max %.1f ms (budget 33 ms); redrawn %.0f%% of the screen in %.1f tiles, %u whole\n",
+                  sumUs / 90 / 1000.0, maxUs / 1000.0, display.regionPixels * 100.0 / 90 / (320 * 240),
+                  display.regionCount / 90.0, static_cast<unsigned>(display.fullFrames));
+    display.regionPixels = display.regionCount = display.fullFrames = 0;
     sumUs = maxUs = frames = 0;
     if (++reports % 10 == 1) memoryReport();  // the first report, then every ~30 s
   }
