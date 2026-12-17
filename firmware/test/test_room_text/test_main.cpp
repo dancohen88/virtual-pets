@@ -73,15 +73,16 @@ void test_the_chosen_slot_is_named_in_large_text() {
   TEST_ASSERT_EQUAL_STRING("", r.display.small.empty() ? "" : r.display.small.front().c_str());
 }
 
-void test_a_meal_says_what_to_do_and_what_a_does_on_separate_lines() {
+// A meal says what to do in the top pill only: the bottom "A Back" / "A Walk away" bar
+// covered the bowl and the eating pet, and the players don't need it.
+void test_a_meal_says_what_to_do_without_a_bottom_bar() {
   Room room;
   harness::Rig& r = room.r;
   r.chooseSlot(0);  // Feed
   r.tick(30);
   TEST_ASSERT_TRUE(r.display.drew("Tap the bowl"));
-  TEST_ASSERT_TRUE(r.display.drew("A"));     // the key chip
-  TEST_ASSERT_TRUE(r.display.drew("Back"));  // its word beside it, on the bottom bar
-  TEST_ASSERT_FALSE(drewTime(r.display));    // the hint takes the clock's place while it's up
+  TEST_ASSERT_FALSE(r.display.drew("Back"));  // no bottom bar
+  TEST_ASSERT_FALSE(drewTime(r.display));     // the hint takes the clock's place while it's up
   TEST_ASSERT_EQUAL_STRING("", r.display.small.empty() ? "" : r.display.small.front().c_str());
 }
 
@@ -118,7 +119,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_the_quiet_room_has_only_the_clock_pill_in_large_text);
   RUN_TEST(test_the_chosen_slot_is_named_in_large_text);
-  RUN_TEST(test_a_meal_says_what_to_do_and_what_a_does_on_separate_lines);
+  RUN_TEST(test_a_meal_says_what_to_do_without_a_bottom_bar);
   RUN_TEST(test_the_bowl_asks_to_be_tapped_as_soon_as_it_slides_in);
   RUN_TEST(test_feeding_a_sleeping_pet_says_why_not_then_clears);
   RUN_TEST(test_hint_pills_fit_the_screen);

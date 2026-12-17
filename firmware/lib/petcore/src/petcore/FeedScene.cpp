@@ -146,16 +146,16 @@ void FeedScene::eaten(Simulation& sim) {
 }
 
 Hint FeedScene::hint() const {
+  // Feeding says what to do in the top pill only. No bottom key bar: it covered the bowl
+  // and the eating pet, and A (back / walk away) needs no label.
   if (meal_) {
     switch (meal_->phase()) {
       case Meal::Phase::BowlIn:
-      case Meal::Phase::Waiting: return {"Tap the bowl", 'A', "Back"};
-      case Meal::Phase::Pouring:
-      case Meal::Phase::Eating: return {nullptr, 'A', "Walk away"};
-      default: return {};  // the bowl is done and going: A does nothing now
+      case Meal::Phase::Waiting: return {"Tap the bowl"};
+      default: return {};
     }
   }
-  if (toss_ && !toss_->thrown()) return {"Flick it up!", 'A', "Back"};
+  if (toss_ && !toss_->thrown()) return {"Flick it up!"};
   return {};
 }
 
