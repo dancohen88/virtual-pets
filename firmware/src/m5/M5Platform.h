@@ -173,13 +173,18 @@ class M5CanvasDisplay : public petcore::Display {
       if (y < 0 || y >= h) continue;
       const float t = 1.0f - static_cast<float>(dy * dy) / static_cast<float>(ry * ry);
       const int half = static_cast<int>(static_cast<float>(rx) * std::sqrt(t));
-      for (int x = std::max(0, cx - half); x <= std::min(w - 1, cx + half); ++x) {
-        uint16_t& p = buf[y * w + x];
-        const uint16_t c = static_cast<uint16_t>((p >> 8) | (p << 8));
-        const int r = ((c >> 11) * k) >> 8, g = (((c >> 5) & 63) * k) >> 8, b = ((c & 31) * k) >> 8;
-        const uint16_t d = static_cast<uint16_t>((r << 11) | (g << 5) | b);
-        p = static_cast<uint16_t>((d >> 8) | (d << 8));
-      }
+      shadeSpan(buf, w, y, std::max(0, cx - half), std::min(w - 1, cx + half), k);
+    }
+  }
+  void shadeRect(int x, int y, int w, int h, float factor) override {
+    auto* buf = static_cast<uint16_t*>(target_->getBuffer());
+    if (!buf || w <= 0 || h <= 0) return;
+    const int tw = target_->width(), th = target_->height();
+    x -= ox_;
+    y -= oy_;
+    const int k = static_cast<int>(factor * 256.0f);
+    for (int row = std::max(0, y); row < std::min(th, y + h); ++row) {
+      shadeSpan(buf, tw, row, std::max(0, x), std::min(tw - 1, x + w - 1), k);
     }
   }
   void setClip(int x, int y, int w, int h) override { target_->setClipRect(x - ox_, y - oy_, w, h); }
@@ -198,6 +203,18 @@ class M5CanvasDisplay : public petcore::Display {
   }
 
  private:
+  // Darken pixels x0..x1 of one row to k/256, straight on the target's buffer (stored big-endian,
+  // so each pixel is byte-swapped on the way in and out).
+  static void shadeSpan(uint16_t* buf, int width, int y, int x0, int x1, int k) {
+    for (int x = x0; x <= x1; ++x) {
+      uint16_t& p = buf[y * width + x];
+      const uint16_t c = static_cast<uint16_t>((p >> 8) | (p << 8));
+      const int r = ((c >> 11) * k) >> 8, g = (((c >> 5) & 63) * k) >> 8, b = ((c & 31) * k) >> 8;
+      const uint16_t d = static_cast<uint16_t>((r << 11) | (g << 5) | b);
+      p = static_cast<uint16_t>((d >> 8) | (d << 8));
+    }
+  }
+
   M5Canvas canvas_{&M5.Display};
   M5Canvas tile_{&M5.Display};
   uint16_t* tileBuf_[2] = {nullptr, nullptr};

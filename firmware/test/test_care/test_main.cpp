@@ -75,6 +75,27 @@ void test_left_alone_it_tucks_itself_away_and_pressing_keeps_it_up() {
 
 // ---- through the whole App: whole-device gestures are never the panel's to swallow.
 
+// The tray floats 4 px in from the screen's sides (#44), so its slots are 52 px, not 53; a tap in
+// the margin still counts as the end slot, and a slot's centre taps that slot.
+void test_the_tray_s_slots_and_margins_take_taps() {
+  harness::FakeDisplay display;
+  harness::QuietSound sound;
+  ImageCache images(nullptr);
+  HomeView home(display, images);
+  SoundBank sfx(nullptr, sound);
+  CarePanel panel(display, home, sfx);
+  const Needs needs = needsWith(80, 80, 80, 80);
+  panel.open(needs);
+  TEST_ASSERT_EQUAL(-1, panel.hit(panel.slotX(2), kPanelY + 16));  // still sliding up
+  for (int i = 0; i < 30; ++i) panel.update(1.0f / 30.0f, needs);
+  for (int s = 0; s < kCareCount; ++s) TEST_ASSERT_EQUAL(s, panel.hit(panel.slotX(s), kPanelY + 16));
+  TEST_ASSERT_EQUAL(30, panel.slotX(0));
+  TEST_ASSERT_EQUAL(290, panel.slotX(kCareCount - 1));
+  TEST_ASSERT_EQUAL(0, panel.hit(0, kPanelY + 16));
+  TEST_ASSERT_EQUAL(kCareCount - 1, panel.hit(display.width() - 1, kPanelY + 16));
+  TEST_ASSERT_EQUAL(-1, panel.hit(160, 100));  // above the tray: the room
+}
+
 void test_app_a_shake_wakes_a_sleeping_pet_with_the_panel_open() {
   harness::Rig r(true);
   r.life.pet().putToBed();
@@ -156,6 +177,7 @@ int main(int, char**) {
   RUN_TEST(test_a_and_c_step_along_and_wrap_round);
   RUN_TEST(test_left_alone_it_tucks_itself_away_and_pressing_keeps_it_up);
   RUN_TEST(test_sick_it_opens_on_medicine_in_the_treat_slot);
+  RUN_TEST(test_the_tray_s_slots_and_margins_take_taps);
   RUN_TEST(test_app_medicine_from_the_panel_doses_a_sick_pet);
   return UNITY_END();
 }

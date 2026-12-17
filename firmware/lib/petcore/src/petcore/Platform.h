@@ -34,6 +34,8 @@ class Display {
   // Darken what's already drawn inside an ellipse (factor 0..1): a shadow that keeps the
   // pattern underneath visible, which a flat colour wouldn't.
   virtual void shadeEllipse(int cx, int cy, int rx, int ry, float factor) = 0;
+  // The same inside a rectangle (a tray's soft shadow, drawn row by row for rounded corners).
+  virtual void shadeRect(int x, int y, int w, int h, float factor) = 0;
   // Limit drawing to a rectangle until clearClip() (e.g. weather seen through a window).
   virtual void setClip(int x, int y, int w, int h) = 0;
   virtual void clearClip() = 0;

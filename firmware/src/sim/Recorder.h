@@ -649,7 +649,7 @@ class Recorder {
       }, [](int f) { return f < 9 ? f % 2 == 0 : f % 15 == 1; });
       careBeat("care_tap", 30, [&](int f) {
         if (f == 0) panel.open(grubby.state().needs);
-        if (f == 12) panel.choose(panel.hit(2 * 64 + 32, petcore::kPanelY + 16));  // the heart
+        if (f == 12) panel.choose(panel.hit(panel.slotX(2), petcore::kPanelY + 16));  // the heart
       }, [](int f) { return f == 10 || (f >= 12 && f < 24 && f % 2 == 0) || f == 29; });
       careBeat("care_medicine", 20, [&](int f) {  // sick: the Treat slot is Medicine, opened on it
         panel.setSick(true, false);

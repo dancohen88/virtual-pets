@@ -39,6 +39,7 @@ struct Probe : Display {
   void drawText(int x, int y, const char* t, uint16_t, int size) override { texts.push_back({x, y, t, size}); }
   void drawImage(const uint16_t*, int, int, float, float, float, float, float, float, float) override {}
   void shadeEllipse(int, int, int, int, float) override {}
+  void shadeRect(int, int, int, int, float) override {}
   void setClip(int, int, int, int) override {}
   void clearClip() override {}
   void endFrame() override {}

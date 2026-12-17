@@ -40,6 +40,7 @@ class FakeDisplay : public Display {
     images.push_back(pixels);
   }
   void shadeEllipse(int, int, int, int, float) override {}
+  void shadeRect(int, int, int, int, float) override {}
   void setClip(int, int, int, int) override {}
   void clearClip() override {}
   void endFrame() override { ++frames; }
