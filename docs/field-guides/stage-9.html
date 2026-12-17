@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Stage 9 Field Guide</title>
-<meta name="claude:search" content="An interactive field guide to stage 9 of a handheld virtual pet project: a welcome card and spoken hints for a new egg, a treat that slides into the puppy's mouth, and the soak test before launch. Readers compare when the welcome card shows, watch a one-minute hint timeline, mark ideas as spotted, tick off experiments, answer a quiz on Git tags and GitHub releases and earn stickers. Styled like a naturalist's notebook on grid paper.">
+<meta name="claude:search" content="An interactive field guide to stage 9 of a handheld virtual pet project: a welcome card and spoken hints for a new egg, a treat that slides into the puppy's mouth, and a long soak test that found real faults before launch. Readers compare when the welcome card shows, watch a one-minute hint timeline, mark ideas as spotted, tick off experiments, answer a quiz on Git tags and GitHub releases and earn stickers. Styled like a naturalist's notebook on grid paper.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -226,6 +226,10 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
 .strip60 .off { background: var(--shade); color: var(--muted); }
 .ticks60 { display: flex; justify-content: space-between; font: 0.8rem var(--f-mono); color: var(--muted); margin-left: calc(4.5em + 10px); }
 .slice.todo { border-style: dashed; }
+.fig { margin: 0; display: grid; gap: 6px; }
+.fig img { width: 100%; height: auto; border-radius: 10px; border: 2px solid var(--grid); image-rendering: pixelated; }
+.fig figcaption { font-size: 0.9rem; color: var(--muted); }
+.entry .fig { grid-column: 1 / -1; margin-top: 4px; }
 @media (max-width: 560px) { .wake { grid-template-columns: minmax(0, 1fr) auto; } .wake .budget { grid-column: 1 / -1; grid-row: 2; } }
 @media (prefers-reduced-motion: reduce) { .budget > div { transition: none; } }
 </style>
@@ -236,7 +240,7 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
   <header class="hero">
     <span class="eyebrow">Virtual Pets · Field guide · Stage 9 of 9</span>
     <h1>The last stretch: a welcome, a few loose ends, then a long run</h1>
-    <p class="lede">Everything the pets do was built by Stage 8. Stage 9 is about the first five minutes and the next five weeks. Players who have never seen the device get a card that tells them what the egg wants. Two loose ends from the backlog get tied off. Then both devices run for days at speed to show nothing goes wrong.</p>
+    <p class="lede">Everything the pets do was built by Stage 8. Stage 9 is about the first five minutes and the next five weeks. Players who have never seen the device get a card that tells them what the egg wants. Two loose ends from the backlog get tied off. Then both devices ran for days at speed, and the long run found what a short one never would: a slowly shrinking memory, a pet too busy redrawing itself, and a pet that grew up with nobody watching.</p>
     <div class="specimens">
       <figure class="specimen inked" style="margin:0">
         <img src="img/stage-9/sd-card.png" alt="The welcome card over the dimmed room: Something's inside! A hand: Stroke me warm. A level: Keep me level." width="320" height="240">
@@ -249,12 +253,13 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
         <p>Field marks: a speech bubble only when something needs doing, and a hand that shows how. Cold: "Brrr! Stroke me", and the hand rubs.</p>
       </figure>
     </div>
-    <div class="tally" aria-label="Stage 9 so far in numbers">
-      <span><b>380</b> host tests (+15)</span>
-      <span><b>13</b> commits so far on one branch</span>
-      <span><b>5</b> issues: #37, #40 to #43</span>
-      <span><b>3</b> done, <b>2</b> still to run on the devices</span>
-      <span><b>2</b> device-path checks, both FLASH OK</span>
+    <div class="tally" aria-label="Stage 9 in numbers">
+      <span><b>428</b> host tests</span>
+      <span><b>58</b> commits on one branch</span>
+      <span><b>6</b> issues: #37, #40 to #44</span>
+      <span><b>1</b> still to run: the dry run (#43), on battery</span>
+      <span><b>12</b> device-path checks on Dec 16 and 17, one real catch</span>
+      <span><b>~90,000</b> game minutes soaked on the husky</span>
     </div>
   </header>
 
@@ -287,10 +292,27 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
     </div>
   </section>
 
+  <section class="section" aria-labelledby="meas-h">
+    <span class="eyebrow">How it works</span>
+    <h2 id="meas-h">Three numbers the soak watched</h2>
+    <p>The device prints a line to its serial port as it runs: how long each frame took to draw, how much of the screen it redrew, and how much memory is left. They looked fine for a minute and went wrong after hours. Pick a moment from the soak.</p>
+    <div class="explain inked">
+      <div class="seg" role="group" aria-label="Which moment" id="meas"></div>
+      <div class="maprow"><h3>Time to draw one frame <span class="mono" id="m1v"></span></h3>
+        <div class="budget" aria-hidden="true"><div id="m1" class="spent" style="flex:0 0 0%"></div><div style="flex:1 1 0"></div></div></div>
+      <div class="maprow"><h3>Share of the screen redrawn <span class="mono" id="m2v"></span></h3>
+        <div class="budget" aria-hidden="true"><div id="m2" class="spent" style="flex:0 0 0%"></div><div style="flex:1 1 0"></div></div></div>
+      <div class="maprow"><h3>Internal RAM free <span class="mono" id="m3v"></span></h3>
+        <div class="budget" aria-hidden="true"><div id="m3" style="background:var(--slate);flex:0 0 0%"></div><div style="flex:1 1 0"></div></div></div>
+      <p class="readout" id="measout" aria-live="polite"></p>
+      <p class="why">One frame has a budget of 33 ms (30 frames a second). The device only redraws the rectangles that changed, called dirty rectangles; the frame report says how much it really redrew. A scene that is slow to draw and a scene that redraws more than it should look the same on a stopwatch, and only the second number tells them apart.</p>
+    </div>
+  </section>
+
   <section class="section" aria-labelledby="slices-h">
     <span class="eyebrow">What we built</span>
-    <h2 id="slices-h">Seven pieces, and two still to come</h2>
-    <p>The welcome was settled first in a true-size mockup page, with a yes, no or feedback box for each screen. Frames are from the simulator's preview recorder, drawn the way the device draws them.</p>
+    <h2 id="slices-h">Ten pieces, and one still to come</h2>
+    <p>The welcome was settled first in a true-size mockup page, with a yes, no or feedback box for each screen. Frames are from the simulator's preview recorder, drawn the way the device draws them. The last pieces came from using the devices: the soak turned up more to fix than any plan did.</p>
     <div class="slices" id="slices"></div>
   </section>
 
@@ -303,14 +325,14 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
 
   <section class="section" aria-labelledby="ideas-h">
     <span class="eyebrow">Ideas spotted in the wild</span>
-    <h2 id="ideas-h">Nine ideas living in this code</h2>
+    <h2 id="ideas-h">Fifteen ideas living in this code</h2>
     <p>Each has a real name you can look up. Find it in its habitat, then mark it spotted.</p>
     <div class="ideas" id="ideas"></div>
   </section>
 
   <section class="section" aria-labelledby="trials-h">
     <span class="eyebrow">Things to try</span>
-    <h2 id="trials-h">Five experiments, five minutes each</h2>
+    <h2 id="trials-h">Seven experiments, five minutes each</h2>
     <p>Run firmware commands from the <code>firmware/</code> folder, one simulator at a time. Undo any edits afterwards with <code>git restore .</code> from the repo root.</p>
     <ol class="trials" id="trials"></ol>
   </section>
@@ -414,13 +436,21 @@ const SLICES = [
     you: "No banner says it will hatch. Left alone it only asks \"Stay with me!\"",
     pet: "The crack, the wobbles and the hatch stay a surprise.",
     learned: "Banners for the crack and hatch day were built, then dropped by the builder: they gave away when it hatches. \"Stay with me!\" stayed, a nudge rather than an announcement." },
-  { n: 8, title: "Soak test", img: null, issue: "#42", todo: true,
-    you: "Both devices left running for days, fast-forwarded.",
-    pet: "Checking memory over a long session, and that nothing drifts or stutters.",
-    learned: "Still to run." },
-  { n: 9, title: "Launch-day dry run", img: null, issue: "#43", todo: true,
-    you: "Flash a fresh egg on each, box them, switch on as the players will.",
-    pet: "The first chance to see the welcome card on the devices themselves.",
+  { n: 8, title: "A sick pet says what would make it better", img: null, issue: "#44",
+    you: "Sick: \"I feel poorly...\", then \"Medicine please!\" with a hand pointing at the buttons. Dosed: \"Sleepy... bed please\". Better: \"I feel better!\" and a hop.",
+    pet: "A sick pet stays pale in every pose, not only when idle, and a dosed one can always go to bed; the cure is 2 hours of sleep.",
+    learned: "The hints were settled in a true-size mockup first. The art draws a sick idle only, so the other poses are recoloured in code, measured from the sick idle itself." },
+  { n: 9, title: "Polish: text in pills, a poof, a wrapped shop", img: null, issue: "#44",
+    you: "Every line in the room is one size in a cream pill. The hatch ends in a poof, not a hard cut. \"Not now\" says why. Sparkles are inked stars. Unbought skins are wrapped presents.",
+    pet: "Feeding drops the bottom key bar, which covered the bowl. Pills are measured to fit every clock time and every number.",
+    learned: "Small text was called amateurish after the first soak. Two mockups at true size settled the fix before any code was written." },
+  { n: 10, title: "Soak test", img: null, issue: "#42", wide: { src: "hu-trot", alt: "Four frames of the husky: a biscuit lands on the floor, then the husky trots over, eats it and goes home.", cap: "From the soak: a missed treat is now fetched. The husky trots over, eats it where it lies and goes home." },
+    you: "Both devices ran with their serial logs kept: the husky at 60 times game time (about 90,000 game minutes, many days of puppy and beyond), the sausage dog at normal speed, with hands-on play on both. About 20,000 frame reports and 70 memory reports.",
+    pet: "No crashes: every boot in both logs was a power-on reset (a flash or a log read), with no panics, watchdog resets or brownouts. Memory held flat while idle. The first frame after boot took 100 to 200 ms and then 4 to 6 ms, hidden by the boot.",
+    learned: "Nine things fixed (see the field notes). Not checked: deep sleep, wake, alerts and the battery cue over many cycles, because both devices sat on USB and never sleep. That moves to the dry run." },
+  { n: 11, title: "Launch-day dry run", img: null, issue: "#43", todo: true,
+    you: "Flash a fresh egg on each, box them, switch on as the players will, on battery.",
+    pet: "The first chance to see the welcome card on the devices themselves, and the sleep, wake and alert cycle.",
     learned: "Still to run." },
 ];
 const LOG = [
@@ -444,10 +474,37 @@ const LOG = [
     saw: "The first idea was to show the card once, on the very first switch-on.",
     why: "A device readied early would use up its once before the players ever held it.",
     fix: "The builder's answer: every wake for the egg's first 2 hours, counting only screen-on time." },
+  { title: "The memory that shrank",
+    saw: "Free internal RAM fell from about 196 KB to 55 KB as the picture cache filled to 175 pictures.",
+    why: "On the ESP32 Arduino build, any allocation of 4 KB or less goes to internal RAM, whichever memory you ask for. Every picture under about 45 by 45 pixels (around 190 a pet, about 300 KB if all were cached) sat in the scarce memory, outside the cache's budget. A long day of play could have run it out.",
+    fix: "Picture pixels go through a hook that the device points at the big external RAM (PSRAM), falling back to plain memory if that is full. About 205 KB is free at boot now, and the memory line reports the low mark too." },
+  { title: "A sick husky at the frame budget",
+    saw: "A sick, unwashed husky drew every frame in the full 33 ms for hours.",
+    why: "The new frame report showed 71% of the screen redrawn every frame. The smell lines' animation marked the pet's whole box as changed, for the sake of three thin lines.",
+    fix: "Only the smell lines' own box is marked: 12 to 13 ms a frame and 13 to 16% redrawn.",
+    img: { src: "hu-smelly", alt: "The husky with green smell lines, then the bath tub arriving and a hint saying Shake to dry off", cap: "The smell lines wave in a box of their own now. Then the bath: wet pet, tub, and a hint to shake dry." } },
+  { ok: true, title: "A missed treat, and a flip nobody redrew",
+    saw: "A treat that landed out of reach vanished off the floor while the pet ate on its spot, which read as a teleport. After the fix, the device-path check found the pet facing right on the device's drawing path when it had turned left to eat.",
+    why: "The pet now trots to the treat and eats it mirrored. Mirroring draws the same picture the other way round, and the region redraw only noticed when a picture changed, not when its direction did: 5,458 pixels differed.",
+    fix: "The pet's view redraws when the same picture flips, with a test. Lesson: a check that compares two ways of drawing catches what a person never would.",
+    img: { src: "hu-trot", alt: "A biscuit on the floor, the husky trotting over, eating it, then standing at home again", cap: "The missed treat, fetched: land, trot over, eat, trot home." } },
+  { title: "Drips, key bar and a treat that jumped",
+    saw: "A wet pet's drips stayed where it had stood when it trotted off. The bottom key bar covered the bowl while feeding. A caught treat still jumped into the jaws on a low flick.",
+    why: "The drips and smell were placed once; the bar was always shown; and the treat's steering was planned at the top of its arc, so a low toss had only a few frames to close the gap.",
+    fix: "Drips and smell follow the pet; feeding shows no key bar; the treat is steered over its whole flight from the moment it is released, and a test sweeps every caught flick for kinks." },
+  { title: "A sick pet asking for a bed that would not take it",
+    saw: "An undosed sick pet said \"Let me sleep\", then would not go to bed.",
+    why: "The bed only takes a sick pet once it has had its medicine. The hint only looked at whether the pet was sick.",
+    fix: "It only asks for bed once dosed; before that it goes back to asking for medicine." },
+  { title: "Grown up overnight, with nobody there",
+    saw: "On the device the husky grew up on its own, around day 5.5 of game time. Nobody saw it. A tap in the middle of a bath had also started the moment.",
+    why: "A restart lights the screen with nobody holding it, and the \"!\" counted down to the moment on its own 30 seconds later. The big moment of the game belongs to someone watching.",
+    fix: "The \"!\" only counts down if someone has touched the device since the screen lit (in the last minute; it goes dark after a minute untouched), and growing up waits for a pet that is free.",
+    img: { src: "hu-grow", alt: "The husky with a yellow exclamation mark above it, then dimmed, a pale husky mid change, then the bigger teen saying I feel weird", cap: "The moment itself: the \"!\", the dimmed room, the change, and the teen." } },
   { open: true, title: "Still open",
-    saw: "The welcome card, the hints and the treat slide haven't been seen on a device yet. Neither has a long session.",
-    why: "Both devices hold a pet (a puppy and a teen), and the card needs an egg.",
-    fix: "The soak test (#42) and the dry run (#43), with a fresh egg on each." },
+    saw: "The welcome card and the hints haven't been seen on a fresh egg on a device. Deep sleep, wake, alerts and the battery cue haven't run over many cycles, and the growing-up moment hasn't been watched with its new gate.",
+    why: "Both devices hold a pet, and the card needs an egg. And both stayed on USB, where they never sleep.",
+    fix: "The dry run (#43): a fresh egg on each, on battery." },
 ];
 const IDEAS = [
   { id: "active", name: "Active time vs wall-clock time", where: "Egg.h · EggState::screenOnMs",
@@ -477,6 +534,24 @@ const IDEAS = [
   { id: "fixture", name: "Test fixture", where: "test/support/AppHarness.h · Rig(tired, timerWake, egg)",
     marks: "One flag sets up a whole app holding an egg, with a fake clock, screen and storage.",
     why: "Tests for the card and hints start from a known world in one line." },
+  { id: "dirty", name: "Dirty rectangles", where: "M5Platform.h · regions; the frame report line in core2/main.cpp",
+    marks: "Only the boxes that changed since the last frame are redrawn, and the report says what share of the screen that was.",
+    why: "Redrawing less is how a small chip holds 30 frames a second. A scene that marks too big a box is slow without being wrong, so measure the share, not only the time." },
+  { id: "diff", name: "Differential testing", where: "device-path-check agent · art/pack/diff_frames.py",
+    marks: "The same tour is drawn by two paths, whole frames and dirty regions, and compared pixel for pixel against a baseline of accepted differences.",
+    why: "You don't need to know the right picture, only that two ways of getting it agree. It caught a flipped pet that nobody redrew." },
+  { id: "alloc", name: "Allocator hook", where: "Sprites.h · the pixel allocator the Core2 points at PSRAM",
+    marks: "The picture code asks a function for memory instead of calling malloc, and the device supplies a function that uses PSRAM.",
+    why: "The platform's default sent small allocations to scarce memory. A seam in the code let us change where pictures live without touching the game." },
+  { id: "regress", name: "Regression test", where: "test_sick_guide · test_growup · test_treat_toss",
+    marks: "Each fix landed with a test that fails without it: the bed wording, the gate on growing up, the sweep of every caught flick.",
+    why: "A bug fixed without a test can quietly come back. A test that failed first proves it can see the bug." },
+  { id: "soak", name: "Soak testing", where: "SPEED=60 pio run -e core2 -t upload · firmware/soak_logs/",
+    marks: "A device runs a long time at accelerated game time with its log kept, and a person plays on it now and then.",
+    why: "Slow leaks, rare states and the pet growing up at 3 am only show after hours. Short tests can't see them." },
+  { id: "worktree", name: "Git worktree", where: "git worktree add ../scratch -b scratch",
+    marks: "A second folder holding another branch of the same repository, sharing one history.",
+    why: "A device check built from the main folder while a change was written in a second checkout, so neither had to wait for or disturb the other." },
 ];
 const TRIALS = [
   { id: "card", title: "Meet the welcome",
@@ -494,6 +569,12 @@ const TRIALS = [
   { id: "hud", title: "Bring back the old status line",
     body: "Build with the developer's HUD on. What does the egg's line say that the hints don't? Who is it for?",
     code: "HUD=1 START=egg pio run -e sim -t exec" },
+  { id: "fail", title: "Make a test fail",
+    body: "Undo the sick-guide fix and run its tests: one test, test_up_without_medicine_it_never_asks_for_bed, should fail. Then restore. That's what a test that fails without the fix looks like.",
+    code: "# from the repo root\ngit show 15ab4fe -- firmware/lib/petcore/src/petcore | git apply -R\ncd firmware && pio test -e native -f test_sick_guide\ngit restore lib && cd .." },
+  { id: "tree", title: "A second checkout",
+    body: "Make a worktree on a scratch branch, look at its folder, then remove it. Does the main folder notice?",
+    code: "git worktree add ../vp-scratch -b scratch\ngit worktree list\ngit worktree remove ../vp-scratch && git branch -d scratch" },
 ];
 const QUIZ = [
   { id: "q1", text: "You run git tag -a launch -m \"Launch\", then git push. Is the tag on GitHub?",
@@ -508,14 +589,14 @@ const QUIZ = [
 ];
 const STICKERS = [
   { id: "carer", name: "Welcomed", how: "Open the Stage 9 guide", color: "--caramel", glyph: "egg" },
-  { id: "naturalist", name: "Naturalist", how: "Spot all nine ideas", color: "--slate", glyph: "lens" },
-  { id: "lullaby", name: "Tinkerer", how: "Tick off all five experiments", color: "--leaf", glyph: "chip" },
+  { id: "naturalist", name: "Naturalist", how: "Spot every idea", color: "--slate", glyph: "lens" },
+  { id: "lullaby", name: "Tinkerer", how: "Tick off every experiment", color: "--leaf", glyph: "chip" },
   { id: "merger", name: "Tagger", how: "Answer the GitHub corner right", color: "--slate", glyph: "tag" },
   { id: "complete", name: "Ready for launch", how: "Earn the other four", color: "--caramel", glyph: "paw" },
 ];
 
 const KEY = "vp-field-guide-stage-9";
-let state = { spotted: {}, trials: {}, quiz: {}, story: "early", problem: "cold" };
+let state = { spotted: {}, trials: {}, quiz: {}, story: "early", problem: "cold", meas: "idle" };
 try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} renderStickers(); };
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
@@ -565,6 +646,36 @@ function paintProb() {
 }
 paintProb();
 
+
+// The soak's three numbers
+const MEAS = [
+  { id: "idle", label: "A pet at rest", ms: 6, share: 5, ram: 196,
+    text: "A pet at rest, after the first frame: <b>about 6 ms</b> a frame, with 5% of the screen redrawn. Plenty of room in the 33 ms budget." },
+  { id: "before", label: "Sick husky, before", ms: 33, share: 71, ram: 196,
+    text: "A sick, unwashed husky: <b>the full 33 ms</b>, with 71% of the screen redrawn every frame, for hours. Smell lines marked the pet's whole box." },
+  { id: "after", label: "Sick husky, after", ms: 12.5, share: 14.5, ram: 196,
+    text: "Smell lines in a box of their own: <b>12 to 13 ms</b> and 13 to 16% redrawn. The same pixels on screen, far less work." },
+  { id: "ram1", label: "Cache full, before", ms: 6, share: 5, ram: 55,
+    text: "As 175 pictures were cached: internal RAM fell from about 196 KB to <b>55 KB</b>. Small allocations went to internal RAM whatever the cache asked for." },
+  { id: "ram2", label: "Memory, after", ms: 6, share: 5, ram: 205,
+    text: "Pixels allocated in PSRAM through a hook: about <b>205 KB</b> of internal RAM free at boot. Whether it holds through a long day of play is what the soak watches next." },
+];
+const measEl = document.getElementById("meas");
+const pressMeas = segment(measEl, MEAS, "meas", paintMeas);
+function paintMeas() {
+  const m = MEAS.find(x => x.id === state.meas) || MEAS[0];
+  const set = (id, pct, txt, bad) => { const b = document.getElementById(id); b.style.flex = "0 0 " + pct + "%"; b.style.background = bad ? "#c2412d" : ""; document.getElementById(id + "v").textContent = txt; };
+  set("m1", m.ms / 33 * 100, m.ms + " of 33 ms", m.ms >= 33);
+  set("m2", m.share, "about " + m.share + "%", m.share > 50);
+  set("m3", m.ram / 220 * 100, m.ram + " KB", m.ram < 100);
+  document.getElementById("m3").style.background = m.ram < 100 ? "#c2412d" : "var(--slate)";
+  document.getElementById("measout").innerHTML = m.text;
+  pressMeas();
+}
+paintMeas();
+
+// Pictures
+const wide = f => f ? `<figure class="fig"><img src="img/stage-9/${f.src}.png" alt="${f.alt}" width="1300" height="248" loading="lazy"><figcaption>${f.cap}</figcaption></figure>` : "";
 // Slices
 const slicesEl = document.getElementById("slices");
 for (const s of SLICES) {
@@ -572,7 +683,7 @@ for (const s of SLICES) {
   const pics = s.img ? `<div class="pair">
       <img src="img/stage-9/sd-${s.img}.png" alt="The sausage dog: ${s.title.replace(/"/g, "")}" width="320" height="240" loading="lazy">
       <img src="img/stage-9/hu-${s.img}.png" alt="The husky: ${s.title.replace(/"/g, "")}" width="320" height="240" loading="lazy"></div>` : "";
-  card.innerHTML = `<h3><span class="num">${s.todo ? "TO COME" : "PIECE " + s.n} · ${s.issue}</span>${s.title}</h3>${pics}
+  card.innerHTML = `<h3><span class="num">${s.todo ? "TO COME" : "PIECE " + s.n} · ${s.issue}</span>${s.title}</h3>${pics}${wide(s.wide)}
     <dl><dt>You</dt><dd>${s.you}</dd><dt>The pet</dt><dd>${s.pet}</dd><dt>Learned</dt><dd>${s.learned}</dd></dl>`;
   slicesEl.appendChild(card);
 }
@@ -581,7 +692,7 @@ for (const s of SLICES) {
 const logEl = document.getElementById("log");
 for (const e of LOG) {
   const li = el("li", "entry" + (e.ok ? " ok" : "") + (e.open ? " open" : ""));
-  li.innerHTML = `<h3>${e.title}</h3><dl><dt>Saw</dt><dd>${e.saw}</dd><dt>Why</dt><dd>${e.why}</dd><dt>Fix</dt><dd>${e.fix}</dd></dl>`;
+  li.innerHTML = `<h3>${e.title}</h3><dl><dt>Saw</dt><dd>${e.saw}</dd><dt>Why</dt><dd>${e.why}</dd><dt>Fix</dt><dd>${e.fix}</dd></dl>${wide(e.img)}`;
   logEl.appendChild(li);
 }
 
@@ -658,7 +769,7 @@ function renderStickers() {
       <b>${has ? s.name : "???"}</b><span>${s.how}</span>`;
     host.appendChild(d);
   }
-  document.getElementById("progress").textContent = `${n} of ${STICKERS.length} stickers earned · ${Object.values(state.spotted).filter(Boolean).length}/9 ideas spotted · ${Object.values(state.trials).filter(Boolean).length}/5 experiments done`;
+  document.getElementById("progress").textContent = `${n} of ${STICKERS.length} stickers earned · ${Object.values(state.spotted).filter(Boolean).length}/${IDEAS.length} ideas spotted · ${Object.values(state.trials).filter(Boolean).length}/${TRIALS.length} experiments done`;
 }
 renderStickers();
 }
