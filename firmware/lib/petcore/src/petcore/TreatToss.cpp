@@ -94,9 +94,11 @@ void TreatToss::update(float dt) {
   }
 }
 
-// At the top of the arc, fly a copy of this toss ahead, unsteered (the flight is deterministic).
-// If it ends caught, remember the gap from where it was caught to the mouth and how long the fall
-// takes: the drawn spot closes that gap over the fall, smoothly, and is in the jaws at the catch.
+// As it leaves the finger, fly a copy of this toss ahead, unsteered (the flight is deterministic).
+// If it ends caught, remember the gap from where it was caught to the mouth and how long the
+// flight takes: the drawn spot closes that gap over the whole flight, smoothly, and is in the jaws
+// at the catch. (Planned at the top of the arc, a low toss had only a few frames of fall to close
+// the gap in, and it still jumped.)
 void TreatToss::planSteer() {
   planned_ = true;
   TreatToss ahead = *this;
@@ -119,7 +121,7 @@ float TreatToss::steerAmount() const {
 }
 
 void TreatToss::subStep(float h) {
-  if (phase_ == Phase::Flying && !planned_ && vy_ + kTreatGravity * h > 0.0f) planSteer();
+  if (phase_ == Phase::Flying && !planned_) planSteer();
   if (steerT_ > 0.0f) steerS_ += h;
   vy_ += kTreatGravity * h;
   x_ += vx_ * h;

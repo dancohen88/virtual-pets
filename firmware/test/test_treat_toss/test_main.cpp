@@ -2,6 +2,9 @@
 // on the floor for the pet to eat. Every outcome ends with the treat eaten (caught or landed).
 #include <unity.h>
 
+#include <cstdio>
+#include <initializer_list>
+
 #include <cmath>
 
 #include "petcore/TreatToss.h"
@@ -113,6 +116,44 @@ void test_a_caught_biscuit_flies_into_the_mouth_with_no_jump() {
   TEST_ASSERT_TRUE(lastStep <= biggest + 3.0f);          // the last move is no bigger than its flight's
 }
 
+// From the device: low flicks still looked like a teleport. Planned at the top of the arc, a toss
+// that peaks just above the jaws had only two or three frames of fall to close its ~26 px gap.
+// Across every flick that's caught, low or high, near or wide, the steer (the drawn spot's offset
+// from the true flight, so wall bounces don't count) must bend gently: its frame-to-frame change
+// of step at most 4 px (gravity's own is 1.2 px a frame at 30 fps), and it ends in the jaws.
+void test_no_caught_flick_jumps_however_low_it_peaks() {
+  int caught = 0;
+  float worst = 0.0f, worstVx = 0.0f, worstVy = 0.0f;
+  for (const TossTarget& t : {mouthAbove(), headAbove()}) {
+    for (float vx = -300.0f; vx <= 300.0f; vx += 10.0f) {
+      for (float vy = -800.0f; vy <= -150.0f; vy += 10.0f) {
+        TreatToss toss(t, kRestX, kRestY);
+        if (flick(toss, vx, vy) != 1) continue;
+        auto offX = [&] { return toss.x() - toss.arcX(); };
+        auto offY = [&] { return toss.y() - toss.arcY(); };
+        float x0 = offX(), y0 = offY();
+        toss.update(kDt);
+        float x1 = offX(), y1 = offY(), kink = 0.0f;
+        for (int i = 0; i < 300 && !toss.done(); ++i) {
+          toss.update(kDt);
+          // Caught, it's put in the jaws on the arc itself (offset 0): compare with the steer's end.
+          const bool in = toss.phase() == TreatToss::Phase::Caught;
+          const float x2 = in ? toss.x() - toss.caughtArcX() : offX(), y2 = in ? toss.y() - toss.caughtArcY() : offY();
+          kink = std::fmax(kink, std::hypot(x2 - 2.0f * x1 + x0, y2 - 2.0f * y1 + y0));
+          x0 = x1, y0 = y1, x1 = x2, y1 = y2;
+        }
+        if (toss.phase() != TreatToss::Phase::Caught) continue;
+        ++caught;
+        if (kink > worst) worst = kink, worstVx = vx, worstVy = vy;
+      }
+    }
+  }
+  char msg[96];
+  std::snprintf(msg, sizeof msg, "worst kink %.1f px, flick (%.0f, %.0f), %d caught", worst, worstVx, worstVy, caught);
+  TEST_ASSERT_TRUE(caught > 50);
+  TEST_ASSERT_TRUE_MESSAGE(worst <= 4.0f, msg);
+}
+
 void test_steering_never_changes_which_flicks_are_caught() {
   // The steer only moves where it's drawn: the catch is decided by the arc it was flicked on, so a
   // flick that misses still misses however near the jaws it passes.
@@ -180,6 +221,7 @@ int main() {
   RUN_TEST(test_a_flick_into_the_head_bonks_then_lands);
   RUN_TEST(test_a_biscuit_never_leaves_the_screen_sideways);
   RUN_TEST(test_a_caught_biscuit_flies_into_the_mouth_with_no_jump);
+  RUN_TEST(test_no_caught_flick_jumps_however_low_it_peaks);
   RUN_TEST(test_steering_never_changes_which_flicks_are_caught);
   RUN_TEST(test_it_is_only_caught_on_the_way_down);
   RUN_TEST(test_a_tap_without_a_flick_puts_the_biscuit_back);

@@ -37,11 +37,15 @@ class TreatToss {
 
   Phase phase() const { return phase_; }
   // Where to draw it. A toss whose arc will be caught is steered into the jaws as it falls: the
-  // drawn spot leaves the arc by a growing offset, so it arrives in the mouth on the very step the
+  // drawn spot leaves the arc by a growing offset from release, so it arrives in the mouth on the very step the
   // arc meets the catch radius. Only the drawing bends; the flight, and so what's caught, doesn't.
   float x() const { return x_ + steerX_ * steerAmount(); }
   float y() const { return y_ + steerY_ * steerAmount(); }
   bool inMouth() const { return phase_ == Phase::Caught; }  // in the jaws: stop drawing it
+  float arcX() const { return x_; }  // the flight itself, unsteered (for tests)
+  float arcY() const { return y_; }
+  float caughtArcX() const { return caughtAtX_; }  // where the flight met the catch radius (tests)
+  float caughtArcY() const { return caughtAtY_; }
   float spin() const { return spin_; }  // radians, for drawing the biscuit tumbling
   bool thrown() const { return phase_ != Phase::Waiting && phase_ != Phase::Held; }
   bool done() const { return phase_ == Phase::Caught || phase_ == Phase::Landed; }
