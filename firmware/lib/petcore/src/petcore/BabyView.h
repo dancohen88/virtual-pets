@@ -161,6 +161,8 @@ class BabyView {
   Rect shownPlaced_{};      // where the screen last showed it
   int turnFrames_ = 0, carryTurnFrames_ = 0;
   static bool sideOn(BabyPose pose);
+  // Drawn mirrored when facing left: the side-on poses, and eating (a missed treat to its left).
+  static bool mirrors(BabyPose pose);
   static float poseFps(BabyPose pose);
   // Turning between side-on and its 3/4 facing: a few frames, each a turn picture and a mirror.
   struct TurnStep {

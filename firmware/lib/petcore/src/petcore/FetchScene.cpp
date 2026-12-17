@@ -156,9 +156,11 @@ void FetchScene::update(float dt, Simulation& sim) {
 
 void FetchScene::showPose() {
   const FetchPose fp = fetch_.pose();
-  baby_.setTravel(fetch_.offsetX(), fetch_.facing());
   const bool owning = fp != FetchPose::Idle || fetch_.offsetX() != 0.0f;
-  if (!owning && !owned_) return;  // the pet's its own (or another scene's): leave its pose alone
+  // The pet's its own (or another scene's: a missed treat's trot moves it too): leave its pose and
+  // its place alone.
+  if (!owning && !owned_) return;
+  baby_.setTravel(fetch_.offsetX(), fetch_.facing());
   owned_ = owning;
   BabyPose bp = BabyPose::Idle;
   switch (fp) {
