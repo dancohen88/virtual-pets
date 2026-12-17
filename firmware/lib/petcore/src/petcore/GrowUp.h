@@ -4,7 +4,8 @@
 //   sign, each in turn: it paces off and back, its tummy rumbles and it thinks of its bowl, or it
 //   stretches up tall with a groan.
 // - Once it's ready (readyToGrow), a bouncing "!" over its head. A tap on the pet starts the
-//   moment; left alone it starts by itself after kGrowAutoStartS on screen.
+//   moment; left alone it starts by itself after kGrowAutoStartS on screen, counting only while
+//   someone is handling the device (a restart or a knock lights the screen with nobody there).
 // - The moment: the room dims, the puppy glows and pulses faster and faster, a white flash, and
 //   there's the teen, with sparkles, the fanfare and "I feel weird!". Then the room comes back
 //   and the teen does its happy wiggle.
@@ -36,11 +37,14 @@ class GrowUp {
   GrowUp(Display& display, HomeView& home, BabyView& baby, SoundBank& sfx, const tuning::GrowStyle& style);
 
   // Once a frame on the pet's screen. `signs`, `ready`: the Simulation's growth flags; `free`: up
-  // and about with nothing else going on (no meal, bath, bed, cuddle, ball, panel or sticker).
+  // and about with nothing else going on (no meal, bath, bed, cuddle, ball, panel or sticker);
+  // `watched`: touched within kGrowWatchedS, so the "!" counts down to starting by itself.
   // Returns true on the frame of the flash: make the pet a teen then.
-  bool update(float dt, bool signs, bool ready, bool free);
+  bool update(float dt, bool signs, bool ready, bool free, bool watched);
   void begin();  // the "!" was tapped: the moment
   bool prompting() const { return phase_ == Phase::Prompt; }
+  // A tap on the pet may start the moment: prompting, and the pet free (not in the tub, at a meal...).
+  bool tapStarts() const { return phase_ == Phase::Prompt && free_; }
   bool active() const { return phase_ == Phase::Moment; }
   bool busy() const { return phase_ == Phase::Sign || active(); }  // no thought bubbles meanwhile
   GrowSign sign() const { return phase_ == Phase::Sign ? sign_ : GrowSign::None; }

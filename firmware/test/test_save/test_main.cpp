@@ -336,6 +336,27 @@ void test_an_older_save_without_newer_fields_loads_with_defaults() {
   TEST_ASSERT_EQUAL_INT(tuning::kTreatsPerDay, loaded.pet().state().treats);  // the default
 }
 
+void test_the_welcome_cards_screen_on_time_is_kept_and_an_older_save_starts_it_at_zero() {
+  // #41: the welcome card greets the egg's first 2 h of screen-on time, so that time is saved,
+  // added at the end of the Egg section. A save from before it loads with none counted.
+  MemoryStorage storage;
+  Life egg(Schedule{}, kMondayNight);
+  egg.eggScreenTime(12345);
+  TEST_ASSERT_TRUE(SaveStore(storage).save(egg));
+  Life loaded(Schedule{}, kMondayNight);
+  TEST_ASSERT_TRUE(SaveStore(storage).load(loaded));
+  TEST_ASSERT_EQUAL_INT64(12345, loaded.egg().state().screenOnMs);
+
+  std::vector<Section> s = sectionsOf(egg);
+  std::vector<uint8_t>& bytes = find(s, SaveTag::Egg)->bytes;
+  bytes.resize(bytes.size() - 8);  // as saved before the field existed
+  storage.blobs["pet_a"] = recordOf(s, 5);
+  Life older(Schedule{}, kMondayNight);
+  TEST_ASSERT_TRUE(SaveStore(storage).load(older));
+  TEST_ASSERT_EQUAL_INT64(0, older.egg().state().screenOnMs);
+  TEST_ASSERT_EQUAL_FLOAT(egg.egg().state().warmth, older.egg().state().warmth);
+}
+
 void test_a_save_from_before_the_sleep_rules_still_goes_to_bed_on_time() {
   // Saved before bedtimes put the pet to bed (no dozing flag, no next bedtime: the Pet section
   // stopped after the clock reading, 62 bytes). The next bedtime is worked out from the schedule.
@@ -442,6 +463,7 @@ int main(int, char**) {
   RUN_TEST(test_a_flipped_bit_is_caught);
   RUN_TEST(test_a_failed_load_leaves_the_life_untouched);
   RUN_TEST(test_an_older_save_without_newer_fields_loads_with_defaults);
+  RUN_TEST(test_the_welcome_cards_screen_on_time_is_kept_and_an_older_save_starts_it_at_zero);
   RUN_TEST(test_a_save_from_before_the_sleep_rules_still_goes_to_bed_on_time);
   RUN_TEST(test_a_newer_save_with_fields_and_sections_this_firmware_lacks_loads);
   RUN_TEST(test_a_save_in_a_newer_format_is_refused_not_misread);

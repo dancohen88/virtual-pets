@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stage 9 Field Guide</title>
+<meta name="claude:search" content="An interactive field guide to stage 9 of a handheld virtual pet project: a welcome card and spoken hints for a new egg, a treat that slides into the puppy's mouth, and a long soak test that found real faults before launch. Readers compare when the welcome card shows, watch a one-minute hint timeline, mark ideas as spotted, tick off experiments, answer a quiz on Git tags and GitHub releases and earn stickers. Styled like a naturalist's notebook on grid paper.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field notebook on grid paper; specimen cards are drawn like the pets,
+   with a thick ink outline and a flat offset shadow (the cel-shaded look). */
+:root {
+  --paper: #eaf1f5;      /* husky-ice grid paper */
+  --grid: #d3e0e8;
+  --card: #fbfdfe;
+  --ink: #3b2518;        /* cocoa outline, same family as the pets' ink */
+  --muted: #5f5249;
+  --caramel: #c9732f;    /* sausage dog */
+  --slate: #4f6688;      /* husky */
+  --leaf: #3f7d4e;       /* spotted / done */
+  --shade: #cbd8e1;      /* flat cel shadow */
+  --f-display: "Fredoka", "Avenir Next Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+    --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121a23; --grid: #1c2733; --card: #18222d; --ink: #f0e4d8; --muted: #b8aa9c;
+  --caramel: #e79a5b; --slate: #93abd0; --leaf: #7cc08c; --shade: #0b1117; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font: 17px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.page { max-width: 980px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0; max-width: 65ch; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+code { background: var(--grid); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--slate); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible + label { outline: 3px solid var(--caramel); outline-offset: 3px; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.section { display: grid; gap: 20px; }
+.lede { color: var(--muted); font-size: 1.08rem; }
+
+/* Ink-outlined object: the one bold device on the page. */
+.inked { background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--shade); }
+
+/* Hero */
+.hero { display: grid; gap: 18px; }
+.specimens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.specimen { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.specimen img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; image-rendering: auto; }
+.tag { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.tag.saus { color: var(--caramel); } .tag.husk { color: var(--slate); }
+.specimen p { font-size: 0.95rem; color: var(--muted); }
+.strip { padding: 12px 14px 14px; display: grid; gap: 8px; margin: 0; }
+.strip img { width: 100%; height: auto; aspect-ratio: 8 / 3; object-fit: contain; border-radius: 10px; }
+.strip figcaption { font-size: 0.92rem; color: var(--muted); }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--f-mono); font-size: 0.88rem; color: var(--muted); }
+.tally b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.note { border-left: 4px solid var(--slate); background: var(--card); border-radius: 0 12px 12px 0; padding: 12px 16px; font-size: 0.97rem; max-width: none; }
+
+/* Habitat map */
+.map { padding: 18px; overflow-x: auto; }
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; list-style: none; padding: 0; margin: 0; }
+.parts li { display: grid; gap: 2px; min-width: 0; }
+.parts li strong { font-family: var(--f-display); font-weight: 500; font-size: 1.05rem; }
+.parts li span { color: var(--muted); font-size: 0.95rem; }
+
+/* Ideas */
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.idea { padding: 16px 18px; display: grid; gap: 10px; align-content: start; transition: transform 0.15s ease; }
+.idea.spotted { border-color: var(--leaf); }
+.idea dl { margin: 0; display: grid; gap: 6px; font-size: 0.95rem; }
+.idea dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.idea dd { margin: 0; min-width: 0; }
+.spot { justify-self: start; font: 600 0.9rem var(--f-display); color: var(--ink); background: transparent; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.spot[aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf); color: var(--card); }
+
+/* Experiments */
+.trials { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.trial { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border-left: 4px solid var(--caramel); background: var(--card); border-radius: 0 12px 12px 0; }
+.trial input { width: 22px; height: 22px; margin-top: 3px; accent-color: var(--leaf); }
+.trial label { display: grid; gap: 4px; cursor: pointer; }
+.trial label strong { font-family: var(--f-display); font-weight: 500; font-size: 1.08rem; }
+.trial pre { margin: 4px 0 0; padding: 8px 10px; background: var(--grid); border-radius: 8px; overflow-x: auto; font: 0.85rem/1.5 var(--f-mono); }
+
+/* GitHub corner */
+.corner { padding: 20px 22px; display: grid; gap: 16px; }
+.terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; margin: 0; }
+.terms div { min-width: 0; }
+.terms dt { font-family: var(--f-display); font-weight: 600; }
+.terms dd { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+.quiz { display: grid; gap: 18px; }
+.q { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.q legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { font: 0.95rem var(--f-body); color: var(--ink); background: var(--paper); border: 2px solid var(--grid); border-radius: 10px; padding: 6px 12px; cursor: pointer; text-align: left; }
+.opt.right { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 16%, var(--card)); }
+.opt.wrong { border-color: var(--caramel); }
+.why { font-size: 0.93rem; color: var(--muted); }
+
+/* Sticker book */
+.book { padding: 20px; display: grid; gap: 16px; }
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+.sticker { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.sticker svg { width: 104px; height: 104px; transition: transform 0.25s ease, filter 0.25s ease; }
+.sticker.locked svg { filter: grayscale(1) opacity(0.35); }
+.sticker.got svg { transform: rotate(-4deg); }
+.sticker b { font-family: var(--f-display); font-weight: 600; }
+.sticker span { font-size: 0.85rem; color: var(--muted); }
+.progress { font-family: var(--f-mono); font-size: 0.9rem; color: var(--muted); }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .specimens { grid-template-columns: 1fr; }
+  body { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Bring-up log: field notes down a timeline */
+.log { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: note; }
+.entry { position: relative; padding: 14px 16px 14px 56px; background: var(--card); border-radius: 12px; border: 2px solid var(--grid); display: grid; gap: 6px; }
+.entry::before { counter-increment: note; content: counter(note); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--ink); background: var(--caramel); color: var(--card); font: 600 0.9rem/22px var(--f-display); text-align: center; }
+.entry.ok::before { background: var(--leaf); }
+.entry h3 { font-size: 1.1rem; }
+.entry dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.95rem; }
+.entry dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.entry dd { margin: 0; min-width: 0; }
+.device svg { width: 100%; height: auto; max-height: 260px; }
+.facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 0.97rem; }
+.facts li { display: grid; gap: 1px; }
+.facts b { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+@media (max-width: 560px) { .entry dl { grid-template-columns: 1fr; } .entry dt { padding-top: 0; } }
+
+/* The slices: a gallery of specimen pairs */
+.slices { display: grid; gap: 20px; }
+.slice { padding: 16px 18px; display: grid; gap: 12px; }
+.slice .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.slice img { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 10px; border: 2px solid var(--grid); image-rendering: pixelated; }
+.slice h3 { display: flex; gap: 10px; align-items: baseline; }
+.slice h3 .num { font: 600 0.8rem var(--f-mono); color: var(--muted); letter-spacing: 0.1em; }
+.slice dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.95rem; }
+.slice dt { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.slice dd { margin: 0; min-width: 0; }
+.entry.open::before { background: var(--slate); }
+.flow { font-family: var(--f-mono); font-size: 0.85rem; background: var(--grid); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; margin: 0; }
+@media (max-width: 560px) { .slice dl { grid-template-columns: 1fr; } .slice dt { padding-top: 0; } }
+
+/* Stage 8: the growth timeline and the flash map, both plain rows with % widths */
+.explain { padding: 18px 20px; display: grid; gap: 16px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button { font: 600 0.95rem var(--f-display); color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 8px 16px; min-height: 44px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.track { position: relative; display: flex; height: 54px; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--card); }
+.track > div { display: grid; place-items: center; font: 600 0.9rem var(--f-display); color: var(--card); white-space: nowrap; overflow: hidden; transition: flex-basis 0.35s ease; }
+.track .puppy { background: var(--caramel); }
+.track .signs { background: color-mix(in srgb, var(--caramel) 55%, var(--slate)); }
+.track .teen { background: var(--slate); }
+.track .free { background: var(--grid); color: var(--muted); }
+.ticks { display: flex; justify-content: space-between; font: 0.8rem var(--f-mono); color: var(--muted); margin-top: -8px; }
+.ghost { position: relative; height: 26px; }
+.ghost span { position: absolute; top: 0; transform: translateX(-50%); font: 0.8rem var(--f-mono); color: var(--muted); white-space: nowrap; }
+.ghost span::before { content: ""; display: block; width: 2px; height: 10px; margin: 0 auto 2px; background: var(--muted); }
+.readout { font-size: 1rem; max-width: 65ch; }
+.readout b { font-family: var(--f-display); font-weight: 600; }
+.maprow { display: grid; gap: 6px; }
+.maprow h3 { font-size: 1.02rem; }
+.bar { display: flex; height: 46px; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--card); }
+.bar > div { display: grid; place-items: center; font: 600 0.82rem var(--f-display); color: var(--card); white-space: nowrap; overflow: hidden; min-width: 3px; transition: flex-basis 0.35s ease; }
+.bar .sys { background: var(--muted); }
+.bar .code { background: var(--ink); }
+.bar .pack { background: var(--caramel); }
+.bar .snd { background: var(--slate); }
+.bar .room { background: var(--grid); color: var(--muted); }
+.bar .over { background: #c2412d; }
+.verdict { font-family: var(--f-display); font-weight: 600; font-size: 1.05rem; }
+.verdict.bad { color: #c2412d; } .verdict.good { color: var(--leaf); }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px; list-style: none; padding: 0; margin: 0; }
+.figs li { display: grid; }
+.figs b { font: 600 1.6rem/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.figs span { font-size: 0.9rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .track > div, .bar > div { transition: none; } }
+/* Stage 9: the welcome's wakes and the hint timeline */
+.wakes { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.wake { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.wake .when { font-size: 0.95rem; }
+.wake .when small { display: block; color: var(--muted); font-size: 0.82rem; }
+.budget { position: relative; display: flex; height: 28px; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--card); }
+.budget > div { background: var(--caramel); transition: flex-basis 0.35s ease; }
+.budget > .spent { background: var(--muted); }
+.chip { font: 600 0.85rem var(--f-display); border-radius: 999px; padding: 4px 12px; border: 2px solid var(--ink); white-space: nowrap; }
+.chip.yes { background: var(--leaf); border-color: var(--leaf); color: var(--card); }
+.chip.no { background: transparent; color: var(--muted); border-color: var(--grid); }
+.lanes { display: grid; gap: 8px; }
+.lane { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 10px; align-items: center; }
+.lane > span { font: 0.8rem var(--f-mono); color: var(--muted); }
+.strip60 { position: relative; height: 34px; border: 3px solid var(--ink); border-radius: 10px; background: var(--card); overflow: hidden; }
+.strip60 i { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; font: 600 0.75rem var(--f-display); color: var(--card); white-space: nowrap; overflow: hidden; }
+.strip60 .words { background: var(--slate); }
+.strip60 .hand { background: var(--caramel); }
+.strip60 .dim { background: var(--grid); }
+.strip60 .off { background: var(--shade); color: var(--muted); }
+.ticks60 { display: flex; justify-content: space-between; font: 0.8rem var(--f-mono); color: var(--muted); margin-left: calc(4.5em + 10px); }
+.slice.todo { border-style: dashed; }
+.fig { margin: 0; display: grid; gap: 6px; }
+.fig img { width: 100%; height: auto; border-radius: 10px; border: 2px solid var(--grid); image-rendering: pixelated; }
+.fig figcaption { font-size: 0.9rem; color: var(--muted); }
+.entry .fig { grid-column: 1 / -1; margin-top: 4px; }
+@media (max-width: 560px) { .wake { grid-template-columns: minmax(0, 1fr) auto; } .wake .budget { grid-column: 1 / -1; grid-row: 2; } }
+@media (prefers-reduced-motion: reduce) { .budget > div { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <span class="eyebrow">Virtual Pets · Field guide · Stage 9 of 9</span>
+    <h1>The last stretch: a welcome, a few loose ends, then a long run</h1>
+    <p class="lede">Everything the pets do was built by Stage 8. Stage 9 is about the first five minutes and the next five weeks. Players who have never seen the device get a card that tells them what the egg wants. Two loose ends from the backlog get tied off. Then both devices ran for days at speed, and the long run found what a short one never would: a slowly shrinking memory, a pet too busy redrawing itself, and a pet that grew up with nobody watching.</p>
+    <div class="specimens">
+      <figure class="specimen inked" style="margin:0">
+        <img src="img/stage-9/sd-card.png" alt="The welcome card over the dimmed room: Something's inside! A hand: Stroke me warm. A level: Keep me level." width="320" height="240">
+        <span class="tag saus">Specimen · the welcome card</span>
+        <p>Field marks: the room dimmed behind it, two pictures and four words each, and a blinking "Tap to begin". Shown at every wake for the egg's first 2 hours of screen-on time.</p>
+      </figure>
+      <figure class="specimen inked" style="margin:0">
+        <img src="img/stage-9/hu-cold.png" alt="The husky egg, blue frost at its base, the thermometer low, saying Brrr! Stroke me while a hand rubs it" width="320" height="240">
+        <span class="tag husk">Specimen · a hint</span>
+        <p>Field marks: a speech bubble only when something needs doing, and a hand that shows how. Cold: "Brrr! Stroke me", and the hand rubs.</p>
+      </figure>
+    </div>
+    <div class="tally" aria-label="Stage 9 in numbers">
+      <span><b>428</b> host tests</span>
+      <span><b>58</b> commits on one branch</span>
+      <span><b>6</b> issues: #37, #40 to #44</span>
+      <span><b>1</b> still to run: the dry run (#43), on battery</span>
+      <span><b>12</b> device-path checks on Dec 16 and 17, one real catch</span>
+      <span><b>~90,000</b> game minutes soaked on the husky</span>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="wake-h">
+    <span class="eyebrow">How it works</span>
+    <h2 id="wake-h">Two hours of screen, not two hours of clock</h2>
+    <p>The card greets the players each time the screen comes on, until the egg has had 2 hours of screen-on time. Time in the box, or with the screen dark, doesn't count. Pick a story and watch the budget at each wake.</p>
+    <div class="explain inked">
+      <div class="seg" role="group" aria-label="Which story" id="story"></div>
+      <ol class="wakes" id="wakes"></ol>
+      <p class="readout" id="storyout" aria-live="polite"></p>
+      <p class="why">The egg saves <code>screenOnMs</code>, adding each frame's 33 or 34 ms while the screen is on. It's added at the end of the egg's save, so a save from before Stage 9 loads with it at zero, and that egg greets its players too.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="hint-h">
+    <span class="eyebrow">How it works</span>
+    <h2 id="hint-h">When the egg speaks up</h2>
+    <p>One minute of the screen, from the moment something goes wrong. Pick what's wrong. The egg waits 3 s, speaks for 3 s, then again every 20 s until it's fixed. The hand joins 0.8 s after the words.</p>
+    <div class="explain inked">
+      <div class="seg" role="group" aria-label="What's wrong" id="problem"></div>
+      <div class="lanes" aria-hidden="true">
+        <div class="lane"><span>words</span><div class="strip60" id="lw"></div></div>
+        <div class="lane"><span>hand</span><div class="strip60" id="lh"></div></div>
+        <div class="lane"><span>screen</span><div class="strip60" id="ls"></div></div>
+      </div>
+      <div class="ticks60" aria-hidden="true"><span>0 s</span><span>20 s</span><span>40 s</span><span>60 s</span></div>
+      <p class="readout" id="hintout" aria-live="polite"></p>
+      <p class="why">Untouched, the screen dims at 20 s and goes dark at 60 s, so a glance catches the first hint or two. Only one hint at a time: toppled wins over cold, and cold over hatch day. Fix the first and the next takes its turn.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="meas-h">
+    <span class="eyebrow">How it works</span>
+    <h2 id="meas-h">Three numbers the soak watched</h2>
+    <p>The device prints a line to its serial port as it runs: how long each frame took to draw, how much of the screen it redrew, and how much memory is left. They looked fine for a minute and went wrong after hours. Pick a moment from the soak.</p>
+    <div class="explain inked">
+      <div class="seg" role="group" aria-label="Which moment" id="meas"></div>
+      <div class="maprow"><h3>Time to draw one frame <span class="mono" id="m1v"></span></h3>
+        <div class="budget" aria-hidden="true"><div id="m1" class="spent" style="flex:0 0 0%"></div><div style="flex:1 1 0"></div></div></div>
+      <div class="maprow"><h3>Share of the screen redrawn <span class="mono" id="m2v"></span></h3>
+        <div class="budget" aria-hidden="true"><div id="m2" class="spent" style="flex:0 0 0%"></div><div style="flex:1 1 0"></div></div></div>
+      <div class="maprow"><h3>Internal RAM free <span class="mono" id="m3v"></span></h3>
+        <div class="budget" aria-hidden="true"><div id="m3" style="background:var(--slate);flex:0 0 0%"></div><div style="flex:1 1 0"></div></div></div>
+      <p class="readout" id="measout" aria-live="polite"></p>
+      <p class="why">One frame has a budget of 33 ms (30 frames a second). The device only redraws the rectangles that changed, called dirty rectangles; the frame report says how much it really redrew. A scene that is slow to draw and a scene that redraws more than it should look the same on a stopwatch, and only the second number tells them apart.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="slices-h">
+    <span class="eyebrow">What we built</span>
+    <h2 id="slices-h">Ten pieces, and one still to come</h2>
+    <p>The welcome was settled first in a true-size mockup page, with a yes, no or feedback box for each screen. Frames are from the simulator's preview recorder, drawn the way the device draws them. The last pieces came from using the devices: the soak turned up more to fix than any plan did.</p>
+    <div class="slices" id="slices"></div>
+  </section>
+
+  <section class="section" aria-labelledby="log-h">
+    <span class="eyebrow">Field notes</span>
+    <h2 id="log-h">What we found on the way</h2>
+    <p>Each note: what we saw, why, what changed.</p>
+    <ol class="log" id="log"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="ideas-h">
+    <span class="eyebrow">Ideas spotted in the wild</span>
+    <h2 id="ideas-h">Fifteen ideas living in this code</h2>
+    <p>Each has a real name you can look up. Find it in its habitat, then mark it spotted.</p>
+    <div class="ideas" id="ideas"></div>
+  </section>
+
+  <section class="section" aria-labelledby="trials-h">
+    <span class="eyebrow">Things to try</span>
+    <h2 id="trials-h">Seven experiments, five minutes each</h2>
+    <p>Run firmware commands from the <code>firmware/</code> folder, one simulator at a time. Undo any edits afterwards with <code>git restore .</code> from the repo root.</p>
+    <ol class="trials" id="trials"></ol>
+  </section>
+
+  <section class="section" aria-labelledby="gh-h">
+    <span class="eyebrow">GitHub corner · skill 9 of 9</span>
+    <h2 id="gh-h">Tags and releases: knowing exactly what's on the devices</h2>
+    <div class="corner inked">
+      <p>On launch morning both devices run one particular build. A few days later comes a USB reflash, then a first update. If something odd turns up in between, the first question is "which code is that?". A <em>tag</em> answers it for good: a name pinned to one commit that never moves. A <em>release</em> is GitHub's page for a tag, with notes and the built files attached. Neither exists yet. This is the plan for when the Stage 9 pull request is merged, run only once you say go:</p>
+      <pre class="flow">git switch main &amp;&amp; git pull                 the merged main, with Stage 9 in it
+git tag -a launch -m "Launch build: both pets"   an annotated tag on that commit
+git show launch                               who tagged it, when, the message, the commit
+git push origin launch                        tags don't travel with a plain git push
+gh release create launch --title "Launch" \
+   --notes "What's on both devices on launch morning" \
+   firmware/.pio/build/core2/firmware.bin     the release page, with the program attached
+
+Later, from any commit:
+git describe --tags                           launch-14-g3f2a9c1: 14 commits after launch</pre>
+      <dl class="terms">
+        <div><dt>Tag</dt><dd>A name for one commit, kept beside the branches. A branch moves forward with each commit; a tag stays put. <code>git switch --detach launch</code> takes you back to that exact code any time.</dd></div>
+        <div><dt>Annotated or lightweight</dt><dd><code>git tag launch</code> is a bare pointer. With <code>-a</code> and <code>-m</code> it's a small object of its own, with a tagger, a date and a message. Use annotated tags for anything you'll publish.</dd></div>
+        <div><dt>Pushing tags</dt><dd>A plain <code>git push</code> sends branches only. Push a tag by name, or <code>git push --follow-tags</code> to send annotated tags on the commits you push.</dd></div>
+        <div><dt>Release</dt><dd>A GitHub page built on a tag: a title, notes and <em>assets</em> (files such as <code>firmware.bin</code>). GitHub adds the source as a zip and a tarball on its own.</dd></div>
+        <div><dt>git describe</dt><dd>Names any commit from the nearest tag: tag, commits since, and a short hash. A build could print it on its credits screen to say what it is.</dd></div>
+        <div><dt>Tag rulesets</dt><dd>Rulesets can target tags as well as branches: one could stop <code>launch</code> being moved or deleted, as Stage 8's ruleset protects <code>main</code>.</dd></div>
+      </dl>
+      <div class="quiz" id="quiz"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="book-h">
+    <span class="eyebrow">Sticker book</span>
+    <h2 id="book-h">Stage 9 stickers</h2>
+    <div class="book inked">
+      <p class="progress" id="progress"></p>
+      <div class="stickers" id="stickers"></div>
+      <p class="why">Progress here is saved in this browser only.</p>
+    </div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/design.md">Design decisions</a>
+    <a href="https://github.com/dancohen88/virtual-pets/blob/main/docs/agents.md">Project agents</a>
+    <a href="https://github.com/dancohen88/virtual-pets/issues">Issues</a>
+    <span>The last stage. After launch: a USB reflash, then the first update.</span>
+  </footer>
+</div>
+
+<script>
+{
+const STORIES = [
+  { id: "early", label: "Readied days early",
+    wakes: [["Set-up, days before", "20 min on, then boxed", 0, 20], ["Launch morning", "first switch-on in their hands", 20, 0]],
+    text: "Set up days before and boxed, it has used only 20 of its 120 minutes. On launch morning the card is <b>still there</b> for the players." },
+  { id: "long", label: "A long first day",
+    wakes: [["Launch, 9:00", "played 45 min", 0, 45], ["10:30", "played 30 min", 45, 30], ["12:00", "played 40 min", 75, 40], ["14:00", "played 20 min", 115, 20], ["16:00", "", 135, 0]],
+    text: "At 14:00 it has had 115 minutes: <b>the card comes once more</b>. After that the 2 hours are spent, and from 16:00 the egg wakes straight into the room." },
+  { id: "clock", label: "Counting the clock (rejected)",
+    wakes: [["Set-up, days before", "20 min on, then boxed", 0, 20], ["Launch morning", "days later by the clock", 120, 0]],
+    text: "Counting from the first switch-on by the clock, the 2 hours ran out in the box. <b>The players would never see the card</b>. That's why it counts screen-on time." },
+];
+const PROBLEMS = [
+  { id: "cold", label: "Cold", start: 0, say: "Brrr! Stroke me", hand: "rubs",
+    text: "Cold: <b>\"Brrr! Stroke me\"</b> at 3, 23 and 43 s, the hand rubbing. Stroke it warm and it stops." },
+  { id: "topple", label: "Toppled", start: 0, say: "Oops! Tap me up", hand: "presses",
+    text: "Toppled: <b>\"Oops! Tap me up\"</b>, the hand pressing. Tap the egg to sit it up." },
+  { id: "both", label: "Toppled and cold", start: 0, say: "Oops! Tap me up", hand: "presses",
+    text: "Both at once: toppled wins: righting it comes first. Once it's up, the cold hint starts its own 3 s." },
+  { id: "quiet", label: "Hatch day, left alone", start: 5, say: "Stay with me!", hand: "rubs",
+    text: "Hatch day, untouched for 5 s: <b>\"Stay with me!\"</b> at 8 s. Nothing says why. Any touch and it's quiet again." },
+  { id: "fine", label: "Warm and level", start: null,
+    text: "Nothing's wrong, so <b>no words at all</b>. The glow and the hearts say it's happy." },
+];
+const SLICES = [
+  { n: 1, title: "The teen in the preview tour", img: "teen", issue: "#40",
+    you: "Nothing new on the device: this is the tool that checks it.",
+    pet: "After growing up, the recorded tour plays the teen's meal, treats, care, moods and fetch, as it does the puppy's.",
+    learned: "The tour had stopped at the moment itself, so the device path had never been compared for the teen. The new frames showed 30 seams of 1 to 16 px, all from the same known rounding, and were accepted as the baseline." },
+  { n: 2, title: "A caught treat slides into the mouth", img: "slide", issue: "#37",
+    you: "Toss a biscuit: it lands in the jaws, not beside them.",
+    pet: "Caught a little way off, the treat eases to its mouth in a tenth of a second, then it's gone.",
+    learned: "The catch radius was set for the bigger teen. An ease-out slide of 0.1 s fixed the puppy without touching the radius." },
+  { n: 3, title: "The welcome card", img: "card", issue: "#41",
+    you: "Switch on: the card. Tap anywhere to begin.",
+    pet: "While it's up, the egg still feels tilts and shakes: a tap only closes the card.",
+    learned: "A demonstration in the room without the card was mocked and turned down: the card says it, the room then shows it." },
+  { n: 4, title: "The demonstration", img: "demo", issue: "#41",
+    you: "\"Keep me warm!\" and a hand stroking the egg, then \"Don't tip me over!\"",
+    pet: "Eight seconds after the card closes, the room is the room again.",
+    learned: "The words come first and the hand follows: one thing to read, then one to watch." },
+  { n: 5, title: "Cold: \"Brrr! Stroke me\"", img: "cold", issue: "#41",
+    you: "Leave it: frost creeps up, the thermometer falls, and it asks.",
+    pet: "The hint replaces the old status line, which now shows only with HUD=1.",
+    learned: "The egg only speaks when something needs doing. Happy and warm, it's quiet." },
+  { n: 6, title: "Toppled: \"Oops! Tap me up\"", img: "topple", issue: "#41",
+    you: "Tip the device: it rolls over and asks for a tap.",
+    pet: "The bubble follows the lying egg, kept inside the screen.",
+    learned: "The bubble sits over the egg's top, which moves when it lies down: the view tells the guide where that is." },
+  { n: 7, title: "Hatch day: no clue but one", img: "stay", issue: "#41",
+    you: "No banner says it will hatch. Left alone it only asks \"Stay with me!\"",
+    pet: "The crack, the wobbles and the hatch stay a surprise.",
+    learned: "Banners for the crack and hatch day were built, then dropped by the builder: they gave away when it hatches. \"Stay with me!\" stayed, a nudge rather than an announcement." },
+  { n: 8, title: "A sick pet says what would make it better", img: null, issue: "#44",
+    you: "Sick: \"I feel poorly...\", then \"Medicine please!\" with a hand pointing at the buttons. Dosed: \"Sleepy... bed please\". Better: \"I feel better!\" and a hop.",
+    pet: "A sick pet stays pale in every pose, not only when idle, and a dosed one can always go to bed; the cure is 2 hours of sleep.",
+    learned: "The hints were settled in a true-size mockup first. The art draws a sick idle only, so the other poses are recoloured in code, measured from the sick idle itself." },
+  { n: 9, title: "Polish: text in pills, a poof, a wrapped shop", img: null, issue: "#44",
+    you: "Every line in the room is one size in a cream pill. The hatch ends in a poof, not a hard cut. \"Not now\" says why. Sparkles are inked stars. Unbought skins are wrapped presents.",
+    pet: "Feeding drops the bottom key bar, which covered the bowl. Pills are measured to fit every clock time and every number.",
+    learned: "Small text was called amateurish after the first soak. Two mockups at true size settled the fix before any code was written." },
+  { n: 10, title: "Soak test", img: null, issue: "#42", wide: { src: "hu-trot", alt: "Four frames of the husky: a biscuit lands on the floor, then the husky trots over, eats it and goes home.", cap: "From the soak: a missed treat is now fetched. The husky trots over, eats it where it lies and goes home." },
+    you: "Both devices ran with their serial logs kept: the husky at 60 times game time (about 90,000 game minutes, many days of puppy and beyond), the sausage dog at normal speed, with hands-on play on both. About 20,000 frame reports and 70 memory reports.",
+    pet: "No crashes: every boot in both logs was a power-on reset (a flash or a log read), with no panics, watchdog resets or brownouts. Memory held flat while idle. The first frame after boot took 100 to 200 ms and then 4 to 6 ms, hidden by the boot.",
+    learned: "Nine things fixed (see the field notes). Not checked: deep sleep, wake, alerts and the battery cue over many cycles, because both devices sat on USB and never sleep. That moves to the dry run." },
+  { n: 11, title: "Launch-day dry run", img: null, issue: "#43", todo: true,
+    you: "Flash a fresh egg on each, box them, switch on as the players will, on battery.",
+    pet: "The first chance to see the welcome card on the devices themselves, and the sleep, wake and alert cycle.",
+    learned: "Still to run." },
+];
+const LOG = [
+  { title: "Banners gave the surprise away",
+    saw: "Mocked and built: \"Hatching tomorrow!\" when the egg cracked, and \"Hatch day!\" on the day.",
+    why: "The hatch is meant to be a surprise, so naming the day spoils it.",
+    fix: "Both banners removed. A test checks no text the egg can show mentions hatching." },
+  { ok: true, title: "Caught by the recorder: a card on hatch day",
+    saw: "The recorder's hatch-day frames showed the welcome card over the egg.",
+    why: "Its made-up egg started at zero screen-on time, so it counted as brand new.",
+    fix: "The recorder gives that egg its 2 hours first. Lesson: a test's made-up state has to be a state the game can really reach." },
+  { title: "Two hint constants, one name",
+    saw: "The build failed: kHintShowS and kHintEveryS were already defined.",
+    why: "Every gameplay number lives in one file, in one namespace, and the needs alerts had taken those names.",
+    fix: "The egg's became kEggHintShowS and kEggHintEveryS: one file means names need a prefix." },
+  { title: "A crash on exit nobody could repeat",
+    saw: "An agent reported the husky's simulator crashing as it closed.",
+    why: "Not seen again in 13 runs, with and without memory checks. The likely cause: two simulators building the same program file at once. AddressSanitizer couldn't help: it clashes with SDL2 on this Mac.",
+    fix: "Noted in the run log, and a rule: one simulator at a time." },
+  { title: "Showing it once wasn't enough",
+    saw: "The first idea was to show the card once, on the very first switch-on.",
+    why: "A device readied early would use up its once before the players ever held it.",
+    fix: "The builder's answer: every wake for the egg's first 2 hours, counting only screen-on time." },
+  { title: "The memory that shrank",
+    saw: "Free internal RAM fell from about 196 KB to 55 KB as the picture cache filled to 175 pictures.",
+    why: "On the ESP32 Arduino build, any allocation of 4 KB or less goes to internal RAM, whichever memory you ask for. Every picture under about 45 by 45 pixels (around 190 a pet, about 300 KB if all were cached) sat in the scarce memory, outside the cache's budget. A long day of play could have run it out.",
+    fix: "Picture pixels go through a hook that the device points at the big external RAM (PSRAM), falling back to plain memory if that is full. About 205 KB is free at boot now, and the memory line reports the low mark too." },
+  { title: "A sick husky at the frame budget",
+    saw: "A sick, unwashed husky drew every frame in the full 33 ms for hours.",
+    why: "The new frame report showed 71% of the screen redrawn every frame. The smell lines' animation marked the pet's whole box as changed, for the sake of three thin lines.",
+    fix: "Only the smell lines' own box is marked: 12 to 13 ms a frame and 13 to 16% redrawn.",
+    img: { src: "hu-smelly", alt: "The husky with green smell lines, then the bath tub arriving and a hint saying Shake to dry off", cap: "The smell lines wave in a box of their own now. Then the bath: wet pet, tub, and a hint to shake dry." } },
+  { ok: true, title: "A missed treat, and a flip nobody redrew",
+    saw: "A treat that landed out of reach vanished off the floor while the pet ate on its spot, which read as a teleport. After the fix, the device-path check found the pet facing right on the device's drawing path when it had turned left to eat.",
+    why: "The pet now trots to the treat and eats it mirrored. Mirroring draws the same picture the other way round, and the region redraw only noticed when a picture changed, not when its direction did: 5,458 pixels differed.",
+    fix: "The pet's view redraws when the same picture flips, with a test. Lesson: a check that compares two ways of drawing catches what a person never would.",
+    img: { src: "hu-trot", alt: "A biscuit on the floor, the husky trotting over, eating it, then standing at home again", cap: "The missed treat, fetched: land, trot over, eat, trot home." } },
+  { title: "Drips, key bar and a treat that jumped",
+    saw: "A wet pet's drips stayed where it had stood when it trotted off. The bottom key bar covered the bowl while feeding. A caught treat still jumped into the jaws on a low flick.",
+    why: "The drips and smell were placed once; the bar was always shown; and the treat's steering was planned at the top of its arc, so a low toss had only a few frames to close the gap.",
+    fix: "Drips and smell follow the pet; feeding shows no key bar; the treat is steered over its whole flight from the moment it is released, and a test sweeps every caught flick for kinks." },
+  { title: "A sick pet asking for a bed that would not take it",
+    saw: "An undosed sick pet said \"Let me sleep\", then would not go to bed.",
+    why: "The bed only takes a sick pet once it has had its medicine. The hint only looked at whether the pet was sick.",
+    fix: "It only asks for bed once dosed; before that it goes back to asking for medicine." },
+  { title: "Grown up overnight, with nobody there",
+    saw: "On the device the husky grew up on its own, around day 5.5 of game time. Nobody saw it. A tap in the middle of a bath had also started the moment.",
+    why: "A restart lights the screen with nobody holding it, and the \"!\" counted down to the moment on its own 30 seconds later. The big moment of the game belongs to someone watching.",
+    fix: "The \"!\" only counts down if someone has touched the device since the screen lit (in the last minute; it goes dark after a minute untouched), and growing up waits for a pet that is free.",
+    img: { src: "hu-grow", alt: "The husky with a yellow exclamation mark above it, then dimmed, a pale husky mid change, then the bigger teen saying I feel weird", cap: "The moment itself: the \"!\", the dimmed room, the change, and the teen." } },
+  { open: true, title: "Still open",
+    saw: "The welcome card and the hints haven't been seen on a fresh egg on a device. Deep sleep, wake, alerts and the battery cue haven't run over many cycles, and the growing-up moment hasn't been watched with its new gate.",
+    why: "Both devices hold a pet, and the card needs an egg. And both stayed on USB, where they never sleep.",
+    fix: "The dry run (#43): a fresh egg on each, on battery." },
+];
+const IDEAS = [
+  { id: "active", name: "Active time vs wall-clock time", where: "Egg.h · EggState::screenOnMs",
+    marks: "The card's 2 hours grow only while the screen draws, 33 or 34 ms a frame.",
+    why: "Wall-clock time passes in a box; what matters for a welcome is time the players have looked at it." },
+  { id: "prio", name: "Priority ordering", where: "EggGuide::update · Toppled, then Cold, then Quiet",
+    marks: "The first problem that's true is the one it speaks about; the others wait.",
+    why: "One clear request at a time, in the order they can be fixed." },
+  { id: "phase", name: "Periodic schedule with modulo", where: "EggGuide::update · std::fmod(c, kEggHintEveryS)",
+    marks: "Time since the problem, minus the delay, modulo 20 s: under 3 s means showing.",
+    why: "No timers to set and cancel: the schedule is worked out from one clock each frame." },
+  { id: "ease", name: "Easing (ease-out)", where: "TreatToss::update · the swallow slide",
+    marks: "The treat covers most of the way at first and settles into the mouth.",
+    why: "Fast then gentle reads as a snap of the jaws, not a slide on rails." },
+  { id: "append", name: "Backward-compatible save format", where: "Egg.cpp · save()/load(), w.i64(s_.screenOnMs) last",
+    marks: "The new field goes at the very end; a missing one keeps its default, 0.",
+    why: "An egg saved before Stage 9 still loads, and still gets its welcome." },
+  { id: "modal", name: "Modal overlay", where: "App::handleEggInput · while cardOpen()",
+    marks: "While the card is up, taps go to the card; tilts and shakes still reach the egg.",
+    why: "A tap meant for \"begin\" mustn't also poke the egg underneath." },
+  { id: "approval", name: "Approval (baseline) testing", where: "art/pack/region_baseline/<pet>.json · diff_frames.py",
+    marks: "Known differences between the two drawing paths are written down; only new ones fail.",
+    why: "Some differences are harmless and permanent. Accept them once, and the check stays quiet until something changes." },
+  { id: "ifdef", name: "Conditional compilation", where: "App.cpp · #ifdef DEV_HUD",
+    marks: "The developer's status line is compiled in only with HUD=1.",
+    why: "The players' build carries none of it, not even as dead code." },
+  { id: "fixture", name: "Test fixture", where: "test/support/AppHarness.h · Rig(tired, timerWake, egg)",
+    marks: "One flag sets up a whole app holding an egg, with a fake clock, screen and storage.",
+    why: "Tests for the card and hints start from a known world in one line." },
+  { id: "dirty", name: "Dirty rectangles", where: "M5Platform.h · regions; the frame report line in core2/main.cpp",
+    marks: "Only the boxes that changed since the last frame are redrawn, and the report says what share of the screen that was.",
+    why: "Redrawing less is how a small chip holds 30 frames a second. A scene that marks too big a box is slow without being wrong, so measure the share, not only the time." },
+  { id: "diff", name: "Differential testing", where: "device-path-check agent · art/pack/diff_frames.py",
+    marks: "The same tour is drawn by two paths, whole frames and dirty regions, and compared pixel for pixel against a baseline of accepted differences.",
+    why: "You don't need to know the right picture, only that two ways of getting it agree. It caught a flipped pet that nobody redrew." },
+  { id: "alloc", name: "Allocator hook", where: "Sprites.h · the pixel allocator the Core2 points at PSRAM",
+    marks: "The picture code asks a function for memory instead of calling malloc, and the device supplies a function that uses PSRAM.",
+    why: "The platform's default sent small allocations to scarce memory. A seam in the code let us change where pictures live without touching the game." },
+  { id: "regress", name: "Regression test", where: "test_sick_guide · test_growup · test_treat_toss",
+    marks: "Each fix landed with a test that fails without it: the bed wording, the gate on growing up, the sweep of every caught flick.",
+    why: "A bug fixed without a test can quietly come back. A test that failed first proves it can see the bug." },
+  { id: "soak", name: "Soak testing", where: "SPEED=60 pio run -e core2 -t upload · firmware/soak_logs/",
+    marks: "A device runs a long time at accelerated game time with its log kept, and a person plays on it now and then.",
+    why: "Slow leaks, rare states and the pet growing up at 3 am only show after hours. Short tests can't see them." },
+  { id: "worktree", name: "Git worktree", where: "git worktree add ../scratch -b scratch",
+    marks: "A second folder holding another branch of the same repository, sharing one history.",
+    why: "A device check built from the main folder while a change was written in a second checkout, so neither had to wait for or disturb the other." },
+];
+const TRIALS = [
+  { id: "card", title: "Meet the welcome",
+    body: "Start a fresh egg. Read the card, tap, and time the demonstration: when does the hand arrive, and when is the room yours?",
+    code: "START=egg pio run -e sim -t exec" },
+  { id: "cold", title: "Let it get cold",
+    body: "Leave the egg untouched until the thermometer goes blue. Count the seconds to \"Brrr!\", and to the next one. Then stroke it warm with the mouse.",
+    code: "START=egg pio run -e sim -t exec" },
+  { id: "both", title: "Two problems at once",
+    body: "Let it get cold, then press A three times to tip it. Which hint wins? Press S, tap the egg up, and see which comes next.",
+    code: "A A A   tip it over\nS       level the device" },
+  { id: "slow", title: "Slow the slide",
+    body: "In lib/petcore/src/petcore/Tuning.h set kTreatSwallowS to 0.5f and run the treat tests. Do they still pass? Then try it in the simulator: toss a treat with the puppy.",
+    code: "pio test -e native -f test_treat_toss" },
+  { id: "hud", title: "Bring back the old status line",
+    body: "Build with the developer's HUD on. What does the egg's line say that the hints don't? Who is it for?",
+    code: "HUD=1 START=egg pio run -e sim -t exec" },
+  { id: "fail", title: "Make a test fail",
+    body: "Undo the sick-guide fix and run its tests: one test, test_up_without_medicine_it_never_asks_for_bed, should fail. Then restore. That's what a test that fails without the fix looks like.",
+    code: "# from the repo root\ngit show 15ab4fe -- firmware/lib/petcore/src/petcore | git apply -R\ncd firmware && pio test -e native -f test_sick_guide\ngit restore lib && cd .." },
+  { id: "tree", title: "A second checkout",
+    body: "Make a worktree on a scratch branch, look at its folder, then remove it. Does the main folder notice?",
+    code: "git worktree add ../vp-scratch -b scratch\ngit worktree list\ngit worktree remove ../vp-scratch && git branch -d scratch" },
+];
+const QUIZ = [
+  { id: "q1", text: "You run git tag -a launch -m \"Launch\", then git push. Is the tag on GitHub?",
+    opts: ["Yes, push sends everything", "No: tags are pushed by name, or with --follow-tags", "Only if main is protected"], right: 1,
+    why: "A plain push sends branches. git push origin launch sends the tag." },
+  { id: "q2", text: "Three commits later, where does the tag launch point?",
+    opts: ["At the newest commit, like a branch", "At the same commit it was made on", "Nowhere: it's deleted by new commits"], right: 1,
+    why: "A tag never moves by itself. That's what makes it a record of what shipped." },
+  { id: "q3", text: "What does a GitHub release add on top of a tag?",
+    opts: ["A copy of the repository", "A page with notes and attached files, such as firmware.bin", "A protected branch"], right: 1,
+    why: "The release is the tag's page: notes for people, and assets you can download later." },
+];
+const STICKERS = [
+  { id: "carer", name: "Welcomed", how: "Open the Stage 9 guide", color: "--caramel", glyph: "egg" },
+  { id: "naturalist", name: "Naturalist", how: "Spot every idea", color: "--slate", glyph: "lens" },
+  { id: "lullaby", name: "Tinkerer", how: "Tick off every experiment", color: "--leaf", glyph: "chip" },
+  { id: "merger", name: "Tagger", how: "Answer the GitHub corner right", color: "--slate", glyph: "tag" },
+  { id: "complete", name: "Ready for launch", how: "Earn the other four", color: "--caramel", glyph: "paw" },
+];
+
+const KEY = "vp-field-guide-stage-9";
+let state = { spotted: {}, trials: {}, quiz: {}, story: "early", problem: "cold", meas: "idle" };
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} renderStickers(); };
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+function segment(host, list, key, paint) {
+  for (const x of list) {
+    const b = el("button"); b.type = "button"; b.textContent = x.label; b.dataset.id = x.id;
+    b.addEventListener("click", () => { state[key] = x.id; paint(); save(); });
+    host.appendChild(b);
+  }
+  return () => [...host.children].forEach(b => b.setAttribute("aria-pressed", b.dataset.id === state[key]));
+}
+
+// The welcome's wakes: a 120-minute budget at each wake
+const storyEl = document.getElementById("story");
+const pressStory = segment(storyEl, STORIES, "story", paintStory);
+function paintStory() {
+  const s = STORIES.find(x => x.id === state.story) || STORIES[0];
+  document.getElementById("wakes").innerHTML = s.wakes.map(([when, note, used]) => {
+    const u = Math.min(used, 120), shows = used < 120;
+    return `<li class="wake"><span class="when">${when}<small>${note}</small></span>
+      <div class="budget" title="${u} of 120 min used"><div class="spent" style="flex:0 0 ${u / 1.2}%"></div><div style="flex:1 1 0"></div></div>
+      <span class="chip ${shows ? "yes" : "no"}">${shows ? "card" : "no card"}</span></li>`;
+  }).join("");
+  document.getElementById("storyout").innerHTML = s.text;
+  pressStory();
+}
+paintStory();
+
+// The hint timeline: 60 s strips
+const probEl = document.getElementById("problem");
+const pressProb = segment(probEl, PROBLEMS, "problem", paintProb);
+const box = (cls, a, b, t) => `<i class="${cls}" style="left:${a / 60 * 100}%;width:${(b - a) / 60 * 100}%">${t || ""}</i>`;
+function paintProb() {
+  const p = PROBLEMS.find(x => x.id === state.problem) || PROBLEMS[0];
+  let w = "", h = "";
+  if (p.start != null) {
+    for (let t = p.start + 3; t < 60; t += 20) {
+      w += box("words", t, Math.min(t + 3, 60), p.say);
+      h += box("hand", t + 0.8, Math.min(t + 3, 60), p.hand);
+    }
+  }
+  document.getElementById("lw").innerHTML = w;
+  document.getElementById("lh").innerHTML = h;
+  document.getElementById("ls").innerHTML = box("dim", 20, 60, "dimmed") ;
+  document.getElementById("hintout").innerHTML = p.text;
+  pressProb();
+}
+paintProb();
+
+
+// The soak's three numbers
+const MEAS = [
+  { id: "idle", label: "A pet at rest", ms: 6, share: 5, ram: 196,
+    text: "A pet at rest, after the first frame: <b>about 6 ms</b> a frame, with 5% of the screen redrawn. Plenty of room in the 33 ms budget." },
+  { id: "before", label: "Sick husky, before", ms: 33, share: 71, ram: 196,
+    text: "A sick, unwashed husky: <b>the full 33 ms</b>, with 71% of the screen redrawn every frame, for hours. Smell lines marked the pet's whole box." },
+  { id: "after", label: "Sick husky, after", ms: 12.5, share: 14.5, ram: 196,
+    text: "Smell lines in a box of their own: <b>12 to 13 ms</b> and 13 to 16% redrawn. The same pixels on screen, far less work." },
+  { id: "ram1", label: "Cache full, before", ms: 6, share: 5, ram: 55,
+    text: "As 175 pictures were cached: internal RAM fell from about 196 KB to <b>55 KB</b>. Small allocations went to internal RAM whatever the cache asked for." },
+  { id: "ram2", label: "Memory, after", ms: 6, share: 5, ram: 205,
+    text: "Pixels allocated in PSRAM through a hook: about <b>205 KB</b> of internal RAM free at boot. Whether it holds through a long day of play is what the soak watches next." },
+];
+const measEl = document.getElementById("meas");
+const pressMeas = segment(measEl, MEAS, "meas", paintMeas);
+function paintMeas() {
+  const m = MEAS.find(x => x.id === state.meas) || MEAS[0];
+  const set = (id, pct, txt, bad) => { const b = document.getElementById(id); b.style.flex = "0 0 " + pct + "%"; b.style.background = bad ? "#c2412d" : ""; document.getElementById(id + "v").textContent = txt; };
+  set("m1", m.ms / 33 * 100, m.ms + " of 33 ms", m.ms >= 33);
+  set("m2", m.share, "about " + m.share + "%", m.share > 50);
+  set("m3", m.ram / 220 * 100, m.ram + " KB", m.ram < 100);
+  document.getElementById("m3").style.background = m.ram < 100 ? "#c2412d" : "var(--slate)";
+  document.getElementById("measout").innerHTML = m.text;
+  pressMeas();
+}
+paintMeas();
+
+// Pictures
+const wide = f => f ? `<figure class="fig"><img src="img/stage-9/${f.src}.png" alt="${f.alt}" width="1300" height="248" loading="lazy"><figcaption>${f.cap}</figcaption></figure>` : "";
+// Slices
+const slicesEl = document.getElementById("slices");
+for (const s of SLICES) {
+  const card = el("article", "slice inked" + (s.todo ? " todo" : ""));
+  const pics = s.img ? `<div class="pair">
+      <img src="img/stage-9/sd-${s.img}.png" alt="The sausage dog: ${s.title.replace(/"/g, "")}" width="320" height="240" loading="lazy">
+      <img src="img/stage-9/hu-${s.img}.png" alt="The husky: ${s.title.replace(/"/g, "")}" width="320" height="240" loading="lazy"></div>` : "";
+  card.innerHTML = `<h3><span class="num">${s.todo ? "TO COME" : "PIECE " + s.n} · ${s.issue}</span>${s.title}</h3>${pics}${wide(s.wide)}
+    <dl><dt>You</dt><dd>${s.you}</dd><dt>The pet</dt><dd>${s.pet}</dd><dt>Learned</dt><dd>${s.learned}</dd></dl>`;
+  slicesEl.appendChild(card);
+}
+
+// Field notes
+const logEl = document.getElementById("log");
+for (const e of LOG) {
+  const li = el("li", "entry" + (e.ok ? " ok" : "") + (e.open ? " open" : ""));
+  li.innerHTML = `<h3>${e.title}</h3><dl><dt>Saw</dt><dd>${e.saw}</dd><dt>Why</dt><dd>${e.why}</dd><dt>Fix</dt><dd>${e.fix}</dd></dl>${wide(e.img)}`;
+  logEl.appendChild(li);
+}
+
+// Ideas
+const ideasEl = document.getElementById("ideas");
+for (const i of IDEAS) {
+  const card = el("article", "idea inked");
+  card.innerHTML = `<h3>${i.name}</h3>
+    <dl><div><dt>Habitat</dt><dd><code>${i.where.replace(/</g, "&lt;")}</code></dd></div>
+    <div><dt>Field marks</dt><dd>${i.marks}</dd></div>
+    <div><dt>Why it matters</dt><dd>${i.why}</dd></div></dl>`;
+  const btn = el("button", "spot"); btn.type = "button";
+  const paint = () => { const on = !!state.spotted[i.id]; btn.setAttribute("aria-pressed", on); btn.textContent = on ? "Spotted ✓" : "Mark spotted"; card.classList.toggle("spotted", on); };
+  btn.addEventListener("click", () => { state.spotted[i.id] = !state.spotted[i.id]; paint(); save(); });
+  paint(); card.appendChild(btn); ideasEl.appendChild(card);
+}
+
+// Experiments
+const trialsEl = document.getElementById("trials");
+for (const t of TRIALS) {
+  const li = el("li", "trial"); const id = "trial-" + t.id;
+  li.innerHTML = `<input type="checkbox" id="${id}"><label for="${id}"><strong>${t.title}</strong><span>${t.body}</span>${t.code ? `<pre>${t.code}</pre>` : ""}</label>`;
+  const cb = li.querySelector("input");
+  cb.checked = !!state.trials[t.id];
+  cb.addEventListener("change", () => { state.trials[t.id] = cb.checked; save(); });
+  trialsEl.appendChild(li);
+}
+
+// Quiz
+const quizEl = document.getElementById("quiz");
+for (const q of QUIZ) {
+  const fs = el("fieldset", "q"); fs.innerHTML = `<legend>${q.text}</legend>`;
+  const opts = el("div", "opts"); const why = el("p", "why");
+  const paint = () => {
+    const pick = state.quiz[q.id];
+    [...opts.children].forEach((b, n) => { b.classList.toggle("right", pick != null && n === q.right); b.classList.toggle("wrong", pick === n && n !== q.right); });
+    why.textContent = pick == null ? "" : (pick === q.right ? "Right. " : "Not quite. ") + q.why;
+  };
+  q.opts.forEach((o, n) => {
+    const b = el("button", "opt"); b.type = "button"; b.textContent = o;
+    b.addEventListener("click", () => { state.quiz[q.id] = n; paint(); save(); });
+    opts.appendChild(b);
+  });
+  fs.append(opts, why); quizEl.appendChild(fs); paint();
+}
+
+// Stickers
+function glyph(kind) {
+  const g = {
+    egg: '<ellipse cx="52" cy="56" rx="19" ry="25" /><path d="M36 58 L44 52 L50 60 L57 51 L64 59 L69 54" fill="none" stroke-linejoin="round" />',
+    lens: '<circle cx="46" cy="46" r="15" /><path d="M57 57 L74 74" fill="none" stroke-linecap="round" stroke-width="7" />',
+    chip: '<rect x="32" y="32" width="40" height="40" rx="5" /><path d="M40 32 V24 M52 32 V24 M64 32 V24 M40 80 V72 M52 80 V72 M64 80 V72 M32 44 H24 M32 60 H24 M80 44 H72 M80 60 H72" fill="none" stroke-linecap="round" />',
+    tag: '<path d="M30 34 H58 L76 52 L58 70 H30 Z" stroke-linejoin="round" /><circle cx="40" cy="52" r="5" fill="var(--ink)" />',
+    paw: '<ellipse cx="52" cy="62" rx="13" ry="11" /><circle cx="36" cy="46" r="6" /><circle cx="46" cy="38" r="6" /><circle cx="58" cy="38" r="6" /><circle cx="68" cy="46" r="6" />',
+  };
+  return g[kind];
+}
+function earned() {
+  const all = (obj, list) => list.every(x => obj[x.id]);
+  const carer = true, naturalist = all(state.spotted, IDEAS), lullaby = all(state.trials, TRIALS);
+  const merger = QUIZ.every(q => state.quiz[q.id] === q.right);
+  return { carer, naturalist, lullaby, merger, complete: carer && naturalist && lullaby && merger };
+}
+function renderStickers() {
+  const got = earned(); const host = document.getElementById("stickers"); host.innerHTML = "";
+  let n = 0;
+  for (const s of STICKERS) {
+    const has = got[s.id]; if (has) n++;
+    const d = el("div", "sticker " + (has ? "got" : "locked"));
+    d.innerHTML = `<svg viewBox="0 0 104 104" role="img" aria-label="${s.name} sticker${has ? "" : " (locked)"}">
+      <circle cx="52" cy="52" r="46" fill="var(${s.color})" stroke="var(--ink)" stroke-width="5" />
+      <circle cx="52" cy="52" r="38" fill="none" stroke="var(--card)" stroke-width="3" stroke-dasharray="4 6" />
+      <g fill="var(--card)" stroke="var(--ink)" stroke-width="4">${glyph(s.glyph)}</g></svg>
+      <b>${has ? s.name : "???"}</b><span>${s.how}</span>`;
+    host.appendChild(d);
+  }
+  document.getElementById("progress").textContent = `${n} of ${STICKERS.length} stickers earned · ${Object.values(state.spotted).filter(Boolean).length}/${IDEAS.length} ideas spotted · ${Object.values(state.trials).filter(Boolean).length}/${TRIALS.length} experiments done`;
+}
+renderStickers();
+}
+</script>
+</body>
+</html>

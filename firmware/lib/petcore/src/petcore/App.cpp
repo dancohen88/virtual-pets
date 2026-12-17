@@ -50,15 +50,17 @@ App::App(Life& life, AcceleratedClock& clock, Display& display, Input& input, Mo
          ClockSetter* clockSetter, Power* power)
     : life_(life), clock_(clock), display_(display), input_(input), motion_(motion),
       sound_(sound), home_(display, images), sfx_(images.pack(), sound),
-      eggView_(display, sfx_, images, home_), babyView_(display, images, home_),
+      eggView_(display, sfx_, images, home_), guide_(display, home_), sickGuide_(display, home_),
+      babyView_(display, images, home_),
       feed_(display, images, home_, babyView_, sfx_, traits),
       strokes_(display, home_, babyView_, sfx_, traits),
       sleep_(display, home_, babyView_, sfx_, traits), bath_(display, home_, babyView_, sfx_, traits),
       fetch_(display, images, home_, babyView_, sfx_, traits),
       needs_(display, home_, babyView_, sfx_), panel_(display, home_, sfx_), moment_(display, home_, sfx_),
-      grow_(display, home_, babyView_, sfx_, traits.growing), more_(display, home_, sfx_), tin_(display, home_, sfx_),
+      grow_(display, home_, babyView_, sfx_, traits.growing), poof_(display, sfx_), more_(display, home_, sfx_), tin_(display, home_, sfx_),
       clockSetter_(clockSetter), powerCtl_(power), saves_(saves),
       savedStage_(life.stage()) {
+  images.setSickLook(traits.sick);  // this pet's unwell colour on every pose
   if (life.stage() == LifeStage::Baby) eggView_.skipHatch();  // loaded from a save
 }
 
@@ -149,6 +151,7 @@ void App::tick() {
   // Rocking it to sleep is too gentle to read as a pick-up, so being settled keeps the screen on.
   const bool activity = in.a || in.b || in.c || in.tapped || in.touching || motion.shake || tiltWake ||
                         sleep_.settling();
+  sinceTouched_ = activity ? 0.0f : std::fmin(sinceTouched_ + kFrameDt, 1e6f);
   lastLean_ = lean;
   const ScreenLevel before = power_.level();
   // The parent menu keeps the screen lit however long it sits (its own 30 s timeout closes it).
@@ -156,6 +159,7 @@ void App::tick() {
   if (power_.level() != before) {
     applyScreenLevel();
     if (power_.level() == ScreenLevel::Off) leanAtDark_ = lean;
+    if (before == ScreenLevel::Off) greet_ = true;  // woken: the welcome card, if it's still due
   }
   const bool screenDark = power_.level() == ScreenLevel::Off;
 
@@ -230,15 +234,38 @@ void App::tick() {
   }
 
   if (life_.stage() == LifeStage::Egg) {
-    eggView_.update(life_.egg().state(), kFrameDt);
+    const EggState& es = life_.egg().state();
+    if (greet_) guide_.woke(es, life_.egg().phase());
+    greet_ = false;
+    life_.eggScreenTime(frame_ % 3 == 2 ? 34 : 33);  // real time on screen: 100 ms every 3 frames
+    eggView_.update(es, kFrameDt);
+    const bool handled = frame_ - lastEggTouchFrame_ < static_cast<unsigned>(tuning::kHatchQuietS * 30.0f);
+    guide_.update(kFrameDt, es, life_.egg().phase(), handled,
+                  {eggView_.eggX(), eggView_.eggCentreY(), eggView_.eggTopY()});
+    popIfNew(guide_.saying());
     renderEgg();
   } else if (!eggView_.hatchDone() || life_.stage() != LifeStage::Baby) {
     // The hatch just happened: play the moment (holding its last frame if the game clock is
     // paused before the baby exists, as pet() is only valid once it does).
+    greet_ = false;
     eggView_.updateHatch(kFrameDt);
+    poofDue_ = true;  // seen live: it ends in the poof
     renderHatch();
   } else {
+    if (greet_) sickGuide_.woke();
+    greet_ = false;
     syncGrowth();
+    if (poofDue_) {  // the hatch just ended: the shell bursts, and the puppy drops out of the puff
+      poofDue_ = false;
+      poof_.start(home_.homeX(), static_cast<float>(home_.floorY()), eggView_.shellColour());
+      babyView_.dropIn();
+      barkOnLanding_ = true;
+    }
+    poof_.update(kFrameDt);
+    if (barkOnLanding_ && !babyView_.dropping()) {
+      barkOnLanding_ = false;
+      sfx_.play("alert", kChVoice, 1.0f, true, 880, 120);  // its happy bark: hello!
+    }
     const Mode mode = life_.pet().mode();
     const bool asleep = mode == Mode::Asleep || mode == Mode::Napping;
     if (asleep && strokes_.active()) strokes_.reset();  // dropped off mid-cuddle: back in its bed
@@ -250,7 +277,7 @@ void App::tick() {
     fetch_.setShown(!asleep && !feed_.active() && !bath_.inTub() && !sleep_.settling() && !tin_.isOpen());
     fetch_.update(kFrameDt, life_.pet());
     const bool free = (mode == Mode::Around || mode == Mode::Away) && !feed_.active() && !bath_.inTub() &&
-                      !bath_.wet() && !sleep_.settling() && !strokes_.active() && !fetch_.busy();
+                      !bath_.wet() && !sleep_.settling() && !strokes_.active() && !fetch_.busy() && !poof_.active();
     // A sticker waiting (earned just now, or while nobody watched): its moment, once the pet is free.
     const int shown = moment_.update(kFrameDt);
     if (shown >= 0) {
@@ -263,14 +290,27 @@ void App::tick() {
     // Growing up (GrowUp.h): a sign now and then the day before; once it's ready, the "!" and the
     // moment, which makes it a teen at the flash.
     const PetState& growing = life_.pet().state();
-    if (grow_.update(kFrameDt, growing.growthSigns, growing.readyToGrow, free && !panel_.isOpen() && !moment_.active())) {
+    if (grow_.update(kFrameDt, growing.growthSigns, growing.readyToGrow, free && !panel_.isOpen() && !moment_.active(),
+                     sinceTouched_ < tuning::kGrowWatchedS)) {
       life_.pet().grow();
       syncGrowth();
       unsaved_ = true;
     }
-    needs_.update(kFrameDt, life_.pet(), free && !moment_.active() && !grow_.busy() && !grow_.prompting());
+    // A sick pet says what would make it better, and the need bubbles keep quiet meanwhile.
+    const bool canHint = free && !moment_.active() && !grow_.busy() && !grow_.prompting();
+    sickGuide_.update(kFrameDt, life_.pet().state(), canHint && !panel_.isOpen(), babyView_.headBox());
+    popIfNew(sickGuide_.saying());
+    if (sickGuide_.takeCheer()) {  // well again: a hop, its happy bark, the chime and hearts
+      babyView_.excite();
+      sfx_.play("alert", kChVoice, 1.0f, true, 880, 120);
+      sfx_.play("sparkle", kChChime);
+      const Rect head = babyView_.headBox();
+      strokes_.cheer(head.x + head.w * 0.5f, static_cast<float>(head.y));
+    }
+    needs_.update(kFrameDt, life_.pet(), canHint && !sickGuide_.active());
     panel_.setSick(life_.pet().state().sick, life_.pet().state().medicated);
     panel_.update(kFrameDt, life_.pet().state().needs);
+    if (refusalS_ > 0.0f) refusalS_ -= kFrameDt;
     // How it is in itself (BabyView's mood): wet beats sick beats sulking beats plump.
     const PetState& ps = life_.pet().state();
     babyView_.setMood(bath_.wet() ? BabyMood::Wet
@@ -278,6 +318,7 @@ void App::tick() {
                       : ps.sulking ? BabyMood::Sulk
                       : ps.plumpness >= tuning::kSpoiledPlumpness ? BabyMood::Plump
                                                                   : BabyMood::Normal);
+    babyView_.setSick(ps.sick);
     babyView_.update(kFrameDt, asleep);
     renderBaby();
   }
@@ -406,6 +447,8 @@ void App::startOver() {
   feed_.cancel();
   fetch_.restart();
   eggView_.restartHatch();  // the new egg's hatch hasn't been seen yet
+  guide_.reset();
+  greet_ = true;  // a new egg: welcome it
   lastScene_ = -1;
 }
 
@@ -416,6 +459,15 @@ void App::handleEggInput(const InputFrame& in, const MotionFrame& motion) {
   smoothLean_ += (leanDegrees(motion) - smoothLean_) * tuning::kTiltSmoothing;
   life_.tiltEgg(smoothLean_);
   if (motion.shake) life_.shakeEgg();
+  // The welcome card covers the egg: a tap anywhere puts it away (and is spent on that).
+  if (guide_.cardOpen()) {
+    if (in.tapped) guide_.dismiss();
+    lastTouchX_ = lastTouchY_ = -1;
+    return;
+  }
+  if ((in.touching && eggView_.hit(in.touchX, in.touchY)) || (in.tapped && eggView_.hit(in.tapX, in.tapY))) {
+    lastEggTouchFrame_ = frame_;
+  }
 
   // Rubbing the egg (moving a finger across it) warms it: at most one stroke every 5 frames.
   if (in.touching && eggView_.hit(in.touchX, in.touchY)) {
@@ -436,21 +488,19 @@ void App::handleEggInput(const InputFrame& in, const MotionFrame& motion) {
   if (in.tapped && eggView_.hit(in.tapX, in.tapY)) life_.tapEgg();
 }
 
+// The clock in a small pill, top left (the time only: the day is in the parent menu). A
+// developer's sped-up or paused clock says so beside it, small.
 void App::renderHeader() {
-  char line[64];
-  const int64_t t = life_.localTimeMs();
-  const int minute = timeutil::minuteOfDay(t);
+  const int clockW = drawClockPill(display_, timeutil::minuteOfDay(life_.localTimeMs()));
   const double speed = clock_.speed();
+  if (speed == 1.0) return;
+  char dev[16];
   if (speed == 0.0) {
-    std::snprintf(line, sizeof line, "%s %02d:%02d  PAUSED", kDays[timeutil::weekday(t)],
-                  minute / 60, minute % 60);
-  } else if (speed == 1.0) {  // real time: just the clock
-    std::snprintf(line, sizeof line, "%s %02d:%02d", kDays[timeutil::weekday(t)], minute / 60, minute % 60);
+    std::snprintf(dev, sizeof dev, "PAUSED");
   } else {
-    std::snprintf(line, sizeof line, "%s %02d:%02d  x%.0f", kDays[timeutil::weekday(t)],
-                  minute / 60, minute % 60, speed);
+    std::snprintf(dev, sizeof dev, "x%.0f", speed);
   }
-  display_.drawText(4, 4, line, kInk);
+  display_.drawText(2 + clockW + 4, 10, dev, kInk);
 }
 
 void App::syncGrowth() {
@@ -471,10 +521,11 @@ bool App::sceneChanged(int scene) {
 }
 
 void App::renderStatus() {
+  renderHeader();
+#ifdef DEV_HUD
   const Egg& egg = life_.egg();
   const EggState& s = egg.state();
-  renderHeader();
-  // Status line: what the egg is waiting for.
+  // Status line: what the egg is waiting for (developers only: the players get EggGuide's hints).
   char status[80];
   switch (egg.phase()) {
     case EggPhase::Incubating: {
@@ -498,18 +549,21 @@ void App::renderStatus() {
     }
   }
   display_.drawText(4, 16, status, kInk);
+#endif
 }
 
 void App::renderEgg() {
   const EggState& s = life_.egg().state();
   dirty_.clear();
-  if (sceneChanged(0)) dirty_.addFull();
+  if (sceneChanged(0) | guide_.takeRedraw()) dirty_.addFull();  // both: takeRedraw clears its flag
   home_.addDirty(dirty_);
   eggView_.addDirty(&s, dirty_);
-  if (frame_ % 30 == 0) dirty_.add({0, 0, display_.width(), 28});  // the dev header text
+  guide_.addDirty(dirty_);
+  if (frame_ % 30 == 0) dirty_.add({0, 0, display_.width(), 28});  // the clock (and the dev status line)
   drawDirty(display_, dirty_, kBg, [&] {
     eggView_.render(s);
-    renderStatus();
+    if (!guide_.cardOpen()) renderStatus();
+    guide_.render();
   });
 }
 
@@ -543,7 +597,7 @@ void App::handleBabyInput(const InputFrame& in, const MotionFrame& motion) {
     return;
   }
   // Ready to grow up, with the "!" over its head: a tap on the pet starts the moment.
-  if (grow_.prompting() && !panel_.isOpen() && in.tapped && hitPet(in.tapX, in.tapY)) {
+  if (grow_.tapStarts() && !panel_.isOpen() && in.tapped && hitPet(in.tapX, in.tapY)) {
     grow_.begin();
     return;
   }
@@ -624,15 +678,29 @@ void App::giveMedicine() {
   sleep_.cancel();
   bath_.cancel();
   strokes_.reset();
-  if (asleep || !sim.giveMedicine()) {
-    sound_.tone(220, 120);  // asleep, or it's already had its medicine
-    return;
-  }
+  if (asleep) return refuse("Shh... it's asleep");
+  if (!sim.giveMedicine()) return refuse("Had its medicine");
   sfx_.play("snap", kChEffect, 0.8f, true, 700, 60);
   sfx_.play("sparkle", kChChime);
   babyView_.squash(-0.08f);
   babyView_.takeMedicine();  // the spoonful and its "yuck", when the pack has the frames
   unsaved_ = true;
+}
+
+// A speech bubble with a new line pops in with the needs bubble's sound; the same line coming
+// back every 20 s stays quiet, so a waiting hint doesn't nag.
+void App::popIfNew(const char* line) {
+  if (!line || line == lastLine_) return;
+  sfx_.play("bubble", kChChime, 0.7f);
+  lastLine_ = line;
+}
+
+// "Not now": a soft "bu-bup" (the shop's nope) and the reason in the hint pill for a moment,
+// rather than a bare beep that explains nothing (#44).
+void App::refuse(const char* why) {
+  sfx_.play("cant_afford", kChEffect, 1.0f, true, 330, 120);
+  refusal_ = why;
+  refusalS_ = tuning::kRefusalS;
 }
 
 void App::perform(Action action) {
@@ -644,7 +712,7 @@ void App::perform(Action action) {
     case Action::Feed:
       strokes_.reset();
       if (asleep) {
-        sound_.tone(220, 120);  // not now: it's asleep
+        refuse("Shh... it's asleep");
         break;
       }
       feed_.startMeal();
@@ -652,7 +720,7 @@ void App::perform(Action action) {
     case Action::Treat:
       strokes_.reset();
       if (asleep || feed_.active()) {
-        sound_.tone(220, 120);  // not now: it's asleep
+        refuse(asleep ? "Shh... it's asleep" : "Still eating!");
         break;
       }
       if (TreatTin::worthOpening(sim.state().inventory.treats)) {  // bought treats: choose from the tin
@@ -660,7 +728,7 @@ void App::perform(Action action) {
         break;
       }
       if (sim.state().treats <= 0) {
-        sound_.tone(220, 120);  // the stash is empty until the morning
+        refuse("No treats till morning");
         break;
       }
       feed_.startTreat();
@@ -676,7 +744,7 @@ void App::perform(Action action) {
     case Action::Bath:  // the tub slides in (BathScene)
       strokes_.reset();
       if (asleep || bath_.inTub()) {
-        sound_.tone(220, 120);  // asleep, or already in it
+        refuse(asleep ? "Shh... it's asleep" : "Already in the bath");
         break;
       }
       bath_.start();
@@ -717,25 +785,27 @@ void App::renderBaby() {
   bath_.addDirty(dirty_);
   fetch_.addDirty(dirty_);
   needs_.addDirty(dirty_);
+  sickGuide_.addDirty(dirty_);
   panel_.addDirty(dirty_);
   moment_.addDirty(dirty_);
   grow_.addDirty(dirty_);
+  poof_.addDirty(dirty_);
   if (batteryLow(battery_) != shownLow_) {  // the cue comes or goes
     shownLow_ = !shownLow_;
     dirty_.add({kBatteryCueX - 2, kBatteryCueY - 2, 32, 18});
   }
-  const char* hint = this->hint();
+  const Hint hint = this->hint();
 #ifdef DEV_HUD
   constexpr int kHudH = 50;  // clock, status line, needs bars
 #else
-  constexpr int kHudH = 28;  // clock and the hint
+  constexpr int kHudH = 32;  // the clock pill and the hint pill
 #endif
-  if (frame_ % 30 == 0 || hint != shownHint_) dirty_.add({0, 0, w, kHudH});
-  shownHint_ = hint;
-  if (feed_.active() != shownActivity_) {  // the bottom line's hint comes or goes
-    shownActivity_ = feed_.active();
-    dirty_.add({0, kPanelY, w, display_.height() - kPanelY});
+  if (frame_ % 30 == 0 || hint.text != shownHint_.text) dirty_.add({0, 0, w, kHudH});
+  if (hint.key != shownHint_.key || hint.keyWord != shownHint_.keyWord) {  // the bottom bar comes, goes or changes
+    dirty_.add(hintBarRect(shownHint_, w));
+    dirty_.add(hintBarRect(hint, w));
   }
+  shownHint_ = hint;
   drawDirty(display_, dirty_, kBg, [&] {
     babyView_.render([&] {
       feed_.renderBehind();
@@ -747,9 +817,11 @@ void App::renderBaby() {
     strokes_.render();
     sleep_.render();
     bath_.render();
+    poof_.render();  // over the puppy as it drops out
     renderBabyHud();
     if (shownLow_) renderBatteryCue();
     needs_.render();
+    sickGuide_.render();
     panel_.render(life_.pet().state().needs, life_.pet().state().treats);  // over the HUD
     grow_.render();    // the "!", the bowl thought, or the moment over everything
     moment_.render();  // over everything
@@ -774,7 +846,7 @@ void App::renderBatteryCue() {
 // The clock, the hint, and the B strip of action icons; the needs meters are NeedsView. Build with
 // HUD=1 for the developer's status line and needs bars as well.
 void App::renderBabyHud() {
-  renderHeader();
+  if (!hint().text) renderHeader();  // the hint pill takes the top while it's up
 #ifdef DEV_HUD
   const Simulation& sim = life_.pet();
   const PetState& pet = sim.state();
@@ -788,8 +860,7 @@ void App::renderBabyHud() {
                       level < tuning::kCriticalLevel ? kBarLow : kBarGood);
   }
 #endif
-  if (!feed_.active()) display_.drawText(4, 226, "A or B: look after me", kInk);  // the panel covers it
-  if (const char* hint = this->hint()) display_.drawText(130, 16, hint, kInk);
+  drawHint(display_, hint());
 }
 
 void App::renderBabyPlaceholder() {
@@ -838,8 +909,6 @@ void App::renderBabyPlaceholder() {
       display_.drawRect(i * w + 2, kPanelY, w - 4, kPanelH, kInk);
       display_.drawText(i * w + 12, kPanelY + 14, careLabel(i), kInk);
     }
-  } else {
-    display_.drawText(4, 226, "A or B: look after me", kInk);
   }
   shownLow_ = batteryLow(battery_);
   if (shownLow_) renderBatteryCue();

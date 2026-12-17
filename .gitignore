@@ -8,6 +8,7 @@ firmware/.pio/
 # the simulator's saved pets (START=egg pio run -e sim -t exec starts over)
 firmware/sim_saves/
 firmware/nvs_backups/
+firmware/soak_logs/
 art/**/renders/
 *.blend1
 sounds/processed/

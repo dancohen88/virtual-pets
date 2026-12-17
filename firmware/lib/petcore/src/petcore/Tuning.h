@@ -33,8 +33,29 @@ constexpr float kHealthRecoveryPerHour = 2.0f;
 // Health under kSickHealth makes it sick, and it stays sick until it's had medicine AND then
 // slept until rested: never one tap. Medicine speeds health's recovery meanwhile.
 constexpr float kSickHealth = 40.0f;            // at one critical need (-4/h) that's ~15 h of neglect
+// The sick look on every pose (ImageCache::getSick, and the art's own sick and medicine loops,
+// graded in Blender with the same numbers: art/models/looks_common.py sickly): the ink kept, the
+// rest moved ~42% of the way to the pet's unwell colour. The sausage dog's pale blue-grey was
+// measured from its art; on the husky's own blue-grey coat it barely showed, so the husky turns a
+// sickly green instead (#44, decided 2026-12-17 from the true-size mockup). PetTraits picks one.
+struct SickLook {
+  int tint[3];  // the unwell colour, 8-bit RGB
+  int mix;      // out of 256: how far towards it
+};
+constexpr SickLook kSausageDogSick{{166, 186, 196}, 108};
+constexpr SickLook kHuskySick{{178, 196, 110}, 108};
+constexpr int kSickInkLight = 50;              // lightness (0-255) at or under this: ink, kept
+constexpr int kSickFullLight = 77;             // ...ramping to the full mix by this
 constexpr float kMedicineRecoveryMultiplier = 3.0f;
 constexpr float kCuredHealth = 60.0f;           // a cure lifts health at least this far
+// Dosed, it's always ready for bed (a well-tended sick pet wasn't tired enough in the day, so it
+// couldn't take its cure until night), and it must sleep this long, so the cure is never one tap.
+constexpr uint32_t kCureSleepMinutes = 120;
+// Its hints (SickGuide.h), real seconds, the egg's rhythm: after a wait, then again every so often.
+constexpr float kSickHintDelayS = 3.0f;
+constexpr float kSickHintEveryS = 20.0f;
+// "Not now" (an action it can't do yet): its reason shows in the hint pill this long.
+constexpr float kRefusalS = 2.5f;
 constexpr float kSickEnergyMultiplier = 1.5f;   // a sick pet tires faster (sleepy, under the weather)
 
 // --- Sulking (Stage 6): docs/design.md, "Stakes" and "Recovery takes effort" ---
@@ -111,6 +132,8 @@ constexpr float kTeenVoicePitch = 1.0f;   // the teen: as recorded
 constexpr float kGrowFirstSignS = 8.0f;   // on-screen seconds to the first sign after you look
 constexpr float kGrowSignEveryS = 40.0f;  // then one every so often: pacing, a tummy rumble, a stretch in turn
 constexpr float kGrowAutoStartS = 30.0f;  // the "!" unanswered this long on screen: the moment starts anyway
+constexpr float kGrowWatchedS = 60.0f;    // ...counting only if touched within this: since the screen lit
+                                          // (it goes dark a minute untouched), not lit by a restart
 // Each pet's own sounds for the signs (the rest are shared).
 struct GrowStyle {
   float pacePx;              // how far it trots off before coming back (its run art must stay on screen)
@@ -158,6 +181,9 @@ constexpr float kTreatGravity = 1100.0f;     // px/s^2
 constexpr float kTreatCatchRadius = 26.0f;   // through the mouth this close: caught
 constexpr float kTreatBonkRadius = 34.0f;    // into the head this close: bonk
 constexpr float kTreatBounce = 0.35f;        // speed kept bouncing off the floor or the walls
+constexpr float kTreatReachPx = 22.0f;       // a missed treat this close to its jaws: eaten where it lies
+constexpr float kTreatBackUpRate = 0.3f;     // a treat under its body: it shuffles back this much slower
+constexpr float kTreatChewS = 0.6f;          // ...else it trots over (TreatTrot), bites it up, chews this long, trots home
 
 // --- Stroking (Stage 5): a moving finger on the head pats it; on the body it rolls over ---
 // Affection fills while the finger keeps moving; each pet has a favourite spot.
@@ -337,6 +363,13 @@ constexpr int64_t kAttentionSecondCrackMs = 5LL * 60 * 1000;
 constexpr int64_t kAttentionThirdCrackMs = 10LL * 60 * 1000;
 constexpr int64_t kAttentionHatchMs = 15LL * 60 * 1000;
 constexpr int64_t kHatchingMs = 5000;  // the hatching moment, before the baby's needs start
+
+// --- The egg's guide: the welcome card and the hints (EggGuide.h; #41). Real time. ---
+constexpr int64_t kWelcomeScreenOnMs = 2LL * 60 * 60 * 1000;  // the card greets each wake for this much screen-on time
+constexpr float kEggHintDelayS = 3.0f;     // a problem this long before the egg says so
+constexpr float kEggHintShowS = 3.0f;   // a hint stays up this long
+constexpr float kEggHintEveryS = 20.0f; // and comes back this often until it's fixed
+constexpr float kHatchQuietS = 5.0f;    // on hatch day, untouched this long: "Stay with me!"
 
 // --- Screen power-saving (frames at ~30 fps, so independent of game speed) ---
 constexpr int kScreenDimAfterFrames = 20 * 30;  // 20 s idle -> dim

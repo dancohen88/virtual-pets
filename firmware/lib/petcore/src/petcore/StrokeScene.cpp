@@ -67,6 +67,10 @@ void StrokeScene::boop(Simulation& sim, float x, float y) {
   for (int i = 0; i < 3; ++i) spawnHeart(x, y, false);
 }
 
+void StrokeScene::cheer(float x, float y) {
+  for (int i = 0; i < 6; ++i) spawnHeart(x, y, i % 3 == 0);
+}
+
 void StrokeScene::reset() {
   stroking_ = Stroking(stroking_.style());
   wasStroking_ = false;

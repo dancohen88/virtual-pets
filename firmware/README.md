@@ -112,12 +112,14 @@ START=signs pio run -e sim -t exec                # the hatch, then a puppy show
 START=ready pio run -e sim -t exec                # the hatch, then a puppy ready to grow up ("!" and the moment)
 HUD=1 pio run -e sim -t exec                      # the developer's status line and needs bars on screen
 TEST=kit pio run -e core2 -t upload               # keep the saved pet, but at every boot cure it, end a sulk, fill its needs, add 30 coins
+SPEED=60 pio run -e core2 -t upload               # the device's game time runs 60x, for a soak test
 ```
 
 Either `START` replaces the saved pet with the new one at its first save. A normal build loads
 the saved pet (a new egg if there isn't one), so flash without `START` before handing a device
 over, or the pet there is replaced. `TEST=kit` is for trying the shop and fetch on a device: flash a normal
-build after it.
+build after it. `SPEED` saves times ahead of the real clock, so a normal build after it would hold the pet
+still until the real clock caught up: back up the NVS area before a soak and restore it after.
 
 The recorder has two more: `REGIONS=1` draws the tour through dirty regions, as the device does
 (compare the two runs with `art/pack/diff_frames.py`), and `FETCH_TRACE=1` prints the fetch beats'

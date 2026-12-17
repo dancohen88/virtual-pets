@@ -94,7 +94,35 @@ void TreatToss::update(float dt) {
   }
 }
 
+// As it leaves the finger, fly a copy of this toss ahead, unsteered (the flight is deterministic).
+// If it ends caught, remember the gap from where it was caught to the mouth and how long the
+// flight takes: the drawn spot closes that gap over the whole flight, smoothly, and is in the jaws
+// at the catch. (Planned at the top of the arc, a low toss had only a few frames of fall to close
+// the gap in, and it still jumped.)
+void TreatToss::planSteer() {
+  planned_ = true;
+  TreatToss ahead = *this;
+  float t = 0.0f;
+  while (ahead.phase_ == Phase::Flying && t < 4.0f) {
+    ahead.subStep(kSubStep);
+    t += kSubStep;
+  }
+  if (ahead.phase_ != Phase::Caught) return;
+  steerX_ = target_.mouthX - ahead.caughtAtX_;
+  steerY_ = target_.mouthY - ahead.caughtAtY_;
+  steerT_ = t;
+}
+
+float TreatToss::steerAmount() const {
+  if (phase_ == Phase::Caught) return 0.0f;  // the catch puts it in the mouth itself
+  if (steerT_ <= 0.0f) return steerX_ == 0.0f && steerY_ == 0.0f ? 0.0f : 1.0f;
+  const float u = steerS_ >= steerT_ ? 1.0f : steerS_ / steerT_;
+  return u * u * (3.0f - 2.0f * u);  // smoothstep: eases off the arc, eases into the jaws
+}
+
 void TreatToss::subStep(float h) {
+  if (phase_ == Phase::Flying && !planned_) planSteer();
+  if (steerT_ > 0.0f) steerS_ += h;
   vy_ += kTreatGravity * h;
   x_ += vx_ * h;
   y_ += vy_ * h;
@@ -113,7 +141,11 @@ void TreatToss::subStep(float h) {
     // Caught only on its way down, as a dog snaps a tossed treat out of the air: a biscuit let go
     // right by the mouth isn't an instant catch, and a toss has to arc.
     if (vy_ > 0.0f && dist(x_, y_, target_.mouthX, target_.mouthY) <= kTreatCatchRadius) {
-      phase_ = Phase::Caught;  // snap!
+      phase_ = Phase::Caught;  // snap! Steered, it is drawn in the jaws by now: put it there.
+      caughtAtX_ = x_;
+      caughtAtY_ = y_;
+      x_ = target_.mouthX;
+      y_ = target_.mouthY;
       return;
     }
     if (dist(x_, y_, target_.headX, target_.headY) <= kTreatBonkRadius) {

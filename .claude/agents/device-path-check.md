@@ -80,7 +80,9 @@ Beats not covered: <changed views or scenes the recorder tour never shows, or "n
 Artifacts: <$S path to masks and sheets>
 ```
 
-DO NOT FLASH on any new difference or anything wrong seen. For "Beats not covered", compare
+DO NOT FLASH on any new difference or anything wrong seen. The first line follows the
+script's exit code: if `diff_frames.py` exited 1 for either pet, the verdict is DO NOT FLASH,
+however harmless the new frames look; say why they look harmless in "New differences". For "Beats not covered", compare
 the changed files (`git diff --name-only $(git merge-base origin/main HEAD)` plus uncommitted
 changes) with the beats the recorder plays (`firmware/src/sim/Recorder.h`): a new view or
 scene the tour never records has no device-path coverage at all, and the builder should know

@@ -6,11 +6,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+#include "petcore/Tuning.h"
 #include "petcore/Platform.h"  // kTransparent
 
 namespace petcore {
@@ -94,10 +96,39 @@ class SpritePack {
 bool decodeSprite(const Sprite& sprite, uint16_t* dst);
 
 // A decoded sprite ready to draw.
+// Where pictures' pixels live. The Core2 points these at PSRAM: left to plain malloc, the ESP32
+// puts any allocation of 4 KB or less in its small internal RAM, so every picture under ~45x45
+// (icons, treats, blink layers: ~190 a pet) would sit there, outside the cache's budget. On the
+// soak (#42) internal RAM fell to 55 KB of ~200 with 175 pictures cached. allocate() may return
+// null (that memory is full): the picture then takes plain malloc instead. release() frees either.
+struct PixelMemory {
+  static void* (*allocate)(size_t bytes);
+  static void (*release)(void* p);
+};
+
+template <class T>
+struct PixelAllocator {
+  using value_type = T;
+  PixelAllocator() = default;
+  template <class U>
+  PixelAllocator(const PixelAllocator<U>&) {}
+  T* allocate(size_t n) {
+    void* p = PixelMemory::allocate(n * sizeof(T));
+    if (!p) p = std::malloc(n * sizeof(T));
+    if (!p) std::abort();  // out of memory everywhere: as a plain vector would end
+    return static_cast<T*>(p);
+  }
+  void deallocate(T* p, size_t) { PixelMemory::release(p); }
+  template <class U>
+  bool operator==(const PixelAllocator<U>&) const { return true; }
+  template <class U>
+  bool operator!=(const PixelAllocator<U>&) const { return false; }
+};
+
 struct Image {
   int w = 0, h = 0;
   int ox = 0, oy = 0;
-  std::vector<uint16_t> pixels;
+  std::vector<uint16_t, PixelAllocator<uint16_t>> pixels;
 };
 
 // Decodes sprites on first use and keeps them: decoding is cheap, but not free every frame.
@@ -105,6 +136,9 @@ struct Image {
 // pet decoded would be 8-10 MB. So the cache has a budget: past it, trim() drops the pictures
 // drawn longest ago (least recently used, LRU) until it is a quarter under, and they decode
 // again from the pack if they come back.
+// One pixel as a sick pet shows it: the ink kept, the rest moved towards the look's tint.
+uint16_t sickColour(uint16_t rgb565, const tuning::SickLook& look);
+
 class ImageCache {
  public:
   static constexpr size_t kDefaultBudgetBytes = 2500 * 1000;  // decoded pixels; leaves ~1.5 MB of PSRAM
@@ -116,6 +150,12 @@ class ImageCache {
   const Image* get(const char* name);
   // The same sprite darker and bluer, for night scenes (made once, cached alongside).
   const Image* getNight(const char* name);
+  // The same sprite looking unwell (the pet's SickLook), and darker too at night: a sick pet keeps
+  // its sick look through every pose, not only the sick loop the art draws (made once, cached).
+  const Image* getSick(const char* name, bool night);
+  // Whose sick look getSick uses (App sets its pet's; the sausage dog's until then). Drops any
+  // sick pictures already made in the old look.
+  void setSickLook(const tuning::SickLook& look);
   // The same sprite mixed towards white, `level` steps of kGlowSteps (kGlowSteps: a white
   // silhouette), for the growing-up glow. Made on demand; dropGlows() frees them all afterwards.
   static constexpr int kGlowSteps = 6;
@@ -145,6 +185,7 @@ class ImageCache {
 
   const SpritePack* pack_;
   size_t budget_;
+  tuning::SickLook sickLook_ = tuning::kSausageDogSick;
   size_t bytes_ = 0;
   uint32_t uses_ = 0;
   std::unordered_map<std::string, Entry> images_;

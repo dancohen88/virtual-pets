@@ -121,11 +121,11 @@ void TreatTin::render() {
   // The lid, lifted off, and the tin.
   if (const Image* lid = home_.plain("ui/tin_lid")) {
     drawCentred(d, *lid, cx, kTinCY - kLidDY);
-    centred(d, cx, kTinCY - kLidDY - 3, "TREAT TIN", kInside, 1);
+    centred(d, cx, kTinCY - kLidDY - 7, "Treat tin", kInside, 2);
   } else {
     d.fillRect(x + 10, kTinY - 26, w - 20, 22, kInk);
     d.fillRect(x + 12, kTinY - 24, w - 24, 18, kLid);
-    centred(d, cx, kTinY - 20, "TREAT TIN", kInside, 1);
+    centred(d, cx, kTinY - 23, "Treat tin", kInside, 2);
   }
   if (const Image* tin = home_.plain("ui/tin")) {
     drawCentred(d, *tin, cx, kTinCY);

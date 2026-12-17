@@ -215,17 +215,44 @@ selftest::SecretKnock selfTestKnock;
 size_t psramLowest = SIZE_MAX;
 void notePsram() { psramLowest = std::min(psramLowest, heap_caps_get_free_size(MALLOC_CAP_SPIRAM)); }
 void memoryReport() {
-  Serial.printf("memory: PSRAM free %u KB (lowest %u, block %u), internal free %u KB; pictures %u KB in %u\n",
+  Serial.printf("memory: PSRAM free %u KB (lowest %u, block %u), internal free %u KB (lowest %u); pictures %u KB in %u\n",
                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
                 static_cast<unsigned>(psramLowest / 1024),
                 static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024),
                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
                 static_cast<unsigned>(images.bytes() / 1024), static_cast<unsigned>(images.count()));
 }
+
+#if defined(DEV_SPEED)
+// Development build (SPEED=N, for a soak test): game time runs N times faster. The pace is
+// anchored in flash (Preferences "devspeed") at the first boot, so a deep-sleep wake, which is a
+// reboot, carries on where the fast clock had got to, and time asleep counts N times too. Saves
+// made at speed are ahead of the real clock: restore an NVS backup afterwards (which also drops
+// the anchor), or a normal build would see the pet's clock in the future and hold it still.
+void devSpeedBegin() {
+  Preferences prefs;
+  prefs.begin("devspeed", false);
+  const int64_t real = rtcClock.nowMs();
+  if (!prefs.isKey("real0")) {
+    prefs.putLong64("real0", real);
+    prefs.putLong64("virt0", real);
+  }
+  const int64_t real0 = prefs.getLong64("real0", real), virt0 = prefs.getLong64("virt0", real);
+  prefs.end();
+  gameClock->setNowMs(virt0 + (real - real0) * static_cast<int64_t>(DEV_SPEED));
+  gameClock->setSpeed(DEV_SPEED);
+  Serial.printf("Clock: SPEED=%d, game time %lld min ahead of the real clock\n", DEV_SPEED,
+                static_cast<long long>((gameClock->nowMs() - real) / 60000));
+}
+#endif
 
 }  // namespace
 
 void setup() {
+  // Pictures in PSRAM, however small (see PixelMemory): before anything is decoded.
+  petcore::PixelMemory::allocate = [](size_t bytes) { return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); };
+  petcore::PixelMemory::release = [](void* p) { heap_caps_free(p); };
   M5.begin();
   rtcClock.begin();
   display.begin();
@@ -244,6 +271,9 @@ void setup() {
                   static_cast<unsigned>(kPackSize));
   }
   gameClock = std::make_unique<petcore::AcceleratedClock>(rtcClock);  // runs at x1 on the device
+#if defined(DEV_SPEED)
+  devSpeedBegin();  // development build (SPEED=N): before the pet loads, so it catches up at speed
+#endif
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
 #if defined(DEV_START_BABY)
   life->devHatchNow();  // development build (START=baby): straight to the hatch
@@ -292,8 +322,12 @@ void loop() {
   if (workUs > maxUs) maxUs = workUs;
   static int reports = 0;
   if (++frames == 90) {
-    Serial.printf("frame work: avg %.1f ms, max %.1f ms (budget 33 ms)\n", sumUs / 90 / 1000.0,
-                  maxUs / 1000.0);
+    // And how much of the screen it redrew a frame (the share of 320x240, in dirty tiles), to
+    // tell a slow scene from one that redraws more than it changes.
+    Serial.printf("frame work: avg %.1f ms, max %.1f ms (budget 33 ms); redrawn %.0f%% of the screen in %.1f tiles, %u whole\n",
+                  sumUs / 90 / 1000.0, maxUs / 1000.0, display.regionPixels * 100.0 / 90 / (320 * 240),
+                  display.regionCount / 90.0, static_cast<unsigned>(display.fullFrames));
+    display.regionPixels = display.regionCount = display.fullFrames = 0;
     sumUs = maxUs = frames = 0;
     if (++reports % 10 == 1) memoryReport();  // the first report, then every ~30 s
   }

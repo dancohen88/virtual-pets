@@ -53,6 +53,7 @@ void Simulation::step(int64_t ms) {
   n[Need::Affection] -= kAffectionDrainPerHour * drain * hours;
   n[Need::Hygiene] -= kHygieneDrainPerHour * drain * hours;
   if (m == Mode::Asleep) {
+    ++pet_.sleptMinutes;  // steps are always one minute
     n[Need::Energy] += kEnergyRegenAsleepPerHour * hours;
   } else if (m == Mode::Napping) {
     n[Need::Energy] += kEnergyRegenNapPerHour * hours;
@@ -104,12 +105,15 @@ void Simulation::step(int64_t ms) {
 
   // Bedtime: off to bed by itself (the owner is asleep too).
   if (simTimeMs_ >= pet_.bedtimeMs) {
+    if (!pet_.sleeping) pet_.sleptMinutes = 0;
     pet_.sleeping = true;
     pet_.dozing = false;
     pet_.bedtimeMs = schedule_.nextBedtimeAfter(simTimeMs_);
   }
   // Night over (or rested, after a daytime sleep): it dozes on until the owner wakes it.
-  if (pet_.sleeping && !pet_.dozing && n[Need::Energy] >= kAutoWakeEnergy &&
+  // Dosed, it sleeps on until it has had the sleep that cures it, however rested it is.
+  const bool cureSleepDue = pet_.medicated && pet_.sleptMinutes < kCureSleepMinutes;
+  if (pet_.sleeping && !pet_.dozing && n[Need::Energy] >= kAutoWakeEnergy && !cureSleepDue &&
       schedule_.activityAt(simTimeMs_) != Activity::Asleep) {
     pet_.dozing = true;
     ++pet_.stats.sleepsCompleted;
@@ -226,10 +230,12 @@ void Simulation::stroke(float affection) {
 }
 
 void Simulation::putToBed() {
+  if (!pet_.sleeping) pet_.sleptMinutes = 0;
   pet_.sleeping = true;
   pet_.dozing = false;
 }
 bool Simulation::readyForBed() const {
+  if (pet_.sick && pet_.medicated) return true;  // dosed: off to bed for its cure, however rested
   return pet_.needs[Need::Energy] < kSettleMaxEnergy || schedule_.activityAt(simTimeMs_) == Activity::Asleep;
 }
 
@@ -390,6 +396,7 @@ void Simulation::save(SaveWriter& w) const {
   w.flag(pet_.readyToGrow);
   w.flag(pet_.growthSigns);
   w.u32(pet_.teenAtMinute);
+  w.u32(pet_.sleptMinutes);  // Stage 9
 }
 
 void Simulation::load(SaveReader& r) {
@@ -425,6 +432,7 @@ void Simulation::load(SaveReader& r) {
   r.flag(pet_.readyToGrow);
   r.flag(pet_.growthSigns);
   r.u32(pet_.teenAtMinute);
+  r.u32(pet_.sleptMinutes);  // a save from before it: 0, so a dosed pet asleep now sleeps its 2 hours
 }
 
 }  // namespace petcore

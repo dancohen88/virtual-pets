@@ -42,6 +42,7 @@ class Life {
   void tapEgg();
   void shakeEgg();
   void tiltEgg(float leanDeg);
+  void eggScreenTime(int64_t realMs);  // the screen was on this long with the egg (real time)
 
   void setFaceDown(bool faceDown);
   void setScreenOn(bool on);

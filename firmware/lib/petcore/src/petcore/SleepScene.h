@@ -6,6 +6,7 @@
 // slides away (BabyView and HomeView draw the bed and the hop).
 // Shared by the App and the preview recorder, so the recorded tour plays what the device does.
 
+#include "petcore/Pill.h"
 #include "petcore/BabyView.h"
 #include "petcore/Dirty.h"
 #include "petcore/Fx.h"
@@ -27,7 +28,7 @@ class SleepScene {
   void cancel();  // another action took over: out of bed at once
   bool settling() const { return settling_.active(); }
   // For the HUD: why it just climbed out of bed (a few seconds), else nullptr.
-  const char* hint() const { return hintS_ > 0.0f ? "not sleepy yet" : nullptr; }
+  Hint hint() const { return hintS_ > 0.0f ? Hint{"Not sleepy yet!"} : Hint{}; }
 
   // Every frame the baby is up and nothing else (a meal) is going on. Returns true when the
   // input was the scene's (it's in bed or asleep), so the caller shouldn't stroke with it.
