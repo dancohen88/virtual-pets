@@ -163,7 +163,8 @@ bool BathScene::input(const InputFrame& in, const MotionFrame& motion, Simulatio
   if (bathing_.justShook()) {
     if (bathing_.shookByOwner()) sim.note(PetEvent::ShookDry);
     sfx_.play("shake_off", kChEffect, 1.0f, true, 400, 200);
-    const float cx = baby_.anchorX(), cy = baby_.anchorY() - static_cast<float>(baby_.bounds().h) * 0.3f;
+    // Where it is now: a wet pet can trot off after the ball (travel), so the spray goes with it.
+    const float cx = baby_.anchorX() + baby_.travel(), cy = baby_.anchorY() - static_cast<float>(baby_.bounds().h) * 0.3f;
     fx::Emit drop;
     drop.life = 0.7f;
     drop.gravity = 420.0f;
@@ -176,7 +177,8 @@ bool BathScene::input(const InputFrame& in, const MotionFrame& motion, Simulatio
         if (s.alive) continue;
         s = Splash{};
         s.alive = true;
-        const Rect& head = baby_.headBox();
+        Rect head = baby_.headBox();
+        head.x += static_cast<int>(baby_.travel());
         for (int tries = 0; tries < 8; ++tries) {  // anywhere on the glass but over its face
           s.x = rng_.range(30.0f, static_cast<float>(display_.width() - 30));
           s.y = rng_.range(60.0f, 200.0f);
@@ -264,7 +266,7 @@ void BathScene::update(float dt, const Simulation& sim) {
     drop.gravity = 500.0f;
     drop.vx = 0.0f;
     drop.vy = 20.0f;
-    drop.x = cx + rng_.range(-0.8f, 0.8f) * baby_.halfWidth();
+    drop.x = cx + baby_.travel() + rng_.range(-0.8f, 0.8f) * baby_.halfWidth();  // under it, wherever it trotted
     drop.y = floor - rng_.range(4.0f, static_cast<float>(b.h) * 0.35f);
     drops_.emit(drop);
     dripIn_ = kDripEveryS;
