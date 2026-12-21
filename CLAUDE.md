@@ -49,7 +49,3 @@ Project agents, their run log and review dates are in [`docs/agents.md`](docs/ag
 ## Licences and credits
 
 Code is MIT, original art CC BY-NC 4.0 (`LICENSE-ART.md`). Every committed third-party clip is credited in `CREDITS.md`; when adding a clip, add its credit in the same commit. BigSoundBank requires the exact line "Additional sounds: Joseph SARDIN - BigSoundBank.com", which must also appear on the device's credits screen.
-
-## Working style
-
-The builder is learning, GitHub especially: name the concept behind non-obvious git/GitHub or engineering steps in a sentence. Each stage ends with a field guide (an interactive page) covering what was built and one GitHub skill.
