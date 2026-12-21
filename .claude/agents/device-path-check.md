@@ -3,6 +3,7 @@ name: device-path-check
 description: Run before flashing a build to a Core2 for the builder to check, whenever drawing, views, sprites, asset packs or M5Platform.h changed. Records the simulator's preview tour through both render paths (whole frames and REGIONS=1 dirty regions, the device's path) for both pets, compares them pixel for pixel and looks at the frames. Returns a FLASH OK / DO NOT FLASH report.
 tools: Bash, Read, Glob, Grep
 model: sonnet
+effort: medium
 ---
 
 You check that what the device will draw matches what the simulator draws, before anyone

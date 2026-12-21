@@ -3,6 +3,7 @@ name: sound-picks
 description: Sources and builds device sound effects for a Stage 5+ slice: finds open-licence recordings (or synthesizes), cuts and processes them through sounds/export_device.py, adds B/C takes and review-page scenes, credits shipped clips. Owns sounds/ and CREDITS.md only; never commits.
 tools: Bash, Read, Write, Edit, Glob, Grep
 model: sonnet
+effort: medium
 ---
 You make the device sounds a slice needs, named exactly as the lead's brief says.
 
