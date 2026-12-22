@@ -72,6 +72,19 @@ void test_the_app_deep_sleeps_after_the_screen_has_been_dark_a_while() {
   TEST_ASSERT_EQUAL_INT(0, rig.power.powerOffs);
 }
 
+// An egg never calls, so it sleeps with no timer (0). M5Unified reads 0 as "don't sleep": handed
+// over as it was, a boxed egg stayed awake until its battery ran down (found in the dry run, #43).
+void test_with_no_timer_the_device_is_told_so_never_zero() {
+  constexpr uint64_t kNoTimer = ~0ULL;
+  Rig rig(false, false, true);
+  rig.power.percent = 80;
+  rig.tick(tuning::kScreenOffAfterFrames + tuning::kDeepSleepAfterDarkFrames + 30);
+  TEST_ASSERT_TRUE(rig.power.deepSleeps >= 1);
+  TEST_ASSERT_EQUAL_INT64(0, rig.power.lastWakeAfterMs);
+  TEST_ASSERT_TRUE(sleepTimerUs(rig.power.lastWakeAfterMs, kNoTimer) == kNoTimer);
+  TEST_ASSERT_TRUE(sleepTimerUs(1500, kNoTimer) == 1500000ULL);
+}
+
 void test_the_app_stays_awake_on_usb() {
   Rig rig;
   rig.power.percent = 80;
@@ -110,6 +123,7 @@ int main() {
   RUN_TEST(test_an_unknown_battery_is_never_treated_as_flat);
   RUN_TEST(test_low_is_shown_from_the_threshold_but_not_on_usb);
   RUN_TEST(test_the_app_deep_sleeps_after_the_screen_has_been_dark_a_while);
+  RUN_TEST(test_with_no_timer_the_device_is_told_so_never_zero);
   RUN_TEST(test_the_app_stays_awake_on_usb);
   RUN_TEST(test_the_app_switches_off_when_nearly_flat);
   RUN_TEST(test_app_shows_the_low_battery_cue_until_the_charger_goes_in);

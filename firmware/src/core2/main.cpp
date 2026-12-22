@@ -18,6 +18,7 @@
 #include "SelfTest.h"
 #include "petcore/App.h"
 #include "petcore/Life.h"
+#include "petcore/PowerPolicy.h"
 #include "petcore/Save.h"
 #include "petcore/TimeUtil.h"
 
@@ -173,9 +174,10 @@ class M5Power : public petcore::Power {
   void deepSleep(int64_t wakeAfterMs) override {
     Serial.printf("Power: deep sleep until a tap%s\n", wakeAfterMs > 0 ? " or the alert timer" : "");
     Serial.flush();
-    M5.Display.sleep();
-    // A touch wakes it; with a timer it also wakes to see whether the pet wants to call. Never returns.
-    M5.Power.deepSleep(wakeAfterMs > 0 ? static_cast<uint64_t>(wakeAfterMs) * 1000ULL : 0, true);
+    // A touch wakes it; with a timer it also wakes to see whether the pet wants to call. It puts the
+    // display to sleep itself, and doesn't return unless it could not sleep.
+    M5.Power.deepSleep(petcore::sleepTimerUs(wakeAfterMs, M5.Power.sleep_no_timer), true);
+    Serial.println("Power: deep sleep refused, still awake");
   }
   bool wokeByTimer() override { return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER; }
   void buzz(int ms) override {

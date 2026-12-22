@@ -38,7 +38,8 @@ Everything in game time runs 60 times faster: a game day is 24 real minutes.
    demonstration (the hand stroking the egg).
 8. **Box it:** unplug USB and leave it untouched on battery. The screen dims after 20 s, goes
    dark after 60 s, and the device deep-sleeps 2 minutes after that. Leave it **about 72
-   minutes** (3 game days).
+   minutes** (3 game days). To tell that it slept: waking from deep sleep is a boot, so the tap
+   takes a second or two to light the screen. An instant wake means it was only dark.
 9. **Launch morning:** tap to wake. Check that the card still greets (it counts only screen-on
    time, 2 hours of it), and that the cold egg says "Brrr! Stroke me". Tip it over and check
    "Oops! Tap me up".
@@ -80,4 +81,5 @@ time, so a device readied early still greets the players.
 8. **A short look:** the card greets, tap to begin, then leave it. A few minutes of screen-on
    time uses little of the card's 2 hours.
 9. **Box it** on battery: it deep-sleeps after about 3 minutes untouched. It can sit for
-   days; on launch morning a tap wakes it.
+   days; on launch morning a tap wakes it. Check once that it slept: after 5 minutes untouched,
+   a tap should take a second or two (a boot), not light the screen at once. Then box it again.

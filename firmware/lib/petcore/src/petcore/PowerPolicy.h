@@ -7,6 +7,8 @@
 // and on waking the device boots, loads it and catches up (deterministic fixed-step catch-up,
 // see Simulation.h), exactly as after a power cut. A tap on the screen wakes it.
 
+#include <cstdint>
+
 #include "petcore/Tuning.h"
 
 namespace petcore {
@@ -34,6 +36,13 @@ inline PowerAction decidePower(const PowerReading& r) {
   // board keeps its serial port).
   if (r.externalPower || r.busy) return PowerAction::Stay;
   return r.darkFrames >= tuning::kDeepSleepAfterDarkFrames ? PowerAction::DeepSleep : PowerAction::Stay;
+}
+
+// Power::deepSleep's `wakeAfterMs` as the microseconds the device's sleep call takes. In ours 0
+// means "no timer, sleep until touched" (an egg, or alerts off), but in M5Unified's 0 means "don't
+// sleep at all" and no timer is a value of its own: `noTimer`, its Power.sleep_no_timer.
+inline uint64_t sleepTimerUs(int64_t wakeAfterMs, uint64_t noTimer) {
+  return wakeAfterMs > 0 ? static_cast<uint64_t>(wakeAfterMs) * 1000ULL : noTimer;
 }
 
 }  // namespace petcore
