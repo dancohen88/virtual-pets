@@ -20,6 +20,11 @@ anchor (a `SPEED` build stores one) and any save stamped with a clock that ran a
 normal build would otherwise see as being in the future. It clears the PIN, schedule and
 alert level too, so the parent menu sets them again.
 
+**Why `--after no-reset`:** by default `esptool` restarts the device after erasing, and the *old*
+firmware then boots on the blank save and writes its own back (its fast-clock anchor, perhaps an
+egg) before the new build arrives. Without the restart, the next thing to run is the new build. Go
+straight on to the flash.
+
 ## The dry run (accelerated, on battery)
 
 Everything in game time runs 60 times faster: a game day is 24 real minutes.
@@ -27,7 +32,7 @@ Everything in game time runs 60 times faster: a game day is 24 real minutes.
 1. **Charge** the device fully (it can take a couple of hours from low).
 2. **Back up the save** (the soak pet, to compare later):
    `esptool --port $PORT --baud 115200 read-flash 0x9000 0x5000 nvs_backups/<pet>-<date>-before-dryrun.bin`
-3. **Erase the save:** `esptool --port $PORT erase-region 0x9000 0x5000`
+3. **Erase the save:** `esptool --port $PORT --after no-reset erase-region 0x9000 0x5000`
 4. **Flash at speed:** `SPEED=60 $PET pio run -e core2 -t upload --upload-port $PORT` (about 90 s).
 5. **Read the boot log** (reset and read the serial port for 20 s). Expect the pet's pack line,
    `Clock: SPEED=60`, and `Save: none, a new egg` (or `loaded the saved pet`, if the egg was
@@ -66,7 +71,7 @@ time, so a device readied early still greets the players.
 1. **Charge** the device fully.
 2. **Back up the save** (the dry run's pet, for reference):
    `esptool --port $PORT --baud 115200 read-flash 0x9000 0x5000 nvs_backups/<pet>-<date>-before-launch.bin`
-3. **Erase the save:** `esptool --port $PORT erase-region 0x9000 0x5000`
+3. **Erase the save:** `esptool --port $PORT --after no-reset erase-region 0x9000 0x5000`
 4. **Flash a normal build**, with **no `SPEED` or `START`**: `$PET pio run -e core2 -t upload --upload-port $PORT`.
    The build prints a `dev_flags:` line for any development switch: there must be none.
 5. **Read the boot log.** Expect the pet's pack line, a `Clock:` line with today's date and
