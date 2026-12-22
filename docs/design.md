@@ -158,7 +158,7 @@ _Last updated: 2026-12-04_
 ### Homes (Stage 3)
 - **Picked:** the window homes: *tartan dusk* (sausage dog) and *snowy window* (husky). The other concepts stay in `art/homes/` as alternatives.
 - **The tartan bed is one piece:** a rolled tartan ring round a matching cushion. It was a loose blanket with a roll on top, which read as two things, a blanket and a bed.
-- **The window** was enlarged ~25% after seeing it on the device; the **night lamp** pool blends in five soft steps (a hard-edged pool looked clunky).
+- **The window** was enlarged ~25% after seeing it on the device, and the sausage dog's again on 2026-12-22 to the husky's size and place (glass 91x73 px): side by side in the dry run it looked too small; the **night lamp** pool blends in five soft steps (a hard-edged pool looked clunky).
 - **Nest rim in front:** each home has a `front` overlay (the nest's front rim) drawn over the egg's base, with the egg sunk 3 px and a two-layer contact shadow, so it sits *in* the nest rather than floating on it.
 - **Day and night by the clock:** the day room 08:00–16:00, the night room otherwise (winter daylight; times in `Tuning.h`). The night room is cool blue with a warm night-light pool round the nest; sprites are drawn slightly dimmer and cooler to match.
 - **Window weather, random per day:** clear, rain or snow (30% each for rain and snow), the same all day. Drawn as particles clipped to the glass, with the window frame drawn over them so the glazing bars sit in front. Costs ~100 KB of flash per pet in total (two backgrounds + frame overlays).

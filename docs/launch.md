@@ -7,7 +7,7 @@ pack line:
 
 | Pet | Port | Pack line | `PET` |
 |---|---|---|---|
-| Sausage dog | `/dev/cu.usbserial-5C8D0178331` | 587 sprites, 4035490 bytes | (none) |
+| Sausage dog | `/dev/cu.usbserial-5C8D0178331` | 587 sprites, 4046572 bytes | (none) |
 | Husky | `/dev/cu.usbserial-5C9A0592071` | 593 sprites, 4054724 bytes | `PET=husky` |
 
 Below, `$PORT` is the device's port and `$PET` its `PET=` setting (empty for the sausage dog).
