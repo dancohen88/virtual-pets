@@ -135,14 +135,20 @@ void App::applyScreenLevel() {
 
 void App::tick() {
   home_.trimImages();  // first, while no picture from the last frame is held
-  if (frame_ == 0) {
-    // Woken by its own timer to see whether the pet wants to call: stay dark, sleep again soon.
-    if (powerCtl_ && powerCtl_->wokeByTimer()) power_.startDark(tuning::kTimerWakeAwakeFrames);
-    applyOptions();
-  }
-  const InputFrame in = input_.poll();
+  InputFrame in = input_.poll();
   const MotionFrame motion = motion_.read();
   life_.setFaceDown(motion.faceDown);
+  // Face-down, the touch screen lies on the table, which it can read as a finger: not a touch.
+  if (motion.faceDown) in = InputFrame{};
+  if (frame_ == 0) {
+    // Woken by its own timer to see whether the pet wants to call, or by the table it lies
+    // face-down on: stay dark, sleep again soon.
+    if (powerCtl_ && (powerCtl_->wokeByTimer() || motion.faceDown)) {
+      power_.startDark(tuning::kTimerWakeAwakeFrames);
+      leanAtDark_ = leanDegrees(motion);  // however it's lying, that isn't a pick-up
+    }
+    applyOptions();
+  }
 
   // Screen power: any touch, button, shake or pick-up counts as activity.
   const float lean = leanDegrees(motion);

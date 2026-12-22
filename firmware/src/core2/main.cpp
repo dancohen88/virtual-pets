@@ -149,6 +149,10 @@ class ImuMotion : public petcore::Motion {
     m.gy = hw::kImuSignY * ay;
     m.gz = az;
     m.faceDown = az < hw::kFaceDownZ;
+    if (m.faceDown != faceDown_) {  // for checking the sign on a real board
+      faceDown_ = m.faceDown;
+      Serial.printf("Motion: face-%s (z %+.2f g)\n", m.faceDown ? "down" : "up", az);
+    }
     const float mag = std::sqrt(ax * ax + ay * ay + az * az);
     if (cooldown_ > 0) {
       --cooldown_;
@@ -161,6 +165,7 @@ class ImuMotion : public petcore::Motion {
 
  private:
   int cooldown_ = 0;
+  bool faceDown_ = false;
 };
 
 RtcClock rtcClock;
