@@ -3,11 +3,13 @@
 // how, and the egg's hints when something needs doing; nothing gives away when it will hatch.
 #include <unity.h>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
 #include "../support/AppHarness.h"
 #include "petcore/EggGuide.h"
+#include "petcore/EggView.h"
 
 using namespace petcore;
 
@@ -205,6 +207,85 @@ void test_the_card_waits_for_its_tap_and_covers_the_hints() {
   TEST_ASSERT_TRUE(g.says("Keep me warm!"));  // the demonstration first, then the cold hint
 }
 
+// ---- how much of the screen each frame redraws (the Core2 draws only the dirty regions)
+
+// The egg, its room and the guide as App::renderEgg marks them, without the once-a-second clock.
+struct Scene : Guide {
+  harness::QuietSound sound;
+  SoundBank sfx{nullptr, sound};
+  EggView egg{display, sfx, images, home};
+  Rect tiles[40];
+  int n = 0;
+
+  int frame() {  // one frame; returns the pixels it redraws
+    egg.update(s, kDt);
+    guide.update(kDt, s, phase, handled, {egg.eggX(), egg.eggCentreY(), egg.eggTopY()});
+    DirtyRects d;
+    if (guide.takeRedraw()) d.addFull();
+    egg.addDirty(&s, d);
+    guide.addDirty(d);
+    n = d.tiles(320, 240, 320 * 64, tiles, 40);
+    egg.render(s);
+    int px = 0;
+    for (int i = 0; i < n; ++i) px += tiles[i].area();
+    return px;
+  }
+  void settle() { for (int i = framesFor(10.0f); i > 0; --i) frame(); }
+};
+
+void test_the_card_hides_the_egg_moving_beneath_it_from_the_redraw() {
+  Scene g;
+  g.s.screenOnMs = 0;
+  g.guide.woke(g.s, g.phase);
+  g.settle();
+  int most = 0;
+  for (int i = framesFor(3.0f); i > 0; --i) most = std::max(most, g.frame());
+  TEST_ASSERT_TRUE(g.guide.cardOpen());
+  TEST_ASSERT_LESS_THAN(320 * 240 / 8, most);  // at most the blinking line and the card's edges
+  g.guide.dismiss();
+  TEST_ASSERT_EQUAL_INT(320 * 240, g.frame());  // and all of it once the card goes
+}
+
+void test_a_steady_thermometer_isnt_redrawn() {
+  Scene g;
+  g.s.warmth = 85.0f;
+  g.settle();
+  for (int i = framesFor(3.0f); i > 0; --i) {
+    g.frame();
+    for (int t = 0; t < g.n; ++t) TEST_ASSERT_LESS_THAN(286, g.tiles[t].right());
+  }
+  g.s.warmth = 40.0f;  // cooling: the mercury moves, so it is
+  bool redrawn = false;
+  for (int i = 0; i < 15; ++i) {
+    g.frame();
+    for (int t = 0; t < g.n; ++t) redrawn = redrawn || g.tiles[t].right() > 300;
+  }
+  TEST_ASSERT_TRUE(redrawn);
+  g.settle();
+  g.egg.updateHatch(kDt);  // the hatch has no thermometer: its place is cleared
+  DirtyRects d;
+  g.egg.addDirty(nullptr, d);
+  g.n = d.tiles(320, 240, 320 * 64, g.tiles, 40);
+  bool cleared = false;
+  for (int t = 0; t < g.n; ++t) cleared = cleared || g.tiles[t].right() > 300;
+  TEST_ASSERT_TRUE(cleared);
+}
+
+void test_a_resting_egg_redraws_little_more_than_itself() {
+  Scene g;
+  g.s.warmth = 85.0f;
+  g.settle();
+  int left = 320, right = 0;
+  g.frame();
+  for (int t = 0; t < g.n; ++t) {
+    left = std::min(left, g.tiles[t].x);
+    right = std::max(right, g.tiles[t].right());
+  }
+  // The placeholder egg's box is 168 px wide and its shadow narrower still, so the shadow's box
+  // must not widen it.
+  TEST_ASSERT_LESS_OR_EQUAL(170, right - left);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_a_new_egg_greets_the_first_switch_on_with_the_card_not_the_status_line);
@@ -220,5 +301,8 @@ int main() {
   RUN_TEST(test_nothing_announces_the_crack_or_hatch_day);
   RUN_TEST(test_on_hatch_day_it_asks_to_be_held_only_when_left_alone);
   RUN_TEST(test_the_card_waits_for_its_tap_and_covers_the_hints);
+  RUN_TEST(test_the_card_hides_the_egg_moving_beneath_it_from_the_redraw);
+  RUN_TEST(test_a_steady_thermometer_isnt_redrawn);
+  RUN_TEST(test_a_resting_egg_redraws_little_more_than_itself);
   return UNITY_END();
 }

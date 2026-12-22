@@ -55,9 +55,11 @@ class EggView {
   Pose pose(const EggState& s) const;
   Pose hatchPose(const char** frame) const;
   Rect eggBounds(const char* frame, const Pose& p) const;
+  float footHalfWidth(const Pose& p) const;  // half the egg's width on the floor, as it leans
   void drawShadow(const Pose& p, int ox, int oy);
   void drawEgg(const char* frame, const Pose& p, int ox, int oy);
   void drawThermometer(const EggState& s, int ox, int oy);
+  int mercuryPx() const;  // the height of the thermometer's mercury as drawn
   void drawDizzyStars(const Pose& p, int ox, int oy);
   void crackBurst(float strength);
   float centreY(float angleDeg, float sx, float sy) const;
@@ -107,6 +109,8 @@ class EggView {
   Rect prev_[6];            // last frame's dirty boxes, to erase what moved away
   int prevN_ = 0;
   bool prevShake_ = false;
+  int dirtyMercury_ = -1;   // the thermometer as last marked: mercury height, and red or blue
+  bool dirtyWarm_ = false;
 };
 
 }  // namespace petcore

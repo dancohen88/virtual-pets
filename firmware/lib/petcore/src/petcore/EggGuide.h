@@ -32,7 +32,7 @@ class EggGuide {
   // Once a frame while the egg is on screen. `handled`: stroked or touched in the last moment.
   void update(float dt, const EggState& s, EggPhase phase, bool handled, const EggSpot& spot);
   bool takeRedraw();                // the card opened or closed: redraw the whole screen
-  void addDirty(DirtyRects& d);     // after update, before render
+  void addDirty(DirtyRects& d);     // after update and the egg scene's own boxes, before render
   void render();                    // over the egg scene
 
   // What's showing, for tests and the recorder.

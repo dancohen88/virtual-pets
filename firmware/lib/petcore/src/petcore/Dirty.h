@@ -33,6 +33,10 @@ class DirtyRects {
   void clear() { count_ = 0; full_ = false; }
   void add(const Rect& r);
   void addFull() { full_ = true; }
+  // Something opaque covers `cover` this frame: changes beneath it can't be seen, so only the
+  // parts of the rects added so far that stick out of it stay (occlusion culling). A full redraw
+  // stays full. Call it after the scene beneath has added its boxes, before the cover's own.
+  void hideUnder(const Rect& cover);
   bool full() const { return full_; }
   int count() const { return count_; }
 

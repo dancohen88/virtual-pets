@@ -168,7 +168,10 @@ void EggGuide::addDirty(DirtyRects& d) {
   for (int i = 0; i < prevN_; ++i) d.add(prev_[i]);
   prevN_ = 0;
   if (card_) {
-    // Only "Tap to begin" changes while the card is up (it blinks).
+    // The egg and the weather keep moving beneath the card, which hides them: only what shows
+    // round its edges is redrawn (the card's box, less its knocked-off corners).
+    d.hideUnder({kCardX + 2, kCardY + 2, kCardW - 4, kCardH - 4});
+    // On the card itself only "Tap to begin" changes (it blinks).
     const bool on = std::fmod(cardT_, 1.0f) < 0.5f;
     const bool was = std::fmod(cardT_ - 1.0f / 30.0f, 1.0f) < 0.5f;
     if (on != was) d.add({kCardX + 3, kTapY - 2, kCardW - 6, 8 * kText + 4});
