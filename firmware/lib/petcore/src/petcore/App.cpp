@@ -1,5 +1,6 @@
 #include "petcore/App.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -113,7 +114,10 @@ void App::managePower() {
     if (life_.stage() == LifeStage::Baby) {
       const int64_t now = life_.localTimeMs();
       const int64_t at = nextAlertCheckMs(life_.pet().state(), life_.schedule(), life_.settings().alerts, now);
-      if (at > now) wakeAfterMs = at - now;
+      // Game time to real time, which the device's timer counts: they differ in a SPEED build. At
+      // least 1, as 0 means no timer.
+      const double speed = clock_.speed() > 0.0 ? clock_.speed() : 1.0;
+      if (at > now) wakeAfterMs = std::max<int64_t>(1, static_cast<int64_t>(static_cast<double>(at - now) / speed));
     }
     powerCtl_->deepSleep(wakeAfterMs);
   } else {

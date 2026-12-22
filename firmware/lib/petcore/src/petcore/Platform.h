@@ -125,7 +125,7 @@ class Power {
   virtual bool externalPower() = 0;  // on USB power
   // Deep sleep until a tap on the screen (or the power button). The device never returns from
   // it: it boots again, loads the save and catches up. Save first.
-  // `wakeAfterMs` > 0 also sets a timer (alerts); 0 sleeps until touched.
+  // `wakeAfterMs` > 0 also sets a timer (alerts), in real time; 0 sleeps until touched.
   virtual void deepSleep(int64_t wakeAfterMs) = 0;
   virtual bool wokeByTimer() = 0;   // this boot came from deep sleep's timer, not a tap
   virtual void buzz(int ms) = 0;    // the vibration motor (may block for ms: only used while dark)

@@ -107,6 +107,17 @@ void test_deep_sleep_sets_the_alert_timer() {
   TEST_ASSERT_TRUE(rig.power.lastWakeAfterMs <= tuning::kAlertCheckMin * kMsPerMinute);
 }
 
+// The device's timer counts real time, so at speed (a SPEED build) the wait is that much shorter.
+void test_the_alert_timer_is_real_time_whatever_the_clock_speed() {
+  Rig rig;
+  rig.clock->setSpeed(60.0);
+  rig.power.percent = 80;
+  rig.tick(tuning::kScreenOffAfterFrames + tuning::kDeepSleepAfterDarkFrames + 30);
+  TEST_ASSERT_TRUE(rig.power.deepSleeps >= 1);
+  TEST_ASSERT_TRUE(rig.power.lastWakeAfterMs > 0);
+  TEST_ASSERT_TRUE(rig.power.lastWakeAfterMs <= tuning::kAlertCheckMin * kMsPerMinute / 60);
+}
+
 void test_a_timer_wake_stays_dark_and_sleeps_again_soon() {
   Rig rig(false, true);
   rig.power.percent = 80;
@@ -127,6 +138,7 @@ int main() {
   RUN_TEST(test_the_wake_timer_waits_out_the_gap_after_a_call);
   RUN_TEST(test_the_app_calls_once_the_screen_is_dark);
   RUN_TEST(test_deep_sleep_sets_the_alert_timer);
+  RUN_TEST(test_the_alert_timer_is_real_time_whatever_the_clock_speed);
   RUN_TEST(test_a_timer_wake_stays_dark_and_sleeps_again_soon);
   return UNITY_END();
 }
