@@ -175,7 +175,14 @@ RtcClock rtcClock;
 class M5Power : public petcore::Power {
  public:
   int batteryPercent() override { return static_cast<int>(M5.Power.getBatteryLevel()); }
-  bool externalPower() override { return M5.Power.getVBUSVoltage() > 4000; }  // mV; <0 unsupported
+  bool externalPower() override {
+    if (M5.Power.getType() != m5::Power_Class::pmic_axp192) {  // a Core2 v1.1 has an AXP2101
+      return M5.Power.getVBUSVoltage() > 4000;                 // mV; <0 unsupported
+    }
+    uint8_t status = 0;
+    if (M5.Power.Axp192.readRegister(0x00, &status, 1)) onUsb_ = petcore::axp192OnUsb(status);
+    return onUsb_;  // a failed read keeps the last answer
+  }
   void deepSleep(int64_t wakeAfterMs) override {
     Serial.printf("Power: deep sleep until a tap%s\n", wakeAfterMs > 0 ? " or the alert timer" : "");
     Serial.flush();
@@ -195,6 +202,9 @@ class M5Power : public petcore::Power {
     Serial.flush();
     M5.Power.powerOff();
   }
+
+ private:
+  bool onUsb_ = true;  // until the chip answers: stay awake
 };
 M5Power powerCtl;
 M5CanvasDisplay display;
@@ -225,7 +235,9 @@ void wakeReport() {
     case ESP_SLEEP_WAKEUP_TIMER: why = "the alert timer, from deep sleep"; break;
     default: why = "something else, from deep sleep"; break;
   }
-  Serial.printf("Power: started by %s, %.1f s ago\n", why, esp_timer_get_time() / 1e6);
+  Serial.printf("Power: started by %s, %.1f s ago; now on %s (%s)\n", why, esp_timer_get_time() / 1e6,
+                powerCtl.externalPower() ? "USB" : "battery",
+                M5.Power.getType() == m5::Power_Class::pmic_axp192 ? "AXP192" : "not an AXP192");
 }
 
 // Memory report on the serial monitor: at boot, then every ~30 s. The decoded pictures live in

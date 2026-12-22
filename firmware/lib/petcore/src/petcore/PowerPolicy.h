@@ -45,4 +45,10 @@ inline uint64_t sleepTimerUs(int64_t wakeAfterMs, uint64_t noTimer) {
   return wakeAfterMs > 0 ? static_cast<uint64_t>(wakeAfterMs) * 1000ULL : noTimer;
 }
 
+// Whether a Core2 with the AXP192 power chip runs on USB, from the chip's status register (0x00):
+// a supply it can actually use, on either input (bit 6 ACIN, where the Core2's USB arrives; bit 4
+// VBUS). Not VBUS's voltage, nor its "present" bit: the board's own 5 V output feeds back onto that
+// line, so on battery it still reads 5.05 V.
+inline bool axp192OnUsb(uint8_t status) { return (status & 0x50) != 0; }
+
 }  // namespace petcore

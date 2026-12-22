@@ -151,6 +151,14 @@ void test_app_shows_the_low_battery_cue_until_the_charger_goes_in() {
   TEST_ASSERT_FALSE(rig.app->batteryCueShown());
 }
 
+// Status bytes read off the husky's board (dry run, #43). Its own 5 V output shows up as a USB
+// voltage of 5.05 V on battery, so it never thought it was on battery: no deep sleep, no low
+// battery cue, no clean switch-off.
+void test_the_boards_own_5v_output_is_not_usb_power() {
+  TEST_ASSERT_TRUE(petcore::axp192OnUsb(0xe5));   // plugged in, charging
+  TEST_ASSERT_FALSE(petcore::axp192OnUsb(0x21));  // unplugged, draining 47 mA
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_lit_or_briefly_dark_it_stays_awake);
@@ -167,5 +175,6 @@ int main() {
   RUN_TEST(test_the_app_stays_awake_on_usb);
   RUN_TEST(test_the_app_switches_off_when_nearly_flat);
   RUN_TEST(test_app_shows_the_low_battery_cue_until_the_charger_goes_in);
+  RUN_TEST(test_the_boards_own_5v_output_is_not_usb_power);
   return UNITY_END();
 }
