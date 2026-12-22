@@ -14,7 +14,7 @@ constexpr float kImuSignY = -1.0f;
 constexpr float kShakeG = 0.45f;
 constexpr int kShakeCooldownFrames = 15;  // ~0.5 s at 30 fps, so one shake counts once
 
-// Face-down: screen pointing at the floor. Sign still to confirm (needs the napping baby).
+// Face-down: screen pointing at the floor. Sign confirmed on the husky: lying on its screen, z is -1.00.
 constexpr float kFaceDownZ = -0.7f;
 
 }  // namespace hw
