@@ -213,6 +213,21 @@ NvsStorage storage;
 petcore::SaveStore saves(storage);
 selftest::SecretKnock selfTestKnock;
 
+// What started this boot, and how long ago: at boot, then with every memory report, as a board
+// that slept on battery is only plugged in to be read afterwards. Tells a wake from deep sleep
+// (a boot) from a screen that was only dark.
+void wakeReport() {
+  const char* why = "power on or reset, not from deep sleep";
+  switch (esp_sleep_get_wakeup_cause()) {
+    case ESP_SLEEP_WAKEUP_UNDEFINED: break;
+    case ESP_SLEEP_WAKEUP_EXT0:
+    case ESP_SLEEP_WAKEUP_EXT1: why = "a touch, from deep sleep"; break;
+    case ESP_SLEEP_WAKEUP_TIMER: why = "the alert timer, from deep sleep"; break;
+    default: why = "something else, from deep sleep"; break;
+  }
+  Serial.printf("Power: started by %s, %.1f s ago\n", why, esp_timer_get_time() / 1e6);
+}
+
 // Memory report on the serial monitor: at boot, then every ~30 s. The decoded pictures live in
 // PSRAM, which the ESP32 reaches 4 MB of; the image cache keeps them under its budget. "lowest"
 // is the least PSRAM free after any frame since boot (sampled here, as the framework's own
@@ -264,6 +279,7 @@ void setup() {
   rtcClock.begin();
   display.begin();
   Serial.begin(115200);
+  wakeReport();
   {
     // Boot report: lets the clock be checked over USB without watching the screen.
     const auto dt = M5.Rtc.getDateTime();
@@ -336,7 +352,10 @@ void loop() {
                   display.regionCount / 90.0, static_cast<unsigned>(display.fullFrames));
     display.regionPixels = display.regionCount = display.fullFrames = 0;
     sumUs = maxUs = frames = 0;
-    if (++reports % 10 == 1) memoryReport();  // the first report, then every ~30 s
+    if (++reports % 10 == 1) {  // the first report, then every ~30 s
+      memoryReport();
+      wakeReport();
+    }
   }
   // Sleep only what's left of the ~33 ms frame, so drawing time doesn't slow the frame rate.
   const int left = 33 - static_cast<int>(workUs / 1000);
