@@ -334,15 +334,23 @@ EggView::Pose EggView::pose(const EggState& s) const {
   return p;
 }
 
+namespace {
+constexpr float kShadowSpread = 1.05f;  // the soft shadow, against the egg's own half-width
+}
+
+float EggView::footHalfWidth(const Pose& p) const {
+  const float c = std::cos(p.angle * kDeg), s = std::sin(p.angle * kDeg);
+  return std::sqrt((rx_ * p.sx * c) * (rx_ * p.sx * c) + (ry_ * p.sy * s) * (ry_ * p.sy * s));
+}
+
 void EggView::drawShadow(const Pose& p, int ox, int oy) {
   const float lift = p.lift;
-  const float c = std::cos(p.angle * kDeg), s = std::sin(p.angle * kDeg);
-  const float halfW = std::sqrt((rx_ * p.sx * c) * (rx_ * p.sx * c) + (ry_ * p.sy * s) * (ry_ * p.sy * s));
+  const float halfW = footHalfWidth(p);
   const float k = fx::clamp01(1.0f - lift / 120.0f);
   const int cx = static_cast<int>(p.x) + ox, cy = floorY_ + oy;
   // Two layers: a soft wide shadow, and a dark contact patch right under the base. The
   // contact shadow is what makes an object read as resting on something, not hovering.
-  display_.shadeEllipse(cx, cy, static_cast<int>(halfW * 1.05f * k), static_cast<int>(9.0f * k), 0.80f);
+  display_.shadeEllipse(cx, cy, static_cast<int>(halfW * kShadowSpread * k), static_cast<int>(9.0f * k), 0.80f);
   display_.shadeEllipse(cx, cy - 1, static_cast<int>(halfW * 0.55f * k), static_cast<int>(4.0f * k), 0.62f);
 }
 
@@ -370,17 +378,24 @@ void EggView::drawEgg(const char* frame, const Pose& p, int ox, int oy) {
                      cy + static_cast<float>(oy), px, py, p.angle, p.sx, p.sy);
 }
 
+namespace {
+constexpr int kTubeH = 100;  // the thermometer's glass
+}
+
+int EggView::mercuryPx() const {
+  return static_cast<int>(static_cast<float>(kTubeH) * fx::clamp01(mercury_.value()));
+}
+
 void EggView::drawThermometer(const EggState& s, int ox, int oy) {
   // A little glass thermometer standing in the scene (diegetic UI: part of the world, not a HUD).
-  const int x = 300 + ox, top = 70 + oy, w = 10, h = 100, cx = x + w / 2, bulbY = top + h + 8;
+  const int x = 300 + ox, top = 70 + oy, w = 10, h = kTubeH, cx = x + w / 2, bulbY = top + h + 8;
   display_.fillRect(x - 2, top, w + 4, h, kInk);
   display_.fillEllipse(cx, top, w / 2 + 2, w / 2 + 2, kInk);
   display_.fillEllipse(cx, bulbY, 11, 11, kInk);
   display_.fillRect(x, top, w, h, kWhite);
   display_.fillEllipse(cx, top, w / 2, w / 2, kWhite);
-  const float level = fx::clamp01(mercury_.value());
   const uint16_t mercury = s.warmth >= tuning::kEggWarmThreshold ? kWarmRed : kColdBlue;
-  const int fill = static_cast<int>(static_cast<float>(h) * level);
+  const int fill = mercuryPx();
   display_.fillRect(x + 2, top + h - fill, w - 4, fill + 2, mercury);
   display_.fillEllipse(cx, bulbY, 8, 8, mercury);
   display_.fillEllipse(cx - 3, bulbY - 3, 2, 2, kWhite);  // a glint on the glass
@@ -590,15 +605,28 @@ void EggView::addDirty(const EggState* s, DirtyRects& d) {
   prevShake_ = shaking;
 
   now[n++] = eggBounds(frame, p);
-  const int halfW = static_cast<int>((rx_ > ry_ ? ry_ : rx_) * 1.6f) + 4;  // generous: lying or upright
-  now[n++] = {static_cast<int>(p.x) - halfW - 30, floorY_ - 12, 2 * halfW + 60, 22};  // shadow
+  // The shadow as wide as it is drawn (at most: lifting shrinks it). A box wider than the egg
+  // would widen the egg's too, since the two merge.
+  const int half = static_cast<int>(footHalfWidth(p) * kShadowSpread) + 2;
+  now[n++] = {static_cast<int>(p.x) - half, floorY_ - 12, 2 * half + 1, 22};
   if (dizzyFrames_ > 0) {
     const int top = static_cast<int>(centreY(p.angle, p.sx, p.sy) - ry_) - 22;
     now[n++] = {static_cast<int>(p.x - rx_) - 8, top, static_cast<int>(2 * rx_) + 16, 26};
   }
   int x0, y0, x1, y1;
   if (particles_.bounds(x0, y0, x1, y1)) now[n++] = {x0, y0, x1 - x0, y1 - y0};
-  if (s) now[n++] = {286, 56, 34, 140};  // the thermometer's mercury eases every frame
+  if (s) {
+    // The thermometer only when its mercury moves a pixel or changes colour: marked every frame,
+    // its box joined the egg's and redrew over half the screen for a still picture.
+    const int mercury = mercuryPx();
+    const bool warm = s->warmth >= tuning::kEggWarmThreshold;
+    if (mercury != dirtyMercury_ || warm != dirtyWarm_) now[n++] = {286, 56, 34, 140};
+    dirtyMercury_ = mercury;
+    dirtyWarm_ = warm;
+  } else if (dirtyMercury_ >= 0) {
+    now[n++] = {286, 56, 34, 140};  // the hatch has no thermometer: clear it away
+    dirtyMercury_ = -1;
+  }
 
   for (int i = 0; i < prevN_; ++i) d.add(prev_[i]);
   for (int i = 0; i < n; ++i) d.add(now[i]);

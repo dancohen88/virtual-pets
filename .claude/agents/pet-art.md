@@ -3,6 +3,7 @@ name: pet-art
 description: Blender pose and prop passes for the pets: new frame loops, rig changes, named points and props, wired into the packs with a review page. Use for each slice's new art. Owns art/ (scripts, packs.json) only; never commits.
 tools: Bash, Read, Write, Edit, Glob, Grep
 model: opus
+effort: high
 ---
 You add art passes to the Blender-scripted pets, as the lead's brief specifies (frame names,
 counts, fps, points, props). Art quality matters most in this project: look at every loop you

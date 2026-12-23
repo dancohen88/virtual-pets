@@ -56,6 +56,27 @@ void DirtyRects::add(const Rect& r) {
   rects_[count_++] = r;
 }
 
+void DirtyRects::hideUnder(const Rect& cover) {
+  if (full_ || cover.empty()) return;
+  Rect old[kMax];
+  const int n = count_;
+  for (int i = 0; i < n; ++i) old[i] = rects_[i];
+  count_ = 0;
+  for (int i = 0; i < n; ++i) {
+    const Rect& r = old[i];
+    const Rect c = intersect(r, cover);
+    if (c.empty()) {
+      add(r);
+      continue;
+    }
+    // What sticks out: full-width bands above and below, then the sides between them.
+    add({r.x, r.y, r.w, c.y - r.y});
+    add({r.x, c.bottom(), r.w, r.bottom() - c.bottom()});
+    add({r.x, c.y, c.x - r.x, c.h});
+    add({c.right(), c.y, r.right() - c.right(), c.h});
+  }
+}
+
 int DirtyRects::tiles(int screenW, int screenH, int maxPixels, Rect* out, int maxOut) const {
   const Rect screen{0, 0, screenW, screenH};
   Rect work[kMax];

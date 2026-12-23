@@ -4,10 +4,14 @@
 // action strip) until its art lands. Pure C++ on top of the Platform interfaces, so the same
 // code runs in the simulator and on the Core2.
 
+#include "petcore/HatchPoof.h"
+#include "petcore/Pill.h"
 #include "petcore/BabyView.h"
 #include "petcore/Clock.h"
 #include "petcore/Credits.h"
 #include "petcore/Dirty.h"
+#include "petcore/EggGuide.h"
+#include "petcore/SickGuide.h"
 #include "petcore/EggView.h"
 #include "petcore/FeedScene.h"
 #include "petcore/FetchScene.h"
@@ -55,6 +59,7 @@ class App {
   bool panelOpen() const { return panel_.isOpen(); }
   bool stickerMoment() const { return moment_.active(); }  // for tests
   bool growPrompting() const { return grow_.prompting(); }  // for tests: the "!" is up
+  bool poofing() const { return poof_.active(); }            // for tests: the hatch's poof is playing
   bool growingUp() const { return grow_.active(); }          // for tests: the moment is playing
   GrowSign growSign() const { return grow_.sign(); }         // for tests
   bool batteryCueShown() const { return shownLow_; }       // for tests
@@ -67,6 +72,7 @@ class App {
   const FetchScene& fetchScene() const { return fetch_; }  // for tests
   bool stroking() const { return strokes_.active(); }      // for tests
   const ParentMenu& menu() const { return menu_; }  // for tests
+  const EggGuide& guide() const { return guide_; }  // for tests
 
   // The hidden credits knock: taps C, C, C, A within 3 s (the hardware self-test's is A, C, A, C).
   static constexpr int kCreditsKnock[4] = {2, 2, 2, 0};
@@ -107,6 +113,8 @@ class App {
   HomeView home_;
   SoundBank sfx_;
   EggView eggView_;
+  EggGuide guide_;  // the welcome card and the egg's hints
+  SickGuide sickGuide_;  // what to do for a sick pet (after the needs view, which it quiets)
   BabyView babyView_;
   FeedScene feed_;  // a meal or a treat; after babyView_, which it's placed from
   StrokeScene strokes_;  // stroking: head pats, belly rubs, boops
@@ -117,6 +125,9 @@ class App {
   CarePanel panel_;      // the meters and the care actions (A, B or a tap on the clock)
   StickerMoment moment_;  // a sticker earned: its moment over the room
   GrowUp grow_;           // growing up: the signs, the "!" and the moment
+  HatchPoof poof_;        // the hatch's ending: the shell bursts in a puff and the puppy drops out
+  bool poofDue_ = false;  // a hatch was seen: poof on the puppy's first frame
+  bool barkOnLanding_ = false;
   CreditsScreen credits_;  // takes the whole screen and all input while open
   MoreScreens more_;       // the More slot: shop, sticker book, options (whole screen too)
   void handleMore(const InputFrame& in);
@@ -141,22 +152,30 @@ class App {
   void saveAtOnce();
   void choose(int slot);  // a care panel slot chosen
   void giveMedicine();    // the Treat slot while it's sick
-  const char* hint() const {
-    if (const char* h = feed_.hint()) return h;
-    if (const char* h = bath_.hint()) return h;
-    if (const char* h = panel_.hint()) return h;
+  Hint hint() const {
+    if (refusalS_ > 0.0f) return {refusal_};
+    if (Hint h = feed_.hint(); h.any()) return h;
+    if (Hint h = bath_.hint(); h.any()) return h;
+    if (Hint h = panel_.hint(); h.any()) return h;
     return sleep_.hint();
   }
-  const char* shownHint_ = nullptr;
-  bool shownActivity_ = false;
+  Hint shownHint_;
+  const char* refusal_ = nullptr;  // why the last action can't happen now, while refusalS_ runs
+  float refusalS_ = 0.0f;
+  void refuse(const char* why);
+  const char* lastLine_ = nullptr;  // the speech bubble line last popped in
+  void popIfNew(const char* line);
   DirtyRects dirty_;
   int shownGrowth_ = -1;  // the Growth the views were last set to (-1: not yet)
   int lastScene_ = -1;  // 0 egg, 1 hatch, 2 baby, 3 dark: a change redraws everything
   unsigned frame_ = 0;
   int lastTouchX_ = -1, lastTouchY_ = -1;
   unsigned lastStrokeFrame_ = 0;
+  unsigned lastEggTouchFrame_ = 0;  // the egg was last stroked, tapped or touched (hatch-day hints)
+  bool greet_ = true;  // the screen came on (or booted): the guide greets the egg when it's next shown
   ScreenPower power_;
   float lastLean_ = 0.0f;  // previous frame's lean, to notice being handled
+  float sinceTouched_ = 1e6f;  // seconds since the last touch, button or handling (not since boot)
   float smoothLean_ = 0.0f;  // low-passed lean for the egg (raw lean still drives screen wake)
   float leanAtDark_ = 0.0f;  // lean when the screen went dark, to notice being picked up
   bool blanked_ = false;   // screen-off frame already drawn

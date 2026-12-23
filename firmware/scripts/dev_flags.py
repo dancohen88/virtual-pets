@@ -7,6 +7,9 @@
 #   HUD=1 pio run -e sim -t exec                      the developer's status line and needs bars
 #   TEST=kit pio run -e core2 -t upload               keeps the saved pet, but at every boot cures it,
 #                                                     ends a sulk, fills its needs and adds 30 coins
+#   SPEED=60 pio run -e core2 -t upload               the device's game time runs 60 times faster, for a
+#                                                     soak test; anchored in flash at its first boot so
+#                                                     wakes keep the pace. Restore an NVS backup after it
 # Either START replaces the saved pet with the new one (at its first save).
 # A switch is a compile-time define, so a normal build contains none of it. Changing a switch
 # changes the build flags, which makes PlatformIO rebuild what depends on them.
@@ -40,3 +43,11 @@ if test == "kit":
     print("dev_flags: TEST=kit (cures the saved pet, ends a sulk, fills its needs and adds 30 coins at boot; development build, don't ship)")
 elif test:
     raise SystemExit(f"dev_flags: unknown TEST={test!r} (known: kit)")
+
+speed = os.environ.get("SPEED", "")
+if speed:
+    if not speed.isdigit() or not 2 <= int(speed) <= 3600:
+        raise SystemExit(f"dev_flags: SPEED={speed!r} must be a whole number from 2 to 3600")
+    env.Append(CPPDEFINES=[("DEV_SPEED", speed)])  # noqa: F821
+    print(f"dev_flags: SPEED={speed} (the device's game time runs {speed}x; development build, don't ship; "
+          "its saves are ahead of the real clock, so restore an NVS backup afterwards)")

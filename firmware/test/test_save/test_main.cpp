@@ -63,9 +63,15 @@ std::vector<uint8_t> bytesOf(const Life& life) {
 
 void advanceUntil(Life& life, int64_t localMs) { life.advanceBy(localMs - life.localTimeMs()); }
 
+// A new egg is cold, and only a warm one incubates: stroke it to 80, as if just played with.
+void warmUp(Life& life) {
+  while (life.egg().state().warmth < 80.0f) life.strokeEgg();
+}
+
 // A hatched baby that has been fed and given a treat, at the clock reading `clock`.
 Life babyAt(int64_t& clock) {
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   clock = kMondayNight;
   auto play = [&](int64_t ms) {
     clock += ms;
@@ -124,6 +130,7 @@ void test_nothing_saved_loads_nothing() {
   MemoryStorage storage;
   SaveStore store(storage);
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   const std::vector<uint8_t> before = bytesOf(life);
   TEST_ASSERT_FALSE(store.load(life));
   TEST_ASSERT_TRUE(before == bytesOf(life));
@@ -132,6 +139,7 @@ void test_nothing_saved_loads_nothing() {
 void test_an_egg_carries_on_exactly_as_if_never_off() {
   MemoryStorage storage;
   Life original(Schedule{}, kMondayNight);
+  warmUp(original);
   int64_t clock = kMondayNight + 3 * kMsPerHour + 777;
   original.advanceTo(clock);
   original.strokeEgg();
@@ -181,6 +189,7 @@ void test_saved_while_it_dozes_it_still_waits_to_be_woken() {
 void test_saved_mid_hatch_it_still_hatches() {
   MemoryStorage storage;
   Life original(Schedule{}, kMondayNight);
+  warmUp(original);
   original.devHatchNow();
   original.advanceBy(kMsPerSecond);
   TEST_ASSERT_EQUAL(LifeStage::Hatching, original.stage());
@@ -197,6 +206,7 @@ void test_saved_mid_play_on_hatch_day_the_attention_carries_on() {
   // the loaded egg would count the next few seconds of handling differently.
   MemoryStorage storage;
   Life original(Schedule{}, kMondayNight);
+  warmUp(original);
   int64_t clock = kTuesdayHatchDay;
   original.advanceTo(clock);
   for (int i = 0; i < 6; ++i) {
@@ -240,6 +250,7 @@ void test_saves_alternate_between_the_two_slots() {
   MemoryStorage storage;
   SaveStore store(storage);
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   store.save(life);
   store.save(life);
   TEST_ASSERT_EQUAL(1u, storage.blobs.count("pet_a"));
@@ -249,6 +260,7 @@ void test_saves_alternate_between_the_two_slots() {
 void test_a_power_cut_mid_save_keeps_the_save_before() {
   MemoryStorage storage;
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   life.advanceBy(kMsPerHour);
   SaveStore(storage).save(life);
   const std::vector<uint8_t> good = bytesOf(life);
@@ -267,6 +279,7 @@ void test_a_torn_save_is_overwritten_next_not_the_good_one() {
   MemoryStorage storage;
   SaveStore store(storage);
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   store.save(life);  // good, in pet_a
   storage.tearNext = true;
   store.save(life);  // torn, in pet_b
@@ -284,6 +297,7 @@ void test_a_failed_write_reports_it_and_keeps_the_last_save() {
   MemoryStorage storage;
   SaveStore store(storage);
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   TEST_ASSERT_TRUE(store.save(life));
   const std::vector<uint8_t> good = bytesOf(life);
   life.advanceBy(kMsPerHour);
@@ -297,6 +311,7 @@ void test_a_failed_write_reports_it_and_keeps_the_last_save() {
 void test_a_flipped_bit_is_caught() {
   MemoryStorage storage;
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   SaveStore(storage).save(life);
   storage.blobs["pet_a"][20] ^= 0x04;
   Life loaded(Schedule{}, kMondayNight);
@@ -312,6 +327,7 @@ void test_a_failed_load_leaves_the_life_untouched() {
   storage.blobs["pet_a"] = recordOf(s);
 
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   life.advanceBy(kMsPerHour);
   const std::vector<uint8_t> before = bytesOf(life);
   TEST_ASSERT_FALSE(SaveStore(storage).load(life));
@@ -334,6 +350,27 @@ void test_an_older_save_without_newer_fields_loads_with_defaults() {
   TEST_ASSERT_TRUE(SaveStore(storage).load(loaded));
   TEST_ASSERT_EQUAL_FLOAT(baby.pet().state().plumpness, loaded.pet().state().plumpness);
   TEST_ASSERT_EQUAL_INT(tuning::kTreatsPerDay, loaded.pet().state().treats);  // the default
+}
+
+void test_the_welcome_cards_screen_on_time_is_kept_and_an_older_save_starts_it_at_zero() {
+  // #41: the welcome card greets the egg's first 2 h of screen-on time, so that time is saved,
+  // added at the end of the Egg section. A save from before it loads with none counted.
+  MemoryStorage storage;
+  Life egg(Schedule{}, kMondayNight);
+  egg.eggScreenTime(12345);
+  TEST_ASSERT_TRUE(SaveStore(storage).save(egg));
+  Life loaded(Schedule{}, kMondayNight);
+  TEST_ASSERT_TRUE(SaveStore(storage).load(loaded));
+  TEST_ASSERT_EQUAL_INT64(12345, loaded.egg().state().screenOnMs);
+
+  std::vector<Section> s = sectionsOf(egg);
+  std::vector<uint8_t>& bytes = find(s, SaveTag::Egg)->bytes;
+  bytes.resize(bytes.size() - 8);  // as saved before the field existed
+  storage.blobs["pet_a"] = recordOf(s, 5);
+  Life older(Schedule{}, kMondayNight);
+  TEST_ASSERT_TRUE(SaveStore(storage).load(older));
+  TEST_ASSERT_EQUAL_INT64(0, older.egg().state().screenOnMs);
+  TEST_ASSERT_EQUAL_FLOAT(egg.egg().state().warmth, older.egg().state().warmth);
 }
 
 void test_a_save_from_before_the_sleep_rules_still_goes_to_bed_on_time() {
@@ -371,6 +408,7 @@ void test_a_newer_save_with_fields_and_sections_this_firmware_lacks_loads() {
 void test_a_save_in_a_newer_format_is_refused_not_misread() {
   MemoryStorage storage;
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   SaveStore(storage).save(life);
   std::vector<uint8_t>& b = storage.blobs["pet_a"];
   b[4] = kSaveFormat + 1;  // the format number, then re-seal so only the format is wrong
@@ -383,6 +421,7 @@ void test_a_save_in_a_newer_format_is_refused_not_misread() {
 void test_out_of_range_values_fall_back_to_defaults() {
   MemoryStorage storage;
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   std::vector<Section> s = sectionsOf(life);
   // Egg field 3 (cracks, an int after warmth f32 and warmMs i64) set to 99.
   std::vector<uint8_t>& egg = find(s, SaveTag::Egg)->bytes;
@@ -442,6 +481,7 @@ int main(int, char**) {
   RUN_TEST(test_a_flipped_bit_is_caught);
   RUN_TEST(test_a_failed_load_leaves_the_life_untouched);
   RUN_TEST(test_an_older_save_without_newer_fields_loads_with_defaults);
+  RUN_TEST(test_the_welcome_cards_screen_on_time_is_kept_and_an_older_save_starts_it_at_zero);
   RUN_TEST(test_a_save_from_before_the_sleep_rules_still_goes_to_bed_on_time);
   RUN_TEST(test_a_newer_save_with_fields_and_sections_this_firmware_lacks_loads);
   RUN_TEST(test_a_save_in_a_newer_format_is_refused_not_misread);

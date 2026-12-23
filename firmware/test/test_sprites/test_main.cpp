@@ -1,6 +1,8 @@
 // Asset packs: reading the index and decoding run-length-encoded sprites.
 #include <unity.h>
 
+#include <cstdlib>
+
 #include <cstring>
 #include <utility>
 #include <vector>
@@ -278,6 +280,49 @@ void test_image_cache_without_a_budget_keeps_everything() {
   TEST_ASSERT_EQUAL_UINT32(0, cache.bytes());
 }
 
+// From the soak (#42): small pictures sat in the ESP32's internal RAM. Every picture's pixels,
+// decoded, recoloured or dropped, go through PixelMemory, which the Core2 points at PSRAM; when
+// that memory is full a picture still gets plain memory rather than failing.
+namespace {
+size_t hookBytes = 0;
+int hookAllocs = 0, hookFrees = 0;
+bool hookFull = false;
+}  // namespace
+
+void test_picture_pixels_use_the_platforms_memory() {
+  auto* const oldAlloc = PixelMemory::allocate;
+  auto* const oldFree = PixelMemory::release;
+  hookBytes = 0, hookAllocs = 0, hookFrees = 0, hookFull = false;
+  PixelMemory::allocate = [](size_t n) -> void* {
+    if (hookFull) return nullptr;
+    hookBytes += n;
+    ++hookAllocs;
+    return std::malloc(n);
+  };
+  PixelMemory::release = [](void* p) {
+    if (p) ++hookFrees;
+    std::free(p);
+  };
+  {
+    SpritePack pack;
+    pack.open(kGolden, sizeof kGolden);
+    ImageCache cache(&pack);
+    const Image* a = cache.get("test/a");
+    TEST_ASSERT_NOT_NULL(a);
+    TEST_ASSERT_EQUAL_INT(1, hookAllocs);
+    TEST_ASSERT_EQUAL_size_t(a->pixels.size() * sizeof(uint16_t), hookBytes);
+    TEST_ASSERT_NOT_NULL(cache.getNight("test/a"));  // a recoloured copy: its own pixels, the same way
+    TEST_ASSERT_EQUAL_INT(2, hookAllocs);
+    hookFull = true;                                  // that memory full: plain memory instead
+    TEST_ASSERT_NOT_NULL(cache.getSick("test/a", false));
+    TEST_ASSERT_EQUAL_UINT16(sickColour(R, tuning::kSausageDogSick), cache.getSick("test/a", false)->pixels[1]);
+    cache.clear();
+    TEST_ASSERT_EQUAL_INT(3, hookFrees);              // all three released through the hook
+  }
+  PixelMemory::allocate = oldAlloc;
+  PixelMemory::release = oldFree;
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_opens_and_finds_the_golden_sprite);
@@ -292,5 +337,6 @@ int main() {
   RUN_TEST(test_image_cache_trims_the_longest_unused_pictures_to_its_budget);
   RUN_TEST(test_image_cache_drops_nothing_mid_frame);
   RUN_TEST(test_image_cache_without_a_budget_keeps_everything);
+  RUN_TEST(test_picture_pixels_use_the_platforms_memory);
   return UNITY_END();
 }

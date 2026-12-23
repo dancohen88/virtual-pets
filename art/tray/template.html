@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polish: the care tray and the sick husky</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#2a2530; --mute:#6b6575; --card:#fff; --line:#e4ded6; --yes:#2e8b57; --no:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; padding:10px 20px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  header span { font-size:13px; opacity:.85; }
+  header button { font:inherit; font-size:13px; padding:3px 10px; border-radius:6px; border:1px solid #fff6; background:#fff1; color:#fff; cursor:pointer; }
+  header button.on { background:#fff; color:var(--ink); }
+  header label { font-size:13px; display:none; align-items:center; gap:6px; }
+  header.true label { display:flex; }
+  main { max-width:1500px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:22px; }
+  section h2 { font-size:20px; margin:0 0 6px; }
+  h3 { font-size:16px; margin:20px 0 4px; padding-top:12px; border-top:2px solid var(--line); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .swatch { display:inline-block; width:18px; height:18px; border-radius:4px; border:1px solid #0003; vertical-align:middle; }
+  .note { color:var(--mute); font-size:13.5px; margin:0 0 10px; max-width:100ch; }
+  .note b { color:var(--ink); }
+  .row { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { font-size:12.5px; color:var(--mute); margin-top:3px; }
+  canvas { display:block; image-rendering:pixelated; }
+  .screen { background:#000; padding:5px; border-radius:8px; display:inline-block; }
+  .play { font:inherit; font-size:13px; padding:4px 12px; border-radius:6px; border:1px solid var(--line); background:#faf8f5; cursor:pointer; margin:6px 0 0; }
+  .knobs { font-size:13px; color:var(--mute); display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin:2px 0 8px; }
+  .knobs input[type=range] { width:180px; vertical-align:middle; }
+  .knobs b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  .review { border-top:1px dashed var(--line); margin-top:10px; padding-top:10px; display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+  .review .q { font-weight:600; font-size:13.5px; min-width:240px; max-width:380px; }
+  .review button { font:inherit; font-size:13px; padding:4px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .review button.yes.on { background:var(--yes); color:#fff; border-color:var(--yes); }
+  .review button.no.on { background:var(--no); color:#fff; border-color:var(--no); }
+  .review textarea { flex:1; min-width:260px; min-height:38px; font:inherit; font-size:13.5px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  #exportText { width:100%; min-height:140px; font:12.5px ui-monospace, monospace; }
+  #check { font:12px ui-monospace, monospace; color:var(--mute); white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header id="bar"><h1>Polish: the care tray and the sick husky</h1><span>issue #44</span>
+  <button data-z="1" class="on">1×</button><button data-z="3">3×</button><button data-z="true">True size</button>
+  <label>scale <input id="trueSlider" type="range" min="0.3" max="1.4" step="0.01" value="0.64"> <span id="trueVal"></span> · measure the black screen: 41 mm wide</label></header>
+<main>
+<section>
+  <h2>How to read this page</h2>
+  <p class="note">Every screen is the device's own 320×240. <b>The rooms are real frames from the simulator</b>; the pets, the panel's icons and the words are the game's own (sprites read out of the asset packs, the device font), drawn the way the firmware draws them: the panel follows <code>CarePanel.cpp</code> pixel for pixel, and the sick colours use the game's own formula (<code>sickColour</code>), checked against a recorded frame (bottom of the page). Judge at <b>True size</b>: drag the slider until the black screen measures 41 mm wide, and look from hand-held distance. Answer Yes / No to each option and say what you'd change; <b>Copy my feedback</b> at the bottom gathers it to paste back.</p>
+</section>
+
+<section>
+  <h2>1. The care panel as a tray</h2>
+  <p class="note">A, B or a tap on the clock slides the panel up: Feed, Treat, Pet, Sleep, Bath, More. Today it's a flat white bar, the only text-free UI without the cream-and-ink look every pill in the room now has (the clock, the hints, the chosen slot's name). Each screen plays the panel sliding up, the selection walking along all six slots (A/C), and the panel tucking away. Feed is low, so it opens there and flashes pink while it isn't selected; the red <b>3</b> is today's treats.</p>
+  <div id="tray"></div>
+</section>
+
+<section>
+  <h2>2. The sick husky</h2>
+  <p class="note">A sick pet keeps its ink (outlines, eyes) and has every other pixel moved part of the way to one unwell colour; the art's own sick loop (lying low with an ice bag) was coloured to match. On the sausage dog's warm brown that pale blue-grey reads at once; <b>the husky's coat is already blue-grey and white</b> (its main grey is 156,170,189, the tint 166,186,196), so it barely changes. Each row below is one colour for the husky only, put through the same formula, on the puppy and the teen: the sick loop it shows most of the time, and being stroked (any other pose a sick pet takes is coloured the same way). <b>Strength</b> is the formula's mix (out of 256; today 108, about 42%): drag it to try more or less.</p>
+  <div class="knobs"><label><input type="checkbox" id="iceKeep" checked> The ice bag keeps its own blue and red</label>
+    <span>(on: the sick loop re-coloured in Blender, fur only, as the art does it now; off: coloured in code like every other pose, ice bag included)</span></div>
+  <div id="sick"></div>
+</section>
+
+<section>
+  <h2>Your feedback</h2>
+  <div><button class="play" id="copy">Copy my feedback</button> <button class="play" id="clear">Clear all answers</button> <span id="copied" class="note"></span></div>
+  <textarea id="exportText" readonly placeholder="Your answers appear here after Copy."></textarea>
+  <p class="note" style="margin-top:14px"><b>Fidelity check</b> (the page's drawing against the simulator's recorded frames):</p>
+  <div id="check">checking...</div>
+</section>
+</main>
+
+<script>
+/*DATA*/
+/*BUILD*/
+const W = 320, H = 240;
+const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+// Colours as the device shows them: Platform.h's rgb565 (which drops the low bits), expanded back.
+const q565 = ([r, g, b]) => [(r >> 3) * 255 / 31 | 0, (g >> 2) * 255 / 63 | 0, (b >> 3) * 255 / 31 | 0];
+const css = c => `rgb(${q565(c).join(",")})`;
+const C = {
+  ink: css([60, 35, 20]), cream: css([255, 248, 230]), white: css([255, 255, 255]), high: css([255, 205, 120]),
+  low: css([250, 196, 196]), badge: css([214, 72, 60]), badgeOff: css([170, 160, 150]),
+};
+const IMG = {};   // IMG[pet][name] = {img, ox, oy, w, h}
+const FR = {};    // FR[pet][frame] = Image
+
+// ------------------------------------------------------------ the device's drawing, ported
+function rect(g, x, y, w, h, col) { if (w > 0 && h > 0) { g.fillStyle = col; g.fillRect(x, y, w, h); } }
+// M5GFX's fillEllipse (LGFXBase.cpp), line for line, so pads and pill ends land on the same pixels.
+function ellipse(g, x, y, rx, ry, col) {
+  g.fillStyle = col;
+  if (ry === 0) { g.fillRect(x - rx, y, 2 * rx + 1, 1); return; }
+  if (rx === 0) { g.fillRect(x, y - ry, 1, 2 * ry + 1); return; }
+  if (rx < 0 || ry < 0) return;
+  const rx2 = rx * rx, ry2 = ry * ry;
+  let xt, yt, i, s;
+  g.fillRect(x - rx, y, 2 * rx + 1, 1);
+  i = 0; yt = 0; xt = rx; s = 2 * rx2 + ry2 * (1 - 2 * rx);
+  do {
+    while (s < 0) s += rx2 * (((++yt) << 2) + 2);
+    rect(g, x - xt, y - yt, 2 * xt + 1, yt - i, col);
+    rect(g, x - xt, y + i + 1, 2 * xt + 1, yt - i, col);
+    i = yt;
+    s -= ((--xt) * ry2) << 2;
+  } while (rx2 * yt <= ry2 * xt);
+  xt = 0; yt = ry; s = 2 * ry2 + rx2 * (1 - 2 * ry);
+  do {
+    while (s < 0) s += ry2 * (((++xt) << 2) + 2);
+    rect(g, x - xt, y - yt, 2 * xt + 1, 1, col);
+    rect(g, x - xt, y + yt, 2 * xt + 1, 1, col);
+    s -= ((--yt) * rx2) << 2;
+  } while (ry2 * xt <= rx2 * yt);
+}
+function text(g, x, y, s, col, size = 2) {
+  g.fillStyle = col;
+  for (let k = 0; k < s.length; k++) {
+    const c = s.charCodeAt(k) & 255;
+    for (let cx = 0; cx < 5; cx++) {
+      const bits = DATA.font[c * 5 + cx];
+      for (let cy = 0; cy < 8; cy++) if (bits >> cy & 1) g.fillRect(x + (k * 6 + cx) * size, y + cy * size, size, size);
+    }
+  }
+}
+// Pill.cpp
+const PILL_H = 26;
+const pillTextW = s => s.length * 12;
+const pillW = (s, pad = 10) => pillTextW(s) + 2 * pad;
+function capsule(g, x, y, w, h, fill) {
+  const r = h >> 1, rows = 2 * r + 1;
+  ellipse(g, x + r, y + r, r, r, C.ink); ellipse(g, x + w - 1 - r, y + r, r, r, C.ink);
+  rect(g, x + r, y, w - 2 * r, rows, C.ink);
+  ellipse(g, x + r, y + r, r - 2, r - 2, fill); ellipse(g, x + w - 1 - r, y + r, r - 2, r - 2, fill);
+  rect(g, x + r, y + 2, w - 2 * r, rows - 4, fill);
+}
+function pill(g, x, y, s, pad = 10, h = PILL_H, fill = C.cream, words = C.ink) {
+  capsule(g, x, y, pillW(s, pad), h, fill);
+  text(g, x + pad, y + ((h - 16) >> 1) + 1, s, words);
+}
+function badge(g, cx, cy, n) {
+  const s = String(n), w = pillW(s, 6);
+  pill(g, cx - (w >> 1), cy - 12, s, 6, 24, n > 0 ? C.badge : C.badgeOff, C.white);
+}
+// Sprites: drawn at (x + ox, y + oy) like Display::drawImage with the art's offsets.
+function spr(g, pet, name, x, y) { const s = IMG[pet][name]; if (s) g.drawImage(s.img, x + s.ox, y + s.oy); return s; }
+// Icons.cpp drawMeter: the grey icon, then the colour one clipped from the bottom up to the level.
+function meter(g, pet, icon, cx, cy, level) {
+  level = Math.max(0, Math.min(1, level));
+  spr(g, pet, `ui/${icon}_grey`, cx, cy);
+  if (level <= 0) return;
+  const s = IMG[pet][`ui/${icon}`];
+  const y0 = cy + s.oy, h = s.h, top = y0 + h - Math.round(h * level);
+  g.save(); g.beginPath(); g.rect(cx + s.ox, top, s.w, y0 + h + 2 - top); g.clip();
+  spr(g, pet, `ui/${icon}`, cx, cy); g.restore();
+}
+// ShadeEllipse (M5Platform.h): each pixel in the ellipse darkened to factor, in rgb565.
+function shade(g, cx, cy, rx, ry, factor, mask) {
+  const x0 = Math.max(0, cx - rx), y0 = Math.max(0, cy - ry), x1 = Math.min(W - 1, cx + rx), y1 = Math.min(H - 1, cy + ry);
+  const d = g.getImageData(x0, y0, x1 - x0 + 1, y1 - y0 + 1), k = Math.trunc(factor * 256);
+  for (let dy = -ry; dy <= ry; dy++) {
+    const y = cy + dy; if (y < y0 || y > y1) continue;
+    const half = Math.trunc(rx * Math.sqrt(1 - dy * dy / (ry * ry)));
+    for (let x = Math.max(x0, cx - half); x <= Math.min(x1, cx + half); x++) {
+      if (mask && !mask(x, y)) continue;
+      const i = ((y - y0) * d.width + (x - x0)) * 4;
+      const r5 = (d.data[i] * 31 + 127) / 255 | 0, g6 = (d.data[i + 1] * 63 + 127) / 255 | 0, b5 = (d.data[i + 2] * 31 + 127) / 255 | 0;
+      d.data[i] = ((r5 * k) >> 8) * 255 / 31 | 0; d.data[i + 1] = ((g6 * k) >> 8) * 255 / 63 | 0; d.data[i + 2] = ((b5 * k) >> 8) * 255 / 31 | 0;
+    }
+  }
+  g.putImageData(d, x0, y0);
+}
+
+// ------------------------------------------------------------ the rooms
+// The pet stands at (160, 190) (BabyView's spot); its shadow is two shaded ellipses under its feet,
+// sized from the first idle frame (BabyView::render).
+const PET_X = 160, PET_Y = 190;
+const ROOMS = {};  // ROOMS[pet][stage] = canvas: the empty room with the pet's shadow
+function room(pet, stage) {
+  ROOMS[pet] ||= {};
+  if (ROOMS[pet][stage]) return ROOMS[pet][stage];
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(FR[pet].room, 0, 0);
+  const half = IMG[pet][`${stage}/idle0`].w * 0.42, cy = PET_Y - 2;
+  shade(g, PET_X, cy, Math.trunc(half * 1.05), 9, 0.80);
+  shade(g, PET_X, cy - 1, Math.trunc(half * 0.55), 4, 0.62);
+  return (ROOMS[pet][stage] = c);
+}
+const frames = (pet, stage, loop) => { let n = 0; while (IMG[pet][`${stage}/${loop}${n}`]) n++; return n; };
+const FPS = { idle: 8, pat: 8, sick: 5 };   // BabyView: kIdleFps, kEatFps (the pose loops), kSickFps
+
+// ------------------------------------------------------------ 1. the tray
+const NEEDS = { hunger: 22, affection: 64, energy: 46, hygiene: 82 };  // Feed is low (< 30): it flashes
+const TREATS = 3;
+const LABELS = ["Feed", "Treat", "Pet", "Sleep", "Bath", "More"];
+const METER = [["bowl", "hunger"], null, ["heart", "affection"], ["moon", "energy"], ["bubbles", "hygiene"], null];
+// A tray style: where the panel sits when it's up, and how its shape is drawn.
+const STYLES = {
+  today: { label: "Today: the flat white bar", x: 0, w: W, top: 196, iconY: 23,
+    shape(g, x, y, w) { rect(g, x, y, w, H - y, C.ink); rect(g, x, y + 2, w, H - y - 2, C.white); }, paper: C.white },
+  A: { label: "A. A cream tray on the bottom edge: ink rim, rounded top corners", x: 0, w: W, top: 196, iconY: 23, radius: 10,
+    shape(g, x, y, w, st) {
+      rounded(g, x, y, w, H - y + 12, st.radius, C.ink);
+      rounded(g, x + 2, y + 2, w - 4, H - y + 10, st.radius - 2, C.cream);
+    }, paper: C.cream },
+  B: { label: "B. A floating tray: a margin all round, rounded, with a soft shadow", x: 4, w: W - 8, top: 193, h: 40, iconY: 21, radius: 12, padRx: 21,
+    shape(g, x, y, w, st) {
+      // the shadow: the room under it drawn darker (like the pet's shadow), 3 px down
+      shadeRounded(g, x + 1, y + 3, w, st.h, st.radius, 0.62);
+      rounded(g, x, y, w, st.h, st.radius, C.ink);
+      rounded(g, x + 2, y + 2, w - 4, st.h - 4, st.radius - 2, C.cream);
+    }, paper: C.cream },
+};
+// A rounded rectangle, row by row (crisp pixel corners, as the firmware would draw it).
+function roundInset(j, h, r) {
+  const d = j < r ? r - j - 0.5 : j >= h - r ? j - (h - r) + 0.5 : -1;
+  return d < 0 ? 0 : Math.round(r - Math.sqrt(Math.max(0, r * r - d * d)));
+}
+function rounded(g, x, y, w, h, r, col) {
+  for (let j = 0; j < h; j++) { const k = roundInset(j, h, r); rect(g, x + k, y + j, w - 2 * k, 1, col); }
+}
+function shadeRounded(g, x, y, w, h, r, factor) {
+  const y0 = Math.max(0, y), y1 = Math.min(H, y + h);
+  if (y1 <= y0) return;
+  const d = g.getImageData(0, y0, W, y1 - y0), k = Math.trunc(factor * 256);
+  for (let yy = y0; yy < y1; yy++) {
+    const ins = roundInset(yy - y, h, r);
+    for (let xx = Math.max(0, x + ins); xx < Math.min(W, x + w - ins); xx++) {
+      const i = ((yy - y0) * W + xx) * 4;
+      const r5 = (d.data[i] * 31 + 127) / 255 | 0, g6 = (d.data[i + 1] * 63 + 127) / 255 | 0, b5 = (d.data[i + 2] * 31 + 127) / 255 | 0;
+      d.data[i] = ((r5 * k) >> 8) * 255 / 31 | 0; d.data[i + 1] = ((g6 * k) >> 8) * 255 / 63 | 0; d.data[i + 2] = ((b5 * k) >> 8) * 255 / 31 | 0;
+    }
+  }
+  g.putImageData(d, 0, y0);
+}
+// CarePanel::render, with the band's shape and position from the style.
+function panel(g, pet, st, slide, selected, flashOn) {
+  if (slide <= 0) return;
+  const travel = H - st.top + 2;  // kPanelH + kRaisePx (46) for today's bar
+  const y = st.top + Math.round((1 - slide) * travel), sw = Math.trunc(st.w / 6);
+  st.shape(g, st.x, y, st.w, st);
+  for (let i = 0; i < 6; i++) {
+    const sel = i === selected, cx = st.x + i * sw + (sw >> 1), cy = y + (sel ? st.iconY - 3 : st.iconY);
+    const m = METER[i], low = m && NEEDS[m[1]] < 30;
+    const padRx = st.padRx || (sw >> 1) - 3;  // B's pad is 2 px narrower, clear of the tray's rim
+    if (sel) { ellipse(g, cx, y + st.iconY - 2, padRx, 15, C.ink); ellipse(g, cx, y + st.iconY - 2, padRx - 1, 14, C.high); }
+    else if (low && flashOn) ellipse(g, cx, cy, 17, 16, C.low);
+    if (i === 5) spr(g, pet, "ui/more", cx, cy);
+    else if (m) meter(g, pet, m[0], cx, cy, NEEDS[m[1]] / 100);
+    else spr(g, pet, "ui/biscuit", cx, cy);
+    if (i === 1) badge(g, cx + 15, y + 11, TREATS);
+  }
+  if (selected >= 0) {
+    const cx = st.x + selected * sw + (sw >> 1), label = LABELS[selected];
+    let lx = cx - (pillW(label) >> 1);
+    lx = Math.max(2, Math.min(W - 2 - pillW(label), lx));
+    pill(g, lx, y - (PILL_H + 6), label);
+  }
+}
+// The tray scene: the puppy idling, the panel up, A/C walking the selection, then away.
+const TRAY_PERIOD = 9;
+function trayScene(st) {
+  return { period: TRAY_PERIOD, draw(g, pet, t) {
+    g.drawImage(room(pet, "baby"), 0, 0);
+    spr(g, pet, `baby/idle${Math.floor(t * FPS.idle) % frames(pet, "baby", "idle")}`, PET_X, PET_Y);
+    const slide = t < 0.6 ? 0 : t < 0.85 ? (t - 0.6) / 0.25 : t < 7.6 ? 1 : t < 7.85 ? 1 - (t - 7.6) / 0.25 : 0;
+    const selected = t < 0.85 ? 0 : Math.min(5, Math.floor(t - 0.85));
+    panel(g, pet, st, slide, slide > 0 ? selected : -1, Math.floor(t * 2) % 2 === 0);
+  } };
+}
+
+// ------------------------------------------------------------ 2. the sick look
+// Sprites.cpp sickColour, line for line: the ink kept, the rest moved `mix`/256 of the way to the
+// tint (ramping in over the darkest tones), back to rgb565.
+const INK_LIGHT = 50, FULL_LIGHT = 77;
+function sickPixel(d, i, tint, mixFull) {
+  const r = d[i], g = d[i + 1], b = d[i + 2];
+  const light = (Math.max(r, g, b) + Math.min(r, g, b)) >> 1;
+  if (light <= INK_LIGHT) return;
+  let mix = mixFull;
+  if (light < FULL_LIGHT) mix = Math.trunc(mix * (light - INK_LIGHT) / (FULL_LIGHT - INK_LIGHT));
+  const to = (v, t) => v + Math.trunc((t - v) * mix / 256);
+  const r2 = to(r, tint[0]), g2 = to(g, tint[1]), b2 = to(b, tint[2]);
+  d[i] = ((r2 * 31 + 127) / 255 | 0) * 255 / 31 | 0;
+  d[i + 1] = ((g2 * 63 + 127) / 255 | 0) * 255 / 63 | 0;
+  d[i + 2] = ((b2 * 31 + 127) / 255 | 0) * 255 / 31 | 0;
+}
+// The ice bag in the sick loop: its sky blue and red cap, in the top part of the picture.
+function iceBag(d, i, y, h) {
+  const r = d[i], g = d[i + 1], b = d[i + 2];
+  return y < h * 0.45 && ((b >= 170 && b - r >= 55) || (r >= 170 && r - g >= 100));
+}
+const TINTED = new Map();
+function tinted(pet, name, tint, mix, keepIce) {
+  const key = [pet, name, tint, mix, keepIce].join("|");
+  if (TINTED.has(key)) return TINTED.get(key);
+  const s = IMG[pet][name];
+  const c = Object.assign(document.createElement("canvas"), { width: s.w, height: s.h }), g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(s.img, 0, 0);
+  const id = g.getImageData(0, 0, s.w, s.h), d = id.data;
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+    const i = (y * s.w + x) * 4;
+    if (!d[i + 3] || (keepIce && iceBag(d, i, y, s.h))) continue;
+    sickPixel(d, i, tint, mix);
+  }
+  g.putImageData(id, 0, 0);
+  const out = { img: c, ox: s.ox, oy: s.oy };
+  TINTED.set(key, out);
+  return out;
+}
+const TODAY_TINT = [166, 186, 196], TODAY_MIX = 108;
+// The husky's options. `sickLoop`: how the art's own sick loop is shown ("art": as drawn, today;
+// "tint": the option's colour put through the formula on top of it).
+const TINTS = {
+  healthy: { title: "Healthy (for comparison)", none: true },
+  today: { title: "Today: pale blue-grey", tint: TODAY_TINT, mix: TODAY_MIX, sickLoop: "art",
+    note: "As the game draws it now: the sick loop as the art coloured it, every other pose through the formula." },
+  green: { title: "A. Sickly green", tint: [178, 196, 110], mix: 108,
+    note: "The cartoon colour of feeling queasy: the grey goes a sage green, the white a pale khaki. The opposite of the coat's cool blue, so the change is plain." },
+  pale: { title: "B. Washed out", tint: [236, 232, 222], mix: 150,
+    note: "Faded rather than coloured: the grey mask and back fade towards a warm off-white, so the husky looks drained. Stronger mix (150), since the target is close to its white." },
+  blue: { title: "C. Colder, stronger blue", tint: [110, 150, 215], mix: 140,
+    note: "Today's idea pushed further: a deeper, more saturated blue at a stronger mix (140), so the white turns a clear pale blue." },
+  custom: { title: "Your own", tint: [214, 160, 170], mix: 120, custom: true,
+    note: "Pick any colour and strength (it starts on a feverish pink-mauve, the warm opposite of the coat). Your pick goes into the copied feedback." },
+};
+// The four screens in each row: the loop it shows most of the time when sick, and a stroke.
+const POSES = [["baby", "sick", "Puppy: sick loop (ice bag)"], ["baby", "pat", "Puppy: being stroked"],
+               ["teen", "sick", "Teen: sick loop"], ["teen", "pat", "Teen: being stroked"]];
+function sickScene(opt, stage, loop) {
+  return { period: 8, draw(g, pet, t) {
+    g.drawImage(room(pet, stage), 0, 0);
+    const pose = opt.none && loop === "sick" ? "idle" : loop;
+    const name = `${stage}/${pose}${Math.floor(t * FPS[pose]) % frames(pet, stage, pose)}`;
+    if (opt.none) { spr(g, pet, name, PET_X, PET_Y); return; }
+    if (pose === "sick" && opt.sickLoop === "art") { spr(g, pet, name, PET_X, PET_Y); return; }
+    const keepIce = pose === "sick" && document.getElementById("iceKeep").checked;
+    const s = tinted(pet, name, opt.tint, opt.mix, keepIce);
+    g.drawImage(s.img, PET_X + s.ox, PET_Y + s.oy);
+  } };
+}
+
+// ------------------------------------------------------------ page building
+const live = [];
+let SCALE = 1;
+function screen(pet, scene, caption) {
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingEnabled = false;
+  live.push({ c, g, pet, scene, start: performance.now() });
+  const f = document.createElement("figure"), s = document.createElement("div");
+  s.className = "screen"; s.append(c); f.append(s);
+  const cap = document.createElement("figcaption"); cap.textContent = caption; f.append(cap);
+  return f;
+}
+function still(pet, frame, caption) {  // a recorded frame, as it is
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  c.getContext("2d").drawImage(FR[pet][frame], 0, 0);
+  live.push({ c, fixed: true });
+  const f = document.createElement("figure"), s = document.createElement("div");
+  s.className = "screen"; s.append(c); f.append(s);
+  const cap = document.createElement("figcaption"); cap.textContent = caption; f.append(cap);
+  return f;
+}
+function heading(box, title, note, swatch) {
+  const h = document.createElement("h3"); h.textContent = title;
+  if (swatch) { const sw = document.createElement("span"); sw.className = "swatch"; sw.style.background = swatch; h.prepend(sw); }
+  box.append(h);
+  if (note) { const n = document.createElement("p"); n.className = "note"; n.textContent = note; box.append(n); }
+  return h;
+}
+const FREEZE = new URLSearchParams(location.search).get("t");  // ?t=2.5 holds every scene at that second
+function tick(now) {
+  for (const it of live) {
+    if (it.fixed) continue;
+    const t = FREEZE !== null ? Number(FREEZE) % it.scene.period : ((now - it.start) / 1000) % it.scene.period;
+    it.g.save();
+    try { it.scene.draw(it.g, it.pet, t); }
+    catch (e) { it.g.fillStyle = "#c0392b"; it.g.font = "11px monospace"; it.g.fillText(String(e).slice(0, 60), 4, 14); }
+    it.g.restore();
+  }
+  if (FREEZE === null) requestAnimationFrame(tick);
+}
+const STORE = "tray-mockup-" + BUILD;
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+const saveAns = () => localStorage.setItem(STORE, JSON.stringify(answers));
+function review(id, q) {
+  const el = document.createElement("div"); el.className = "review";
+  const a = answers[id] || (answers[id] = { verdict: "", note: "", q });
+  el.innerHTML = `<div class="q"></div><button class="yes">Yes</button><button class="no">No</button><textarea placeholder="Feedback (optional)"></textarea>`;
+  el.querySelector(".q").textContent = q;
+  const yes = el.querySelector(".yes"), no = el.querySelector(".no"), ta = el.querySelector("textarea");
+  const paint = () => { yes.classList.toggle("on", a.verdict === "yes"); no.classList.toggle("on", a.verdict === "no"); };
+  yes.onclick = () => { a.verdict = a.verdict === "yes" ? "" : "yes"; paint(); saveAns(); };
+  no.onclick = () => { a.verdict = a.verdict === "no" ? "" : "no"; paint(); saveAns(); };
+  ta.value = a.note; ta.oninput = () => { a.note = ta.value; saveAns(); };
+  paint(); return el;
+}
+function applyScale() {
+  const s = SCALE === "true" ? Number(document.getElementById("trueSlider").value) : SCALE;
+  document.getElementById("trueVal").textContent = SCALE === "true" ? s.toFixed(2) : "";
+  for (const it of live) { it.c.style.width = W * s + "px"; it.c.style.height = H * s + "px"; }
+}
+document.querySelectorAll("header button[data-z]").forEach(b => b.onclick = () => {
+  SCALE = b.dataset.z === "true" ? "true" : Number(b.dataset.z);
+  document.querySelectorAll("header button[data-z]").forEach(x => x.classList.toggle("on", x === b));
+  document.getElementById("bar").classList.toggle("true", SCALE === "true");
+  applyScale();
+});
+document.getElementById("trueSlider").oninput = applyScale;
+const hex = c => "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
+const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const redraw = () => { if (FREEZE !== null) tick(0); };
+
+function buildTray(box) {
+  for (const key of ["today", "A", "B"]) {
+    const st = STYLES[key];
+    heading(box, st.label, {
+      today: "Drawn by this page the way CarePanel.cpp draws it (the recorded frame on the right is the real thing, for comparison).",
+      A: "The same size and place as today, so nothing about the slots or taps changes: cream (the pills' fill) with the pills' 2 px ink rim along the top and down both sides, and its top corners rounded so the room shows round them.",
+      B: "Lifted off the edges by 4 px, rounded all round, with a 3 px shadow under it (the room drawn darker, the way the pet's own shadow is), so it reads as a tray sitting over the room. The slots are 1 px narrower (52 px, about 6.7 mm, still roomy for a finger) and the tray sits 3 px higher.",
+    }[key]);
+    const row = document.createElement("div"); row.className = "row";
+    for (const pet of Object.keys(DATA.pets)) row.append(screen(pet, trayScene(st), DATA.pets[pet].label));
+    if (key === "today") for (const pet of Object.keys(DATA.pets)) row.append(still(pet, "panel", `${DATA.pets[pet].label}: recorded`));
+    box.append(row);
+    box.append(review(`tray_${key}`, key === "today" ? "Keep the white bar as it is?" : `${key}: this tray?`));
+  }
+  box.append(review("tray_pad", "Keep the selected slot's gold pad and its name in a pill above, on either tray?"));
+}
+
+function buildSick(box) {
+  const pets = Object.keys(DATA.pets);
+  for (const [key, opt] of Object.entries(TINTS)) {
+    const h = heading(box, opt.title, opt.note, opt.tint ? hex(opt.tint) : null);
+    if (opt.tint && key !== "today") {
+      const k = document.createElement("div"); k.className = "knobs";
+      k.innerHTML = (opt.custom ? `<label>colour <input type="color" value="${hex(opt.tint)}"></label>` : `<span>tint <b class="tv">${opt.tint.join(", ")}</b></span>`) +
+        `<label>strength <input type="range" min="40" max="220" step="4" value="${opt.mix}"> <b class="mv"></b></label>`;
+      const range = k.querySelector("input[type=range]"), mv = k.querySelector(".mv");
+      const show = () => { mv.textContent = `${opt.mix} / 256 (${Math.round(opt.mix / 2.56)}%)`; };
+      range.oninput = () => { opt.mix = Number(range.value); show(); redraw(); };
+      const col = k.querySelector("input[type=color]");
+      if (col) col.oninput = () => { opt.tint = unhex(col.value); h.querySelector(".swatch").style.background = col.value; redraw(); };
+      show(); box.append(k);
+    }
+    const row = document.createElement("div"); row.className = "row";
+    for (const [stage, loop, cap] of POSES) row.append(screen("husky", sickScene(opt, stage, loop), opt.none ? cap.replace("sick loop (ice bag)", "idle").replace("sick loop", "idle") : cap));
+    box.append(row);
+    if (key !== "healthy") box.append(review(`sick_${key}`, key === "today" ? "Keep today's tint for the husky?" :
+      `${opt.title.split(".")[0]}: this sick husky? (say if the strength should change)`));
+  }
+  box.append(review("sick_ice", "The ice bag keeps its own colours (the sick loop re-coloured in Blender)?"));
+  heading(box, "The sausage dog: keeps today's tint", "Shown once for comparison: the same formula and colour on its warm brown reads at a glance, which is the change the husky is missing.");
+  const row = document.createElement("div"); row.className = "row";
+  row.append(screen("sausage_dog", sickScene(TINTS.healthy, "baby", "idle"), "Puppy: healthy idle"));
+  for (const [stage, loop, cap] of POSES.slice(0, 3)) row.append(screen("sausage_dog", sickScene(TINTS.today, stage, loop), cap));
+  box.append(row);
+  document.getElementById("iceKeep").onchange = redraw;
+}
+
+// The page's drawing against the recorded frames: today's panel (the panel band only; the
+// recorded levels differ, so the meters are left out) and the formula on the recorded sick teen.
+function check() {
+  const out = [];
+  const diff = (a, b, x0, y0, w, h, skip) => {
+    let n = 0, tot = 0;
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+      if (skip && skip(x, y)) continue;
+      const i = (y * W + x) * 4; tot++;
+      if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 3) n++;
+    }
+    return `${n} of ${tot} px differ`;
+  };
+  const cv = () => { const c = Object.assign(document.createElement("canvas"), { width: W, height: H }); return c.getContext("2d", { willReadFrequently: true }); };
+  for (const pet of Object.keys(DATA.pets)) {
+    const real = cv(); real.drawImage(FR[pet].panel, 0, 0);
+    const mine = cv(); mine.drawImage(FR[pet].panel, 0, 0);
+    panel(mine, pet, STYLES.today, 1, 5, false);
+    const a = real.getImageData(0, 0, W, H).data, b = mine.getImageData(0, 0, W, H).data;
+    // the band, the More pad and the treat badge; the four meters' slots are skipped (their levels)
+    const meters = (x, y) => y >= 198 && [0, 2, 3, 4].some(i => Math.abs(x - (26 + 53 * i)) <= 17);
+    out.push(`${DATA.pets[pet].label}, today's panel (band, pad, badge, name pill) vs care_open_166: ${diff(a, b, 0, 160, W, 80, meters)}`);
+  }
+  // The sick formula: today's tint on the teen's eating frames, against a recorded sick teen eating.
+  for (const pet of Object.keys(DATA.pets)) {
+    const real = cv(); real.drawImage(FR[pet].sickeat, 0, 0);
+    const a = real.getImageData(0, 0, W, H).data;
+    let best = null;
+    for (let i = 0; i < frames(pet, "teen", "eat"); i++) {
+      const s = tinted(pet, `teen/eat${i}`, TODAY_TINT, TODAY_MIX, false);
+      const d = s.img.getContext("2d").getImageData(0, 0, s.img.width, s.img.height).data;
+      let n = 0, tot = 0;
+      for (let y = 0; y < s.img.height; y++) for (let x = 0; x < s.img.width; x++) {
+        const j = (y * s.img.width + x) * 4; if (!d[j + 3]) continue;
+        const k = ((PET_Y + s.oy + y) * W + PET_X + s.ox + x) * 4; tot++;
+        if (Math.max(Math.abs(a[k] - d[j]), Math.abs(a[k + 1] - d[j + 1]), Math.abs(a[k + 2] - d[j + 2])) > 3) n++;
+      }
+      if (!best || n < best.n) best = { n, tot, i };
+    }
+    out.push(`${DATA.pets[pet].label}, today's sick tint on teen/eat${best.i} vs the recorded sick teen eating: ${best.n} of ${best.tot} px differ`);
+  }
+  document.getElementById("check").textContent = out.join("\n");
+}
+
+async function build() {
+  for (const [pet, p] of Object.entries(DATA.pets)) {
+    IMG[pet] = {}; FR[pet] = {};
+    await Promise.all(Object.entries(p.sprites).map(async ([k, s]) => { IMG[pet][k] = { ...s, img: await loadImg(s.src) }; }));
+    await Promise.all(Object.entries(p.frames).map(async ([k, src]) => { FR[pet][k] = await loadImg(src); }));
+  }
+  buildTray(document.getElementById("tray"));
+  buildSick(document.getElementById("sick"));
+  const z = new URLSearchParams(location.search).get("z");  // ?z=3 or ?z=true opens at that size
+  if (z) document.querySelector(`header button[data-z="${z}"]`)?.click(); else applyScale();
+  check();
+  requestAnimationFrame(tick);
+}
+document.getElementById("copy").onclick = () => {
+  const lines = Object.entries(answers).filter(([, a]) => a.verdict || a.note.trim())
+    .map(([id, a]) => `${id}: ${a.verdict || "-"}${a.note.trim() ? " | " + a.note.trim().replace(/\s+/g, " ") : ""}`);
+  const knobs = Object.entries(TINTS).filter(([, o]) => o.tint).map(([k, o]) => `${k} tint ${o.tint.join(",")} mix ${o.mix}`);
+  const txt = "Tray + sick husky mockup feedback\n" + (lines.join("\n") || "(no answers yet)") +
+    `\nice bag keeps its colours: ${document.getElementById("iceKeep").checked ? "yes" : "no"}\n` + knobs.join("\n");
+  document.getElementById("exportText").value = txt;
+  navigator.clipboard?.writeText(txt).then(() => document.getElementById("copied").textContent = "Copied.", () => {});
+};
+document.getElementById("clear").onclick = () => { if (confirm("Clear every answer on this page?")) { localStorage.removeItem(STORE); location.reload(); } };
+build();
+</script>
+</body>
+</html>

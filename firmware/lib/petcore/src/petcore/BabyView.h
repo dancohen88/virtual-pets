@@ -92,8 +92,14 @@ class BabyView {
   bool medicinePlaying() const { return once_ == BabyPose::Medicine; }
   // Its secret favourite treat: "baby/excited<i>" played once (a bounce without the art).
   void excite();
+  // Just hatched (HatchPoof): it drops the last few px out of the puff and lands with a squash.
+  void dropIn() { dropT_ = 0.0f; }
+  bool dropping() const { return dropT_ < kDropS; }
   bool excitedPlaying() const { return once_ == BabyPose::Excited; }
   void setMood(BabyMood mood) { mood_ = mood; }  // before update
+  // Sick (whatever mood wins): every pose is drawn tinted unwell, except the art's own sick and
+  // medicine loops, which are drawn that way already.
+  void setSick(bool sick) { sick_ = sick; }
   BabyMood mood() const { return mood_; }
   // Where a sleeping pet's snores rise from (the art's "baby/@zz" in its sleep pose): false
   // without sleep art, when the standing head box is the guide.
@@ -155,6 +161,9 @@ class BabyView {
   Rect shownPlaced_{};      // where the screen last showed it
   int turnFrames_ = 0, carryTurnFrames_ = 0;
   static bool sideOn(BabyPose pose);
+  // Drawn mirrored when facing left: the side-on poses, and eating (a missed treat to its left).
+  static bool mirrors(BabyPose pose);
+  bool mirroredNow() const;  // drawn mirrored this frame (a turn frame, or a mirroring pose facing left)
   static float poseFps(BabyPose pose);
   // Turning between side-on and its 3/4 facing: a few frames, each a turn picture and a mirror.
   struct TurnStep {
@@ -171,6 +180,7 @@ class BabyView {
   bool turning() const { return turnLen_ > 0 && turnT_ < static_cast<float>(turnLen_); }
   bool blinkLayer(char* out, size_t n) const;  // the current pose's blink layer (ready, puffed)
   BabyMood mood_ = BabyMood::Normal;
+  bool sick_ = false;
   float moodT_ = 0.0f;      // position in the sick or sulk loop, in frames
   float sulkPeekIn_ = 4.0f; // seconds of back-turned breathing before the next peek
   int moodFrames() const;   // the mood's loop length (0: no art, or not showing now)
@@ -194,6 +204,8 @@ class BabyView {
   // Hopping into or out of bed: from one height to the other over kHopS, arcing up in between.
   bool started_ = false;    // the first update places it without a hop (booting into bed)
   float hopT_ = 1.0f;       // 0 .. 1 through the hop (1: not hopping)
+  static constexpr float kDropS = 0.28f;  // dropIn: the fall's length
+  float dropT_ = kDropS;    // time into it (kDropS: not dropping)
   float hopFrom_ = 206.0f, hopTo_ = 206.0f;
   bool hopping_ = false;    // was hopping last frame: redraw once more as it lands
   Rect bounds_{};           // every idle frame and blink layer, plus the shadow

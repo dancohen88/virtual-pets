@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The hatch: its ending</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#2a2530; --mute:#6b6575; --card:#fff; --line:#e4ded6; --yes:#2e8b57; --no:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; padding:10px 20px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  header span { font-size:13px; opacity:.85; }
+  header button { font:inherit; font-size:13px; padding:3px 10px; border-radius:6px; border:1px solid #fff6; background:#fff1; color:#fff; cursor:pointer; }
+  header button.on { background:#fff; color:var(--ink); }
+  header label { font-size:13px; display:none; align-items:center; gap:6px; }
+  header.true label { display:flex; }
+  main { max-width:1100px; margin:0 auto; padding:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:22px; }
+  section h2 { font-size:20px; margin:0 0 6px; }
+  h3 { font-size:16px; margin:20px 0 4px; padding-top:12px; border-top:2px solid var(--line); }
+  .note { color:var(--mute); font-size:13.5px; margin:0 0 10px; max-width:90ch; }
+  .note b { color:var(--ink); }
+  .row { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { font-size:12.5px; color:var(--mute); margin-top:3px; }
+  canvas { display:block; image-rendering:pixelated; }
+  .screen { background:#000; padding:5px; border-radius:8px; display:inline-block; }
+  .play { font:inherit; font-size:13px; padding:4px 12px; border-radius:6px; border:1px solid var(--line); background:#faf8f5; cursor:pointer; margin:6px 0 0; }
+  .review { border-top:1px dashed var(--line); margin-top:10px; padding-top:10px; display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+  .review .q { font-weight:600; font-size:13.5px; min-width:240px; max-width:380px; }
+  .review button { font:inherit; font-size:13px; padding:4px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .review button.yes.on { background:var(--yes); color:#fff; border-color:var(--yes); }
+  .review button.no.on { background:var(--no); color:#fff; border-color:var(--no); }
+  .review textarea { flex:1; min-width:260px; min-height:38px; font:inherit; font-size:13.5px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+  #exportText { width:100%; min-height:140px; font:12.5px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<header id="bar"><h1>The hatch: its ending</h1><span>from the polish review, #44</span>
+  <button data-z="1" class="on">1×</button><button data-z="3">3×</button><button data-z="true">True size</button>
+  <label>scale <input id="trueSlider" type="range" min="0.3" max="1.4" step="0.01" value="0.64"> <span id="trueVal"></span> · measure the black screen: 41 mm wide</label></header>
+<main>
+<section>
+  <h2>How to read this page</h2>
+  <p class="note">The hatch is the biggest moment of the first day, and today it ends in a <b>hard cut</b>: the puppy's head in the shell, then straight to the puppy standing on the floor, and the nest vanishes with it. Below, each ending plays the <b>real hatch frames from the simulator</b> into it, then about a second of new animation that hides the swap, then the puppy's first idle. The shell, puppy and rooms are the game's own art; the puff, shell bits and stars are drawn in the game's style. Watch at <b>True size</b> (drag until the black screen measures 41 mm wide), answer Yes / No (Yes to one ending), then <b>Copy my feedback</b> at the bottom. Add <code>?t=3.5</code> to the address to freeze every scene at that second.</p>
+</section>
+<section><h2>1. Today</h2><p class="note">For comparison: the cut at 3.2 s. Nothing to answer.</p><div id="today"></div></section>
+<section><h2>2. Two endings</h2><div id="endings"></div></section>
+<section>
+  <h2>Your feedback</h2>
+  <div><button class="play" id="copy">Copy my feedback</button> <button class="play" id="clear">Clear all answers</button> <span id="copied" class="note"></span></div>
+  <textarea id="exportText" readonly placeholder="Your answers appear here after Copy."></textarea>
+</section>
+</main>
+
+<script>
+/*DATA*/
+/*BUILD*/
+const W = 320, H = 240;
+const INK = "#3c2314", CREAM = "#fff8e6";
+const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const F = {}, SP = {};  // F[pet][frame], SP[pet][sprite] = {img, ox, oy}
+
+// --- the timeline every scene shares: the recorded hatch (0.2 s a frame), a hold, the ending
+const LEAD = []; for (let f = 96; f <= 168; f += 6) LEAD.push("hatch_" + String(f).padStart(3, "0"));
+const IDLE = []; for (let f = 0; f <= 92; f += 4) IDLE.push("baby_idle_" + String(f).padStart(3, "0"));
+const T0 = LEAD.length * 0.2 + 0.6;  // the ending starts here (3.2 s)
+const PERIOD = T0 + 3.6;
+function frame(g, pet, name) { g.drawImage(F[pet][name], 0, 0); }
+function lead(g, pet, t) { frame(g, pet, LEAD[Math.min(LEAD.length - 1, Math.floor(t / 0.2))]); }
+function idle(g, pet, t) { frame(g, pet, IDLE[Math.floor(t * 7.5) % IDLE.length]); }  // recorded every 4th frame
+// A sprite with its anchor at (x, y), squashed about its feet; clipTop: only rows from there down.
+function sprite(g, pet, name, x, y, sx = 1, sy = 1, rot = 0, clip = null) {
+  const s = SP[pet][name]; if (!s) return;
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(rot); g.scale(sx, sy);
+  if (clip) g.drawImage(s.img, 0, clip[0], s.img.width, clip[1] - clip[0], s.ox, s.oy + clip[0], s.img.width, clip[1] - clip[0]);
+  else g.drawImage(s.img, s.ox, s.oy);
+  g.restore();
+}
+const home = pet => DATA.pets[pet].home;
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+// A damped squash on landing: positive squashes (wider, shorter).
+const squash = u => u < 0 ? 0 : 0.16 * Math.cos(u * 22) * Math.exp(-u * 7);
+function puppy(g, pet, x, y, sq, t, excited = false) {
+  const name = excited ? "baby/excited" + (Math.floor(t * 15) % 10) : "baby/idle" + (Math.floor(t * 7.5) % 8);
+  sprite(g, pet, name, x, y, 1 + 0.7 * sq, 1 - sq);
+}
+
+// --- effects in the game's style: inked shapes, no transparency (the device has none)
+function rand(seed) { let s = seed; return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; }
+function puff(g, circles, k) {  // cream cloud: every circle inked, then all filled, so they merge
+  if (k <= 0) return;
+  for (const [x, y, r] of circles) { g.fillStyle = INK; g.beginPath(); g.arc(x, y, r * k + 2, 0, 7); g.fill(); }
+  for (const [x, y, r] of circles) { g.fillStyle = CREAM; g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fill(); }
+}
+function star(g, x, y, r) {  // the game's sparkle: four points, inked, white core (Fx.cpp)
+  const w = Math.max(1, Math.round(r / 3));
+  const tri = (tip, wa, c) => { g.fillStyle = c; g.beginPath();
+    g.moveTo(x, y - tip); g.lineTo(x + wa, y); g.lineTo(x, y + tip); g.lineTo(x - wa, y); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x - tip, y); g.lineTo(x, y + wa); g.lineTo(x + tip, y); g.lineTo(x, y - wa); g.closePath(); g.fill(); };
+  tri(r + 2, w + 2, INK); tri(r, w, "#ffd24a"); g.fillStyle = "#fff"; g.fillRect(x - 1, y - 1, 3, 3);
+}
+function shards(g, pet, u, cx, cy, n, seed, speed = 1) {  // bits of shell flying off under gravity
+  if (u < 0 || u > 0.8) return;
+  const r = rand(seed), col = rgb(DATA.pets[pet].shell);
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI * (0.1 + 0.8 * r()), v = (120 + 160 * r()) * speed, s = 4 + 4 * r(), spin = (r() - 0.5) * 14;
+    const x = cx + Math.cos(a) * v * u * (i % 2 ? 1 : -1), y = cy + Math.sin(a) * v * u + 520 * u * u;
+    const k = u > 0.6 ? 1 - (u - 0.6) / 0.2 : 1, ang = spin * u;
+    g.save(); g.translate(x, y); g.rotate(ang); g.scale(k, k);
+    g.fillStyle = INK; g.beginPath(); g.moveTo(-s - 2, s * 0.6 + 1); g.lineTo(s + 2, s * 0.7 + 1); g.lineTo(0, -s - 2); g.fill();
+    g.fillStyle = col; g.beginPath(); g.moveTo(-s, s * 0.6); g.lineTo(s, s * 0.7); g.lineTo(0, -s); g.fill();
+    g.restore();
+  }
+}
+function stars(g, u, cx, cy, spread, seed) {
+  if (u < 0 || u > 0.6) return;
+  const r = rand(seed);
+  for (let i = 0; i < 6; i++) {
+    const a = r() * 6.28, d = spread * (0.5 + 0.5 * r()) * ease(u / 0.3);
+    const size = 6 * Math.sin(Math.PI * Math.min(1, u / 0.6));
+    if (size > 1.5) star(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, Math.round(size));
+  }
+}
+
+const SCENES = {
+  today: { title: "Today: a cut", period: PERIOD, draw(g, pet, t) { t < T0 ? lead(g, pet, t) : idle(g, pet, t - T0); } },
+
+  poof: { title: "A. Poof", period: PERIOD, draw(g, pet, t) {
+    if (t < T0) return lead(g, pet, t);
+    const u = t - T0, [hx, hy] = home(pet);
+    if (u > 1.4) return idle(g, pet, u - 1.4);
+    if (u < 0.1) {  // a last squeeze
+      sprite(g, pet, "home/day", 160, 183);
+      const k = u / 0.1; sprite(g, pet, "egg/hatch4", hx, hy, 1 + 0.07 * k, 1 - 0.1 * k);
+      return;
+    }
+    sprite(g, pet, "home/awake_day", 160, 183);  // the swap, under the puff: the nest goes with the shell
+    const f = u - 0.1, fall = Math.min(1, f / 0.28);
+    puppy(g, pet, hx, hy + 7 - 34 * (1 - fall * fall), squash(f - 0.28), u);
+    const grow = f < 0.1 ? f / 0.1 : 1 - ease((f - 0.1) / 0.45);
+    puff(g, [[hx - 24, 50, 26], [hx + 20, 40, 24], [hx, 78, 32], [hx - 32, 108, 30], [hx + 32, 112, 30],
+             [hx - 18, 146, 30], [hx + 22, 150, 30], [hx - 46, 176, 20], [hx + 46, 178, 20], [hx, 172, 24]], grow);
+    shards(g, pet, f, hx, 110, 12, 7);
+    stars(g, f - 0.05, hx, 110, 80, 3);
+  } },
+
+  hop: { title: "B. Hop out", period: PERIOD, draw(g, pet, t) {
+    if (t < T0) return lead(g, pet, t);
+    const u = t - T0, [hx, hy] = home(pet), p = DATA.pets[pet];
+    if (u > 1.5) return idle(g, pet, u - 1.5);
+    const shellH = SP[pet]["egg/hatch4"].img.height, capEnd = p.cap;
+    if (u < 0.18) {  // gathering itself
+      sprite(g, pet, "home/day", 160, 183);
+      const k = ease(u / 0.18); sprite(g, pet, "egg/hatch4", hx, hy, 1 + 0.05 * k, 1 - 0.08 * k);
+      return;
+    }
+    const f = u - 0.18, landAt = 0.5, crumble = landAt + 0.05;
+    sprite(g, pet, f < crumble + 0.08 ? "home/day" : "home/awake_day", 160, 183);  // the nest goes under the puff
+    if (f < crumble) sprite(g, pet, "egg/hatch4", hx, hy, 1, 1, 0, [p.rim, shellH]);  // the empty shell
+    // The cap flies off up and away, turning.
+    if (f < 0.7) sprite(g, pet, "egg/hatch4", hx + 150 * f, hy - 260 * f + 520 * f * f, 1, 1, 2.2 * f, [0, capEnd]);
+    // The puppy springs up out of the shell and comes down in front of it.
+    const fromY = hy - (shellH - p.rim) + 30, upTo = fromY - 34, toY = hy + 7;
+    let y, sq = 0;
+    if (f < landAt) { const s = f / landAt; y = (1 - s) * (1 - s) * fromY + 2 * (1 - s) * s * upTo + s * s * toY; sq = -0.08 * Math.sin(Math.PI * s); }
+    else { y = toY; sq = squash(f - landAt); }
+    puff(g, [[hx - 64, 186, 18], [hx - 32, 180, 22], [hx, 176, 26], [hx + 32, 180, 22], [hx + 64, 186, 18]],
+         f < crumble ? 0 : f < crumble + 0.1 ? (f - crumble) / 0.1 : 1 - ease((f - crumble - 0.1) / 0.4));
+    shards(g, pet, f - crumble, hx, 160, 10, 11, 0.8);
+    puppy(g, pet, hx, y, sq, u, f < landAt + 0.2);
+    stars(g, f - landAt, hx, 140, 60, 5);
+  } },
+};
+
+// --- page building
+const live = [];
+let SCALE = 1;
+function fig(pet, key) {
+  const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  live.push({ c, g, pet, scene: SCENES[key], start: performance.now() });
+  const f = document.createElement("figure"), s = document.createElement("div");
+  s.className = "screen"; s.append(c); f.append(s);
+  const cap = document.createElement("figcaption"); cap.textContent = DATA.pets[pet].label; f.append(cap);
+  return f;
+}
+function block(box, key, qid, q) {
+  const sc = SCENES[key];
+  const h = document.createElement("h3"); h.textContent = sc.title; box.append(h);
+  if (sc.note) { const n = document.createElement("p"); n.className = "note"; n.textContent = sc.note; box.append(n); }
+  const row = document.createElement("div"); row.className = "row";
+  for (const pet of Object.keys(DATA.pets)) row.append(fig(pet, key));
+  box.append(row);
+  if (qid) box.append(review(qid, q));
+}
+const FREEZE = new URLSearchParams(location.search).get("t");  // ?t=2.5 holds every scene at that second
+function tick(now) {
+  for (const it of live) {
+    const t = FREEZE !== null ? Number(FREEZE) % it.scene.period : ((now - it.start) / 1000) % it.scene.period;
+    it.g.save();
+    try { it.scene.draw(it.g, it.pet, t); }
+    catch (e) { it.g.fillStyle = "#c0392b"; it.g.font = "11px monospace"; it.g.fillText(String(e).slice(0, 60), 4, 14); }
+    it.g.restore();
+  }
+  if (FREEZE === null) requestAnimationFrame(tick);
+}
+const STORE = "hatch-mockup-" + BUILD;
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+const saveAns = () => localStorage.setItem(STORE, JSON.stringify(answers));
+function review(id, q) {
+  const el = document.createElement("div"); el.className = "review";
+  const a = answers[id] || (answers[id] = { verdict: "", note: "", q });
+  el.innerHTML = `<div class="q"></div><button class="yes">Yes</button><button class="no">No</button><textarea placeholder="Feedback (optional)"></textarea>`;
+  el.querySelector(".q").textContent = q;
+  const yes = el.querySelector(".yes"), no = el.querySelector(".no"), ta = el.querySelector("textarea");
+  const paint = () => { yes.classList.toggle("on", a.verdict === "yes"); no.classList.toggle("on", a.verdict === "no"); };
+  yes.onclick = () => { a.verdict = a.verdict === "yes" ? "" : "yes"; paint(); saveAns(); };
+  no.onclick = () => { a.verdict = a.verdict === "no" ? "" : "no"; paint(); saveAns(); };
+  ta.value = a.note; ta.oninput = () => { a.note = ta.value; saveAns(); };
+  paint(); return el;
+}
+function applyScale() {
+  const s = SCALE === "true" ? Number(document.getElementById("trueSlider").value) : SCALE;
+  document.getElementById("trueVal").textContent = SCALE === "true" ? s.toFixed(2) : "";
+  for (const it of live) { it.c.style.width = W * s + "px"; it.c.style.height = H * s + "px"; }
+}
+document.querySelectorAll("header button[data-z]").forEach(b => b.onclick = () => {
+  SCALE = b.dataset.z === "true" ? "true" : Number(b.dataset.z);
+  document.querySelectorAll("header button[data-z]").forEach(x => x.classList.toggle("on", x === b));
+  document.getElementById("bar").classList.toggle("true", SCALE === "true");
+  applyScale();
+});
+document.getElementById("trueSlider").oninput = applyScale;
+
+async function build() {
+  for (const [pet, p] of Object.entries(DATA.pets)) {
+    F[pet] = {}; SP[pet] = {};
+    await Promise.all(Object.entries(p.frames).map(async ([k, src]) => { F[pet][k] = await loadImg(src); }));
+    await Promise.all(Object.entries(p.sprites).map(async ([k, s]) => { SP[pet][k] = { img: await loadImg(s.src), ox: s.ox, oy: s.oy }; }));
+  }
+  const S = id => document.getElementById(id);
+  block(S("today"), "today");
+  block(S("endings"), "poof", "hatch_poof", "A. Poof: the shell bursts in a puff with bits of shell and stars; the puppy drops out and lands with a squash?");
+  block(S("endings"), "hop", "hatch_hop", "B. Hop out: the cap flies off, the puppy springs out and lands, the empty shell crumbles behind it?");
+  S("endings").append(review("hatch_sound", "Sound: a soft \"poof\" as the shell goes, and its happy bark as it lands (heard on the device, not here)?"));
+  S("endings").append(review("hatch_other", "Anything else about the hatch's ending?"));
+  applyScale();
+  requestAnimationFrame(tick);
+}
+document.getElementById("copy").onclick = () => {
+  const lines = Object.entries(answers).filter(([, a]) => a.verdict || a.note.trim())
+    .map(([id, a]) => `${id}: ${a.verdict || "-"}${a.note.trim() ? " | " + a.note.trim().replace(/\s+/g, " ") : ""}`);
+  const txt = "Hatch ending mockup feedback\n" + (lines.join("\n") || "(no answers yet)");
+  document.getElementById("exportText").value = txt;
+  navigator.clipboard?.writeText(txt).then(() => document.getElementById("copied").textContent = "Copied.", () => {});
+};
+document.getElementById("clear").onclick = () => { if (confirm("Clear every answer on this page?")) { localStorage.removeItem(STORE); location.reload(); } };
+build();
+</script>
+</body>
+</html>

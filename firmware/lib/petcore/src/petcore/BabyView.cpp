@@ -200,6 +200,14 @@ bool BabyView::sideOn(BabyPose pose) {
   return pose == BabyPose::Run || pose == BabyPose::Carry || pose == BabyPose::Grab || pose == BabyPose::Skid;
 }
 
+bool BabyView::mirroredNow() const {
+  return turning() ? turn_[static_cast<int>(turnT_)].mirrored : mirrors(pose_) && face_ < 0;
+}
+
+bool BabyView::mirrors(BabyPose pose) {
+  return sideOn(pose) || pose == BabyPose::Eat;  // a 3/4 pose, mirrored, still reads as the pet facing left
+}
+
 float BabyView::poseFps(BabyPose pose) {
   using namespace babyart;
   switch (pose) {
@@ -213,32 +221,30 @@ float BabyView::poseFps(BabyPose pose) {
   }
 }
 
-// From its 3/4 facing (always drawn facing right) into a side-on run, and back, through the turn
-// art: turn0 is halfway to side-on, turn1 faces the player (the same either way round). Facing
-// left goes the long way round, through the front: 3/4 -> turn1 -> turn0 mirrored -> run mirrored.
+// Between its 3/4 facing and a side-on run, and back, through the turn art: turn0 is halfway to
+// side-on, turn1 faces the player (the same either way round). The same way round it's one step
+// (turn0); changing which way it faces goes the long way round, through the front: 3/4 -> turn1 ->
+// turn0 mirrored -> run mirrored. The 3/4 is facing right except when eating to its left (mirrors()).
 void BabyView::queueTurn(bool fromSide, int fromFace, bool toSide, int toFace, bool carry) {
   turnLen_ = 0;
   turnT_ = 0.0f;
   turnCarry_ = carry && carryTurnFrames_ >= 2;
   auto add = [&](int frame, int face) { turn_[turnLen_++] = {frame, face < 0}; };
-  if (!fromSide && toSide) {
-    if (toFace > 0) {
-      add(0, 1);
-    } else {
-      add(1, 1);
-      add(0, -1);
-    }
-  } else if (fromSide && !toSide) {
-    if (fromFace > 0) {
-      add(0, 1);
-    } else {
-      add(0, -1);
-      add(1, 1);
-    }
-  } else if (fromSide && toSide && fromFace != toFace) {
-    add(0, fromFace);
+  if (fromSide == toSide && fromFace == toFace) return;
+  if (fromFace == toFace) {
+    add(0, toFace);  // into or out of side-on, the same way round
+  } else if (fromSide && toSide) {
+    add(0, fromFace);  // a side-on about-turn, past the front
     add(1, 1);
     add(0, toFace);
+  } else if (fromSide) {
+    add(0, fromFace);  // side-on one way to 3/4 the other
+    add(1, 1);
+  } else if (toSide) {
+    add(1, 1);  // 3/4 one way to side-on the other
+    add(0, toFace);
+  } else {
+    add(1, 1);  // 3/4 right to 3/4 left, or back: past the front
   }
 }
 
@@ -445,6 +451,10 @@ void BabyView::update(float dt, bool asleep) {
     hopT_ = hopT_ + dt / kHopS > 1.0f ? 1.0f : hopT_ + dt / kHopS;
     if (hopT_ >= 1.0f) squash(0.1f);  // landing: a little squash
   }
+  if (dropT_ < kDropS) {
+    dropT_ += dt;
+    if (dropT_ >= kDropS) squash(0.16f);  // landing from the hatch: a bigger squash
+  }
   t_ += dt * kIdleFps * (asleep ? kSleepSpeed : 1.0f + (kSleepSpeed - 1.0f) * droop_);
   if (t_ >= static_cast<float>(frames_)) t_ -= static_cast<float>(frames_);
   frame_ = static_cast<int>(t_) % frames_;
@@ -457,7 +467,7 @@ void BabyView::update(float dt, bool asleep) {
   }
   // Turning between side-on and its 3/4 facing (or round to face the other way).
   const bool side = sideOn(pose_);
-  const int facing = side ? face_ : 1;
+  const int facing = mirrors(pose_) ? face_ : 1;
   if (turnFrames_ >= 2 && (side != lastSide_ || facing != lastFace_)) {
     const bool carry = pose_ == BabyPose::Carry || pose_ == BabyPose::Drop || lastCarry_;
     queueTurn(lastSide_, lastFace_, side, facing, carry);
@@ -481,7 +491,13 @@ float BabyView::groundY() const {
   return hopFrom_ + (hopTo_ - hopFrom_) * e;
 }
 
-float BabyView::hopLift() const { return hopT_ < 1.0f ? std::sin(3.14159265f * hopT_) * kHopPx : 0.0f; }
+float BabyView::hopLift() const {
+  if (dropT_ < kDropS) {  // falling from the top of the hop's height, faster and faster
+    const float k = dropT_ / kDropS;
+    return (1.0f - k * k) * kHopPx;
+  }
+  return hopT_ < 1.0f ? std::sin(3.14159265f * hopT_) * kHopPx : 0.0f;
+}
 
 void BabyView::render(const std::function<void()>& behind) {
   home_.render(0, 0);
@@ -508,9 +524,8 @@ void BabyView::drawPet() {
   fx::Scale sc = fx::squash(squash_.value());
   sc.sx *= scaleX_;
   sc.sy *= scaleY_;
-  // Facing left: mirrored about its feet (side-on poses only; a turn frame says for itself).
-  const bool mirrored = turning() ? turn_[static_cast<int>(turnT_)].mirrored : sideOn(pose_) && face_ < 0;
-  if (mirrored) sc.sx = -sc.sx;
+  // Facing left: mirrored about its feet (the poses that mirror; a turn frame says for itself).
+  if (mirroredNow()) sc.sx = -sc.sx;
   float x = x_ + dx_;
   if (shake_ >= 0.0f) {  // shaking itself dry: side to side, squashing on each swing
     const float w = std::sin(shake_ * kShakeHz * kShakeOffSeconds * 6.2832f) * (1.0f - shake_);
@@ -546,7 +561,9 @@ int BabyView::glowLevel() const {
 
 const Image* BabyView::art(const char* name) {
   const int level = glowLevel();
-  return level > 0 ? home_.glowing(name, level) : home_.lit(name);
+  if (level > 0) return home_.glowing(name, level);
+  const bool drawnSick = std::strstr(name, "/sick") || std::strstr(name, "/medicine");
+  return sick_ && !drawnSick ? home_.litSick(name) : home_.lit(name);
 }
 
 void BabyView::addDirty(DirtyRects& d) {
@@ -576,8 +593,10 @@ void BabyView::addDirty(DirtyRects& d) {
   } else {
     shown = static_cast<uint32_t>(frame_) + 1u;
   }
+  // The same picture flipped is a change too: eating turns to face a treat on its left (#44).
+  if (mirroredNow()) shown = (shown ^ 0x5Au) * 16777619u;
   const bool squashing = !squash_.settled(0.002f);
-  const bool hopping = hopT_ < 1.0f || shake_ >= 0.0f;  // (a shake moves it too)
+  const bool hopping = hopT_ < 1.0f || dropT_ < kDropS || shake_ >= 0.0f;  // (a shake or a drop moves it too)
   Sprite lidsInfo;
   const bool lids = (moodLoop(name, sizeof name, true) || blinkLayer(name, sizeof name)) && images_.info(name, lidsInfo);
   const Rect where = placed();

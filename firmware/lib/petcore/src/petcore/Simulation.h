@@ -27,6 +27,7 @@ struct PetState {
   int64_t bedtimeMs = 0;               // the next bedtime, when it goes to bed by itself
   bool sick = false;                   // health fell under kSickHealth; cured by medicine, then a sleep
   bool medicated = false;              // sick and has had its medicine: the next sleep cures it
+  uint32_t sleptMinutes = 0;           // in bed this sleep: the cure needs kCureSleepMinutes of it
   int64_t lastAlertMs = -(int64_t{1} << 50);  // when it last called for you (AlertPolicy.h)
   bool sulking = false;                // affection ran out: back turned until a few affectionate visits
   int sulkVisitsLeft = 0;

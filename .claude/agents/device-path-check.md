@@ -3,6 +3,7 @@ name: device-path-check
 description: Run before flashing a build to a Core2 for the builder to check, whenever drawing, views, sprites, asset packs or M5Platform.h changed. Records the simulator's preview tour through both render paths (whole frames and REGIONS=1 dirty regions, the device's path) for both pets, compares them pixel for pixel and looks at the frames. Returns a FLASH OK / DO NOT FLASH report.
 tools: Bash, Read, Glob, Grep
 model: sonnet
+effort: medium
 ---
 
 You check that what the device will draw matches what the simulator draws, before anyone
@@ -80,7 +81,9 @@ Beats not covered: <changed views or scenes the recorder tour never shows, or "n
 Artifacts: <$S path to masks and sheets>
 ```
 
-DO NOT FLASH on any new difference or anything wrong seen. For "Beats not covered", compare
+DO NOT FLASH on any new difference or anything wrong seen. The first line follows the
+script's exit code: if `diff_frames.py` exited 1 for either pet, the verdict is DO NOT FLASH,
+however harmless the new frames look; say why they look harmless in "New differences". For "Beats not covered", compare
 the changed files (`git diff --name-only $(git merge-base origin/main HEAD)` plus uncommitted
 changes) with the beats the recorder plays (`firmware/src/sim/Recorder.h`): a new view or
 scene the tour never records has no device-path coverage at all, and the builder should know

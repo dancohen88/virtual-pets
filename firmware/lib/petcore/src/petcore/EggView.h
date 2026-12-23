@@ -34,10 +34,16 @@ class EggView {
   void updateHatch(float dt);
   void renderHatch();
   bool hatchDone() const;
+  uint16_t shellColour() const { return shell_; }  // for the hatch's poof (HatchPoof)
   void restartHatch() { hatchFrame_ = -1; }  // a new egg: its hatch hasn't been seen yet
   void skipHatch();  // a pet loaded from a save as a baby: its hatch was seen long ago
 
   int floorY() const { return floorY_; }
+  // Where the egg was last drawn (EggGuide hangs its bubbles and hand on it): its centre, and its
+  // top (the side, when it lies toppled).
+  int eggX() const { return static_cast<int>(lastCx_); }
+  int eggCentreY() const { return static_cast<int>(lastCy_); }
+  int eggTopY() const { return static_cast<int>(lastCy_ - (lastLying_ ? rx_ : ry_)); }
 
  private:
   struct Pose {
@@ -49,9 +55,11 @@ class EggView {
   Pose pose(const EggState& s) const;
   Pose hatchPose(const char** frame) const;
   Rect eggBounds(const char* frame, const Pose& p) const;
+  float footHalfWidth(const Pose& p) const;  // half the egg's width on the floor, as it leans
   void drawShadow(const Pose& p, int ox, int oy);
   void drawEgg(const char* frame, const Pose& p, int ox, int oy);
   void drawThermometer(const EggState& s, int ox, int oy);
+  int mercuryPx() const;  // the height of the thermometer's mercury as drawn
   void drawDizzyStars(const Pose& p, int ox, int oy);
   void crackBurst(float strength);
   float centreY(float angleDeg, float sx, float sy) const;
@@ -101,6 +109,8 @@ class EggView {
   Rect prev_[6];            // last frame's dirty boxes, to erase what moved away
   int prevN_ = 0;
   bool prevShake_ = false;
+  int dirtyMercury_ = -1;   // the thermometer as last marked: mercury height, and red or blue
+  bool dirtyWarm_ = false;
 };
 
 }  // namespace petcore

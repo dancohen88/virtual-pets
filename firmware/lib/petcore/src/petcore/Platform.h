@@ -34,6 +34,8 @@ class Display {
   // Darken what's already drawn inside an ellipse (factor 0..1): a shadow that keeps the
   // pattern underneath visible, which a flat colour wouldn't.
   virtual void shadeEllipse(int cx, int cy, int rx, int ry, float factor) = 0;
+  // The same inside a rectangle (a tray's soft shadow, drawn row by row for rounded corners).
+  virtual void shadeRect(int x, int y, int w, int h, float factor) = 0;
   // Limit drawing to a rectangle until clearClip() (e.g. weather seen through a window).
   virtual void setClip(int x, int y, int w, int h) = 0;
   virtual void clearClip() = 0;
@@ -123,7 +125,7 @@ class Power {
   virtual bool externalPower() = 0;  // on USB power
   // Deep sleep until a tap on the screen (or the power button). The device never returns from
   // it: it boots again, loads the save and catches up. Save first.
-  // `wakeAfterMs` > 0 also sets a timer (alerts); 0 sleeps until touched.
+  // `wakeAfterMs` > 0 also sets a timer (alerts), in real time; 0 sleeps until touched.
   virtual void deepSleep(int64_t wakeAfterMs) = 0;
   virtual bool wokeByTimer() = 0;   // this boot came from deep sleep's timer, not a tap
   virtual void buzz(int ms) = 0;    // the vibration motor (may block for ms: only used while dark)

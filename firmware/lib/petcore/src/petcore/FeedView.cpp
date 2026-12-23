@@ -131,7 +131,7 @@ bool FeedView::hitBowl(int x, int y) const {
 void FeedView::update(float dt, const Meal* meal, const TreatToss* toss) {
   bowlVisible_ = meal && meal->phase() != Meal::Phase::Done;
   bowlSliding_ = meal && (meal->phase() == Meal::Phase::BowlIn || meal->phase() == Meal::Phase::BowlOut);
-  treatVisible_ = toss && toss->phase() != TreatToss::Phase::Caught;
+  treatVisible_ = toss && !toss->inMouth();
   if (toss) {
     treatX_ = toss->x();
     treatY_ = toss->y();
@@ -337,7 +337,7 @@ void FeedView::renderBehind(const Meal* meal) {
 void FeedView::render(const Meal* meal, const TreatToss* toss) {
   if (meal && meal->phase() != Meal::Phase::Done) drawBowl(bowlSlideX(*meal), "front", 0.0f);
   particles_.render(display_);
-  if (toss && toss->phase() != TreatToss::Phase::Caught) drawTreat(toss->x(), toss->y(), toss->spin());
+  if (toss && !toss->inMouth()) drawTreat(toss->x(), toss->y(), toss->spin());
   if (momentS_ > 0.0f) drawMoment();
 }
 

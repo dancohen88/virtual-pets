@@ -163,7 +163,8 @@ bool BathScene::input(const InputFrame& in, const MotionFrame& motion, Simulatio
   if (bathing_.justShook()) {
     if (bathing_.shookByOwner()) sim.note(PetEvent::ShookDry);
     sfx_.play("shake_off", kChEffect, 1.0f, true, 400, 200);
-    const float cx = baby_.anchorX(), cy = baby_.anchorY() - static_cast<float>(baby_.bounds().h) * 0.3f;
+    // Where it is now: a wet pet can trot off after the ball (travel), so the spray goes with it.
+    const float cx = baby_.anchorX() + baby_.travel(), cy = baby_.anchorY() - static_cast<float>(baby_.bounds().h) * 0.3f;
     fx::Emit drop;
     drop.life = 0.7f;
     drop.gravity = 420.0f;
@@ -176,7 +177,8 @@ bool BathScene::input(const InputFrame& in, const MotionFrame& motion, Simulatio
         if (s.alive) continue;
         s = Splash{};
         s.alive = true;
-        const Rect& head = baby_.headBox();
+        Rect head = baby_.headBox();
+        head.x += static_cast<int>(baby_.travel());
         for (int tries = 0; tries < 8; ++tries) {  // anywhere on the glass but over its face
           s.x = rng_.range(30.0f, static_cast<float>(display_.width() - 30));
           s.y = rng_.range(60.0f, 200.0f);
@@ -264,7 +266,7 @@ void BathScene::update(float dt, const Simulation& sim) {
     drop.gravity = 500.0f;
     drop.vx = 0.0f;
     drop.vy = 20.0f;
-    drop.x = cx + rng_.range(-0.8f, 0.8f) * baby_.halfWidth();
+    drop.x = cx + baby_.travel() + rng_.range(-0.8f, 0.8f) * baby_.halfWidth();  // under it, wherever it trotted
     drop.y = floor - rng_.range(4.0f, static_cast<float>(b.h) * 0.35f);
     drops_.emit(drop);
     dripIn_ = kDripEveryS;
@@ -299,7 +301,11 @@ Rect BathScene::sceneBox() const {
     const int off = static_cast<int>(tubOffset());
     add({cx - hw - 8 + off, floor - kTubDepth - 14, 2 * hw + static_cast<int>(kJugGap) + 34, kTubDepth + 30});  // tub and jug
   }
-  if (bubbleCount_ > 0 || smelly_ || bathing_.active()) add(baby_.bounds());
+  // The pet's whole box only while the tub and its foam are over it: the drips, the shake-off and
+  // the smell lines each mark their own small boxes (a smelly pet's box every frame ran a sick,
+  // unwashed husky at its frame budget on the soak).
+  if (bubbleCount_ > 0 || bathing_.inTub()) add(baby_.bounds());
+  if (smelly_) add(smellBox());
   if (!art_.jug && bathing_.phase() == Bathing::Phase::Rinsing) {  // the jug held up over its head
     const Rect& head = baby_.headBox();
     add({head.x + head.w / 2 - 26, head.y - 70, 64, 74});
@@ -368,9 +374,20 @@ void BathScene::drawJug(int x, int y, bool tipped) {
   }
 }
 
+// The smell lines rise from over its head, wherever it is (it may have trotted off: travel).
+float BathScene::smellX() const { return baby_.anchorX() + baby_.travel(); }
+
+Rect BathScene::smellBox() const {
+  const Rect& head = baby_.headBox();
+  const int spread = static_cast<int>(baby_.halfWidth() * 0.45f) + 4 + 1 + 3;  // the lines, their wave, width and a margin
+  const int baseY = head.y + 8;
+  const int cx = static_cast<int>(smellX());
+  return {cx - spread, baseY - 28 - 25 - 3, 2 * spread + 1, 28 + 25 + 7};
+}
+
 void BathScene::drawSmell() {
   const Rect& head = baby_.headBox();
-  const float cx = baby_.anchorX();
+  const float cx = smellX();
   const float baseY = static_cast<float>(head.y) + 8.0f;
   for (int i = 0; i < 3; ++i) {
     const float p = std::fmod(t_ / kSmellCycleS + static_cast<float>(i) / 3.0f, 1.0f);
@@ -476,12 +493,12 @@ void BathScene::jugCentre(int& x, int& y) const {
   y = static_cast<int>(baby_.anchorY()) - 16;
 }
 
-const char* BathScene::hint() const {
+Hint BathScene::hint() const {
   switch (bathing_.phase()) {
     case Bathing::Phase::InTub:
-      return bathing_.foam() < tuning::kRinseMinFoam ? "scrub the pet" : "tap the jug to rinse";
-    case Bathing::Phase::Wet: return "shake to dry off";
-    default: return nullptr;
+      return {bathing_.foam() < tuning::kRinseMinFoam ? "Scrub the pet" : "Tap the jug to rinse"};
+    case Bathing::Phase::Wet: return {"Shake to dry off"};
+    default: return {};
   }
 }
 

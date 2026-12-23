@@ -26,9 +26,15 @@ const int64_t kSaturdayWake = localMsFromCivil(2026, 11, 28, 8, 30);
 // reading, so tests that also use advanceBy() go through this instead.)
 void advanceUntil(Life& life, int64_t localMs) { life.advanceBy(localMs - life.localTimeMs()); }
 
+// A new egg is cold, and only a warm one incubates: stroke it to 80, as if just played with.
+void warmUp(Life& life) {
+  while (life.egg().state().warmth < 80.0f) life.strokeEgg();
+}
+
 // A life whose egg cracked overnight and whose hatch day has just opened (Tue 07:00).
 Life lifeOnHatchDay() {
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   advanceUntil(life, localMsFromCivil(2026, 11, 24, 7, 0, 1));
   return life;
 }
@@ -56,6 +62,7 @@ bool samePet(const PetState& a, const PetState& b) {
 
 void test_eight_warm_hours_crack_the_egg() {
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   life.advanceBy(8 * kMsPerHour - kMsPerSecond);
   TEST_ASSERT_EQUAL_INT(0, life.egg().state().cracks);
   life.advanceBy(kMsPerSecond);
@@ -66,6 +73,7 @@ void test_eight_warm_hours_crack_the_egg() {
 
 void test_a_cold_egg_never_cracks() {
   Life life(Schedule{}, kSaturdayWake);  // around all day, nobody warms it
+  warmUp(life);
   life.advanceBy(24 * kMsPerHour);
   TEST_ASSERT_EQUAL_INT(0, life.egg().state().cracks);
   TEST_ASSERT_TRUE(life.egg().state().warmMs < tuning::kEggWarmMsToCrack);
@@ -73,6 +81,7 @@ void test_a_cold_egg_never_cracks() {
 
 void test_a_crack_in_the_small_hours_opens_hatch_day_that_morning() {
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   life.advanceBy(8 * kMsPerHour);  // cracks Tue 05:30
   TEST_ASSERT_EQUAL_INT64(localMsFromCivil(2026, 11, 24, 7, 0),
                           life.egg().state().hatchDayOpensMs);
@@ -84,6 +93,7 @@ void test_a_crack_in_the_small_hours_opens_hatch_day_that_morning() {
 
 void test_a_crack_in_the_afternoon_waits_for_the_next_morning() {
   Life life(Schedule{}, kSaturdayWake);
+  warmUp(life);
   // Keep it warm through the day: 5 strokes every half hour.
   for (int i = 0; i < 16; ++i) {
     for (int k = 0; k < 5; ++k) life.strokeEgg();
@@ -114,6 +124,7 @@ void test_one_touch_earns_ten_seconds_of_attention() {
 
 void test_attention_does_not_count_before_hatch_day() {
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   life.advanceBy(8 * kMsPerHour);  // cracked at 05:30, hatch day opens at 07:00
   playWith(life, 120);
   TEST_ASSERT_EQUAL_INT64(0, life.egg().state().attentionMs);
@@ -151,7 +162,9 @@ void test_the_babys_needs_start_full_at_hatching_and_then_drain() {
 
 void test_incubation_catch_up_is_split_invariant() {
   Life whole(Schedule{}, kMondayNight);
+  warmUp(whole);
   Life chunked(Schedule{}, kMondayNight);
+  warmUp(chunked);
   const int64_t chunks[] = {1, 999, 37 * kMsPerSecond + 3, 3 * kMsPerHour, 42,
                             5 * kMsPerHour + 17, 26 * kMsPerHour};
   int64_t total = 0;
@@ -186,6 +199,7 @@ void test_catch_up_across_the_hatch_is_split_invariant() {
 
 void test_dev_hatch_now_skips_to_the_hatch_and_the_baby_follows() {
   Life life(Schedule{}, kMondayNight);
+  warmUp(life);
   life.devHatchNow();
   TEST_ASSERT_TRUE(life.stage() == LifeStage::Hatching);
   life.advanceBy(tuning::kHatchingMs);

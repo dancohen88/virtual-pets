@@ -36,7 +36,7 @@ void star(Display& d, int x, int y, int r, uint16_t c) {  // a four-pointed spar
 GrowUp::GrowUp(Display& display, HomeView& home, BabyView& baby, SoundBank& sfx, const tuning::GrowStyle& style)
     : display_(display), home_(home), baby_(baby), sfx_(sfx), style_(style) {}
 
-bool GrowUp::update(float dt, bool signs, bool ready, bool free) {
+bool GrowUp::update(float dt, bool signs, bool ready, bool free, bool watched) {
   free_ = free;
   t_ += dt;
   switch (phase_) {
@@ -49,8 +49,8 @@ bool GrowUp::update(float dt, bool signs, bool ready, bool free) {
     case Phase::Prompt:
       if (!ready) {
         phase_ = Phase::Idle;
-      } else if (free && (promptT_ += dt) >= tuning::kGrowAutoStartS) {
-        begin();  // nobody tapped: it starts by itself
+      } else if (free && watched && (promptT_ += dt) >= tuning::kGrowAutoStartS) {
+        begin();  // held but nobody tapped: it starts by itself
       }
       return false;
     case Phase::Idle:

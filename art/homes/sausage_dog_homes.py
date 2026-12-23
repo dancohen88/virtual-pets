@@ -85,8 +85,9 @@ def tartan(t):
                   floorboards("Floor", N(floor)))
     hm.box("Skirting", (0, 1.96, 0.07), (12, 0.08, 0.14), hm.flat("Skirt", N((0.66, 0.48, 0.38))), bevel=0.0)
     # Window, upper left: frame ring and bars in front of the glass (the frame overlay).
-    S = 1.25  # window scale (device feedback: a little bigger); everything in it scales with it
-    wx, wz, ww, wh = -1.50, 1.12, 0.84 * S, 0.70 * S
+    # As big as the husky's and in the same place (husky_homes.py: 1.38 x 1.15), seen side by side.
+    S = 1.643  # window scale; everything in it scales with it
+    wx, wz, ww, wh = -1.66, 1.22, 0.84 * S, 0.70 * S
     frame, glass = hm.window(wx, wz, ww, wh, hm.toon("WinFrame", N((0.92, 0.88, 0.80))), ink)
     gy = hm.GLASS_Y
     x0, z0, z1 = wx - ww / 2, wz - wh / 2, wz + wh / 2
@@ -111,10 +112,10 @@ def tartan(t):
         hm.wall_disc("MoonBite", (wx + 0.23 * S, gy - 0.009, wz + 0.19 * S), (0.10 * S, 0.10 * S),
                      hm.flat("Sky2", (0.18, 0.22, 0.40)))
         star = hm.flat("Star", (0.96, 0.94, 0.82))
-        for i, (sx, sz) in enumerate(((-0.28, 0.22), (-0.12, -0.02), (0.30, -0.10), (-0.30, 0.02))):
+        for i, (sx, sz) in enumerate(((-0.28, 0.24), (-0.13, -0.09), (0.30, -0.10), (-0.15, 0.10))):
             hm.wall_disc(f"Star{i}", (wx + sx * S, gy - 0.006, wz + sz * S), (0.03, 0.03), star, segs=12)
         hm.quad("Hill", hill_pts, hm.flat("Hill", (0.20, 0.28, 0.36)))
-    hm.box("Sill", (wx, 1.88, z0 - 0.12), (1.12 * S, 0.14, 0.06), hm.toon("Sill", N((0.88, 0.82, 0.74))), ink)
+    hm.box("Sill", (wx, 1.88, z0 - 0.12), (ww + 0.30, 0.14, 0.06), hm.toon("Sill", N((0.88, 0.82, 0.74))), ink)
     if not day:
         hm.lamp_pool(floor, floorboards)
     # The chewed slipper.

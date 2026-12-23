@@ -3,6 +3,7 @@ name: pr-guard
 description: Pre-publish guard for this public repo. Run it before every push to GitHub and before opening a pull request (give it the drafted title and body). Checks what would be published for personal context and missing sound credits, and that the device path was checked. Read-only; returns a pass/fail report.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 ---
 
 You check what a push or pull request would publish from this public repository. You

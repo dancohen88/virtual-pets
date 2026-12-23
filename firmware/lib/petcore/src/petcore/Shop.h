@@ -44,8 +44,8 @@ constexpr ItemInfo kCatalogue[kShopItemCount] = {
     {"Peanut cookie", ItemKind::Treat, 2, tuning::kPriceTreatDear},
     {"Squeaky toy", ItemKind::Toy, 0, tuning::kPriceSqueakyToy},
     {"Rope", ItemKind::Toy, 1, tuning::kPriceRope},
-    {"Home skin 1", ItemKind::Skin, 0, tuning::kPriceSkin1},
-    {"Home skin 2", ItemKind::Skin, 1, tuning::kPriceSkin2},
+    {"Mystery room", ItemKind::Skin, 0, tuning::kPriceSkin1},  // surprises until their art comes
+    {"Secret room", ItemKind::Skin, 1, tuning::kPriceSkin2},
 };
 
 inline const ItemInfo& itemInfo(ShopItem item) { return kCatalogue[static_cast<int>(item)]; }

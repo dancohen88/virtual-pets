@@ -25,6 +25,7 @@ struct EggState {
   int64_t hatchDayOpensMs = -1;  // the next morning's wake time after the crack
   int64_t attentionMs = 0;       // hatch-day attention, counted only once hatch day opens
   int64_t wobbleUntilMs = 0;     // dizzy wobble after a shake (cosmetic)
+  int64_t screenOnMs = 0;        // real time with the screen on, for the welcome card (#41)
 };
 
 class Egg {
@@ -40,6 +41,8 @@ class Egg {
 
   // Attention only counts with the screen on; turning it off ends the current engagement.
   void setScreenOn(bool on);
+  // Real time the screen was on with this egg (the welcome card greets the first 2 h of it).
+  void addScreenTime(int64_t ms) { s_.screenOnMs += ms; }
 
   // The clock was corrected by deltaMs, or the routine changed (deltaMs 0): every timestamp moves
   // with the correction (no time passes), and a hatch day not yet open follows the schedule.

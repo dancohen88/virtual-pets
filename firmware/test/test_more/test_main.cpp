@@ -91,6 +91,24 @@ void test_too_few_coins_says_how_many_more_and_buys_nothing() {
   TEST_ASSERT_EQUAL(0, r.life.pet().state().inventory.treats[2]);
 }
 
+// A buy straight after the last one it could afford: "Need N more" replaces "Bought!" rather
+// than showing beside it (#44).
+void test_too_few_coins_right_after_buying_doesnt_also_say_bought() {
+  harness::Rig r;
+  earn(r, tuning::kPriceTreatCheap);
+  openMore(r, 0);
+  while (r.life.pet().state().coins >= tuning::kPriceTreatCheap) {  // cheese cubes until it can't
+    pressB(r);
+    pressB(r);
+  }
+  pressB(r);  // one more: too few coins
+  r.tick(18);  // into the time "Bought!" would show
+  bool need = false;
+  for (const std::string& t : r.display.text) need = need || t.rfind("Need ", 0) == 0;
+  TEST_ASSERT_TRUE(need);
+  TEST_ASSERT_FALSE(r.display.drew("Bought!"));
+}
+
 void test_an_owned_toy_cant_be_bought_again() {
   harness::Rig r;
   earn(r, tuning::kPriceSqueakyToy + 5);
@@ -237,6 +255,7 @@ int main() {
   RUN_TEST(test_a_tap_on_the_header_goes_back_a_level);
   RUN_TEST(test_buying_asks_first_then_spends_the_coins);
   RUN_TEST(test_too_few_coins_says_how_many_more_and_buys_nothing);
+  RUN_TEST(test_too_few_coins_right_after_buying_doesnt_also_say_bought);
   RUN_TEST(test_an_owned_toy_cant_be_bought_again);
   RUN_TEST(test_toys_and_skins_say_soon_and_cant_be_bought_yet);
   RUN_TEST(test_a_tap_on_the_shelf_picks_and_a_second_tap_asks);

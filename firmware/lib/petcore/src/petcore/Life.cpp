@@ -54,6 +54,9 @@ void Life::shakeEgg() {
 void Life::tiltEgg(float leanDeg) {
   if (stage_ == LifeStage::Egg) egg_.tilt(localTimeMs(), leanDeg);
 }
+void Life::eggScreenTime(int64_t realMs) {
+  if (stage_ == LifeStage::Egg) egg_.addScreenTime(realMs);
+}
 
 void Life::setFaceDown(bool faceDown) {
   faceDown_ = faceDown;

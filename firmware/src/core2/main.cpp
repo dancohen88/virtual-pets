@@ -18,6 +18,7 @@
 #include "SelfTest.h"
 #include "petcore/App.h"
 #include "petcore/Life.h"
+#include "petcore/PowerPolicy.h"
 #include "petcore/Save.h"
 #include "petcore/TimeUtil.h"
 
@@ -148,6 +149,10 @@ class ImuMotion : public petcore::Motion {
     m.gy = hw::kImuSignY * ay;
     m.gz = az;
     m.faceDown = az < hw::kFaceDownZ;
+    if (m.faceDown != faceDown_) {  // for checking the sign on a real board
+      faceDown_ = m.faceDown;
+      Serial.printf("Motion: face-%s (z %+.2f g)\n", m.faceDown ? "down" : "up", az);
+    }
     const float mag = std::sqrt(ax * ax + ay * ay + az * az);
     if (cooldown_ > 0) {
       --cooldown_;
@@ -160,6 +165,7 @@ class ImuMotion : public petcore::Motion {
 
  private:
   int cooldown_ = 0;
+  bool faceDown_ = false;
 };
 
 RtcClock rtcClock;
@@ -169,13 +175,21 @@ RtcClock rtcClock;
 class M5Power : public petcore::Power {
  public:
   int batteryPercent() override { return static_cast<int>(M5.Power.getBatteryLevel()); }
-  bool externalPower() override { return M5.Power.getVBUSVoltage() > 4000; }  // mV; <0 unsupported
+  bool externalPower() override {
+    if (M5.Power.getType() != m5::Power_Class::pmic_axp192) {  // a Core2 v1.1 has an AXP2101
+      return M5.Power.getVBUSVoltage() > 4000;                 // mV; <0 unsupported
+    }
+    uint8_t status = 0;
+    if (M5.Power.Axp192.readRegister(0x00, &status, 1)) onUsb_ = petcore::axp192OnUsb(status);
+    return onUsb_;  // a failed read keeps the last answer
+  }
   void deepSleep(int64_t wakeAfterMs) override {
     Serial.printf("Power: deep sleep until a tap%s\n", wakeAfterMs > 0 ? " or the alert timer" : "");
     Serial.flush();
-    M5.Display.sleep();
-    // A touch wakes it; with a timer it also wakes to see whether the pet wants to call. Never returns.
-    M5.Power.deepSleep(wakeAfterMs > 0 ? static_cast<uint64_t>(wakeAfterMs) * 1000ULL : 0, true);
+    // A touch wakes it; with a timer it also wakes to see whether the pet wants to call. It puts the
+    // display to sleep itself, and doesn't return unless it could not sleep.
+    M5.Power.deepSleep(petcore::sleepTimerUs(wakeAfterMs, M5.Power.sleep_no_timer), true);
+    Serial.println("Power: deep sleep refused, still awake");
   }
   bool wokeByTimer() override { return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER; }
   void buzz(int ms) override {
@@ -188,6 +202,9 @@ class M5Power : public petcore::Power {
     Serial.flush();
     M5.Power.powerOff();
   }
+
+ private:
+  bool onUsb_ = true;  // until the chip answers: stay awake
 };
 M5Power powerCtl;
 M5CanvasDisplay display;
@@ -206,6 +223,23 @@ NvsStorage storage;
 petcore::SaveStore saves(storage);
 selftest::SecretKnock selfTestKnock;
 
+// What started this boot, and how long ago: at boot, then with every memory report, as a board
+// that slept on battery is only plugged in to be read afterwards. Tells a wake from deep sleep
+// (a boot) from a screen that was only dark.
+void wakeReport() {
+  const char* why = "power on or reset, not from deep sleep";
+  switch (esp_sleep_get_wakeup_cause()) {
+    case ESP_SLEEP_WAKEUP_UNDEFINED: break;
+    case ESP_SLEEP_WAKEUP_EXT0:
+    case ESP_SLEEP_WAKEUP_EXT1: why = "a touch, from deep sleep"; break;
+    case ESP_SLEEP_WAKEUP_TIMER: why = "the alert timer, from deep sleep"; break;
+    default: why = "something else, from deep sleep"; break;
+  }
+  Serial.printf("Power: started by %s, %.1f s ago; now on %s (%s)\n", why, esp_timer_get_time() / 1e6,
+                powerCtl.externalPower() ? "USB" : "battery",
+                M5.Power.getType() == m5::Power_Class::pmic_axp192 ? "AXP192" : "not an AXP192");
+}
+
 // Memory report on the serial monitor: at boot, then every ~30 s. The decoded pictures live in
 // PSRAM, which the ESP32 reaches 4 MB of; the image cache keeps them under its budget. "lowest"
 // is the least PSRAM free after any frame since boot (sampled here, as the framework's own
@@ -215,21 +249,49 @@ selftest::SecretKnock selfTestKnock;
 size_t psramLowest = SIZE_MAX;
 void notePsram() { psramLowest = std::min(psramLowest, heap_caps_get_free_size(MALLOC_CAP_SPIRAM)); }
 void memoryReport() {
-  Serial.printf("memory: PSRAM free %u KB (lowest %u, block %u), internal free %u KB; pictures %u KB in %u\n",
+  Serial.printf("memory: PSRAM free %u KB (lowest %u, block %u), internal free %u KB (lowest %u); pictures %u KB in %u\n",
                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
                 static_cast<unsigned>(psramLowest / 1024),
                 static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024),
                 static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
                 static_cast<unsigned>(images.bytes() / 1024), static_cast<unsigned>(images.count()));
 }
+
+#if defined(DEV_SPEED)
+// Development build (SPEED=N, for a soak test): game time runs N times faster. The pace is
+// anchored in flash (Preferences "devspeed") at the first boot, so a deep-sleep wake, which is a
+// reboot, carries on where the fast clock had got to, and time asleep counts N times too. Saves
+// made at speed are ahead of the real clock: restore an NVS backup afterwards (which also drops
+// the anchor), or a normal build would see the pet's clock in the future and hold it still.
+void devSpeedBegin() {
+  Preferences prefs;
+  prefs.begin("devspeed", false);
+  const int64_t real = rtcClock.nowMs();
+  if (!prefs.isKey("real0")) {
+    prefs.putLong64("real0", real);
+    prefs.putLong64("virt0", real);
+  }
+  const int64_t real0 = prefs.getLong64("real0", real), virt0 = prefs.getLong64("virt0", real);
+  prefs.end();
+  gameClock->setNowMs(virt0 + (real - real0) * static_cast<int64_t>(DEV_SPEED));
+  gameClock->setSpeed(DEV_SPEED);
+  Serial.printf("Clock: SPEED=%d, game time %lld min ahead of the real clock\n", DEV_SPEED,
+                static_cast<long long>((gameClock->nowMs() - real) / 60000));
+}
+#endif
 
 }  // namespace
 
 void setup() {
+  // Pictures in PSRAM, however small (see PixelMemory): before anything is decoded.
+  petcore::PixelMemory::allocate = [](size_t bytes) { return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); };
+  petcore::PixelMemory::release = [](void* p) { heap_caps_free(p); };
   M5.begin();
   rtcClock.begin();
   display.begin();
   Serial.begin(115200);
+  wakeReport();
   {
     // Boot report: lets the clock be checked over USB without watching the screen.
     const auto dt = M5.Rtc.getDateTime();
@@ -244,6 +306,9 @@ void setup() {
                   static_cast<unsigned>(kPackSize));
   }
   gameClock = std::make_unique<petcore::AcceleratedClock>(rtcClock);  // runs at x1 on the device
+#if defined(DEV_SPEED)
+  devSpeedBegin();  // development build (SPEED=N): before the pet loads, so it catches up at speed
+#endif
   life = std::make_unique<petcore::Life>(petcore::Schedule{}, gameClock->nowMs());
 #if defined(DEV_START_BABY)
   life->devHatchNow();  // development build (START=baby): straight to the hatch
@@ -292,10 +357,17 @@ void loop() {
   if (workUs > maxUs) maxUs = workUs;
   static int reports = 0;
   if (++frames == 90) {
-    Serial.printf("frame work: avg %.1f ms, max %.1f ms (budget 33 ms)\n", sumUs / 90 / 1000.0,
-                  maxUs / 1000.0);
+    // And how much of the screen it redrew a frame (the share of 320x240, in dirty tiles), to
+    // tell a slow scene from one that redraws more than it changes.
+    Serial.printf("frame work: avg %.1f ms, max %.1f ms (budget 33 ms); redrawn %.0f%% of the screen in %.1f tiles, %u whole\n",
+                  sumUs / 90 / 1000.0, maxUs / 1000.0, display.regionPixels * 100.0 / 90 / (320 * 240),
+                  display.regionCount / 90.0, static_cast<unsigned>(display.fullFrames));
+    display.regionPixels = display.regionCount = display.fullFrames = 0;
     sumUs = maxUs = frames = 0;
-    if (++reports % 10 == 1) memoryReport();  // the first report, then every ~30 s
+    if (++reports % 10 == 1) {  // the first report, then every ~30 s
+      memoryReport();
+      wakeReport();
+    }
   }
   // Sleep only what's left of the ~33 ms frame, so drawing time doesn't slow the frame rate.
   const int left = 33 - static_cast<int>(workUs / 1000);

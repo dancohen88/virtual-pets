@@ -23,6 +23,7 @@ class StrokeScene {
   // `onPet` / `onHead`: the caller's hit tests for where the finger is.
   void input(const InputFrame& in, float dt, Simulation& sim, bool onPet, bool onHead);
   void boop(Simulation& sim, float x, float y);  // the action strip's "Pet": a boop
+  void cheer(float x, float y);  // a burst of hearts, big and small (well again)
   void update(float dt);
   void reset();  // back to standing at once (it fell asleep, or a meal arrived)
 

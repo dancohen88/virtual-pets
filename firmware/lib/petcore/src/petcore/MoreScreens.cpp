@@ -416,12 +416,25 @@ void MoreScreens::itemIcon(int item, int cx, int cy, int half) {
       d.fillEllipse(cx - h, cy, 5, 5, kWhite);
       d.fillEllipse(cx + h, cy, 5, 5, kWhite);
       break;
-    default:  // a home skin: a little room
-      d.fillRect(cx - h, cy - h * 3 / 4, 2 * h, h * 3 / 2, kDark);
-      d.fillRect(cx - h + 2, cy - h * 3 / 4 + 2, 2 * h - 4, h * 3 / 2 - 4,
-                 item == static_cast<int>(ShopItem::Skin1) ? rgb565(160, 200, 150) : rgb565(200, 170, 220));
-      d.fillRect(cx - h / 3, cy - h / 2, h * 2 / 3, h / 2, kBlue);
+    default: {  // a home skin, until its art: a wrapped present with a "?", a surprise to save for
+      const uint16_t paper = item == static_cast<int>(ShopItem::Skin1) ? rgb565(110, 190, 170) : rgb565(180, 140, 220);
+      const uint16_t ribbon = rgb565(214, 72, 60);
+      const int bw = h * 7 / 4, top = cy - h * 2 / 3, lidH = h / 3, bot = cy + h * 5 / 6;
+      const int r = h / 4 > 3 ? h / 4 : 3;  // the bow's loops
+      d.fillEllipse(cx - r, top - r + 1, r + 2, r + 1, kDark);  // the bow, inked
+      d.fillEllipse(cx + r, top - r + 1, r + 2, r + 1, kDark);
+      d.fillEllipse(cx - r, top - r + 1, r, r - 1, ribbon);
+      d.fillEllipse(cx + r, top - r + 1, r, r - 1, ribbon);
+      d.fillRect(cx - bw / 2 + 2, top + lidH, bw - 4, bot - top - lidH, kDark);  // the box
+      d.fillRect(cx - bw / 2 + 4, top + lidH + 2, bw - 8, bot - top - lidH - 4, paper);
+      d.fillRect(cx - bw / 2, top, bw, lidH + 2, kDark);  // the lid, a little wider
+      d.fillRect(cx - bw / 2 + 2, top + 2, bw - 4, lidH - 2, paper);
+      d.fillRect(cx - h / 8 - 1, top, h / 4 + 2, lidH + 2, kDark);  // the ribbon over the lid
+      d.fillRect(cx - h / 8 + 1, top + 2, h / 4 - 2, lidH - 2, ribbon);
+      const int size = h <= 30 ? 2 : 4;
+      d.drawText(cx - 3 * size + 1, top + lidH + (bot - top - lidH - 8 * size) / 2 + 1, "?", kWhite, size);
       break;
+    }
   }
 }
 
@@ -476,13 +489,13 @@ void MoreScreens::renderShop(const Simulation& sim) {
     if (kCatalogue[n].kind != ItemKind::Treat && pet.inventory.owns(static_cast<ShopItem>(n))) {
       tick(d, cx + kCellW - 13, cy + 10, 9);
     } else if (!onSale(static_cast<ShopItem>(n))) {  // a little "Soon" tag along the cell's foot
-      d.fillRect(cx + 6, cy + kCellH - 18, kCellW - 16, 11, kGold);
-      centred(d, cx + (kCellW - 4) / 2, cy + kCellH - 16, "SOON", kDark, 1);
+      d.fillRect(cx + 1, cy + kCellH - 22, kCellW - 6, 18, kGold);  // along the cell's foot
+      centred(d, cx + (kCellW - 4) / 2, cy + kCellH - 21, "Soon", kDark, 2);
     }
   }
 
   // The name, then what B does (or why it can't).
-  if (boughtS_ >= 0.5f && boughtS_ < 1.4f) {
+  if (boughtS_ >= 0.5f && boughtS_ < 1.4f && poorS_ < 0.0f) {  // a "Need N more" since takes over
     centred(d, kW / 2, 194, "Bought!", kGold);  // in the name's place for a moment
   } else {
     centred(d, kW / 2, 194, onItem ? info.name : "", kWhite);

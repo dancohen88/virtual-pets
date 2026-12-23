@@ -47,6 +47,24 @@ void sleepUntilRested(Simulation& sim) {
   }
   TEST_ASSERT_TRUE(sim.state().stats.sleepsCompleted > before);
 }
+// A sick pet in the middle of the day, rested by face-down naps (energy 90+, so not sleepy by the
+// ordinary rule), with or without its medicine.
+Simulation restedSickPet(bool dosed) {
+  Simulation sim = sickPet();
+  if (dosed) TEST_ASSERT_TRUE(sim.giveMedicine());
+  for (int h = 0; h < 96; ++h) {
+    const int hour = static_cast<int>((sim.localTimeMs() % timeutil::kMsPerDay) / kMsPerHour);
+    if (sim.state().needs[Need::Energy] >= 90.0f && hour >= 10 && hour <= 14 && !sim.state().sleeping) break;
+    if (sim.state().sleeping) sim.wake();
+    sim.setFaceDown(true);
+    sim.advanceBy(kMsPerHour);
+    tend(sim);
+  }
+  sim.setFaceDown(false);
+  TEST_ASSERT_TRUE(sim.state().needs[Need::Energy] >= 90.0f);
+  TEST_ASSERT_TRUE(sim.state().sick);
+  return sim;
+}
 }  // namespace
 
 void test_long_neglect_makes_it_sick() {
@@ -127,6 +145,43 @@ void test_sick_and_medicated_are_saved() {
   TEST_ASSERT_TRUE(loaded.state().medicated);
 }
 
+void test_a_dosed_sick_pet_goes_to_bed_however_rested() {
+  // Found in the device soak: a well-tended sick pet wasn't tired enough for bed in the day, so it
+  // couldn't take the sleep that cures it until nightfall. Dosed, it's always ready for bed.
+  Simulation sim = restedSickPet(true);
+  TEST_ASSERT_TRUE(sim.readyForBed());
+}
+
+void test_undosed_a_rested_sick_pet_is_not_sleepy() {
+  Simulation sim = restedSickPet(false);
+  TEST_ASSERT_FALSE(sim.readyForBed());
+}
+
+void test_the_cure_takes_a_real_sleep_however_rested() {
+  // Rested already, it would doze (and be cured) within the hour: the cure waits for
+  // kCureSleepMinutes in bed, so it's never one tap.
+  Simulation sim = restedSickPet(true);
+  sim.putToBed();
+  sim.advanceBy(tuning::kCureSleepMinutes * timeutil::kMsPerMinute - kMsPerHour / 2);
+  TEST_ASSERT_TRUE(sim.state().sick);
+  TEST_ASSERT_FALSE(sim.state().dozing);
+  sim.advanceBy(kMsPerHour);
+  TEST_ASSERT_FALSE(sim.state().sick);
+  TEST_ASSERT_TRUE(sim.state().dozing);
+}
+
+void test_the_minutes_asleep_are_saved() {
+  Simulation sim = restedSickPet(true);
+  sim.putToBed();
+  sim.advanceBy(kMsPerHour);
+  SaveWriter w;
+  sim.save(w);
+  Simulation loaded(holiday(), kMondayTen);
+  SaveReader r(w.data(), w.size());
+  loaded.load(r);
+  TEST_ASSERT_EQUAL_UINT32(60, loaded.state().sleptMinutes);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_long_neglect_makes_it_sick);
@@ -138,5 +193,9 @@ int main() {
   RUN_TEST(test_sleep_without_medicine_does_not_cure_it);
   RUN_TEST(test_medicine_speeds_recovery);
   RUN_TEST(test_sick_and_medicated_are_saved);
+  RUN_TEST(test_a_dosed_sick_pet_goes_to_bed_however_rested);
+  RUN_TEST(test_undosed_a_rested_sick_pet_is_not_sleepy);
+  RUN_TEST(test_the_cure_takes_a_real_sleep_however_rested);
+  RUN_TEST(test_the_minutes_asleep_are_saved);
   return UNITY_END();
 }

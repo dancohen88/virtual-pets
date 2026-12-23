@@ -138,6 +138,7 @@ void Egg::save(SaveWriter& w) const {
   w.f32(lastHandledLean_);
   w.i64(attentionSince_);
   w.i64(attentionUntil_);
+  w.i64(s_.screenOnMs);  // added for the welcome card (#41): older saves load it as 0
 }
 
 void Egg::load(SaveReader& r) {
@@ -157,6 +158,7 @@ void Egg::load(SaveReader& r) {
   r.f32(lastHandledLean_);
   r.i64(attentionSince_);
   r.i64(attentionUntil_);
+  r.i64(s_.screenOnMs);
 }
 
 }  // namespace petcore
