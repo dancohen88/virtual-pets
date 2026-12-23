@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Stage 9 Field Guide</title>
-<meta name="claude:search" content="An interactive field guide to stage 9 of a handheld virtual pet project: a welcome card and spoken hints for a new egg, a treat that slides into the puppy's mouth, and a long soak test that found real faults before launch. Readers compare when the welcome card shows, watch a one-minute hint timeline, mark ideas as spotted, tick off experiments, answer a quiz on Git tags and GitHub releases and earn stickers. Styled like a naturalist's notebook on grid paper.">
+<meta name="claude:search" content="An interactive field guide to stage 9 of a handheld virtual pet project: a welcome card and spoken hints for a new egg, a treat that slides into the puppy's mouth, a long soak test and a launch rehearsal on battery. Readers compare when the welcome card shows, watch a one-minute hint timeline, see how a device mistakes battery for USB, mark ideas as spotted, tick off experiments, answer a quiz on Git tags and GitHub releases and earn stickers. Styled like a naturalist's notebook on grid paper.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -232,6 +232,14 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
 .entry .fig { grid-column: 1 / -1; margin-top: 4px; }
 @media (max-width: 560px) { .wake { grid-template-columns: minmax(0, 1fr) auto; } .wake .budget { grid-column: 1 / -1; grid-row: 2; } }
 @media (prefers-reduced-motion: reduce) { .budget > div { transition: none; } }
+.bits { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.bits li { display: grid; justify-items: center; align-content: start; gap: 3px; font-size: 0.82rem; line-height: 1.2; text-align: center; color: var(--muted); }
+.bits b { width: 100%; padding: 6px 0; font: 600 1.05rem var(--f-mono); border: 3px solid var(--grid); border-radius: 8px; background: var(--card); color: var(--muted); }
+.bits .on b { background: var(--shade); color: var(--ink); }
+.bits .used b { border-color: var(--ink); }
+.bits .used.on b { background: var(--leaf); color: var(--card); }
+.bits .used { color: var(--ink); }
+@media (max-width: 560px) { .bits { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
@@ -240,7 +248,7 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
   <header class="hero">
     <span class="eyebrow">Virtual Pets · Field guide · Stage 9 of 9</span>
     <h1>The last stretch: a welcome, a few loose ends, then a long run</h1>
-    <p class="lede">Everything the pets do was built by Stage 8. Stage 9 is about the first five minutes and the next five weeks. Players who have never seen the device get a card that tells them what the egg wants. Two loose ends from the backlog get tied off. Then both devices ran for days at speed, and the long run found what a short one never would: a slowly shrinking memory, a pet too busy redrawing itself, and a pet that grew up with nobody watching.</p>
+    <p class="lede">Everything the pets do was built by Stage 8. Stage 9 is about the first five minutes and the next five weeks. Players who have never seen the device get a card that tells them what the egg wants. Two loose ends from the backlog get tied off. Then both devices ran for days at speed, and the long run found what a short one never would: a slowly shrinking memory, a pet too busy redrawing itself, and a pet that grew up with nobody watching. Last came a rehearsal on battery, and it found that neither device had ever gone into deep sleep.</p>
     <div class="specimens">
       <figure class="specimen inked" style="margin:0">
         <img src="img/stage-9/sd-card.png" alt="The welcome card over the dimmed room: Something's inside! A hand: Stroke me warm. A level: Keep me level." width="320" height="240">
@@ -254,10 +262,10 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
       </figure>
     </div>
     <div class="tally" aria-label="Stage 9 in numbers">
-      <span><b>428</b> host tests</span>
-      <span><b>58</b> commits on one branch</span>
+      <span><b>440</b> host tests</span>
+      <span><b>93</b> commits on one branch</span>
       <span><b>6</b> issues: #37, #40 to #44</span>
-      <span><b>1</b> still to run: the dry run (#43), on battery</span>
+      <span><b>7</b> faults found by the dry run, all fixed</span>
       <span><b>12</b> device-path checks on Dec 16 and 17, one real catch</span>
       <span><b>~90,000</b> game minutes soaked on the husky</span>
     </div>
@@ -309,10 +317,28 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
     </div>
   </section>
 
+  <section class="section" aria-labelledby="usb-h">
+    <span class="eyebrow">How it works</span>
+    <h2 id="usb-h">Is it plugged in?</h2>
+    <p>On battery the device should fall into deep sleep to save power; on USB it stays awake. So everything hangs on one question, and for weeks it got the answer wrong. These readings are from the husky. Unplug it and see which ones change.</p>
+    <div class="explain inked">
+      <div class="seg" role="group" aria-label="Where the power comes from" id="usb"></div>
+      <div class="maprow"><h3>Voltage on the USB line <span class="mono" id="u1v"></span></h3>
+        <div class="budget" aria-hidden="true"><div id="u1" style="background:var(--slate);flex:0 0 0%"></div><div style="flex:1 1 0;background:none"></div></div></div>
+      <div class="maprow"><h3>Battery <span class="mono" id="u2v"></span></h3></div>
+      <div class="maprow"><h3>The power chip's status byte <span class="mono" id="u3v"></span></h3>
+        <ol class="bits" id="bits"></ol></div>
+      <div class="maprow"><h3>Old rule: more than 4 V means USB</h3><div><span class="chip" id="u4"></span></div></div>
+      <div class="maprow"><h3>New rule: bit 6 or bit 4 is set</h3><div><span class="chip" id="u5"></span></div></div>
+      <p class="readout" id="usbout" aria-live="polite"></p>
+      <p class="why">The board makes its own 5 V for accessories, and that feeds back onto the USB line. A voltage there was only a stand-in for "plugged in". The chip knows the real answer: whether a supply is one it can use. <code>status &amp; 0x50</code> keeps just those two bits, and anything left over means USB.</p>
+    </div>
+  </section>
+
   <section class="section" aria-labelledby="slices-h">
     <span class="eyebrow">What we built</span>
-    <h2 id="slices-h">Ten pieces, and one still to come</h2>
-    <p>The welcome was settled first in a true-size mockup page, with a yes, no or feedback box for each screen. Frames are from the simulator's preview recorder, drawn the way the device draws them. The last pieces came from using the devices: the soak turned up more to fix than any plan did.</p>
+    <h2 id="slices-h">Eleven pieces, the last one on battery</h2>
+    <p>The welcome was settled first in a true-size mockup page, with a yes, no or feedback box for each screen. Frames are from the simulator's preview recorder, drawn the way the device draws them. The last pieces came from using the devices: the soak and the dry run turned up more to fix than any plan did.</p>
     <div class="slices" id="slices"></div>
   </section>
 
@@ -325,14 +351,14 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
 
   <section class="section" aria-labelledby="ideas-h">
     <span class="eyebrow">Ideas spotted in the wild</span>
-    <h2 id="ideas-h">Fifteen ideas living in this code</h2>
+    <h2 id="ideas-h">Eighteen ideas living in this code</h2>
     <p>Each has a real name you can look up. Find it in its habitat, then mark it spotted.</p>
     <div class="ideas" id="ideas"></div>
   </section>
 
   <section class="section" aria-labelledby="trials-h">
     <span class="eyebrow">Things to try</span>
-    <h2 id="trials-h">Seven experiments, five minutes each</h2>
+    <h2 id="trials-h">Eight experiments, five minutes each</h2>
     <p>Run firmware commands from the <code>firmware/</code> folder, one simulator at a time. Undo any edits afterwards with <code>git restore .</code> from the repo root.</p>
     <ol class="trials" id="trials"></ol>
   </section>
@@ -341,9 +367,9 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.95rem; colo
     <span class="eyebrow">GitHub corner · skill 9 of 9</span>
     <h2 id="gh-h">Tags and releases: knowing exactly what's on the devices</h2>
     <div class="corner inked">
-      <p>On launch morning both devices run one particular build. A few days later comes a USB reflash, then a first update. If something odd turns up in between, the first question is "which code is that?". A <em>tag</em> answers it for good: a name pinned to one commit that never moves. A <em>release</em> is GitHub's page for a tag, with notes and the built files attached. Neither exists yet. This is the plan for when the Stage 9 pull request is merged, run only once you say go:</p>
+      <p>On launch morning both devices run one particular build. A few days later comes a USB reflash, then a first update. If something odd turns up in between, the first question is "which code is that?". A <em>tag</em> answers it for good: a name pinned to one commit that never moves. A <em>release</em> is GitHub's page for a tag, with notes and the built files attached. Neither exists yet. This is the plan for when the Stage 9 pull request is merged, run only once you say go. It names the commit that was flashed, <code>698d027</code>: main has moved on since, and the tag must point at what the devices really run.</p>
       <pre class="flow">git switch main &amp;&amp; git pull                 the merged main, with Stage 9 in it
-git tag -a launch -m "Launch build: both pets"   an annotated tag on that commit
+git tag -a launch 698d027 -m "Launch build"   an annotated tag on the commit that was flashed
 git show launch                               who tagged it, when, the message, the commit
 git push origin launch                        tags don't travel with a plain git push
 gh release create launch --title "Launch" \
@@ -425,7 +451,7 @@ const SLICES = [
     pet: "Eight seconds after the card closes, the room is the room again.",
     learned: "The words come first and the hand follows: one thing to read, then one to watch." },
   { n: 5, title: "Cold: \"Brrr! Stroke me\"", img: "cold", issue: "#41",
-    you: "Leave it: frost creeps up, the thermometer falls, and it asks.",
+    you: "A new egg starts cold: frost at its base, a low thermometer, and it asks.",
     pet: "The hint replaces the old status line, which now shows only with HUD=1.",
     learned: "The egg only speaks when something needs doing. Happy and warm, it's quiet." },
   { n: 6, title: "Toppled: \"Oops! Tap me up\"", img: "topple", issue: "#41",
@@ -447,11 +473,11 @@ const SLICES = [
   { n: 10, title: "Soak test", img: null, issue: "#42", wide: { src: "hu-trot", alt: "Four frames of the husky: a biscuit lands on the floor, then the husky trots over, eats it and goes home.", cap: "From the soak: a missed treat is now fetched. The husky trots over, eats it where it lies and goes home." },
     you: "Both devices ran with their serial logs kept: the husky at 60 times game time (about 90,000 game minutes, many days of puppy and beyond), the sausage dog at normal speed, with hands-on play on both. About 20,000 frame reports and 70 memory reports.",
     pet: "No crashes: every boot in both logs was a power-on reset (a flash or a log read), with no panics, watchdog resets or brownouts. Memory held flat while idle. The first frame after boot took 100 to 200 ms and then 4 to 6 ms, hidden by the boot.",
-    learned: "Nine things fixed (see the field notes). Not checked: deep sleep, wake, alerts and the battery cue over many cycles, because both devices sat on USB and never sleep. That moves to the dry run." },
-  { n: 11, title: "Launch-day dry run", img: null, issue: "#43", todo: true,
-    you: "Flash a fresh egg on each, box them, switch on as the players will, on battery.",
-    pet: "The first chance to see the welcome card on the devices themselves, and the sleep, wake and alert cycle.",
-    learned: "Still to run." },
+    learned: "Nine things fixed (see the field notes). Not checked: deep sleep, wake, alerts and the battery cue over many cycles, because both devices sat on USB and never sleep. That moved to the dry run." },
+  { n: 11, title: "Launch-day dry run", img: null, issue: "#43",
+    you: "Both devices ran at 60 times game time on battery: boxed, tapped awake, laid screen-down, left hungry until they called.",
+    pet: "An egg slept 76 minutes in its box, then greeted with the card, \"Brrr! Stroke me\" and \"Oops! Tap me up\". The sausage dog woke itself from deep sleep and barked four times, 90 seconds apart.",
+    learned: "Seven faults, and the biggest had been there for weeks: neither device had ever deep-slept on battery. Four hundred passing tests couldn't see it, because every one of them ran against a fake battery." },
 ];
 const LOG = [
   { title: "Banners gave the surprise away",
@@ -501,10 +527,30 @@ const LOG = [
     why: "A restart lights the screen with nobody holding it, and the \"!\" counted down to the moment on its own 30 seconds later. The big moment of the game belongs to someone watching.",
     fix: "The \"!\" only counts down if someone has touched the device since the screen lit (in the last minute; it goes dark after a minute untouched), and growing up waits for a pet that is free.",
     img: { src: "hu-grow", alt: "The husky with a yellow exclamation mark above it, then dimmed, a pale husky mid change, then the bigger teen saying I feel weird", cap: "The moment itself: the \"!\", the dimmed room, the change, and the teen." } },
+  { title: "The device that never slept",
+    saw: "Unplugged and left alone, neither device went into deep sleep. By eye it looked right: the screen was dark, and a tap woke it.",
+    why: "It decided it was on USB from the voltage on the USB line, and the board's own 5 V output feeds back onto that line. On battery it read 5.06 V while the battery drained at 47 mA. The low-battery cue and the clean switch-off ask the same question, so they couldn't have worked either.",
+    fix: "A temporary recorder kept the power readings while unplugged, and showed it. The device now asks the power chip whether a supply is usable. The test uses the two status bytes read off the husky." },
+  { title: "Zero means two different things",
+    saw: "An egg wouldn't sleep even once the device tried to.",
+    why: "An egg has no alert to wake for, so our code passed 0, meaning \"no timer\". The M5Unified library reads 0 as \"don't sleep\". Our fake in the tests accepted 0 happily.",
+    fix: "0 is turned into the library's own \"no timer\" value in one small tested function." },
+  { title: "The table is a finger",
+    saw: "Laid screen-down, the husky kept snoring and never went dark.",
+    why: "In a simulation a stray touch every 30 seconds kept the screen lit for good. On a real table, the likely source is the table itself against the touch screen.",
+    fix: "Touches are ignored while it's face-down. If the table wakes it from deep sleep, it stays dark and sleeps again after about 4 seconds." },
+  { title: "The egg that couldn't wait",
+    saw: "A question from the builder: how do we stop the egg's timer starting before the players meet it?",
+    why: "A new egg started warm, and its 8 hours count while it's warm. By day it cooled in 2.5 hours. At night it cools far more slowly: in a test, an egg set up at 21:00 and left alone cracked in its box.",
+    fix: "A new egg starts cold, and nothing counts until someone strokes it warm. Lesson: every number was right on its own; only the story from the player's side showed the fault." },
+  { ok: true, title: "A quick wake proves nothing",
+    saw: "To tell deep sleep from a dark screen, the steps said a real wake \"takes a second or two\". It woke quickly, so had it slept?",
+    why: "Nobody had measured it: that number was a guess. Even opening the log restarted the device and wiped the evidence.",
+    fix: "The device now prints what started it, such as \"started by a touch, from deep sleep\", and the log can be opened without a restart. Lesson: make the device say it, and don't judge by eye." },
   { open: true, title: "Still open",
-    saw: "The welcome card and the hints haven't been seen on a fresh egg on a device. Deep sleep, wake, alerts and the battery cue haven't run over many cycles, and the growing-up moment hasn't been watched with its new gate.",
-    why: "Both devices hold a pet, and the card needs an egg. And both stayed on USB, where they never sleep.",
-    fix: "The dry run (#43): a fresh egg on each, on battery." },
+    saw: "The low-battery cue and the switch-off at 3% haven't been seen on a device. How long a boxed device lasts asleep isn't measured, and the alert timers were only watched at 60 times speed. The growing-up moment hasn't been watched with its new gate.",
+    why: "The battery run-down was skipped, and it takes far longer now that the devices really sleep.",
+    fix: "To check before the first update." },
 ];
 const IDEAS = [
   { id: "active", name: "Active time vs wall-clock time", where: "Egg.h · EggState::screenOnMs",
@@ -552,16 +598,25 @@ const IDEAS = [
   { id: "worktree", name: "Git worktree", where: "git worktree add ../scratch -b scratch",
     marks: "A second folder holding another branch of the same repository, sharing one history.",
     why: "A device check built from the main folder while a change was written in a second checkout, so neither had to wait for or disturb the other." },
+  { id: "drift", name: "Mock drift", where: "test/support/AppHarness.h · FakePower, beside M5Power in core2/main.cpp",
+    marks: "The fake took 0 as \"sleep with no timer\"; the real library takes it as \"don't sleep\".",
+    why: "A test is only as true as its fake. When the two disagree the tests stay green and the device is wrong, so some things have to be tried on the real thing." },
+  { id: "sentinel", name: "Sentinel value", where: "PowerPolicy.h · sleepTimerUs(wakeAfterMs, noTimer)",
+    marks: "One special number stands for \"none\": 0 in our code, the largest possible number in the library.",
+    why: "Two sides can pick different special numbers. Translate them in one place, by name, where a test can check it." },
+  { id: "mask", name: "Bit mask", where: "PowerPolicy.h · axp192OnUsb, status & 0x50",
+    marks: "One byte holds eight yes-or-no answers, and the mask keeps only the two being asked about.",
+    why: "It's how nearly every chip reports its state. Read the datasheet's names for the bits: \"present\" and \"usable\" were next to each other, and only one was the right question." },
 ];
 const TRIALS = [
   { id: "card", title: "Meet the welcome",
     body: "Start a fresh egg. Read the card, tap, and time the demonstration: when does the hand arrive, and when is the room yours?",
     code: "START=egg pio run -e sim -t exec" },
   { id: "cold", title: "Let it get cold",
-    body: "Leave the egg untouched until the thermometer goes blue. Count the seconds to \"Brrr!\", and to the next one. Then stroke it warm with the mouse.",
+    body: "A new egg starts cold. Tap the card away, let the demonstration finish, and count the seconds to \"Brrr!\", and to the next one. Then stroke it warm with the mouse.",
     code: "START=egg pio run -e sim -t exec" },
   { id: "both", title: "Two problems at once",
-    body: "Let it get cold, then press A three times to tip it. Which hint wins? Press S, tap the egg up, and see which comes next.",
+    body: "A new egg is already cold. Press A three times to tip it. Which hint wins? Press S, tap the egg up, and see which comes next.",
     code: "A A A   tip it over\nS       level the device" },
   { id: "slow", title: "Slow the slide",
     body: "In lib/petcore/src/petcore/Tuning.h set kTreatSwallowS to 0.5f and run the treat tests. Do they still pass? Then try it in the simulator: toss a treat with the puppy.",
@@ -572,6 +627,9 @@ const TRIALS = [
   { id: "fail", title: "Make a test fail",
     body: "Undo the sick-guide fix and run its tests: one test, test_up_without_medicine_it_never_asks_for_bed, should fail. Then restore. That's what a test that fails without the fix looks like.",
     code: "# from the repo root\ngit show 15ab4fe -- firmware/lib/petcore/src/petcore | git apply -R\ncd firmware && pio test -e native -f test_sick_guide\ngit restore lib && cd .." },
+  { id: "box", title: "Crack an egg in its box",
+    body: "In lib/petcore/src/petcore/Tuning.h set kEggWarmthStart back to 80.0f and run the egg's tests. Which one tells the story of an egg set up in the evening? Then restore.",
+    code: "pio test -e native -f test_egg\ngit restore lib" },
   { id: "tree", title: "A second checkout",
     body: "Make a worktree on a scratch branch, look at its folder, then remove it. Does the main folder notice?",
     code: "git worktree add ../vp-scratch -b scratch\ngit worktree list\ngit worktree remove ../vp-scratch && git branch -d scratch" },
@@ -596,7 +654,7 @@ const STICKERS = [
 ];
 
 const KEY = "vp-field-guide-stage-9";
-let state = { spotted: {}, trials: {}, quiz: {}, story: "early", problem: "cold", meas: "idle" };
+let state = { spotted: {}, trials: {}, quiz: {}, story: "early", problem: "cold", meas: "idle", usb: "usb" };
 try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} renderStickers(); };
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
@@ -673,6 +731,33 @@ function paintMeas() {
   pressMeas();
 }
 paintMeas();
+
+// Is it plugged in? The husky's own readings
+const USB = [
+  { id: "usb", label: "Plugged into USB", volts: 5.13, amps: "charging, 64 mA in", byte: 0xe5,
+    text: "Plugged in: 5.13 V on the line and a supply the chip can use. <b>Both rules say USB</b>, and both are right." },
+  { id: "battery", label: "On battery", volts: 5.06, amps: "draining, 47 mA out", byte: 0x21,
+    text: "Unplugged: the battery drains, yet the line still reads 5.06 V. <b>The old rule still says USB</b>, so the device never slept, never showed its low battery and would never have switched off cleanly." },
+];
+const BITS = { 6: "main input usable", 5: "USB line has a voltage", 4: "USB line usable", 2: "battery charging" };
+const usbEl = document.getElementById("usb");
+const pressUsb = segment(usbEl, USB, "usb", paintUsb);
+function paintUsb() {
+  const u = USB.find(x => x.id === state.usb) || USB[0];
+  document.getElementById("u1").style.flex = "0 0 " + u.volts / 6 * 100 + "%";
+  document.getElementById("u1v").textContent = u.volts.toFixed(2) + " V";
+  document.getElementById("u2v").textContent = u.amps;
+  document.getElementById("u3v").textContent = "0x" + u.byte.toString(16);
+  document.getElementById("bits").innerHTML = [7, 6, 5, 4, 3, 2, 1, 0].map(b => {
+    const on = u.byte >> b & 1, used = b === 6 || b === 4;
+    return `<li class="${on ? "on" : ""}${used ? " used" : ""}"><b>${on}</b>bit ${b}${BITS[b] ? "<br>" + BITS[b] : ""}</li>`;
+  }).join("");
+  const say = (id, usb) => { const c = document.getElementById(id); c.textContent = usb ? "USB: stay awake" : "Battery: may sleep"; c.className = "chip " + (usb === (u.id === "usb") ? "yes" : "no"); if (usb !== (u.id === "usb")) c.textContent += " (wrong)"; };
+  say("u4", u.volts > 4); say("u5", (u.byte & 0x50) !== 0);
+  document.getElementById("usbout").innerHTML = u.text;
+  pressUsb();
+}
+paintUsb();
 
 // Pictures
 const wide = f => f ? `<figure class="fig"><img src="img/stage-9/${f.src}.png" alt="${f.alt}" width="1300" height="248" loading="lazy"><figcaption>${f.cap}</figcaption></figure>` : "";

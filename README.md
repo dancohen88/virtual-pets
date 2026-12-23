@@ -89,7 +89,7 @@ Built in nine stages, each ending with a pull request and a field guide that exp
 | 6 | Daily life: routine, alerts, a parent menu, battery and deep sleep, credits | [Read](https://claude.ai/artifact/WEZzhukapyAFqMJTbcFDVv) |
 | 7 | The shop, coins, the sticker book, medicine and moods, the treat tin, fetch | [Read](https://claude.ai/artifact/JvfRZkFgeqmyK7z4yrnL5a) |
 | 8 | Growing up: a new puppy, the teen, the signs and the moment; the pack in its own flash | [Read](https://claude.ai/artifact/2RvMABvuRutc6Nuw13ue3h) |
-| 9 | Finish: a welcome card and hints for the egg, the teen in the preview tour, a long soak test | [Read](https://claude.ai/artifact/6H6JRRRY7C1UUy43KwtCyZ) (in progress) |
+| 9 | Finish: a welcome card and hints for the egg, the teen in the preview tour, a long soak test, a launch rehearsal on battery | [Read](https://claude.ai/artifact/6H6JRRRY7C1UUy43KwtCyZ) |
 
 The pets ship in three drops: a launch build (up to Stage 7), a USB reflash a few days later (the teen, toys and home skins), and a first update, also by USB (adults, running away, the two pets meeting). The [build plan](docs/design.md#build-plan-ordered-stages-dates-dont-matter) has the detail.
 
