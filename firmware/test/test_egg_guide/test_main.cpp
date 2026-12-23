@@ -30,7 +30,10 @@ struct Guide {
   EggPhase phase = EggPhase::Incubating;
   bool handled = false;
 
-  Guide() { s.screenOnMs = tuning::kWelcomeScreenOnMs; }  // past the welcome: no card
+  Guide() {
+    s.screenOnMs = tuning::kWelcomeScreenOnMs;  // past the welcome: no card
+    s.warmth = 80.0f;                             // and warm: nothing to ask for
+  }
   void run(float seconds) {
     for (int i = framesFor(seconds); i > 0; --i) guide.update(kDt, s, phase, handled, EggSpot{});
   }

@@ -340,8 +340,8 @@ constexpr int kSnowChancePercent = 30;
 // --- Egg (Stage 2) ---
 // Warmth is 0..100 like the needs. It drains with the same asymmetric multipliers
 // (school, night, face-down), so being away doesn't freeze the egg.
-constexpr float kEggWarmthStart = 80.0f;          // a new egg starts comfortably warm
-constexpr float kEggWarmthDecayPerHour = 12.0f;   // with the owner around: 80 -> 50 in 2.5 h
+constexpr float kEggWarmthStart = 0.0f;           // a new egg is cold: incubation waits for the first strokes
+constexpr float kEggWarmthDecayPerHour = 12.0f;   // with the owner around: 100 -> 50 in ~4 h
 constexpr float kEggToppledCoolingFactor = 2.0f;  // lying on its side it cools twice as fast
 constexpr float kEggStrokeWarmth = 2.0f;          // per stroke event (~5 a second while rubbing)
 constexpr float kEggWarmThreshold = 50.0f;        // incubation only counts while this warm
