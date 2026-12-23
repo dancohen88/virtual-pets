@@ -67,8 +67,15 @@ Everything in game time runs 60 times faster: a game day is 24 real minutes.
 
 ## The final flash (for launch)
 
-Do this the evening before launch, or days before. The welcome card counts only screen-on
-time, so a device readied early still greets the players.
+Do this **by the afternoon** of the day before launch, or days before. The welcome card counts only
+screen-on time, so a device readied early still greets the players.
+
+**Not in the evening:** a new egg starts warm (80), so its 8 hours of incubation start at once and
+run until it cools to 50. In the day that takes 2.5 hours. At night, in school hours or face-down it
+cools far slower and could reach the first crack in its box, before anyone sees it. So flash it at
+least 2.5 hours before bedtime, turn Holiday on straight away if it's a school day, and don't leave
+it face-down or stroke it until it's cold. Those first 2.5 hours count, so the players' first crack
+comes after about 5.5 warm hours, not 8.
 
 1. **Charge** the device fully.
 2. **Back up the save** (the dry run's pet, for reference):
