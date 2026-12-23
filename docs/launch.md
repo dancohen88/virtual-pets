@@ -89,4 +89,7 @@ time, so a device readied early still greets the players.
    time uses little of the card's 2 hours.
 9. **Box it** on battery: it deep-sleeps after about 3 minutes untouched. It can sit for
    days; on launch morning a tap wakes it. Check once that it slept: after 5 minutes untouched,
-   a tap should take a second or two (a boot), not light the screen at once. Then box it again.
+   tap it, plug it in within 2 minutes and read the serial log without restarting the device (open
+   the port with DTR and RTS both on). It should say `started by a touch, from deep sleep`. Then box
+   it again. If a tap ever doesn't wake it, its battery ran down and it switched itself off: charge
+   it, and press the power button.
